@@ -14,6 +14,9 @@ const banner = glyphs[0].map((_, row) => glyphs.map((glyph) => glyph[row]).join(
 const commands = {
   help: 'List available commands',
   whoami: 'Meet Essa',
+  projects: 'Browse project notes',
+  skills: 'Read the skills summary',
+  experience: 'Read the work history',
   github: 'Find Essa on GitHub',
   banner: 'Print the ASCII banner',
   clear: 'Clear the terminal',
@@ -25,9 +28,8 @@ function Prompt() {
   return (
     <span className="prompt" aria-hidden="true">
       <span className="prompt-name">guest@essa</span>
-      <span>:</span>
-      <span className="prompt-path">~</span>
-      <span>$</span>
+      {' '}<span className="prompt-path">~</span>{' '}
+      <span className="prompt-symbol">%</span>
     </span>
   );
 }
@@ -51,6 +53,12 @@ function CommandOutput({ entry }) {
       );
     case 'whoami':
       return <p>Essa Rebano · Front-end engineer</p>;
+    case 'projects':
+      return <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>;
+    case 'skills':
+      return <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>;
+    case 'experience':
+      return <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>;
     case 'github':
       return <p><a href={github}>github.com/essarebano</a></p>;
     case 'banner':
@@ -70,6 +78,12 @@ export default function App() {
   const inputRef = useRef(null);
   const terminalRef = useRef(null);
   const nextId = useRef(0);
+
+  useLayoutEffect(() => {
+    if (window.matchMedia('(pointer: fine)').matches) {
+      inputRef.current.focus({ preventScroll: true });
+    }
+  }, []);
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
@@ -141,7 +155,7 @@ export default function App() {
       <section className="window" aria-label="Essa’s portfolio terminal">
         <div className="window-bar">
           <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
-          <span className="window-title">essa<span>:</span> ~/portfolio</span>
+          <span className="window-title">~/portfolio <span>— zsh</span></span>
         </div>
 
         <div className="workspace">
