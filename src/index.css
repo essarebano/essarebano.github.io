@@ -1,7 +1,24 @@
+@font-face {
+  font-family: 'Fira Code';
+  src: url('/fonts/fira-code-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
 :root {
-  font-family: 'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  color: #f4edf8;
-  background: #16131d;
+  font-family: 'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --terminal: #282a36;
+  --panel: #21222c;
+  --rule: #44475a;
+  --muted: #aeb6d3;
+  --accent: #bd93f9;
+  --cyan: #8be9fd;
+  --green: #50fa7b;
+  --pink: #ff79c6;
+  --amber: #ffb86c;
+  color: #f8f8f2;
+  background: #191a21;
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -26,7 +43,7 @@ a {
   outline-offset: 3px;
 }
 
-::selection { background: #d4b8ff; color: #20182a; }
+::selection { background: var(--accent); color: var(--panel); }
 
 .sr-only {
   position: absolute;
@@ -35,4 +52,50 @@ a {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.splash {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  background: var(--terminal);
+}
+
+.boot-session {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.boot-session strong {
+  font-size: clamp(1.6rem, 5vw, 2.5rem);
+  color: #f8f8f2;
+  letter-spacing: -.04em;
+}
+
+.boot-mark {
+  color: var(--pink);
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: .75rem;
+}
+
+.boot-mark i {
+  display: inline-block;
+  width: .55em;
+  height: .12em;
+  margin-left: .18em;
+  background: var(--cyan);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boot-mark i { animation: blink .8s steps(1, end) infinite; }
+  @keyframes blink { 60% { opacity: 0; } }
+}
+
+@media (scripting: none) {
+  .splash { display: none; }
 }
