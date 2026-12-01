@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { version } from '../package.json';
 import './App.css';
 
 const github = 'https://github.com/essarebano';
@@ -18,7 +19,7 @@ const commands = {
   skills: 'Read the skills summary',
   experience: 'Read the work history',
   github: 'Find Essa on GitHub',
-  banner: 'Print the ASCII banner',
+  banner: 'Show the welcome banner',
   clear: 'Clear the terminal',
 };
 
@@ -35,7 +36,16 @@ function Prompt() {
 }
 
 function Banner() {
-  return <pre className="ascii" aria-hidden="true">{banner}</pre>;
+  return (
+    <div className="session-banner">
+      <pre className="ascii" aria-hidden="true">{banner}</pre>
+      <div className="banner-caption">
+        <strong>Welcome to my terminal.</strong>
+        <span className="release"><span className="sr-only">Portfolio version </span>v{version}</span>
+      </div>
+      <p className="intro">I’m Essa Rebano, a front-end engineer.</p>
+    </div>
+  );
 }
 
 function CommandOutput({ entry }) {
@@ -62,7 +72,7 @@ function CommandOutput({ entry }) {
     case 'github':
       return <p><a href={github}>github.com/essarebano</a></p>;
     case 'banner':
-      return <><span className="sr-only">Essa</span><Banner /></>;
+      return <Banner />;
     default:
       return <p className="error">Command not found. Type <code>help</code> to see what’s available.</p>;
   }
@@ -165,8 +175,7 @@ export default function App() {
                 <div className="echo" aria-hidden="true"><Prompt /> <span>banner</span></div>
                 <h1 className="sr-only">Essa</h1>
                 <Banner />
-                <p className="intro">Hi, I’m Essa Rebano. <span>Front-end engineer.</span></p>
-                <p className="hint">Type <button type="button" onClick={() => runShortcut('help')}>help</button> to get started.</p>
+                <p className="hint">Type <button type="button" onClick={() => runShortcut('help')}>help</button> to explore the commands.</p>
               </div>
             )}
 

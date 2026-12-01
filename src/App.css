@@ -105,7 +105,7 @@
 .ascii {
   width: max-content;
   max-width: 100%;
-  margin: clamp(1.35rem, 3.7vw, 3.1rem) 0 1.7rem;
+  margin: clamp(1.15rem, 2.8vw, 2.25rem) 0 1.3rem;
   color: var(--accent);
   font-size: clamp(.52rem, 1.84vw, 1.55rem);
   line-height: 1.03;
@@ -113,9 +113,29 @@
   white-space: pre;
 }
 
+.banner-caption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .2rem .85rem;
+  margin-bottom: .35rem;
+}
+
+.banner-caption strong {
+  font-size: clamp(1rem, 1.6vw, 1.3rem);
+  color: #f8f8f2;
+  letter-spacing: -.035em;
+}
+
+.release {
+  color: var(--cyan);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
 .intro, .hint, .output p { margin: 0; }
 .output p { max-width: 65ch; }
-.intro span, .hint { color: var(--muted); }
+.intro, .hint { color: var(--muted); }
 .hint { margin-top: .4rem; }
 
 .hint button {
