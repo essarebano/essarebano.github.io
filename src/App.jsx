@@ -1,0 +1,219 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import './App.css';
+
+const github = 'https://github.com/essarebano';
+
+const glyphs = [
+  ['#######', '##     ', '##     ', '###### ', '##     ', '##     ', '#######'],
+  ['       ', '       ', ' ##### ', '##     ', ' ##### ', '     ##', '###### '],
+  ['       ', '       ', ' ##### ', '##     ', ' ##### ', '     ##', '###### '],
+  ['       ', '       ', ' ##### ', '     ##', ' ######', '##   ##', ' ######'],
+];
+const banner = glyphs[0].map((_, row) => glyphs.map((glyph) => glyph[row]).join('  ')).join('\n');
+
+const commands = {
+  help: 'List available commands',
+  whoami: 'Meet Essa',
+  github: 'Find Essa on GitHub',
+  banner: 'Print the ASCII banner',
+  clear: 'Clear the terminal',
+};
+
+const commandNames = Object.keys(commands);
+
+function Prompt() {
+  return (
+    <span className="prompt" aria-hidden="true">
+      <span className="prompt-name">guest@essa</span>
+      <span>:</span>
+      <span className="prompt-path">~</span>
+      <span>$</span>
+    </span>
+  );
+}
+
+function Banner() {
+  return <pre className="ascii" aria-hidden="true">{banner}</pre>;
+}
+
+function CommandOutput({ entry }) {
+  switch (entry.command) {
+    case 'help':
+      return (
+        <dl className="help-output">
+          {commandNames.map((command) => (
+            <div key={command}>
+              <dt>{command}</dt>
+              <dd>{commands[command]}</dd>
+            </div>
+          ))}
+        </dl>
+      );
+    case 'whoami':
+      return <p>Essa Rebano · Front-end engineer</p>;
+    case 'github':
+      return <p><a href={github}>github.com/essarebano</a></p>;
+    case 'banner':
+      return <><span className="sr-only">Essa</span><Banner /></>;
+    default:
+      return <p className="error">Command not found. Type <code>help</code> to see what’s available.</p>;
+  }
+}
+
+export default function App() {
+  const [input, setInput] = useState('');
+  const [entries, setEntries] = useState([]);
+  const [welcome, setWelcome] = useState(true);
+  const [history, setHistory] = useState([]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef(null);
+  const terminalRef = useRef(null);
+  const nextId = useRef(0);
+
+  useLayoutEffect(() => {
+    const terminal = terminalRef.current;
+    terminal.scrollTop = terminal.scrollHeight;
+  }, [entries]);
+
+  function runCommand(value) {
+    const submitted = value.trim();
+    if (!submitted) return;
+
+    const command = submitted.toLowerCase();
+    setInput('');
+    setDraft('');
+    setHistory([...history, submitted]);
+    setHistoryIndex(history.length + 1);
+
+    if (command === 'clear') {
+      setWelcome(false);
+      setEntries([]);
+      return;
+    }
+
+    const entry = { id: nextId.current++, submitted, command };
+    setEntries((current) => [...current, entry]);
+  }
+
+  function handleKeys(event) {
+    if (event.nativeEvent.isComposing) return;
+
+    if (event.key === 'Tab' && !event.shiftKey) {
+      const prefix = input.trim().toLowerCase();
+      if (!prefix || commandNames.includes(prefix)) return;
+
+      const matches = commandNames.filter((command) => command.startsWith(prefix));
+      if (matches.length === 1) {
+        event.preventDefault();
+        setInput(matches[0]);
+      }
+    }
+
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (!history.length) return;
+
+      event.preventDefault();
+      const step = event.key === 'ArrowUp' ? -1 : 1;
+      const nextIndex = Math.min(history.length, Math.max(0, historyIndex + step));
+      if (nextIndex === historyIndex) return;
+      if (historyIndex === history.length) setDraft(input);
+      setHistoryIndex(nextIndex);
+      setInput(nextIndex === history.length ? draft : history[nextIndex]);
+    }
+  }
+
+  function runShortcut(command) {
+    runCommand(command);
+    inputRef.current.focus();
+  }
+
+  return (
+    <main className="layout">
+      <header className="masthead">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">&gt;_</span>
+          <span>essa<span className="brand-suffix"> / portfolio</span></span>
+        </div>
+        <a className="profile-link" href={github}>GitHub</a>
+      </header>
+
+      <section className="window" aria-label="Essa’s portfolio terminal">
+        <div className="window-bar">
+          <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
+          <span className="window-title">essa<span>:</span> ~/portfolio</span>
+        </div>
+
+        <div className="workspace">
+          <div className="terminal" ref={terminalRef}>
+            {welcome && (
+              <div className="welcome">
+                <div className="echo" aria-hidden="true"><Prompt /> <span>banner</span></div>
+                <h1 className="sr-only">Essa</h1>
+                <Banner />
+                <p className="intro">Hi, I’m Essa Rebano. <span>Front-end engineer.</span></p>
+                <p className="hint">Type <button type="button" onClick={() => runShortcut('help')}>help</button> to get started.</p>
+              </div>
+            )}
+
+            <div className="transcript" role="log" aria-label="Command output">
+              {entries.map((entry) => (
+                <div className="entry" key={entry.id}>
+                  <div className="echo"><Prompt /> <span>{entry.submitted}</span></div>
+                  <div className="output"><CommandOutput entry={entry} /></div>
+                </div>
+              ))}
+            </div>
+
+            <form className="command-line" onSubmit={(event) => {
+              event.preventDefault();
+              runCommand(input);
+            }}>
+              <label htmlFor="command"><Prompt /><span className="sr-only">Terminal command</span></label>
+              <div className="command-field">
+                <input
+                  ref={inputRef}
+                  id="command"
+                  name="command"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  maxLength={160}
+                  placeholder="Type a command"
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={handleKeys}
+                />
+              </div>
+              <button type="submit" className="run-button">Run<span aria-hidden="true"> ↵</span></button>
+            </form>
+          </div>
+
+          <aside className="sidebar" aria-labelledby="commands-heading">
+            <h2 id="commands-heading">Commands</h2>
+            <ul>
+              {commandNames.map((command) => (
+                <li key={command}>
+                  <button type="button" onClick={() => runShortcut(command)}>
+                    <code>{command}</code>
+                    <span>{commands[command]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+
+        <footer className="status-bar">
+          <span className="status-path">~/portfolio</span>
+          <div className="keyboard-hints">
+            <span><kbd>↑</kbd> <kbd>↓</kbd> history</span>
+            <span><kbd>Tab</kbd> complete</span>
+            <span><kbd>Enter</kbd> run</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+  );
+}
