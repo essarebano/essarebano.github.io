@@ -1,0 +1,228 @@
+.desk {
+  --paper: #f8f7f1;
+  --ink: #232520;
+  --focus: #2658a0;
+  background: #bfc5bc;
+  color: var(--ink);
+  color-scheme: light;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  font-family: system-ui, sans-serif;
+}
+.desk-menu,
+.desk-status,
+.desk-title,
+.desk-grip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--paper);
+}
+.desk-menu,
+.desk-status {
+  padding: 0.3rem 1rem;
+  min-height: 2.8rem;
+  justify-content: space-between;
+}
+.desk-menu {
+  border-bottom: 2px solid var(--ink);
+}
+.desk-menu a {
+  color: var(--ink);
+}
+.desk-area {
+  position: relative;
+  overflow: hidden;
+  background-image: radial-gradient(#939b90 0.8px, transparent 0.8px);
+  background-size: 4px 4px;
+}
+.desk-launch {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 1rem;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  font-weight: bold;
+  cursor: pointer;
+}
+.terminal-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 2.5rem;
+  border: 3px double var(--paper);
+  outline: 2px solid var(--ink);
+  color: var(--paper);
+  background: var(--ink);
+  font: bold 1.25rem monospace;
+}
+.desk-frame {
+  position: absolute;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 3px 4px 6px #23252044;
+  container-type: inline-size;
+}
+.desk-frame[hidden] {
+  display: none;
+}
+.desk-title {
+  gap: 0;
+  border-bottom: 1px solid var(--ink);
+}
+.desk-title button,
+.desk-grip button,
+.desk-status button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+.desk-title button {
+  border-left: 1px solid var(--ink);
+  font-size: 1.2rem;
+}
+.desk-title button:first-child {
+  flex: 1;
+  text-align: left;
+  padding-inline: 1rem;
+  cursor: move;
+  touch-action: none;
+  border-left: 0;
+  font-size: 1rem;
+}
+.desk :is(.desk-title, .desk-grip, .desk-status) button:hover {
+  background: #e4e6df;
+}
+.desk button:focus-visible,
+.desk a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.desk-content {
+  overflow: auto;
+  color: #f8f8f2;
+  background: var(--terminal);
+  color-scheme: dark;
+  font-family: 'Fira Code', monospace;
+}
+.embedded-terminal .window {
+  border: 0;
+  border-radius: 0;
+}
+.embedded-terminal .workspace {
+  min-height: 13rem;
+  height: auto;
+}
+.embedded-terminal .ascii {
+  font-size: clamp(0.47rem, 1.4cqw, 1.15rem);
+}
+.desk-grip {
+  border-top: 1px solid var(--ink);
+  justify-content: space-between;
+  padding-left: 0.6rem;
+  font-size: 0.78rem;
+}
+.desk-grip button {
+  touch-action: none;
+  cursor: nwse-resize;
+  padding: 0 0.8rem;
+  border-left: 1px solid;
+}
+.desk-status {
+  justify-content: flex-start;
+  border-top: 1px solid var(--ink);
+  font-size: 0.875rem;
+}
+@container (max-width:42rem) {
+  .embedded-terminal .workspace {
+    display: block;
+  }
+  .embedded-terminal .terminal {
+    height: auto;
+    padding: 1rem;
+  }
+  .embedded-terminal .sidebar {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .embedded-terminal .sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .embedded-terminal .sidebar button span {
+    display: none;
+  }
+  .embedded-terminal .status-bar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-frame {
+    animation: window-open 100ms ease-out;
+  }
+  @keyframes window-open {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.geometry-panel {
+  position: absolute;
+  z-index: 2;
+  inset: 2.8rem 0.25rem auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 0.3rem;
+  color: var(--ink);
+}
+.geometry-panel button {
+  flex: 1;
+  min-height: 44px;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+.desk-content :is(button, a):focus-visible {
+  outline-color: var(--accent);
+}
+.embedded-terminal .command-field input {
+  caret-color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .embedded-terminal input {
+    caret-animation: manual;
+  }
+}
+.compact-title {
+  flex: 1;
+  padding-inline: 1rem;
+}
+@container (min-width:42.01rem) {
+  .embedded-terminal,
+  .embedded-terminal .window {
+    height: 100%;
+  }
+  .embedded-terminal .window {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .embedded-terminal .workspace {
+    min-height: 0;
+  }
+}

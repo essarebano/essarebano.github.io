@@ -113,8 +113,8 @@ The project evolves through incremental, milestone-based development.
 | Version | Milestone | Status |
 | --- | --- | --- |
 | `0.2.0` | Interactive terminal | ✅ Implemented |
-| `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls in review](https://github.com/essarebano/essarebano.github.io/pull/19) |
-| `0.4` | Desktop environment and portfolio | 📋 Planned |
+| `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls merged](https://github.com/essarebano/essarebano.github.io/pull/19) |
+| `0.4` | Desktop environment and portfolio | 🚧 [First working window](https://github.com/essarebano/essarebano.github.io/issues/7) |
 | `0.5` | Virtual filesystem and text editor | 📋 Planned |
 | `0.6` | Restricted shell and execution engine | 📋 Planned |
 | `0.7` | Process management and system monitor | 📋 Planned |
@@ -149,6 +149,8 @@ Use the Node version in `.node-version` and the pnpm version in `package.json`.
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm start
 ```
+
+Open `/desktop.html` on the local server to try the first OS window. Choose Terminal, then drag its title or Resize handle. For keyboard or touch adjustments, activate either handle and choose a direction. Minimize and restore to resume the session. Close and reopen to reuse its floating bounds. Reload starts with an empty desktop. The existing terminal is available at `/`.
 
 Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
 

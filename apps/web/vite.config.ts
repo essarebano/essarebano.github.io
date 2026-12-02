@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  build: { rolldownOptions: { input: ['index.html', 'desktop.html'] } },
   plugins: [
     {
       name: 'portfolio-content-security-policy',

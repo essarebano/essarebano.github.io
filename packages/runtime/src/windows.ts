@@ -1,0 +1,95 @@
+import { createStore } from 'zustand/vanilla';
+
+export interface Size {
+  width: number;
+  height: number;
+}
+export interface Bounds extends Size {
+  x: number;
+  y: number;
+}
+export interface AppManifest {
+  id: string;
+  title: string;
+  initial: Bounds;
+  minimum: Size;
+}
+export interface AppWindow {
+  id: string;
+  bounds: Bounds;
+  minimized: boolean;
+  maximized: boolean;
+}
+
+export function clampBounds(bounds: Bounds, minimum: Size, area: Size): Bounds {
+  const width = Math.min(area.width, Math.max(minimum.width, bounds.width));
+  const height = Math.min(area.height, Math.max(minimum.height, bounds.height));
+  return {
+    width,
+    height,
+    x: Math.max(0, Math.min(area.width - width, bounds.x)),
+    y: Math.max(0, Math.min(area.height - height, bounds.y)),
+  };
+}
+
+// Back-to-front order is authoritative. Minimizing keeps the mounted instance alive.
+export function createWindowRuntime(manifests: readonly AppManifest[]) {
+  const registry = new Map(manifests.map((app) => [app.id, app]));
+  const store = createStore<readonly AppWindow[]>(() => []);
+  function replace(id: string, transform: (win: AppWindow) => AppWindow) {
+    store.setState(
+      (windows) => windows.map((win) => (win.id === id ? transform(win) : win)),
+      true,
+    );
+  }
+  function focus(id: string) {
+    const windows = store.getState();
+    const win = windows.find((w) => w.id === id);
+    if (!win || (windows.at(-1) === win && !win.minimized)) return;
+    store.setState(
+      [...windows.filter((w) => w !== win), { ...win, minimized: false }],
+      true,
+    );
+  }
+  return {
+    getState: store.getState,
+    subscribe: store.subscribe,
+    focus,
+    launch(id: string, area: Size, saved?: Bounds) {
+      const app = registry.get(id);
+      if (!app) return false;
+      if (store.getState().some((w) => w.id === id)) {
+        focus(id);
+        return true;
+      }
+      const bounds = clampBounds(saved ?? app.initial, app.minimum, area);
+      store.setState(
+        [
+          ...store.getState(),
+          { id, bounds, minimized: false, maximized: false },
+        ],
+        true,
+      );
+      return true;
+    },
+    close(id: string) {
+      store.setState((windows) => windows.filter((w) => w.id !== id), true);
+    },
+    minimize(id: string) {
+      replace(id, (w) => ({ ...w, minimized: true }));
+    },
+    maximize(id: string) {
+      focus(id);
+      replace(id, (w) => ({ ...w, maximized: !w.maximized }));
+    },
+    place(id: string, bounds: Bounds, area: Size) {
+      const app = registry.get(id);
+      if (app)
+        replace(id, (w) =>
+          w.maximized
+            ? w
+            : { ...w, bounds: clampBounds(bounds, app.minimum, area) },
+        );
+    },
+  };
+}
