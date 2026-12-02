@@ -66,13 +66,13 @@ The current iteration introduces a terminal-inspired interface featuring:
 ### Current implementation
 
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![CSS](https://img.shields.io/badge/CSS-1572B6)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-React, JavaScript, CSS and Vite power the current interface. Node.js 24 and npm support the existing build workflow.
+React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace uses Node.js 24 and pnpm.
 
 ### Planned evolution
 
@@ -81,7 +81,7 @@ React, JavaScript, CSS and Vite power the current interface. Node.js 24 and npm 
 ![Zustand](https://img.shields.io/badge/Zustand-443E38)
 ![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
 
-The planned foundation introduces TypeScript, pnpm workspaces and Zustand. These technologies are not yet part of the current implementation.
+Later milestones introduce the headless runtime and Zustand.
 
 ## 🏗️ Architecture
 
@@ -137,9 +137,16 @@ Milestones represent development goals rather than fixed release dates. Follow t
 
 The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous integration and deployment.
 
-The existing pipeline performs dependency installation, security auditing and production build validation. Validated builds from the main branch are automatically deployed.
+Pull requests and pushes to `main` run a frozen install, dependency audit, lint, type checks and browser tests. Publishing requires a manual workflow dispatch for the approved SHA on `main`. See [the Pages release and rollback runbook](docs/RELEASING.md).
 
-Future iterations will explore stronger release controls, automated testing, observability, and deployment recovery.
+Use the Node version in `.node-version` and the pnpm version in `package.json`.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm start
+```
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
 
 ## 🌱 Always evolving
 
