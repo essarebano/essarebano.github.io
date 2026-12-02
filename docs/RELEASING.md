@@ -40,3 +40,8 @@ gzip -n -c apps/web/dist/assets/index-*.css | wc -c
 ```
 
 Record the byte counts against the commit. When the build gains split chunks, use the entry HTML and build manifest to add static imports and their styles to the initial total. Browser timings measured locally are lab results. Field Web Vitals require a separate approved measurement plan.
+
+
+## Keep issue and roadmap status aligned
+
+Update the README in the implementation PR when an issue changes setup, features, release steps or milestone progress. Link the issue, test evidence and any open acceptance criteria in the PR. Use the project’s review status while approval or acceptance criteria are pending. Move the issue to Done after it is merged and its acceptance criteria pass, including live checks when the issue requires deployment.
