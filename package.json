@@ -10,7 +10,7 @@
     "build": "pnpm --filter @portfolio/web build",
     "preview": "pnpm --filter @portfolio/web preview",
     "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
-    "lint": "eslint .",
+    "lint": "eslint . && node --test tests/lint/*.test.mjs",
     "test": "pnpm build && playwright test"
   },
   "devDependencies": {
