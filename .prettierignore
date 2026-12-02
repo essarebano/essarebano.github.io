@@ -1,0 +1,8 @@
+# Generated files.
+pnpm-lock.yaml
+**/dist/
+playwright-report/
+test-results/
+
+# Markdown stays under editorial review.
+**/*.md

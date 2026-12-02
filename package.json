@@ -4,18 +4,24 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "pnpm --filter @portfolio/web dev",
     "build": "pnpm --filter @portfolio/web build",
     "preview": "pnpm --filter @portfolio/web preview",
     "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
-    "lint": "eslint . && node --test tests/lint/*.test.mjs",
-    "test": "pnpm build && playwright test"
+    "lint": "eslint . --max-warnings 0",
+    "test": "pnpm build && playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "node --test 'tests/**/*.test.mjs'"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "eslint": "10.16.0",
+    "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
   }
