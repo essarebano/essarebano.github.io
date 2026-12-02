@@ -12,12 +12,15 @@ async function openTerminal() {
   }
 
   if (firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
     const fontReady = document.fonts.load('16px "Fira Code"').catch(() => {});
     await Promise.all([delay(650), Promise.race([fontReady, delay(1500)])]);
   }
 
-  createRoot(document.getElementById('root')).render(
+  const root = document.getElementById('root');
+  if (!root) throw new Error('The terminal root is missing.');
+
+  createRoot(root).render(
     <StrictMode>
       <App />
     </StrictMode>,

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { version } from '../package.json';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { version } from '../../../package.json';
 import './App.css';
 
 const github = 'https://github.com/essarebano';
@@ -23,7 +23,13 @@ const commands = {
   clear: 'Clear the terminal',
 };
 
-const commandNames = Object.keys(commands);
+const commandNames = Object.keys(commands) as Array<keyof typeof commands>;
+
+interface Entry {
+  id: number;
+  submitted: string;
+  command: string;
+}
 
 function Prompt() {
   return (
@@ -48,7 +54,7 @@ function Banner() {
   );
 }
 
-function CommandOutput({ entry }) {
+function CommandOutput({ entry }: { entry: Entry }) {
   switch (entry.command) {
     case 'help':
       return (
@@ -80,27 +86,27 @@ function CommandOutput({ entry }) {
 
 export default function App() {
   const [input, setInput] = useState('');
-  const [entries, setEntries] = useState([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [welcome, setWelcome] = useState(true);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [draft, setDraft] = useState('');
-  const inputRef = useRef(null);
-  const terminalRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(0);
 
   useLayoutEffect(() => {
     if (window.matchMedia('(pointer: fine)').matches) {
-      inputRef.current.focus({ preventScroll: true });
+      inputRef.current?.focus({ preventScroll: true });
     }
   }, []);
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
-    terminal.scrollTop = terminal.scrollHeight;
+    if (terminal) terminal.scrollTop = terminal.scrollHeight;
   }, [entries]);
 
-  function runCommand(value) {
+  function runCommand(value: string) {
     const submitted = value.trim();
     if (!submitted) return;
 
@@ -120,12 +126,12 @@ export default function App() {
     setEntries((current) => [...current, entry]);
   }
 
-  function handleKeys(event) {
+  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
 
     if (event.key === 'Tab' && !event.shiftKey) {
       const prefix = input.trim().toLowerCase();
-      if (!prefix || commandNames.includes(prefix)) return;
+      if (!prefix || Object.hasOwn(commands, prefix)) return;
 
       const matches = commandNames.filter((command) => command.startsWith(prefix));
       if (matches.length === 1) {
@@ -147,9 +153,9 @@ export default function App() {
     }
   }
 
-  function runShortcut(command) {
+  function runShortcut(command: keyof typeof commands) {
     runCommand(command);
-    inputRef.current.focus();
+    inputRef.current?.focus();
   }
 
   return (

@@ -3,16 +3,20 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": "24.x" },
   "scripts": {
-    "start": "vite",
-    "build": "vite build --base=./",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "start": "pnpm --filter @portfolio/web dev",
+    "build": "pnpm --filter @portfolio/web build",
+    "preview": "pnpm --filter @portfolio/web preview",
+    "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
+    "lint": "eslint .",
+    "test": "pnpm build && playwright test"
   },
   "devDependencies": {
-    "vite": "8.4.0"
+    "@playwright/test": "1.65.1",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
   }
 }
