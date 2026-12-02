@@ -1,16 +1,166 @@
-# Essa's terminal portfolio
+# 🖥️ Portfolio
 
-```sh
-npm ci --ignore-scripts
-npm start
-```
+> A personal portfolio. An engineering playground. An ongoing experiment.
 
-Type `help` in the terminal to list commands. Use the arrow keys to
-recall commands and Tab to complete a command name.
+[![Version](https://img.shields.io/github/package-json/v/essarebano/essarebano.github.io?filename=package.json&label=version)](https://github.com/essarebano/essarebano.github.io/blob/main/package.json)
+[![Build](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml)
+![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)
+[![GitHub Pages](https://img.shields.io/badge/hosting-GitHub%20Pages-222222?logo=github)](https://essarebano.github.io/)
 
-Use Node.js 24. Run `npm run build` to generate the static site in `dist/`.
-Run `npm run preview` to try that build locally.
+An interactive, browser-based portfolio exploring software engineering, creative interfaces, and simulated computing environments.
 
-## Portfolio OS rebuild
+**[🌐 Explore the portfolio](https://essarebano.github.io/)** · **[🗺️ Follow development](https://github.com/essarebano/essarebano.github.io/issues)**
 
-The live terminal is version 0.2.0. The Portfolio OS design is revision 1.2 of the **specification**. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [review and baseline](docs/portfolio-os/REVIEW.md) and the [implementation roadmap](docs/portfolio-os/ROADMAP.md). The existing npm commands above apply to the live terminal. The pnpm workspace starts at F02.
+---
+
+## 👋 About
+
+More than a traditional developer portfolio, this project is a personal space for engineering, experimentation, and creative exploration.
+
+What began as an interactive terminal is gradually evolving into a desktop-inspired computing environment where professional work, applications, technical experiments, and interactive experiences coexist.
+
+## 💡 Motivation
+
+Why build another traditional portfolio when I can build something I would enjoy exploring?
+
+This project gives me the freedom to explore ideas beyond conventional application development, challenge my technical capabilities, and turn curiosity into something tangible.
+
+It is an opportunity to explore:
+
+- Software architecture and application design
+- Human-computer interaction
+- Retro computing experiences
+- Browser-based application runtimes
+- Interactive simulations
+- Modern engineering practices
+
+## ✨ Features
+
+### Current experience
+
+The current iteration introduces a terminal-inspired interface featuring:
+
+- Interactive command execution
+- Command history and autocomplete
+- Case-insensitive commands
+- ASCII welcome banner
+- Keyboard and touch interaction
+
+### Explore the terminal
+
+| Command | Description |
+| --- | --- |
+| `help` | Discover available commands |
+| `whoami` | Get to know me |
+| `projects` | Explore my projects (placeholder) |
+| `skills` | Explore my technical skills (placeholder) |
+| `experience` | View my professional experience (placeholder) |
+| `github` | Display my GitHub profile link |
+| `banner` | Replay the welcome banner |
+| `clear` | Clear the terminal |
+
+> Professional portfolio content is currently under development.
+
+## 🛠️ Technology stack
+
+### Current implementation
+
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![CSS](https://img.shields.io/badge/CSS-1572B6)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+
+React, JavaScript, CSS and Vite power the current interface. Node.js 24 and npm support the existing build workflow.
+
+### Planned evolution
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=black)
+![Zustand](https://img.shields.io/badge/Zustand-443E38)
+![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
+
+The planned foundation introduces TypeScript, pnpm workspaces and Zustand. These technologies are not yet part of the current implementation.
+
+## 🏗️ Architecture
+
+The project currently operates as a client-side React application distributed as a static website.
+
+### Architectural direction
+
+The proposed Portfolio OS introduces a modular architecture that separates presentation, application behavior, and shared system capabilities:
+
+- Headless application runtime
+- Application registry and lifecycle management
+- Window management system
+- Virtual filesystem
+- Restricted shell interpreter
+- Process management and scheduling
+- Inter-process communication
+- Local data persistence
+
+### Portfolio OS specification
+
+The live terminal is version 0.2.0. Revision 1.2 describes the planned Portfolio OS. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+
+[📐 Review the proposed architecture](https://github.com/essarebano/essarebano.github.io/pull/5)
+
+## 🗺️ Roadmap
+
+The project evolves through incremental, milestone-based development.
+
+| Version | Milestone | Status |
+| --- | --- | --- |
+| `0.2.0` | Interactive terminal | ✅ Implemented |
+| `0.3` | Architecture and workspace foundation | 📋 Planned |
+| `0.4` | Desktop environment and portfolio | 📋 Planned |
+| `0.5` | Virtual filesystem and text editor | 📋 Planned |
+| `0.6` | Restricted shell and execution engine | 📋 Planned |
+| `0.7` | Process management and system monitor | 📋 Planned |
+| `0.8` | Window tiling and advanced settings | 📋 Planned |
+| `0.9` | Architecture explorer and simulation | 📋 Planned |
+| `1.0` | Stable Portfolio OS release | 🎯 Target |
+
+Milestones represent development goals rather than fixed release dates. Follow the [development tracker](https://github.com/essarebano/essarebano.github.io/issues) for progress.
+
+## 🧭 Engineering philosophy
+
+| Principle | Philosophy |
+| --- | --- |
+| Simplicity | Complexity should be justified, not assumed. |
+| Maintainability | Code should be understandable and adaptable. |
+| Accessibility | Interfaces should accommodate different ways of interacting. |
+| Performance | Measure before optimizing. |
+| Reliability | Favor predictable and verifiable behavior. |
+| Privacy | Collect only what is necessary. |
+| Delivery | Build incrementally and validate continuously. |
+| Curiosity | Never stop exploring. |
+
+## 📦 Delivery and infrastructure
+
+The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous integration and deployment.
+
+The existing pipeline performs dependency installation, security auditing and production build validation. Validated builds from the main branch are automatically deployed.
+
+Future iterations will explore stronger release controls, automated testing, observability, and deployment recovery.
+
+## 🌱 Always evolving
+
+This project is never truly finished. It reflects my curiosity, interests, and growth as a software engineer.
+
+Some ideas will work. Others won't. That's part of the process.
+
+## 📜 Copyright
+
+Copyright © 2026 Essa Rebano. All rights reserved.
+
+This repository is publicly available for portfolio demonstration and professional evaluation. No additional permission is granted to reproduce, reuse, redistribute, or commercially exploit original project materials without prior written consent, except as permitted by applicable law and GitHub's Terms of Service.
+
+Third-party dependencies and assets remain subject to their respective licenses.
+
+---
+
+Designed, developed, and maintained by [Essa Rebano](https://github.com/essarebano).
+
+**Why? Because I can. ✌️**
