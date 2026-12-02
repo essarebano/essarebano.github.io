@@ -1,9 +1,13 @@
 import tseslint from 'typescript-eslint';
 
 const privateWorkspacePaths = [
-  { regex: '^@portfolio/[^/]+/', message: 'Use the workspace package’s public entry point.' },
   {
-    regex: '(?:^|/)(?:apps|packages)/[^/]+/src(?:/|$)|^(?:\\.\\./)+[^./][^/]*/src(?:/|$)',
+    regex: '^@portfolio/[^/]+/',
+    message: 'Use the workspace package’s public entry point.',
+  },
+  {
+    regex:
+      '(?:^|/)(?:apps|packages)/[^/]+/src(?:/|$)|^(?:\\.\\./)+[^./][^/]*/src(?:/|$)',
     message: 'Import other workspaces by package name.',
   },
 ];
@@ -13,17 +17,23 @@ const workspace = {
     'dynamic-import-boundaries': {
       meta: {
         type: 'problem',
-        schema: [{
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['regex', 'message'],
-            properties: { regex: { type: 'string' }, message: { type: 'string' } },
-            additionalProperties: false,
+        schema: [
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['regex', 'message'],
+              properties: {
+                regex: { type: 'string' },
+                message: { type: 'string' },
+              },
+              additionalProperties: false,
+            },
           },
-        }],
+        ],
         messages: {
-          literalRequired: 'Use a fixed module path so the import can be checked.',
+          literalRequired:
+            'Use a fixed module path so the import can be checked.',
           restricted: '{{reason}}',
         },
       },
@@ -35,18 +45,26 @@ const workspace = {
 
         return {
           ImportExpression({ source }) {
-            const path = source.type === 'TemplateLiteral' && source.expressions.length === 0
-              ? source.quasis[0].value.cooked
-              : source.value;
+            const path =
+              source.type === 'TemplateLiteral' &&
+              source.expressions.length === 0
+                ? source.quasis[0].value.cooked
+                : source.value;
 
             if (typeof path !== 'string') {
               context.report({ node: source, messageId: 'literalRequired' });
               return;
             }
 
-            const restriction = restrictions.find(({ pattern }) => pattern.test(path));
+            const restriction = restrictions.find(({ pattern }) =>
+              pattern.test(path),
+            );
             if (restriction) {
-              context.report({ node: source, messageId: 'restricted', data: { reason: restriction.message } });
+              context.report({
+                node: source,
+                messageId: 'restricted',
+                data: { reason: restriction.message },
+              });
             }
           },
         };
@@ -74,7 +92,10 @@ export default tseslint.config(
     files: ['packages/**/*.{ts,tsx}'],
     rules: importRules([
       ...privateWorkspacePaths,
-      { regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/', message: 'Workspace packages cannot import the web application.' },
+      {
+        regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/',
+        message: 'Workspace packages cannot import the web application.',
+      },
     ]),
   },
 );

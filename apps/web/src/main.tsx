@@ -12,7 +12,8 @@ async function openTerminal() {
   }
 
   if (firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const delay = (ms: number) =>
+      new Promise<void>((resolve) => setTimeout(resolve, ms));
     const fontReady = document.fonts.load('16px "Fira Code"').catch(() => {});
     await Promise.all([delay(650), Promise.race([fontReady, delay(1500)])]);
   }

@@ -10,7 +10,9 @@ const glyphs = [
   ['       ', '       ', ' ##### ', '##     ', ' ##### ', '     ##', '###### '],
   ['       ', '       ', ' ##### ', '     ##', ' ######', '##   ##', ' ######'],
 ];
-const banner = glyphs[0].map((_, row) => glyphs.map((glyph) => glyph[row]).join('  ')).join('\n');
+const banner = glyphs[0]
+  .map((_, row) => glyphs.map((glyph) => glyph[row]).join('  '))
+  .join('\n');
 
 const commands = {
   help: 'List available commands',
@@ -34,8 +36,8 @@ interface Entry {
 function Prompt() {
   return (
     <span className="prompt" aria-hidden="true">
-      <span className="prompt-name">guest@essa</span>
-      {' '}<span className="prompt-path">~</span>{' '}
+      <span className="prompt-name">guest@essa</span>{' '}
+      <span className="prompt-path">~</span>{' '}
       <span className="prompt-symbol">%</span>
     </span>
   );
@@ -44,10 +46,14 @@ function Prompt() {
 function Banner() {
   return (
     <div className="session-banner">
-      <pre className="ascii" aria-hidden="true">{banner}</pre>
+      <pre className="ascii" aria-hidden="true">
+        {banner}
+      </pre>
       <div className="banner-caption">
         <strong>Welcome to my terminal.</strong>
-        <span className="release"><span className="sr-only">Portfolio version </span>v{version}</span>
+        <span className="release">
+          <span className="sr-only">Portfolio version </span>v{version}
+        </span>
       </div>
       <p className="intro">I’m Essa Rebano, a front-end engineer.</p>
     </div>
@@ -70,17 +76,40 @@ function CommandOutput({ entry }: { entry: Entry }) {
     case 'whoami':
       return <p>Essa Rebano · Front-end engineer</p>;
     case 'projects':
-      return <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>;
+      return (
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
+          eiusmod tempor incididunt ut labore et dolore magna aliqua.
+        </p>
+      );
     case 'skills':
-      return <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>;
+      return (
+        <p>
+          Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+          nisi ut aliquip ex ea commodo consequat.
+        </p>
+      );
     case 'experience':
-      return <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>;
+      return (
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur.
+        </p>
+      );
     case 'github':
-      return <p><a href={github}>github.com/essarebano</a></p>;
+      return (
+        <p>
+          <a href={github}>github.com/essarebano</a>
+        </p>
+      );
     case 'banner':
       return <Banner />;
     default:
-      return <p className="error">Command not found. Type <code>help</code> to see what’s available.</p>;
+      return (
+        <p className="error">
+          Command not found. Type <code>help</code> to see what’s available.
+        </p>
+      );
   }
 }
 
@@ -133,7 +162,9 @@ export default function App() {
       const prefix = input.trim().toLowerCase();
       if (!prefix || Object.hasOwn(commands, prefix)) return;
 
-      const matches = commandNames.filter((command) => command.startsWith(prefix));
+      const matches = commandNames.filter((command) =>
+        command.startsWith(prefix),
+      );
       if (matches.length === 1) {
         event.preventDefault();
         setInput(matches[0]);
@@ -145,7 +176,10 @@ export default function App() {
 
       event.preventDefault();
       const step = event.key === 'ArrowUp' ? -1 : 1;
-      const nextIndex = Math.min(history.length, Math.max(0, historyIndex + step));
+      const nextIndex = Math.min(
+        history.length,
+        Math.max(0, historyIndex + step),
+      );
       if (nextIndex === historyIndex) return;
       if (historyIndex === history.length) setDraft(input);
       setHistoryIndex(nextIndex);
@@ -162,43 +196,73 @@ export default function App() {
     <main className="layout">
       <header className="masthead">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">&gt;_</span>
-          <span>essa<span className="brand-suffix"> / portfolio</span></span>
+          <span className="brand-mark" aria-hidden="true">
+            &gt;_
+          </span>
+          <span>
+            essa<span className="brand-suffix"> / portfolio</span>
+          </span>
         </div>
-        <a className="profile-link" href={github}>GitHub</a>
+        <a className="profile-link" href={github}>
+          GitHub
+        </a>
       </header>
 
       <section className="window" aria-label="Essa’s portfolio terminal">
         <div className="window-bar">
-          <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
-          <span className="window-title">~/portfolio <span>— zsh</span></span>
+          <div className="window-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <span className="window-title">
+            ~/portfolio <span>— zsh</span>
+          </span>
         </div>
 
         <div className="workspace">
           <div className="terminal" ref={terminalRef}>
             {welcome && (
               <div className="welcome">
-                <div className="echo" aria-hidden="true"><Prompt /> <span>banner</span></div>
+                <div className="echo" aria-hidden="true">
+                  <Prompt /> <span>banner</span>
+                </div>
                 <h1 className="sr-only">Essa</h1>
                 <Banner />
-                <p className="hint">Type <button type="button" onClick={() => runShortcut('help')}>help</button> to explore the commands.</p>
+                <p className="hint">
+                  Type{' '}
+                  <button type="button" onClick={() => runShortcut('help')}>
+                    help
+                  </button>{' '}
+                  to explore the commands.
+                </p>
               </div>
             )}
 
             <div className="transcript" role="log" aria-label="Command output">
               {entries.map((entry) => (
                 <div className="entry" key={entry.id}>
-                  <div className="echo"><Prompt /> <span>{entry.submitted}</span></div>
-                  <div className="output"><CommandOutput entry={entry} /></div>
+                  <div className="echo">
+                    <Prompt /> <span>{entry.submitted}</span>
+                  </div>
+                  <div className="output">
+                    <CommandOutput entry={entry} />
+                  </div>
                 </div>
               ))}
             </div>
 
-            <form className="command-line" onSubmit={(event) => {
-              event.preventDefault();
-              runCommand(input);
-            }}>
-              <label htmlFor="command"><Prompt /><span className="sr-only">Terminal command</span></label>
+            <form
+              className="command-line"
+              onSubmit={(event) => {
+                event.preventDefault();
+                runCommand(input);
+              }}
+            >
+              <label htmlFor="command">
+                <Prompt />
+                <span className="sr-only">Terminal command</span>
+              </label>
               <div className="command-field">
                 <input
                   ref={inputRef}
@@ -215,7 +279,9 @@ export default function App() {
                   onKeyDown={handleKeys}
                 />
               </div>
-              <button type="submit" className="run-button">Run<span aria-hidden="true"> ↵</span></button>
+              <button type="submit" className="run-button">
+                Run<span aria-hidden="true"> ↵</span>
+              </button>
             </form>
           </div>
 
@@ -237,9 +303,15 @@ export default function App() {
         <footer className="status-bar">
           <span className="status-path">~/portfolio</span>
           <div className="keyboard-hints">
-            <span><kbd>↑</kbd> <kbd>↓</kbd> history</span>
-            <span><kbd>Tab</kbd> complete</span>
-            <span><kbd>Enter</kbd> run</span>
+            <span>
+              <kbd>↑</kbd> <kbd>↓</kbd> history
+            </span>
+            <span>
+              <kbd>Tab</kbd> complete
+            </span>
+            <span>
+              <kbd>Enter</kbd> run
+            </span>
           </div>
         </footer>
       </section>
