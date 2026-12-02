@@ -37,10 +37,18 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --audit-level high
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Check types
+        run: pnpm typecheck
+      - name: Run unit tests
+        run: pnpm test:unit
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build and run browser tests
+        run: pnpm test
       - name: Package the static site
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_sha == github.sha
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

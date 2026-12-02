@@ -1,0 +1,34 @@
+# Pull request quality gate spike
+
+## Decision
+
+Use the existing GitHub Actions job named `check` as the merge gate for `main`. The job installs from the frozen pnpm lockfile, audits dependencies, runs Prettier, ESLint and TypeScript, runs the targeted Node unit suite, then builds the application and tests that build with Playwright. New feature regressions get focused unit tests as needed. [Prettier CLI](https://prettier.io/docs/cli/) · [ESLint CLI](https://eslint.org/docs/latest/use/command-line-interface#--max-warnings) · [Playwright CI](https://playwright.dev/docs/ci)
+
+Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` and `pnpm test` locally. Add focused Node tests as `tests/**/*.test.mjs`. Use `gh pr checks <number> --watch` to follow the same checks on GitHub.
+
+Use the PR template as a reviewer checklist. CI verifies the automated checks and reviewers confirm manual acceptance, documentation and outstanding findings. No extra workflow needs to parse PR text.
+
+## Enforce it on main
+
+| Setting | Value |
+| --- | --- |
+| Target | `refs/heads/main` |
+| Required status check | `check` from the GitHub Actions app |
+| Require a branch up to date | Enabled |
+| Emergency bypass | Preserve the existing administrator bypass |
+| Pages publication | Manual workflow dispatch with the approved SHA |
+
+GitHub can match a check to an expected app. Its strict status rule keeps the test result tied to the current base branch. The `check` job is unconditional for PRs to `main`. Keep it free of path filters and failure overrides. The `deploy` job is conditional and stays outside the merge gate. [GitHub ruleset settings](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) · [Required check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+The existing `main-2` ruleset had an empty required-check list. Add `check` there after it reports green on the foundation PR, retaining the existing restriction on who can update `main`. Merge foundation PR #19 first. Then update PR #5 from the new `main` and review its fresh `check` result so it uses the workspace checks. The admin bypass is for emergencies. Record the reason and follow-up in the PR if it is used.
+
+## Verify the rollout
+
+- [ ] Confirm an unformatted file fails `pnpm format:check` and a lint error or warning fails `pnpm lint`.
+- [ ] Confirm a failed assertion fails the test step and the production browser suite runs successfully on a clean build.
+- [ ] Confirm GitHub reports `check` from GitHub Actions on the current PR head and lists it as required for `main`.
+- [ ] After merging #19, update #5 from `main` and confirm the current revision reports the expanded `check` before it is merged.
+
+## When to revisit
+
+Keep one required job while the repo has one web application. If another package or slower suite makes feedback materially slower, separate the checks and keep an unconditional aggregate job that requires each check to succeed. Add coverage thresholds after there is enough application code and test history to set a useful threshold. Consider code-owner review for workflow changes when there is a second eligible reviewer. [GitHub status check behavior](https://docs.github.com/en/pull-requests/reference/status-checks)
