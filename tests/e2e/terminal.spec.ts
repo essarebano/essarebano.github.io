@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import portfolio from '../../package.json' with { type: 'json' };
 
 function terminal(page: Page) {
   return {
@@ -32,14 +33,14 @@ test('clears the welcome and restores the same versioned banner on request', asy
   const { log } = terminal(page);
   const welcome = page.getByText('Welcome to my terminal.', { exact: true });
   await expect(welcome).toBeVisible();
-  const version = await page.locator('.release').textContent();
-  expect(version).toMatch(/v\d+\.\d+\.\d+$/);
+  const versionLabel = `Portfolio version v${portfolio.version}`;
+  await expect(page.locator('.release')).toHaveText(versionLabel);
   await run(page, 'clear');
   await expect(log).toBeEmpty();
   await expect(welcome).toHaveCount(0);
   await run(page, 'banner');
   await expect(log.getByText('Welcome to my terminal.', { exact: true })).toBeVisible();
-  await expect(log.locator('.release')).toHaveText(version!);
+  await expect(log.locator('.release')).toHaveText(versionLabel);
 });
 
 test('completes a unique prefix and restores an unsent draft from history', async ({ page }) => {

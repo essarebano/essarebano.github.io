@@ -12,10 +12,31 @@ PRs and ordinary pushes to `main` run the same validation. The package and deplo
 
 The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. A permanent baseline tag requires owner approval.
 
-1. Retrieve the known-good artifact and verify its SHA-256. If the artifact is unavailable, check out the recorded commit in an isolated worktree and run `npm ci --ignore-scripts && npm run build` with Node 24. Keep the recovered output for comparison and local smoke tests.
+1. Retrieve the known-good artifact and verify its SHA-256. To check the exact artifact, use a fresh workspace worktree with dependencies and Chromium installed. Extract the verified ZIP’s inner tar into its empty build directory and run the browser tests without a rebuild:
+
+   ```sh
+   mkdir -p apps/web/dist
+   unzip -p /absolute/path/to/pages.zip artifact.tar | tar -xf - -C apps/web/dist
+   pnpm exec playwright test
+   ```
+
+   If the artifact is unavailable, check out the recorded baseline commit in a separate worktree and run `npm ci --ignore-scripts && npm run build` with Node 24. Use that output for comparison and local smoke tests.
 2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. Deploy the approved restoration using the steps above.
 3. Verify the public SHA, repeat the browser smoke checks and record what was restored. A successful rebuild to serve locally verifies the recovery inputs, while a production rollback also requires its own approval and deployment.
 
 ## Terminal regression checks
 
 `pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
+
+### Reproduce the baseline measurements
+
+With the pinned Node, pnpm and Playwright versions, run `pnpm test`. Use a fresh browser context per test, the Playwright desktop and iPad Mini device profiles, and the local Vite production server without network or CPU throttling. Record the Playwright browser revision and device profile when comparing runs.
+
+For the current single-entry build, measure initial JavaScript and CSS separately after `pnpm build`:
+
+```sh
+gzip -n -c apps/web/dist/assets/index-*.js | wc -c
+gzip -n -c apps/web/dist/assets/index-*.css | wc -c
+```
+
+Record the byte counts against the commit. When the build gains split chunks, use the entry HTML and build manifest to add static imports and their styles to the initial total. Browser timings measured locally are lab results. Field Web Vitals require a separate approved measurement plan.
