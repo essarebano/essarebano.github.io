@@ -1,0 +1,153 @@
+import { expect, test } from '@playwright/test';
+
+test('opens the lazy Terminal under CSP, retains it through minimize, and closes cleanly', async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/desktop.html');
+  const launch = page.getByRole('button', { name: 'Terminal', exact: true });
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  await expect(frame).toHaveCount(0);
+  if (info.project.name === 'touch') await launch.tap();
+  else await launch.press('Enter');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.fill('whoami');
+  await input.press('Enter');
+  const log = page.getByRole('log');
+  await expect(log).toContainText('Front-end engineer');
+  const minimize = page.getByRole('button', { name: 'Minimize Terminal' });
+  if (info.project.name === 'touch') await minimize.tap();
+  else await minimize.press('Enter');
+  await expect(frame).toHaveCount(0);
+  await expect(launch).toBeFocused();
+  await page
+    .getByRole('button', { name: 'Restore Terminal', exact: true })
+    .click();
+  await expect(log).toContainText('Front-end engineer');
+  await page.getByRole('button', { name: 'Maximize Terminal' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Resize Terminal' }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Restore Terminal size' }).click();
+  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await expect(input).toHaveCount(0);
+  await expect(launch).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('moves and sizes by keyboard and pointer, reopens within a smaller viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  const launch = page.getByRole('button', { name: 'Terminal', exact: true });
+  await launch.click();
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  const move = page.getByRole('button', { name: 'Move Terminal' });
+  const resize = page.getByRole('button', { name: 'Resize Terminal' });
+  const initial = (await frame.boundingBox())!;
+  await move.press('ArrowRight');
+  await resize.press('ArrowLeft');
+  await expect
+    .poll(async () => (await frame.boundingBox())?.width)
+    .toBe(initial.width - 16);
+  const handle = (await move.boundingBox())!;
+  await page.mouse.move(handle.x + 20, handle.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 58, handle.y + 40);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await frame.boundingBox())?.x)
+    .toBe(initial.x + 54);
+  await page.reload();
+  await expect(frame).toHaveCount(0);
+  await launch.click();
+  await expect
+    .poll(async () => (await frame.boundingBox())?.x)
+    .toBe(initial.x + 54);
+  await page.setViewportSize({ width: 320, height: 520 });
+  await expect.poll(async () => (await frame.boundingBox())?.width).toBe(320);
+  await expect(
+    page.getByRole('button', { name: 'Close Terminal' }),
+  ).toBeInViewport();
+});
+
+test('keeps window controls usable if the Terminal chunk fails', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  const paths: string[] = [];
+  await page.route('**/assets/*.js', (route) => {
+    paths.push(route.request().url());
+    return route.abort();
+  });
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Terminal couldn’t open');
+  expect(paths.length).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Terminal window' }),
+  ).toHaveCount(0);
+});
+
+test('offers single-tap adjustments and holds the upper-left corner when resizing against an edge', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto('/desktop.html');
+  const control = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  const activate = async (name: string) => {
+    const button = control(name);
+    if (info.project.name === 'touch') await button.tap();
+    else await button.click();
+  };
+  await activate('Terminal');
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  const initial = (await frame.boundingBox())!;
+  await activate('Move Terminal');
+  await activate('Right');
+  await activate('Done');
+  const moved = (await frame.boundingBox())!;
+  expect(moved.x).toBe(initial.x + 16);
+  await activate('Resize Terminal');
+  await activate('Narrower');
+  await expect
+    .poll(async () => (await frame.boundingBox())?.width)
+    .toBe(moved.width - 16);
+  await activate('Done');
+  const resize = control('Resize Terminal');
+  await resize.focus();
+  for (let i = 0; i < 14; i++) await resize.press('ArrowRight');
+  const end = (await frame.boundingBox())!;
+  expect(end.x).toBe(moved.x);
+  expect(end.x + end.width).toBe(1100);
+});
+
+test('storage failure leaves geometry usable for the session', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new Error('Storage unavailable');
+      },
+    }),
+  );
+  await page.goto('/desktop.html');
+  const launch = page.getByRole('button', { name: 'Terminal', exact: true });
+  await launch.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'this session only' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Move Terminal' }).press('ArrowDown');
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  const expected = await frame.boundingBox();
+  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await launch.click();
+  await expect.poll(() => frame.boundingBox()).toEqual(expected);
+});

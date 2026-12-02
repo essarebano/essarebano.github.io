@@ -113,7 +113,8 @@ function CommandOutput({ entry }: { entry: Entry }) {
   }
 }
 
-export default function App() {
+export default function App({ embedded = false }: { embedded?: boolean } = {}) {
+  const Container = embedded ? 'div' : 'main';
   const [input, setInput] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [welcome, setWelcome] = useState(true);
@@ -193,32 +194,36 @@ export default function App() {
   }
 
   return (
-    <main className="layout">
-      <header className="masthead">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            &gt;_
-          </span>
-          <span>
-            essa<span className="brand-suffix"> / portfolio</span>
-          </span>
-        </div>
-        <a className="profile-link" href={github}>
-          GitHub
-        </a>
-      </header>
+    <Container className={embedded ? 'embedded-terminal' : 'layout'}>
+      {!embedded && (
+        <header className="masthead">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              &gt;_
+            </span>
+            <span>
+              essa<span className="brand-suffix"> / portfolio</span>
+            </span>
+          </div>
+          <a className="profile-link" href={github}>
+            GitHub
+          </a>
+        </header>
+      )}
 
       <section className="window" aria-label="Essa’s portfolio terminal">
-        <div className="window-bar">
-          <div className="window-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+        {!embedded && (
+          <div className="window-bar">
+            <div className="window-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <span className="window-title">
+              ~/portfolio <span>— zsh</span>
+            </span>
           </div>
-          <span className="window-title">
-            ~/portfolio <span>— zsh</span>
-          </span>
-        </div>
+        )}
 
         <div className="workspace">
           <div className="terminal" ref={terminalRef}>
@@ -315,6 +320,6 @@ export default function App() {
           </div>
         </footer>
       </section>
-    </main>
+    </Container>
   );
 }
