@@ -1,0 +1,39 @@
+# Portfolio OS delivery roadmap
+
+**Start at F01.** The existing 0.2.0 site stays the baseline. Version 0.3 is the internal foundation, 0.4 is the first public OS release, and 1.0 completes nine applications. Each row is a reviewable unit of work. Milestone order expresses dependencies, not calendar estimates. Estimate after the baseline audit and first vertical slice.
+
+| Work item | Needs | Requirements | Deliverable and evidence to close |
+|---|---|---|---|
+| **0.3 · F01 — Capture the baseline** | Current production SHA | P06, P12 | Verify the deployed SHA and downloaded artifact against the [review](REVIEW.md). Preserve a durable rollback copy and configuration. Tag the actual commit with owner approval. Commit repeatable tests for all eight commands, welcome/version replay, input history/draft, Tab, case, IME, errors, clear and touch. Separate stable interaction assertions from 0.2-only copy snapshots. |
+| F02 — Reproducible workspace and release controls | F01 | P12 | Pin compatible Node and pnpm versions, migrate to one frozen lockfile, strict TS/Vite, boundaries and CI. Add packages with their first consumer. A PR and main push validate the build; only an explicitly approved production release can publish. Prove this before merging migration work under the current auto-deploy workflow. |
+| F03 — Interaction and theme primitives | F02 | P01–P03, P12 | Document tokens, original/licensed assets, focus and motion. Demonstrate keyboard/touch menu and window controls, the Terminal theme, and a visible focused caret with reduced-motion behavior. |
+| **0.4 · D01 — First window** | F02, F03 | P02, P10 | Register one real app in the headless runtime, test singleton focus, stacking, clamping, resize, minimize/maximize/restore/close, error boundary and cleanup. Save geometry through a small adapter. |
+| D02 — Desktop and mobile entry | D01 | P01, P03 | Ship immediately skippable boot, accessible desktop launcher and switcher, mobile fullscreen navigation, and an empty desktop after reload. Only working apps appear. Verify touch keyboard and back/home. |
+| D03 — Public portfolio | F02, F03, owner content; D01 for app surfaces | P04, P05 | Review real profile, skills, experience, case studies, demo assets and redacted CV. Build Profile & CV and Project explorer plus all five direct route patterns from the same trusted content. Request nested URLs directly, refresh with scripts disabled and download the CV over HTTPS. |
+| D04 — Terminal and basic Settings | D01, D02, shared content from D03 | P06, P10 | Run F01’s shared interaction suite on the new Terminal, including welcome/version and replay. Use owner-approved D03 content fixtures for the three responses that replace Lorem. Check focused blinking caret, selection, reduced motion and command shortcuts. Persist local preferences/history and clamped geometry. Jobs, windows, environment and cwd start fresh. |
+| D05 — First public release | D01–D04 | P01–P06, P12 | Obtain verified copy, CV and human sign-off. Rehearse rollback, check CSP, mobile, direct routes, access and performance for this milestone. Publish only the approved SHA and record live smoke results. |
+| **0.5 · V01 — Mounted VFS** | D04 | P07 | Mount read-only content/system, writable guest home and ephemeral tmp. Expose minimal read/list in Terminal. Prove normalized paths, quotas, safe atomic writes, migration and a visible memory-only fallback. |
+| V02 — File explorer and Text editor | V01 | P07 | Edit a guest file, see the same revision in explorer and Terminal, reload, and verify persistence. Test stale writes, unsaved-close and confirmed reset. |
+| **0.6 · S01 — Parse the restricted language** | V01 | P08 | Build lexer/parser and registry against the published grammar. Verify quoting, case-preserving args, flags, syntax errors and bounded input before any mutation. |
+| S02 — Execute bounded commands | S01, V02, D01 runtime port | P08 | Integrate commands, pipes, redirects, aliases and scripts, plus the minimal cancellable job handle for interactive background work. Test status/output, read-only errors, conflicting redirects, limits, cancellation and legacy parity. |
+| **0.7 · R01 — Process services** | S02 | P09 | Add job lifecycle, scheduler and bounded typed IPC. Use fake clocks to verify missed-run policy, no overlap, parent cancellation and cleanup. |
+| R02 — System monitor | R01 | P09 | Expose accurate local process states and distinctly labeled simulated metrics. Demonstrate job creation, cancellation and no restored jobs. |
+| **0.8 · W01 — Tiling and advanced Settings** | D01, D04, V01 | P10 | Add deterministic tiling, preserve floating bounds and test migration, viewport changes, confirmed data reset and clean startup. |
+| **0.9 · E01 — Architecture viewer** | D01, published ADRs; R02 for runtime examples | P11 | Show the actual decisions and diagrams. Verify keyboard navigation and links back to source. |
+| E02 — Interactive simulation | D01, approved concept and assets | P11 | Ship one playable, lazy-loaded simulation. Check that its code is absent from initial JS and that close releases resources. |
+| **1.0 · Q01 — Stable release** | All earlier work | P01–P12 | Exercise all nine apps and [release gates](TESTING.md). Confirm security/privacy, recovery, keyboard, screen reader, real-device and production smoke evidence. Obtain approval and record release/rollback details. |
+
+## Review and ownership
+
+Essa supplies publishable content, product decisions and release approval. The implementer attaches the actual diff, requirement IDs, tests and results to each PR. The independent critic checks them, and the implementer resolves findings before human review. Track progress by work-item ID, PR and evidence link. A roadmap row is complete only after its acceptance evidence exists. None of the OS milestones have been marked complete.
+
+| Decision or input | Needed by | How it is settled |
+|---|---|---|
+| Browser/device versions, sample device and budget fixtures | F01/F02 before enforcing performance gates | Record reproducible versions and data sizes. Label lab and field evidence separately. |
+| Tool versions, storage strategy, quotas, shell limits | F02, V01 and S01/S02 respectively | Validate proposals with a narrow spike and test, record consequential changes through an ADR and owner review. Dexie and Release Please are optional proposals. |
+| Public name, visual assets and fallback type | F03/D05 | Use “Portfolio OS” as a working title. Confirm original branding, asset licenses and accessible palette before public launch. |
+| Profile, experience, project facts, CV, optional contact channel | D03 | Owner reviews the exact published content and download. |
+| Availability monitoring and alert destination | D05, if ongoing alerts are wanted | Choose the service and recipient before enabling alerts. Post-deployment smoke checks remain part of D05. |
+| Simulation concept | E02 | Owner selects a concept, inputs and observable completion condition before implementation. |
+
+Future custom analytics, bot enforcement at the edge and VPS hosting each need their own decision, privacy/security review and approval. See [deployment](DEPLOYMENT.md) and [security](SECURITY.md).
