@@ -8,24 +8,73 @@ const privateWorkspacePaths = [
   },
 ];
 
+const workspace = {
+  rules: {
+    'dynamic-import-boundaries': {
+      meta: {
+        type: 'problem',
+        schema: [{
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['regex', 'message'],
+            properties: { regex: { type: 'string' }, message: { type: 'string' } },
+            additionalProperties: false,
+          },
+        }],
+        messages: {
+          literalRequired: 'Use a fixed module path so the import can be checked.',
+          restricted: '{{reason}}',
+        },
+      },
+      create(context) {
+        const restrictions = context.options[0].map(({ regex, message }) => ({
+          pattern: new RegExp(regex),
+          message,
+        }));
+
+        return {
+          ImportExpression({ source }) {
+            const path = source.type === 'TemplateLiteral' && source.expressions.length === 0
+              ? source.quasis[0].value.cooked
+              : source.value;
+
+            if (typeof path !== 'string') {
+              context.report({ node: source, messageId: 'literalRequired' });
+              return;
+            }
+
+            const restriction = restrictions.find(({ pattern }) => pattern.test(path));
+            if (restriction) {
+              context.report({ node: source, messageId: 'restricted', data: { reason: restriction.message } });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
+function importRules(patterns) {
+  return {
+    'no-restricted-imports': ['error', { patterns }],
+    'workspace/dynamic-import-boundaries': ['error', patterns],
+  };
+}
+
 export default tseslint.config(
   { ignores: ['**/dist/', 'playwright-report/', 'test-results/'] },
   ...tseslint.configs.recommended,
   {
     files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: privateWorkspacePaths }],
-    },
+    plugins: { workspace },
+    rules: importRules(privateWorkspacePaths),
   },
   {
     files: ['packages/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [
-          ...privateWorkspacePaths,
-          { regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/', message: 'Workspace packages cannot import the web application.' },
-        ],
-      }],
-    },
+    rules: importRules([
+      ...privateWorkspacePaths,
+      { regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/', message: 'Workspace packages cannot import the web application.' },
+    ]),
   },
 );

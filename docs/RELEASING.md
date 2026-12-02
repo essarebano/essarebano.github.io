@@ -3,7 +3,7 @@
 ## Deploy an approved commit
 
 1. Review the checks for the exact commit on `main` and obtain explicit approval for production. Record the full approved SHA in the release discussion.
-2. Open [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml), select **Run workflow** on `main`, and enter that SHA in **approved_sha**. If `main` has advanced, the dispatch fails and a new approval is needed.
+2. Open [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml), select **Run workflow** on `main`, and enter that SHA in **approved_sha**. The workflow checks the approved SHA at dispatch and compares it with the current `main` tip again in the serialized deploy job. An older run or rerun fails if `main` has advanced. Review the new SHA and dispatch again.
 3. Verify the deploy job’s environment and SHA. Visit the public site over HTTPS, load the assets, and run `help`, `clear` and `banner` on desktop and a touch viewport. Record the run URL and smoke results. Preserve the approved build ZIP and its checksum in the owner’s durable storage before the Actions artifact expires.
 
 PRs and ordinary pushes to `main` run the same validation. The package and deploy jobs need a valid manual dispatch, and only deploy has Pages write access. The workflow gate takes effect after this change is merged. Obtain explicit approval for that transition as well.
@@ -21,7 +21,7 @@ The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557
    ```
 
    If the artifact is unavailable, check out the recorded baseline commit in a separate worktree and run `npm ci --ignore-scripts && npm run build` with Node 24. Use that output for comparison and local smoke tests.
-2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. Deploy the approved restoration using the steps above.
+2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. After approval, merge the restoration and dispatch its new `main` SHA.
 3. Verify the public SHA, repeat the browser smoke checks and record what was restored. A successful rebuild to serve locally verifies the recovery inputs, while a production rollback also requires its own approval and deployment.
 
 ## Terminal regression checks

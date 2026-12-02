@@ -59,6 +59,7 @@ a {
   min-height: 100vh;
   min-height: 100svh;
   place-items: center;
+  padding: 1.5rem;
   background: var(--terminal);
 }
 
@@ -91,8 +92,28 @@ a {
   background: var(--cyan);
 }
 
+.boot-message {
+  display: grid;
+}
+
+.boot-message > * { grid-area: 1 / 1; }
+
+.boot-message p { margin: 0; }
+
+.boot-progress { animation: hide-progress 0s 4s forwards; }
+
+.boot-recovery {
+  display: grid;
+  gap: .5rem;
+  visibility: hidden;
+  animation: show-recovery 0s 4s forwards;
+}
+
+@keyframes hide-progress { to { visibility: hidden; } }
+@keyframes show-recovery { to { visibility: visible; } }
+
 @media (prefers-reduced-motion: no-preference) {
-  .boot-mark i { animation: blink .8s steps(1, end) infinite; }
+  .boot-mark i { animation: blink .8s steps(1, end) 5; }
   @keyframes blink { 60% { opacity: 0; } }
 }
 

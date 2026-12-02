@@ -12,15 +12,22 @@
   </head>
   <body>
     <div id="root">
-      <div class="splash" role="status">
+      <div class="splash">
         <div class="boot-session">
           <span class="boot-mark" aria-hidden="true">%<i></i></span>
           <strong>Essa’s terminal</strong>
-          <span>Opening session…</span>
+          <div class="boot-message">
+            <p class="boot-progress" role="status">Opening session…</p>
+            <div class="boot-recovery">
+              <p>The terminal hasn’t loaded yet.</p>
+              <a href="./">Reload terminal</a>
+              <a href="https://github.com/essarebano">Open Essa’s GitHub profile</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <noscript>Enable JavaScript to use Essa’s terminal portfolio.</noscript>
+    <noscript>Enable JavaScript to use Essa’s terminal portfolio. <a href="https://github.com/essarebano">Open Essa’s GitHub profile</a></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -18,6 +18,22 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
+test('offers working recovery links when the startup script fails', async ({ page }) => {
+  const bundle = '**/assets/*.js';
+  await page.route(bundle, route => route.abort('failed'));
+  await page.reload();
+
+  const progress = page.getByRole('status').getByText('Opening session…');
+  await expect(progress).toBeHidden({ timeout: 8_000 });
+  await expect(page.getByText('The terminal hasn’t loaded yet.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Essa’s GitHub profile' }))
+    .toHaveAttribute('href', 'https://github.com/essarebano');
+
+  await page.unroute(bundle);
+  await page.getByRole('link', { name: 'Reload terminal' }).click();
+  await expect(terminal(page).input).toBeVisible();
+});
+
 test('lists the legacy commands and runs them case-insensitively', async ({ page }) => {
   const { log } = terminal(page);
   await run(page, '  HeLp  ');
