@@ -12,7 +12,7 @@ PRs and ordinary pushes to `main` run the same validation. The package and deplo
 
 The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. A permanent baseline tag requires owner approval.
 
-1. Retrieve the known-good artifact and verify its SHA-256. To check the exact artifact, use a fresh workspace worktree with dependencies and Chromium installed. Extract the verified ZIP’s inner tar into its empty build directory and run the browser tests without a rebuild:
+1. Retrieve the known-good artifact and verify its SHA-256. To check the exact artifact, use a fresh worktree of [the foundation PR](https://github.com/essarebano/essarebano.github.io/pull/19) at commit `2de3b20` with dependencies and Chromium installed. This pins the browser expectations to version 0.2.0. Extract the verified ZIP’s inner tar into its empty build directory and run the browser tests without a rebuild:
 
    ```sh
    mkdir -p apps/web/dist
