@@ -109,7 +109,7 @@ The project evolves through incremental, milestone-based development.
 | Version | Milestone | Status |
 | --- | --- | --- |
 | `0.2.0` | Interactive terminal | ✅ Implemented |
-| `0.3` | Architecture and workspace foundation | 📋 Planned |
+| `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls in review](https://github.com/essarebano/essarebano.github.io/pull/19) |
 | `0.4` | Desktop environment and portfolio | 📋 Planned |
 | `0.5` | Virtual filesystem and text editor | 📋 Planned |
 | `0.6` | Restricted shell and execution engine | 📋 Planned |
