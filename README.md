@@ -100,7 +100,11 @@ The proposed Portfolio OS introduces a modular architecture that separates prese
 - Inter-process communication
 - Local data persistence
 
-[📐 Explore the proposed architecture](https://github.com/essarebano/essarebano.github.io/pull/5)
+### Portfolio OS specification
+
+The live terminal is version 0.2.0. Revision 1.2 describes the planned Portfolio OS. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+
+[📐 Review the proposed architecture](https://github.com/essarebano/essarebano.github.io/pull/5)
 
 ## 🗺️ Roadmap
 
