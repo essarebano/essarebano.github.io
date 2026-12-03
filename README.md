@@ -150,7 +150,7 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm start
 ```
 
-Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`.
+Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
 
 Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
 
