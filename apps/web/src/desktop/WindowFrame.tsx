@@ -80,9 +80,21 @@ export function WindowFrame({
   } | null>(null);
   const suppressClick = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const frameRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const lastFocused = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (panel && !compact) panelRef.current?.querySelector('button')?.focus();
+    if (compact) {
+      if (panel) setPanel(null);
+      if (
+        lastFocused.current?.isConnected === false &&
+        document.activeElement === document.body
+      ) {
+        frameRef.current?.focus({ preventScroll: true });
+      }
+    } else if (panel) {
+      panelRef.current?.querySelector('button')?.focus();
+    }
   }, [panel, compact]);
   function closePanel() {
     setPanel(null);
@@ -152,11 +164,15 @@ export function WindowFrame({
   }
   return (
     <section
+      ref={frameRef}
       id={'window-' + win.id}
       tabIndex={-1}
       className="desk-frame"
       aria-label={title + ' window'}
-      onFocusCapture={focus}
+      onFocusCapture={(event) => {
+        lastFocused.current = event.target;
+        focus();
+      }}
       onPointerDownCapture={focus}
       hidden={win.minimized}
       style={{

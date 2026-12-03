@@ -62,7 +62,7 @@
 .desk-frame {
   position: absolute;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   border: 2px solid var(--ink);
   background: var(--paper);
   box-shadow: 3px 4px 6px #23252044;
@@ -103,11 +103,13 @@
   background: #e4e6df;
 }
 .desk button:focus-visible,
-.desk a:focus-visible {
+.desk a:focus-visible,
+.desk-frame:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 .desk-content {
+  grid-row: 3;
   overflow: auto;
   color: #f8f8f2;
   background: var(--terminal);
@@ -126,6 +128,7 @@
   font-size: clamp(0.47rem, 1.4cqw, 1.15rem);
 }
 .desk-grip {
+  grid-row: 4;
   border-top: 1px solid var(--ink);
   justify-content: space-between;
   padding-left: 0.6rem;
@@ -179,9 +182,7 @@
   }
 }
 .geometry-panel {
-  position: absolute;
-  z-index: 2;
-  inset: 2.8rem 0.25rem auto;
+  margin: 0.25rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
