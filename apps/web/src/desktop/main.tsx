@@ -11,7 +11,7 @@ import {
   type Bounds,
   type Size,
 } from '@portfolio/runtime';
-import { openGeometry } from './geometry';
+import { readGeometry, writeGeometry } from './geometry';
 import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
@@ -25,9 +25,10 @@ const apps = [
   },
 ];
 const runtime = createWindowRuntime(apps);
-const geometry = openGeometry().catch(() => undefined);
+
 function Desktop() {
   const windows = useSyncExternalStore(runtime.subscribe, runtime.getState);
+  const hasVisibleWindow = windows.some((win) => !win.minimized);
   const stage = useRef<HTMLDivElement>(null);
   const saved = useRef(new Map<string, Bounds>());
   const [warning, setWarning] = useState(false);
@@ -41,24 +42,22 @@ function Desktop() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  function focusWindow(id: string) {
+  function focusElement(id: string) {
     requestAnimationFrame(() =>
-      document.getElementById('window-' + id)?.focus({ preventScroll: true }),
+      document.getElementById(id)?.focus({ preventScroll: true }),
     );
   }
-  async function launch(id: string) {
-    if (!runtime.getState().some((w) => w.id === id)) {
-      const db = await geometry;
-      if (!db) setWarning(true);
+  function launch(id: string) {
+    if (!saved.current.has(id)) {
       try {
-        const bounds = await db?.read(id);
-        if (bounds && !saved.current.has(id)) saved.current.set(id, bounds);
+        const bounds = readGeometry(id);
+        if (bounds) saved.current.set(id, bounds);
       } catch {
         setWarning(true);
       }
     }
-    runtime.launch(id, area, saved.current.get(id));
-    focusWindow(id);
+    runtime.launch(id, saved.current.get(id));
+    focusElement('window-' + id);
   }
   function stop(id: string, close: boolean) {
     if (close) runtime.close(id);
@@ -67,15 +66,14 @@ function Desktop() {
       .getState()
       .filter((w) => !w.minimized)
       .at(-1);
-    if (next) focusWindow(next.id);
-    else document.getElementById('launch-' + id)?.focus();
+    focusElement(next ? 'window-' + next.id : 'launch-' + id);
   }
-  async function save(id: string) {
+  function save(id: string) {
     const win = runtime.getState().find((w) => w.id === id);
     if (!win) return;
     saved.current.set(id, win.bounds);
     try {
-      await (await geometry)?.write(id, win.bounds);
+      writeGeometry(id, win.bounds);
     } catch {
       setWarning(true);
     }
@@ -87,19 +85,20 @@ function Desktop() {
         <a href="./">Portfolio</a>
       </header>
       <div className="desk-area" ref={stage}>
-        {apps.map((app) => (
-          <button
-            key={app.id}
-            id={'launch-' + app.id}
-            className="desk-launch"
-            onClick={() => launch(app.id)}
-          >
-            <span aria-hidden="true" className="terminal-icon">
-              &gt;_
-            </span>
-            {app.title}
-          </button>
-        ))}
+        {!hasVisibleWindow &&
+          apps.map((app) => (
+            <button
+              key={app.id}
+              id={'launch-' + app.id}
+              className="desk-launch"
+              onClick={() => launch(app.id)}
+            >
+              <span aria-hidden="true" className="terminal-icon">
+                &gt;_
+              </span>
+              {app.title}
+            </button>
+          ))}
         {apps.map((app) => {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
@@ -128,12 +127,16 @@ function Desktop() {
             ? 'No open windows'
             : windows.length + ' window' + (windows.length === 1 ? '' : 's')}
         </span>
-        {windows.map((win) => (
-          <button key={win.id} onClick={() => launch(win.id)}>
-            {win.minimized ? 'Restore' : 'Focus'}{' '}
-            {apps.find((app) => app.id === win.id)?.title}
-          </button>
-        ))}
+        {apps.map((app) => {
+          const win = windows.find((window) => window.id === app.id);
+          if (!win && !hasVisibleWindow) return null;
+          const action = win ? (win.minimized ? 'Restore' : 'Focus') : 'Open';
+          return (
+            <button key={app.id} onClick={() => launch(app.id)}>
+              {action} {app.title}
+            </button>
+          );
+        })}
         {warning && (
           <span role="status">
             Window position is saved for this session only.
