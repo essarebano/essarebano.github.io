@@ -176,3 +176,60 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   await page.getByRole('button', { name: 'Close Terminal' }).click();
   await expect(launcher).toBeFocused();
 });
+
+test('keeps keyboard focus on the desktop while the Terminal chunk loads', async ({
+  page,
+}) => {
+  let releaseChunk!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    releaseChunk = resolve;
+  });
+  await page.route('**/assets/App-*.js', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  await expect(frame).toBeFocused();
+  const move = page.getByRole('button', { name: 'Move Terminal' });
+  await move.press('Enter');
+  const left = page.getByRole('button', { name: 'Left', exact: true });
+  try {
+    await expect(left).toBeFocused();
+  } finally {
+    releaseChunk();
+  }
+  await expect(
+    page.getByRole('textbox', { name: 'Terminal command' }),
+  ).toBeVisible();
+  await expect(left).toBeFocused();
+});
+
+test('keeps the adjustment controls clear of Terminal and dismisses them on compact entry', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await expect(input).toBeVisible();
+  await page.getByRole('button', { name: 'Move Terminal' }).press('Enter');
+  const panel = page.getByRole('group', { name: 'Move window' });
+  const panelBox = (await panel.boundingBox())!;
+  const contentBox = (await page.locator('.desk-content').boundingBox())!;
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(contentBox.y);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect(panel).toHaveCount(0);
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  await expect(frame).toBeFocused();
+  await expect(frame.and(page.locator(':focus-visible'))).toHaveCSS(
+    'outline-offset',
+    '-3px',
+  );
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await expect(
+    page.getByRole('button', { name: 'Move Terminal' }),
+  ).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});

@@ -126,10 +126,10 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const nextId = useRef(0);
 
   useLayoutEffect(() => {
-    if (window.matchMedia('(pointer: fine)').matches) {
+    if (!embedded && window.matchMedia('(pointer: fine)').matches) {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, []);
+  }, [embedded]);
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
