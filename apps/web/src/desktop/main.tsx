@@ -45,23 +45,8 @@ const compactLayout = matchMedia(
 );
 const bootKey = 'portfolio.boot.v1';
 
-function focusElement(id: string) {
-  requestAnimationFrame(() =>
-    document.getElementById(id)?.focus({ preventScroll: true }),
-  );
-}
-
 function activeWindow(windows = runtime.getState()) {
   return windows.filter((win) => !win.minimized).at(-1);
-}
-
-function showLauncher() {
-  const current = activeWindow();
-  if (!current) return;
-  for (const win of runtime.getState()) {
-    if (!win.minimized) runtime.minimize(win.id);
-  }
-  focusElement('launch-' + current.id);
 }
 
 function hasBooted() {
@@ -84,6 +69,7 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [focusRequest, setFocusRequest] = useState<{ id: string }>();
   const [booting, setBooting] = useState(
     () => !preferences.reduceMotion && !reducedMotion.matches && !hasBooted(),
   );
@@ -97,6 +83,25 @@ function Desktop() {
   const skip = useRef<HTMLButtonElement>(null);
   const homeButton = useRef<HTMLButtonElement>(null);
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
+
+  function focusElement(id: string) {
+    setFocusRequest({ id });
+  }
+
+  function showLauncher() {
+    const current = activeWindow();
+    if (!current) return;
+    for (const win of runtime.getState()) {
+      if (!win.minimized) runtime.minimize(win.id);
+    }
+    focusElement('launch-' + current.id);
+  }
+
+  useLayoutEffect(() => {
+    if (focusRequest) {
+      document.getElementById(focusRequest.id)?.focus({ preventScroll: true });
+    }
+  }, [focusRequest]);
 
   useEffect(() => {
     if (!booting) {

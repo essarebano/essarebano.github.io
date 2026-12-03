@@ -181,14 +181,36 @@ test('keeps history and preferences in memory when storage writes fail', async (
   await page
     .getByRole('button', { name: 'Open Terminal', exact: true })
     .click();
-  await command(page).fill('help');
-  await command(page).press('Enter');
+  const input = command(page);
+  await input.fill('help');
+  await input.press('Enter');
+  await expect(page.getByRole('log')).toContainText('List available commands');
   await page.getByRole('button', { name: 'Close Terminal' }).click();
+
+  // Deliver deferred window focus after the user has entered the reopened app.
+  await page.evaluate(() => {
+    const requestFrame = window.requestAnimationFrame;
+    const pending: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (callback) => pending.push(callback);
+    window.addEventListener(
+      'release-launch-frame',
+      () => {
+        window.requestAnimationFrame = requestFrame;
+        pending.forEach((callback) => callback(performance.now()));
+      },
+      { once: true },
+    );
+  });
   await page
     .getByRole('button', { name: 'Open Terminal', exact: true })
     .click();
-  await command(page).press('ArrowUp');
-  await expect(command(page)).toHaveValue('help');
+  await input.focus();
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('release-launch-frame')),
+  );
+  await expect(input).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toHaveValue('help');
   await page.getByRole('button', { name: 'Close Terminal' }).click();
   await page.getByRole('button', { name: 'Close Settings' }).click();
   await launcher(page, 'Settings').click();
