@@ -88,10 +88,15 @@ function Desktop() {
     () => !preferences.reduceMotion && !reducedMotion.matches && !hasBooted(),
   );
   const [compact, setCompact] = useState(compactLayout.matches);
+  const [keyboardViewport, setKeyboardViewport] = useState(false);
+  const fullScreen = compact || keyboardViewport;
+  const showSwitcher = !fullScreen || !active;
   const [area, setArea] = useState<Size>({ width: 0, height: 0 });
   const desktop = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
+  const homeButton = useRef<HTMLButtonElement>(null);
+  const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
   useEffect(() => {
     if (!booting) {
@@ -128,19 +133,31 @@ function Desktop() {
     let wasCompact = compactLayout.matches;
     const fitViewport = () => {
       const isCompact = compactLayout.matches;
-      if (isCompact && !wasCompact) {
+      if (isCompact !== wasCompact) {
         const current = activeWindow();
-        if (current) setMobileHistory(current.id);
+        const focused = document.activeElement;
+        if (current) {
+          if (isCompact) setMobileHistory(current.id);
+          if (
+            (isCompact && focused?.closest('.desk-status')) ||
+            (!isCompact && focused === homeButton.current)
+          ) {
+            focusElement('window-' + current.id);
+          }
+        }
       }
       wasCompact = isCompact;
       setCompact(isCompact);
       // Safari can resize only the visual viewport for its touch keyboard.
-      root.style.height =
+      const viewportHeight =
         (isCompact || touchPointer.matches) &&
         viewport?.scale === 1 &&
         viewport.height < innerHeight
-          ? viewport.height + 'px'
-          : '';
+          ? viewport.height
+          : undefined;
+      root.style.height =
+        viewportHeight === undefined ? '' : viewportHeight + 'px';
+      setKeyboardViewport(viewportHeight !== undefined);
       measure();
     };
     fitViewport();
@@ -157,9 +174,16 @@ function Desktop() {
 
   useEffect(() => {
     function navigate(event: PopStateEvent) {
-      if (!compactLayout.matches) return;
       // History can bring forward an app from this session. Reload starts empty.
       const id: unknown = event.state?.portfolioApp;
+      const skipEmptyEntry = staleAppEntry.current && !id && !activeWindow();
+      staleAppEntry.current = false;
+      if (skipEmptyEntry) {
+        // The app entry was current when the page reloaded. Back should pass
+        // the duplicate launcher and continue to the preceding page.
+        history.back();
+        return;
+      }
       if (
         typeof id === 'string' &&
         runtime.getState().some((win) => win.id === id)
@@ -175,14 +199,15 @@ function Desktop() {
   }, []);
 
   function launch(id: string) {
+    staleAppEntry.current = false;
     if (compact) setMobileHistory(id);
     runtime.launch(id, readGeometry(id));
     focusElement('window-' + id);
   }
 
   function home() {
+    showLauncher();
     if (history.state?.portfolioApp) history.back();
-    else showLauncher();
   }
 
   function stop(id: string, close: boolean) {
@@ -235,7 +260,11 @@ function Desktop() {
     >
       <header className="desk-menu">
         <strong>Essa’s desktop</strong>
-        {compact && active ? <button onClick={home}>Home</button> : null}
+        {compact && active && (
+          <button ref={homeButton} onClick={home}>
+            Home
+          </button>
+        )}
       </header>
       <div className="desk-area" ref={stage}>
         {!active && (
@@ -269,8 +298,8 @@ function Desktop() {
               manifest={app}
               area={area}
               layer={layer + 1}
-              compact={compact}
-              obscured={compact && active?.id !== win.id}
+              compact={fullScreen}
+              obscured={fullScreen && active?.id !== win.id}
               focus={() => runtime.focus(win.id)}
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
@@ -289,29 +318,39 @@ function Desktop() {
           );
         })}
       </div>
-      <footer className="desk-status">
-        <span>
-          {windows.length === 0
-            ? 'No open windows'
-            : windows.length + (windows.length === 1 ? ' window' : ' windows')}
-        </span>
-        {apps.map((app) => {
-          const win = windows.find((window) => window.id === app.id);
-          if (!win && !active) return null;
-          const action = win ? (win.minimized ? 'Restore' : 'Focus') : 'Open';
-          return (
-            <button key={app.id} onClick={() => launch(app.id)}>
-              {action} {app.title}
-            </button>
-          );
-        })}
-        {warning && (
-          <span role="status" className="desk-storage-warning">
-            Some local data could not be loaded or saved. Changes may be saved
-            for this session only.
-          </span>
-        )}
-      </footer>
+      {(showSwitcher || warning) && (
+        <footer className="desk-status">
+          {showSwitcher && (
+            <>
+              <span>
+                {windows.length === 0
+                  ? 'No open windows'
+                  : windows.length +
+                    (windows.length === 1 ? ' window' : ' windows')}
+              </span>
+              {apps.map((app) => {
+                const win = windows.find((window) => window.id === app.id);
+                if (!win && !active) return null;
+                const action = win
+                  ? win.minimized
+                    ? 'Restore'
+                    : 'Focus'
+                  : 'Open';
+                return (
+                  <button key={app.id} onClick={() => launch(app.id)}>
+                    {action} {app.title}
+                  </button>
+                );
+              })}
+            </>
+          )}
+          {warning && (
+            <span role="status" className="desk-storage-warning">
+              Local storage failed. Some changes last for this session only.
+            </span>
+          )}
+        </footer>
+      )}
     </main>
   );
 }

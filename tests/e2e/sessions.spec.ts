@@ -342,10 +342,10 @@ test('keeps an iPad landscape prompt reachable when its touch keyboard reduces t
   await input.tap();
   await page.evaluate(() => {
     const viewport = window.visualViewport!;
-    Object.defineProperty(viewport, 'height', { value: 360 });
+    Object.defineProperty(viewport, 'height', { value: 200 });
     viewport.dispatchEvent(new Event('resize'));
   });
-  await expect(page.locator('.desk')).toHaveCSS('height', '360px');
+  await expect(page.locator('.desk')).toHaveCSS('height', '200px');
   await expect
     .poll(() =>
       input.evaluate((element) => {
@@ -360,4 +360,86 @@ test('keeps an iPad landscape prompt reachable when its touch keyboard reduces t
     )
     .toBe(true);
   await expect(input).toBeFocused();
+});
+
+test('keeps the compact prompt and Run reachable while reporting failed storage', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage is full', 'QuotaExceededError');
+    };
+  });
+  await launcher(page, 'Terminal').click();
+  const input = command(page);
+  await input.fill('help');
+  await input.press('Enter');
+  const warning = page
+    .getByRole('status')
+    .filter({ hasText: 'this session only' });
+  await expect(warning).toBeVisible();
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { value: 256 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.desk')).toHaveCSS('height', '256px');
+  for (const control of [input, page.getByRole('button', { name: 'Run' })]) {
+    await expect
+      .poll(() =>
+        control.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const target = document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+          );
+          return element.contains(target);
+        }),
+      )
+      .toBe(true);
+  }
+  await expect(input).toBeFocused();
+  await expect(warning).toBeVisible();
+});
+
+test('keeps keyboard focus and a visible Back action when returning to desktop width', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/terminal.html');
+  await page.goto('/');
+  await launcher(page, 'Terminal').press('Enter');
+  const terminal = frame(page, 'Terminal');
+  await expect(terminal).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(
+    page.getByRole('button', { name: 'Home', exact: true }),
+  ).toBeFocused();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(terminal).toBeFocused();
+  await page.goBack();
+  await expect(launcher(page, 'Terminal')).toBeFocused();
+  await expect(terminal).toHaveCount(0);
+  await page.goForward();
+  await expect(terminal).toBeFocused();
+});
+
+test('browser Back leaves a clean launcher after reloading a mobile app', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/terminal.html');
+  await page.goto('/');
+  await launcher(page, 'Terminal').click();
+  await expect(command(page)).toBeVisible();
+  await page.reload();
+  await expect(launcher(page, 'Terminal')).toBeVisible();
+  await expect(frame(page, 'Terminal')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terminal\.html$/);
 });
