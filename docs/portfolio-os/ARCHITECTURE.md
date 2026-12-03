@@ -34,7 +34,10 @@ Create packages when their first consumer exists. Runtime and filesystem expose 
 Trusted repository MDX compiled at build time; validate frontmatter (id, title, slug, status, technologies where applicable). Generate plain text projection for shell/VFS and HTML for direct routes from same content. Static entry points /about/, /experience/, /projects/, /projects/:slug/, /resume/; root desktop. Verify base paths on Pages. No runtime compilation of guest MDX. Professional pages should remain usable without desktop JS. Use original or licensed assets.
 
 ## Persistence
-Browser adapters: IndexedDB for guest files/history/geometry, localStorage for small preferences (Dexie proposed, validate need). Version records; transactional writes; handle quota, unavailable storage and invalid records with visible warning and in-memory fallback. Never silently erase guest files; offer reset/export where feasible. Separate ephemeral process/window state from durable data. No cross-tab synchronization guarantee initially; detect conflicting writes or document last-write policy.
+Browser adapters: IndexedDB for guest files and history, localStorage for small preferences and window geometry (Dexie proposed, validate need). Version records; transactional writes; handle quota, unavailable storage and invalid records with visible warning and in-memory fallback. Never silently erase guest files; offer reset/export where feasible. Separate ephemeral process/window state from durable data. No cross-tab synchronization guarantee initially; detect conflicting writes or document last-write policy.
+
+
+The first window host stores one versioned localStorage record of four numbers per app. A completed move or resize must survive an immediate page reload. The adapter writes on a completed gesture or keyboard step and falls back to session memory when storage is unavailable. If multiple tabs save geometry for the same app, the last write wins.
 
 ## Analytics
 Typed allowlisted events (page_view, application_opened, project_viewed, resume_downloaded, demo_started, demo_completed). No-op implementation sends no requests. Future custom API requires separate ADR, privacy review, retention and abuse controls. No raw terminal input, files, environment or visitor text.

@@ -132,7 +132,7 @@ test('storage failure leaves geometry usable for the session', async ({
   page,
 }) => {
   await page.addInitScript(() =>
-    Object.defineProperty(window, 'indexedDB', {
+    Object.defineProperty(window, 'localStorage', {
       get() {
         throw new Error('Storage unavailable');
       },
@@ -150,4 +150,29 @@ test('storage failure leaves geometry usable for the session', async ({
   await page.getByRole('button', { name: 'Close Terminal' }).click();
   await launch.click();
   await expect.poll(() => frame.boundingBox()).toEqual(expected);
+});
+
+test('keeps compact keyboard focus visible and preserves floating geometry', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  const launcher = page.getByRole('button', { name: 'Terminal', exact: true });
+  const frame = page.getByRole('region', { name: 'Terminal window' });
+  await launcher.click();
+  await page.getByRole('button', { name: 'Move Terminal' }).press('ArrowRight');
+  const floating = await frame.boundingBox();
+  expect(floating).not.toBeNull();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.reload();
+  await launcher.click();
+  await expect.poll(async () => (await frame.boundingBox())?.width).toBe(390);
+  await expect(launcher).toHaveCount(0);
+  await expect(frame).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'Portfolio' })).toBeFocused();
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await expect.poll(() => frame.boundingBox()).toEqual(floating);
+  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await expect(launcher).toBeFocused();
 });

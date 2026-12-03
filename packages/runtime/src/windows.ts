@@ -55,14 +55,14 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
     getState: store.getState,
     subscribe: store.subscribe,
     focus,
-    launch(id: string, area: Size, saved?: Bounds) {
+    launch(id: string, saved?: Bounds) {
       const app = registry.get(id);
       if (!app) return false;
       if (store.getState().some((w) => w.id === id)) {
         focus(id);
         return true;
       }
-      const bounds = clampBounds(saved ?? app.initial, app.minimum, area);
+      const bounds = saved ?? app.initial;
       store.setState(
         [
           ...store.getState(),

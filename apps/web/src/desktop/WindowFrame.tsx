@@ -108,6 +108,11 @@ export function WindowFrame({
     setPanel(null);
     stop(close);
   }
+  function endGesture(e: PointerEvent<HTMLButtonElement>) {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    if (suppressClick.current) save();
+  }
   function handle(operation: Operation) {
     return {
       'aria-expanded': panel === operation,
@@ -134,11 +139,8 @@ export function WindowFrame({
         setPanel(null);
         change(g.bounds, operation, dx, dy);
       },
-      onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
-        if (drag.current?.id !== e.pointerId) return;
-        drag.current = null;
-        if (suppressClick.current) save();
-      },
+      onPointerUp: endGesture,
+      onLostPointerCapture: endGesture,
       onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
         suppressClick.current = false;
         const d = directions.find(([key]) => key === e.key);

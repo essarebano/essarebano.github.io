@@ -24,12 +24,12 @@ test('singleton order, visibility, and cleanup after unsubscribe', () => {
       .getState()
       .filter((win) => !win.minimized)
       .at(-1)?.id;
-  assert.equal(runtime.launch('unknown', area), false);
-  runtime.launch('terminal', area);
-  runtime.launch('other', area);
-  runtime.launch('third', area);
+  assert.equal(runtime.launch('unknown'), false);
+  runtime.launch('terminal');
+  runtime.launch('other');
+  runtime.launch('third');
   runtime.minimize('other');
-  runtime.launch('terminal', area);
+  runtime.launch('terminal');
   assert.equal(runtime.getState().length, 3);
   assert.equal(active(), 'terminal');
   runtime.close('terminal');
@@ -45,7 +45,7 @@ test('singleton order, visibility, and cleanup after unsubscribe', () => {
 });
 test('floating bounds survive minimize/maximize/restore and fit small viewports', () => {
   const runtime = createWindowRuntime([app]);
-  runtime.launch('terminal', area);
+  runtime.launch('terminal');
   runtime.place('terminal', { x: 500, y: 300, width: 400, height: 200 }, area);
   const bounds = runtime.getState()[0].bounds;
   assert.deepEqual(bounds, { x: 200, y: 280, width: 400, height: 200 });
