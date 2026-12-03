@@ -32,6 +32,7 @@ function Desktop() {
   const stage = useRef<HTMLDivElement>(null);
   const saved = useRef(new Map<string, Bounds>());
   const [warning, setWarning] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<{ id: string }>();
   const [area, setArea] = useState<Size>({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const element = stage.current!;
@@ -42,10 +43,14 @@ function Desktop() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    if (focusRequest) {
+      document.getElementById(focusRequest.id)?.focus({ preventScroll: true });
+    }
+  }, [focusRequest]);
+
   function focusElement(id: string) {
-    requestAnimationFrame(() =>
-      document.getElementById(id)?.focus({ preventScroll: true }),
-    );
+    setFocusRequest({ id });
   }
   function launch(id: string) {
     if (!saved.current.has(id)) {
