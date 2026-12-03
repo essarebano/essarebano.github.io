@@ -163,3 +163,10 @@ a {
     display: none;
   }
 }
+
+.desktop-fallback {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1.5rem;
+}

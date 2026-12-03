@@ -30,13 +30,13 @@ On 2026-12-03 UTC, the downloaded release archive matched the recorded SHA-256. 
 
 ## Terminal regression checks
 
-`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
+`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The production tests run the shared terminal interactions both in the desktop app and at `/terminal.html`. Separate tests start at the clean launcher and cover startup, navigation, persistence and the response to a synthetic visual-viewport resize. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
 
 ### Reproduce the baseline measurements
 
 With the pinned Node, pnpm and Playwright versions, run `pnpm test`. Use a fresh browser context per test, the Playwright desktop and iPad Mini device profiles, and the local Vite production server without network or CPU throttling. Record the Playwright browser revision and device profile when comparing runs.
 
-For the current single-entry build, measure initial JavaScript and CSS separately after `pnpm build`:
+For a single-entry baseline, measure initial JavaScript and CSS separately after `pnpm build`:
 
 ```sh
 gzip -n -c apps/web/dist/assets/index-*.js | wc -c

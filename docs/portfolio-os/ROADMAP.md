@@ -25,7 +25,7 @@
 
 ## Review and ownership
 
-Essa supplies publishable content, product decisions and release approval. The implementer attaches the actual diff, requirement IDs, tests and results to each PR. The independent critic checks them, and the implementer resolves findings before human review. Track progress by work-item ID, PR and evidence link. A roadmap row is complete only after its acceptance evidence exists. None of the OS milestones have been marked complete.
+Essa supplies publishable content, product decisions and release approval. The implementer attaches the actual diff, requirement IDs, tests and results to each PR. The independent critic checks them, and the implementer resolves findings before human review. Track progress by work-item ID, PR and evidence link. A roadmap row is complete only after its acceptance evidence exists. The F01/F02 foundation work is complete in [#6](https://github.com/essarebano/essarebano.github.io/issues/6). The [first-window PR](https://github.com/essarebano/essarebano.github.io/pull/20) provides the integration base for D02/D04 while it is in review.
 
 | Decision or input | Needed by | How it is settled |
 |---|---|---|
@@ -37,3 +37,10 @@ Essa supplies publishable content, product decisions and release approval. The i
 | Simulation concept | E02 | Owner selects a concept, inputs and observable completion condition before implementation. |
 
 Future custom analytics, bot enforcement at the edge and VPS hosting each need their own decision, privacy/security review and approval. See [deployment](DEPLOYMENT.md) and [security](SECURITY.md).
+
+
+## Parallel work and handoffs
+
+- D02’s launcher, mobile navigation and Settings, D03’s content validation and direct pages, and D05’s offline rollback rehearsal can proceed independently. The D03 apps and D02/D04 share the window host. D04 imports the approved D03 projection for `projects`, `skills` and `experience`. D05’s candidate assessment depends on all 0.4 slices and publication needs approval for that SHA.
+- After V01 supplies the mounted filesystem, V02 cross-app editing, the S01 parser and W01 tiling/preferences can proceed in parallel. Keep W01’s destructive reset tied to the VFS contract. S02 integrates the parser and shared VFS behavior after V02, and R01/R02 follow S02’s cancellable job handle.
+- E01 can render existing ADRs and architecture diagrams independently of R02 after the first window is available. Runtime examples depend on R02. E02 can proceed alongside E01 once the owner approves the simulation and its completion criteria. Q01 integrates the full stack after the feature and release prerequisites.

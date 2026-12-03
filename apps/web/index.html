@@ -1,46 +1,25 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#21222c" />
-    <meta name="description" content="Essa's interactive terminal portfolio." />
-    <link
-      rel="preload"
-      href="/fonts/fira-code-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta name="description" content="Essa Rebano’s portfolio desktop." />
+    <title>Essa’s portfolio desktop</title>
     <link rel="stylesheet" href="/src/index.css" />
-    <title>Essa • Terminal Portfolio</title>
   </head>
   <body>
     <div id="root">
-      <div class="splash">
+      <div class="desktop-fallback">
         <div class="boot-session">
-          <span class="boot-mark" aria-hidden="true">%<i></i></span>
-          <strong>Essa’s terminal</strong>
-          <div class="boot-message">
-            <p class="boot-progress" role="status">Opening session…</p>
-            <div class="boot-recovery">
-              <p>The terminal hasn’t loaded yet.</p>
-              <a href="./">Reload terminal</a>
-              <a href="https://github.com/essarebano"
-                >Open Essa’s GitHub profile</a
-              >
-            </div>
-          </div>
+          <strong>Essa’s desktop</strong>
+          <a href="./terminal.html">Open the standalone Terminal</a>
         </div>
       </div>
     </div>
-    <noscript
-      >Enable JavaScript to use Essa’s terminal portfolio.
-      <a href="https://github.com/essarebano"
-        >Open Essa’s GitHub profile</a
-      ></noscript
-    >
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/desktop/main.tsx"></script>
   </body>
 </html>

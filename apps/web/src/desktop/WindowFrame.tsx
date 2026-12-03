@@ -47,6 +47,8 @@ interface FrameProps {
   manifest: AppManifest;
   area: Size;
   layer: number;
+  compact: boolean;
+  obscured: boolean;
   children: ReactNode;
   place: (bounds: Bounds) => void;
   save: () => void;
@@ -59,6 +61,8 @@ export function WindowFrame({
   manifest,
   area,
   layer,
+  compact,
+  obscured,
   children,
   place,
   save,
@@ -70,7 +74,6 @@ export function WindowFrame({
 
   const [panel, setPanel] = useState<Operation | null>(null);
   const bounds = clampBounds(win.bounds, manifest.minimum, area);
-  const compact = area.width <= 600;
   const rect = compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds;
   const drag = useRef<{
     id: number;
@@ -96,6 +99,17 @@ export function WindowFrame({
       panelRef.current?.querySelector('button')?.focus();
     }
   }, [panel, compact]);
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (
+      focused instanceof HTMLElement &&
+      focused.matches('input, textarea, select') &&
+      frameRef.current?.contains(focused)
+    ) {
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [area.height]);
+
   function closePanel() {
     setPanel(null);
     trigger.current?.focus();
@@ -174,7 +188,7 @@ export function WindowFrame({
         focus();
       }}
       onPointerDownCapture={focus}
-      hidden={win.minimized}
+      hidden={win.minimized || obscured}
       style={{
         zIndex: layer,
         left: rect.x,
@@ -241,7 +255,13 @@ export function WindowFrame({
           <button onClick={closePanel}>Done</button>
         </div>
       )}
-      <div className="desk-content">
+      <div
+        className={
+          win.id === 'terminal'
+            ? 'desk-content desk-content-terminal'
+            : 'desk-content'
+        }
+      >
         <AppBoundary title={title}>
           <Suspense fallback={<p role="status">Opening {title}…</p>}>
             {children}

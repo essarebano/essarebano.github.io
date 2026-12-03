@@ -113,13 +113,25 @@ function CommandOutput({ entry }: { entry: Entry }) {
   }
 }
 
-export default function App({ embedded = false }: { embedded?: boolean } = {}) {
+interface CommandHistory {
+  read: () => string[];
+  write: (entries: string[]) => void;
+  limit: number;
+}
+
+export default function App({
+  embedded = false,
+  historyStore,
+}: {
+  embedded?: boolean;
+  historyStore?: CommandHistory;
+} = {}) {
   const Container = embedded ? 'div' : 'main';
   const [input, setInput] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [welcome, setWelcome] = useState(true);
-  const [history, setHistory] = useState<string[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(0);
+  const [history, setHistory] = useState(() => historyStore?.read() ?? []);
+  const [historyIndex, setHistoryIndex] = useState(history.length);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
@@ -143,8 +155,13 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     const command = submitted.toLowerCase();
     setInput('');
     setDraft('');
-    setHistory([...history, submitted]);
-    setHistoryIndex(history.length + 1);
+    const nextHistory = [...history, submitted];
+    const retained = historyStore
+      ? nextHistory.slice(-historyStore.limit)
+      : nextHistory;
+    historyStore?.write(retained);
+    setHistory(retained);
+    setHistoryIndex(retained.length);
 
     if (command === 'clear') {
       setWelcome(false);

@@ -81,7 +81,7 @@ React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace 
 ![Zustand](https://img.shields.io/badge/Zustand-443E38)
 ![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
 
-Later milestones introduce the headless runtime and Zustand.
+The desktop uses a headless Zustand window runtime. Later milestones add shared filesystem and process services.
 
 ## 🏗️ Architecture
 
@@ -114,7 +114,7 @@ The project evolves through incremental, milestone-based development.
 | --- | --- | --- |
 | `0.2.0` | Interactive terminal | ✅ Implemented |
 | `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls merged](https://github.com/essarebano/essarebano.github.io/pull/19) |
-| `0.4` | Desktop environment and portfolio | 🚧 [First working window](https://github.com/essarebano/essarebano.github.io/issues/7) |
+| `0.4` | Desktop environment and portfolio | 🚧 [Window runtime](https://github.com/essarebano/essarebano.github.io/issues/7), [desktop and Settings](https://github.com/essarebano/essarebano.github.io/issues/9), [verified portfolio content](https://github.com/essarebano/essarebano.github.io/issues/8) |
 | `0.5` | Virtual filesystem and text editor | 📋 Planned |
 | `0.6` | Restricted shell and execution engine | 📋 Planned |
 | `0.7` | Process management and system monitor | 📋 Planned |
@@ -150,7 +150,7 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm start
 ```
 
-Open `/desktop.html` on the local server to try the first OS window. Choose Terminal, then drag its title or Resize handle. For keyboard or touch adjustments, activate either handle and choose a direction. Minimize and restore to resume the session. Close and reopen to reuse its floating bounds. Reload starts with an empty desktop. The existing terminal is available at `/`.
+Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`.
 
 Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
 
