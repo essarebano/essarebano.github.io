@@ -272,3 +272,29 @@ test('can scroll to the command prompt in a short medium-width window', async ({
     )
     .toBe(true);
 });
+
+test('keeps the command input focused if it is selected just after launch', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  await page.evaluate(() => {
+    const requestFrame = window.requestAnimationFrame;
+    const pending: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (callback) => pending.push(callback);
+    window.addEventListener(
+      'release-launch-frame',
+      () => {
+        window.requestAnimationFrame = requestFrame;
+        pending.forEach((callback) => callback(performance.now()));
+      },
+      { once: true },
+    );
+  });
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.focus();
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('release-launch-frame')),
+  );
+  await expect(input).toBeFocused();
+});
