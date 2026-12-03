@@ -256,6 +256,7 @@ function Desktop() {
       data-theme={preferences.theme}
       data-motion={preferences.reduceMotion ? 'reduced' : undefined}
       data-compact={compact || undefined}
+      data-keyboard-viewport={keyboardViewport || undefined}
       ref={desktop}
     >
       <header className="desk-menu">

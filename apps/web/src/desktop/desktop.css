@@ -369,3 +369,7 @@
 .desk[data-compact] .desk-content {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
+
+.desk[data-keyboard-viewport] .embedded-terminal .status-bar {
+  display: none;
+}

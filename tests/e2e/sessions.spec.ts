@@ -346,19 +346,20 @@ test('keeps an iPad landscape prompt reachable when its touch keyboard reduces t
     viewport.dispatchEvent(new Event('resize'));
   });
   await expect(page.locator('.desk')).toHaveCSS('height', '200px');
-  await expect
-    .poll(() =>
-      input.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        return (
-          document.elementFromPoint(
+  for (const control of [input, page.getByRole('button', { name: 'Run' })]) {
+    await expect
+      .poll(() =>
+        control.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const target = document.elementFromPoint(
             rect.x + rect.width / 2,
             rect.y + rect.height / 2,
-          ) === element
-        );
-      }),
-    )
-    .toBe(true);
+          );
+          return element.contains(target);
+        }),
+      )
+      .toBe(true);
+  }
   await expect(input).toBeFocused();
 });
 
