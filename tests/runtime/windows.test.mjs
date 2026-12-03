@@ -60,3 +60,18 @@ test('floating bounds survive minimize/maximize/restore and fit small viewports'
     { x: 0, y: 0, width: 100, height: 50 },
   );
 });
+
+test('launch owns its bounds regardless of changes to the caller’s objects', () => {
+  const initial = { ...app.initial };
+  const saved = { x: 40, y: 50, width: 420, height: 300 };
+  const runtime = createWindowRuntime([{ ...app, initial }]);
+
+  runtime.launch('terminal', saved);
+  saved.x = 400;
+  assert.equal(runtime.getState()[0].bounds.x, 40);
+
+  runtime.close('terminal');
+  runtime.launch('terminal');
+  initial.x = 500;
+  assert.equal(runtime.getState()[0].bounds.x, 10);
+});

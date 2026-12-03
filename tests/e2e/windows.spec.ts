@@ -233,3 +233,29 @@ test('keeps the adjustment controls clear of Terminal and dismisses them on comp
   ).toBeVisible();
   await expect(panel).toHaveCount(0);
 });
+
+test('can scroll to the command prompt in a short medium-width window', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 700, height: 450 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await expect(input).toBeVisible();
+  const content = (await page.locator('.desk-content').boundingBox())!;
+  await page.mouse.move(content.x + 40, content.y + 40);
+  await page.mouse.wheel(0, 190);
+  await expect
+    .poll(() =>
+      input.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+          ) === element
+        );
+      }),
+    )
+    .toBe(true);
+});
