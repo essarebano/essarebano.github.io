@@ -141,7 +141,7 @@ Milestones represent development goals rather than fixed release dates. Follow t
 
 The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous integration and deployment.
 
-Pull requests and pushes to `main` run a frozen install, dependency audit, Prettier, ESLint, type checking, targeted unit tests and production browser tests. Reviewers use the pull request checklist and verify the required `check` result. Publishing requires a manual workflow dispatch for the approved SHA on `main`. See [the Pages release and rollback runbook](docs/RELEASING.md) and [the PR quality gate decision](docs/PR-QUALITY-SPIKE.md).
+Pull requests and pushes to `main` run a frozen install, dependency audit, Prettier, ESLint, type checking, targeted unit tests and production browser tests. Reviewers use the pull request checklist and verify the required `check` result. Successful main builds are retained as SHA-tagged GitHub prereleases. Publishing or rolling back the live site requires a manual workflow dispatch with an approved source SHA. See [the Pages release and rollback runbook](docs/RELEASING.md) and [the PR quality gate decision](docs/PR-QUALITY-SPIKE.md).
 
 Use the Node version in `.node-version` and the pnpm version in `package.json`.
 

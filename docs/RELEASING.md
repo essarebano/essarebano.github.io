@@ -6,11 +6,27 @@
 2. Open [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml), select **Run workflow** on `main`, and enter that SHA in **approved_sha**. The workflow checks the approved SHA at dispatch and compares it with the current `main` tip again in the serialized deploy job. An older run or rerun fails if `main` has advanced. Review the new SHA and dispatch again.
 3. Verify the deploy job’s environment and SHA. Visit the public site over HTTPS, load the assets, and run `help`, `clear` and `banner` on desktop and a touch viewport. Record the run URL and smoke results. Preserve the approved build ZIP and its checksum in the owner’s durable storage before the Actions artifact expires.
 
-PRs and ordinary pushes to `main` run the same validation. The package and deploy jobs need a valid manual dispatch, and only deploy has Pages write access. The workflow gate takes effect after this change is merged. Obtain explicit approval for that transition as well.
+PRs and pushes to `main` run the same validation. A passing push to `main` packages the tested `apps/web/dist` and publishes a build prerelease. A separate, approved dispatch publishes to Pages.
+
+## Find a retained build
+
+Each successful main build is recorded as `pages-build-<full-source-sha>` in [GitHub Releases](https://github.com/essarebano/essarebano.github.io/releases). The prerelease holds `pages-site.zip`, `SHA256SUMS`, and `build.json`. The metadata links the CI run and identifies the exact source revision. The release assets outlast the temporary Actions artifact.
+
+To retain an already deployed build while its original Pages artifact is still available, enter its approved source SHA and successful deployment run ID from the Actions URL in `approved_sha` and `archive_source_run`. The workflow checks the recorded main commit and requires a successful build and deployment in the same run. It then archives the exact files from that run. Backfill requires one available Pages artifact in the selected run. Leave `rollback_build` empty for backfill.
+
+To restore one of these releases, get explicit approval for its full source SHA. Run [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml) from current `main`. Enter the approved release source in `approved_sha` and its tag or full SHA in `rollback_build`. The workflow verifies the tag, source and archive checksum, then publishes the extracted files through the same Pages environment. Read the run summary for the archived source SHA. A successful rollback links back to its run in the release notes. The deploy job holds the deployment lock while checking the restored HTML routes over HTTPS. A failed live check after a completed deploy requires investigation of the live site.
+
+Before using a release in production, rehearse the restore locally with the downloaded files:
+
+```sh
+python3 scripts/pages_release.py restore /path/to/release full-source-sha /path/to/new-site
+```
+
+Serve that directory and run the matching smoke checks. The restore requires a fresh output path and stops on a missing archive, wrong SHA or checksum mismatch. If the older artifact uses the legacy Pages ZIP format, use the baseline procedure below.
 
 ## Recover a previous build
 
-The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. A permanent baseline tag requires owner approval.
+The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. The original bundle and checksum are retained in the [Pages rollback baseline release](https://github.com/essarebano/essarebano.github.io/releases/tag/pages-baseline-v0.2.0).
 
 1. Retrieve the known-good artifact and verify its SHA-256. To check the exact artifact, use a fresh worktree of [the foundation PR](https://github.com/essarebano/essarebano.github.io/pull/19) at commit `2de3b20` with dependencies and Chromium installed. This pins the browser expectations to version 0.2.0. Extract the verified ZIP’s inner tar into its empty build directory and run the browser tests without a rebuild:
 
