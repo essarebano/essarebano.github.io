@@ -1,12 +1,12 @@
 import { createStore } from 'zustand/vanilla';
 
 export interface Size {
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
 }
 export interface Bounds extends Size {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 export interface AppManifest {
   id: string;
@@ -15,10 +15,10 @@ export interface AppManifest {
   minimum: Size;
 }
 export interface AppWindow {
-  id: string;
-  bounds: Bounds;
-  minimized: boolean;
-  maximized: boolean;
+  readonly id: string;
+  readonly bounds: Bounds;
+  readonly minimized: boolean;
+  readonly maximized: boolean;
 }
 
 export function clampBounds(bounds: Bounds, minimum: Size, area: Size): Bounds {
@@ -62,7 +62,7 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
         focus(id);
         return true;
       }
-      const bounds = saved ?? app.initial;
+      const bounds = { ...(saved ?? app.initial) };
       store.setState(
         [
           ...store.getState(),
