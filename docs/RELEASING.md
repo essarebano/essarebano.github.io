@@ -10,7 +10,7 @@ PRs and ordinary pushes to `main` run the same validation. The package and deplo
 
 ## Recover a previous build
 
-The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. A permanent baseline tag requires owner approval.
+The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557e5c8257e0a9c7` from [run 46790199309](https://github.com/essarebano/essarebano.github.io/actions/runs/46790199309). The GitHub artifact ZIP SHA-256 is `15e2fad5e0eed97c482f641e6907ea22d81bd6bbc98815038bceaa485114bf19`. The archived build and that commit’s workflow, Node 24, and npm lockfile describe the same baseline. The original bundle and checksum are retained in the [Pages rollback baseline release](https://github.com/essarebano/essarebano.github.io/releases/tag/pages-baseline-v0.2.0).
 
 1. Retrieve the known-good artifact and verify its SHA-256. To check the exact artifact, use a fresh worktree of [the foundation PR](https://github.com/essarebano/essarebano.github.io/pull/19) at commit `2de3b20` with dependencies and Chromium installed. This pins the browser expectations to version 0.2.0. Extract the verified ZIP’s inner tar into its empty build directory and run the browser tests without a rebuild:
 
@@ -23,6 +23,10 @@ The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557
    If the artifact is unavailable, check out the recorded baseline commit in a separate worktree and run `npm ci --ignore-scripts && npm run build` with Node 24. Use that output for comparison and local smoke tests.
 2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. After approval, merge the restoration and dispatch its new `main` SHA.
 3. Verify the public SHA, repeat the browser smoke checks and record what was restored. A successful rebuild to serve locally verifies the recovery inputs, while a production rollback also requires its own approval and deployment.
+
+### Local restoration rehearsal
+
+On 2026-12-03 UTC, the downloaded release archive matched the recorded SHA-256. Its inner tar was extracted into an empty build directory in a detached checkout of `2de3b20` and served without rebuilding. All 14 baseline smoke tests passed using Playwright Chromium 159 on the desktop and iPad Mini emulation profiles. The checks included the banner/version, command handling, history, completion and touch shortcuts. The first OS release still needs its approved candidate SHA, device and accessibility evidence, and live deployment verification.
 
 ## Terminal regression checks
 
