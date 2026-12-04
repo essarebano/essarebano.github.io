@@ -38,7 +38,10 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The current iteration introduces a terminal-inspired interface featuring:
+The desktop includes Terminal, Settings and an Architecture viewer. It also
+shows the device’s local date and time and offers a session countdown.
+
+Terminal supports:
 
 - Interactive command execution
 - Command history and autocomplete
@@ -58,6 +61,8 @@ The current iteration introduces a terminal-inspired interface featuring:
 | `github` | Display my GitHub profile link |
 | `banner` | Replay the welcome banner |
 | `clear` | Clear the terminal |
+| `ls [path]` | List files in the virtual filesystem |
+| `cat path` | Read a virtual text file |
 
 > Professional portfolio content is currently under development.
 
@@ -115,7 +120,7 @@ The project evolves through incremental, milestone-based development.
 | `0.2.0` | Interactive terminal | ✅ Implemented |
 | `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls merged](https://github.com/essarebano/essarebano.github.io/pull/19) |
 | `0.4` | Desktop environment and portfolio | 🚧 [Window runtime](https://github.com/essarebano/essarebano.github.io/issues/7), [desktop and Settings](https://github.com/essarebano/essarebano.github.io/issues/9), [verified portfolio content](https://github.com/essarebano/essarebano.github.io/issues/8) |
-| `0.5` | Virtual filesystem and text editor | 📋 Planned |
+| `0.5` | Virtual filesystem and text editor | 🚧 [Virtual filesystem](https://github.com/essarebano/essarebano.github.io/issues/11) and [shared file apps](https://github.com/essarebano/essarebano.github.io/issues/12) |
 | `0.6` | Restricted shell and execution engine | 📋 Planned |
 | `0.7` | Process management and system monitor | 📋 Planned |
 | `0.8` | Window tiling and advanced settings | 📋 Planned |

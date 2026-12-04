@@ -278,14 +278,14 @@ export default function App({
     <Container className={embedded ? 'embedded-terminal' : 'layout'}>
       {!embedded && (
         <header className="masthead">
-          <div className="brand">
+          <h1 className="brand">
             <span className="brand-mark" aria-hidden="true">
               &gt;_
             </span>
             <span>
               essa<span className="brand-suffix"> / portfolio</span>
             </span>
-          </div>
+          </h1>
           <a className="profile-link" href={github}>
             GitHub
           </a>
@@ -313,7 +313,6 @@ export default function App({
                 <div className="echo" aria-hidden="true">
                   <Prompt /> <span>banner</span>
                 </div>
-                <h1 className="sr-only">Essa</h1>
                 <Banner />
                 <p className="hint">
                   Type{' '}

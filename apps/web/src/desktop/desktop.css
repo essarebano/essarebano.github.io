@@ -30,11 +30,51 @@
 }
 .desk-menu {
   border-bottom: 2px solid var(--ink);
-}
-.desk-menu {
+  flex-wrap: wrap;
   padding-inline: max(1rem, env(safe-area-inset-left))
     max(1rem, env(safe-area-inset-right));
   padding-top: max(0.3rem, env(safe-area-inset-top));
+}
+.desk-menu h1,
+.desk-boot-panel h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+.desk:has(.desk-timer:not([hidden])) {
+  grid-template-rows: fit-content(50%) minmax(0, 1fr) auto;
+}
+.desk-menu:has(.desk-timer:not([hidden])) {
+  min-height: 0;
+  overflow: auto;
+}
+.desk-date {
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+}
+.desk-timer,
+.desk-timer label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.desk-timer {
+  flex-basis: 100%;
+}
+.desk-timer[hidden] {
+  display: none;
+}
+.desk-timer input {
+  width: 5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.4rem;
+  font: inherit;
+}
+.desk-timer [role='timer'] {
+  font-variant-numeric: tabular-nums;
+}
+.desk-timer-status {
+  flex-basis: 100%;
 }
 .desk-area {
   position: relative;
@@ -131,6 +171,7 @@
   background: var(--hover);
 }
 .desk button:focus-visible,
+.desk-timer input:focus-visible,
 .desk-settings :is(select, input):focus-visible,
 .desk-frame:focus-visible {
   outline: 3px solid var(--focus);
@@ -297,7 +338,7 @@
   background: var(--paper);
 }
 
-.desk-boot-panel strong {
+.desk-boot-panel h1 {
   font-size: 1.35rem;
 }
 
@@ -371,5 +412,9 @@
 }
 
 .desk[data-keyboard-viewport] .embedded-terminal .status-bar {
+  display: none;
+}
+
+.desk[data-keyboard-viewport] .desk-date {
   display: none;
 }

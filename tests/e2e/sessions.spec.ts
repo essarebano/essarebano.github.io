@@ -410,6 +410,7 @@ test('keeps the compact prompt and Run reachable while reporting failed storage'
     viewport.dispatchEvent(new Event('resize'));
   });
   await expect(page.locator('.desk')).toHaveCSS('height', '256px');
+  await expect(page.locator('time')).toBeHidden();
   for (const control of [input, page.getByRole('button', { name: 'Run' })]) {
     await expect
       .poll(() =>

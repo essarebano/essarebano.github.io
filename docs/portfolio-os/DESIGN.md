@@ -19,3 +19,10 @@ The internal desktop at `/desktop.html` uses system UI type, grayscale window co
 The 0.4 launcher uses full-screen app windows on narrow screens and on touch screens up to 820 CSS pixels wide. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
 The desktop launcher icons are drawn with original CSS. Terminal continues to use the self-hosted Fira Code font and its bundled license.
+
+The desktop menu shows the visitor’s local date and time. Timer opens a countdown
+with a range of 1–120 minutes and controls to start, pause, resume and reset it.
+The menu hides the date while the on-screen keyboard shrinks the viewport.
+The timer uses a deadline so it can catch up when a suspended tab returns.
+Completion appears in the interface and is announced once by assistive technology.
+The countdown stays in the active page and clears on reload.

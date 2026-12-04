@@ -211,7 +211,7 @@ export function WindowFrame({
           </button>
         )}
         <button aria-label={'Minimize ' + title} onClick={() => dismiss(false)}>
-          −
+          <span aria-hidden="true">−</span>
         </button>
         {!compact && (
           <button
@@ -223,11 +223,11 @@ export function WindowFrame({
               maximize();
             }}
           >
-            {win.maximized ? '❐' : '□'}
+            <span aria-hidden="true">{win.maximized ? '❐' : '□'}</span>
           </button>
         )}
         <button aria-label={'Close ' + title} onClick={() => dismiss(true)}>
-          ×
+          <span aria-hidden="true">×</span>
         </button>
       </header>
       {panel && !compact && (
