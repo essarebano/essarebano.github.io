@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test';
+
+test('opens a clean desktop at the homepage and its existing address', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['/', '/desktop.html']) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.getByText('No open windows')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Terminal', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: 'Terminal command' }),
+    ).toHaveCount(0);
+  }
+});
+
+test('serves the dedicated page at missing paths with a real 404', async ({
+  page,
+}) => {
+  for (const path of [
+    '/missing',
+    '/projects/unavailable/deep/',
+    '/old/link.html?source=bookmark',
+  ]) {
+    const result = await page.goto(path);
+    expect(result?.status()).toBe(404);
+    await expect(page).toHaveURL(path);
+    await expect(page).toHaveTitle('Page not found · Essa Rebano');
+    await expect(
+      page.getByRole('main').getByRole('heading', { name: 'Page not found' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Skip startup' }),
+    ).toHaveCount(0);
+  }
+  const head = await page.request.head('/old/link.html');
+  expect(head.status()).toBe(404);
+  expect(head.headers()['content-type']).toContain('text/html');
+  expect(await head.text()).toBe('');
+  const css = await page.request.get('/404.css');
+  expect(css.ok()).toBe(true);
+  expect(css.headers()['content-type']).toContain('text/css');
+});
+
+test('offers visible keyboard recovery and a working standalone Terminal', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/broken/nested/link/');
+  const home = page.getByRole('link', { name: 'Open desktop' });
+  await page.keyboard.press('Tab');
+  await expect(home).toBeFocused();
+  await expect(home).toHaveCSS('outline-style', 'solid');
+  await home.press('Enter');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByText('No open windows')).toBeVisible();
+  await page.goBack();
+  await page.getByRole('link', { name: 'Open standalone Terminal' }).click();
+  await expect(page).toHaveURL('/terminal.html');
+  await expect(
+    page.getByRole('textbox', { name: 'Terminal command' }),
+  ).toBeVisible();
+});
+
+test.describe('with JavaScript disabled', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('keeps the error and recovery options readable at 320 CSS pixels', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect((await page.goto('/nested/missing/page/'))?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { name: 'Page not found' }),
+    ).toBeVisible();
+    const desktop = page.getByRole('link', { name: 'Open desktop' });
+    await expect(desktop).toHaveAttribute('href', '/');
+    await expect(
+      page.getByRole('link', { name: 'Open standalone Terminal' }),
+    ).toHaveAttribute('href', '/terminal.html');
+    expect(
+      await page.locator('html').evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await desktop.click();
+    await expect(
+      page.getByRole('link', { name: 'Open the standalone Terminal' }),
+    ).toBeVisible();
+  });
+});
