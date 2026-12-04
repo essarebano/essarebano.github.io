@@ -1,0 +1,12 @@
+flowchart TB
+  Checkout["Scoped branch"] --> Setup["Node 24 and pnpm 11.25"]
+  Setup --> Checks["Format, lint, types, unit and release tests"]
+  Checks --> Build["Vite production build and Playwright"]
+  Build --> Review["Review the diff and test evidence"]
+  Review --> PR["Pull request"]
+  PR --> Main["Reviewed merge to main"]
+  Main --> Archive["Rebuild, retest and retain a SHA-tagged archive"]
+  Archive --> Approval["Owner approves the full main SHA"]
+  Approval --> Pages["Manual GitHub Pages deployment"]
+  Pages --> Smoke["Verify HTTPS, entry points, assets and nested 404"]
+  Archive -. "Approved restore if needed" .-> Pages
