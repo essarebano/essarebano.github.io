@@ -1,0 +1,54 @@
+.file-app {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.file-app h2 {
+  margin-block: 0 0.5rem;
+}
+
+.file-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.file-app-field {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.5rem;
+}
+
+.file-app-field input,
+.file-app-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.45rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.file-app-field textarea {
+  min-height: 9rem;
+  resize: vertical;
+  font-family: monospace;
+}
+
+.file-app :is(button, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.file-app-list {
+  padding: 0;
+  list-style: none;
+}
+
+.file-app-list button {
+  max-width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}

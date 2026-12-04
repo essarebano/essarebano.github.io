@@ -14,3 +14,7 @@ Copy and move can overwrite a file or an empty directory of the same kind when e
 Storage errors leave the last known guest tree available in memory. The filesystem reports session-only changes and Terminal displays the warning. The adapter leaves the saved data intact and retries loading it after a page reload. The versioned snapshot can read the prototype fixture and stamps revisions when it next commits. The contract tests cover corrupt data, commit failure, revisions, UTF-8 byte quotas, path rules and persistence. The browser tests exercise the public Terminal entry, including the warning.
 
 In V01, use `ls [path]` and `cat path`. Paths start at `/home/guest` and preserve case. The whole argument is a single literal path. Shell flags, quoting, expansion and multiple arguments are part of S01/S02.
+
+## V02 integration
+
+File explorer and Text editor use the browser's shared VFS instance, so saving updates the explorer and Terminal immediately. The editor checks the opened file's revision before saving. A stale edit offers overwrite or save copy. Save copy requires an unused path. Closing a dirty editor and resetting guest files each require confirmation. The editor reports when a write remains in the current session, and protects trusted files in read-only mode.
