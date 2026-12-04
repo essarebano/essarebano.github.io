@@ -14,3 +14,8 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 ## First window implementation
 
 The internal desktop at `/desktop.html` uses system UI type, grayscale window controls and a keyboard focus ring. The stippled workspace, terminal icon and window chrome are original CSS and text covered by the repository copyright. Terminal uses its bundled [Fira Code font license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt) and Dracula colors. Window opening motion follows the reduced-motion preference.
+
+
+The 0.4 launcher uses full-screen app windows on narrow screens and on touch screens up to 820 CSS pixels wide. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
+
+The desktop launcher icons are drawn with original CSS. Terminal continues to use the self-hosted Fira Code font and its bundled license.

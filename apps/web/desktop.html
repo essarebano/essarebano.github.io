@@ -2,13 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Desktop · Essa’s portfolio</title>
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="description" content="Essa Rebano’s portfolio desktop." />
+    <title>Essa’s portfolio desktop</title>
     <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Enable JavaScript to open the desktop.</noscript>
+    <div id="root">
+      <div class="desktop-fallback">
+        <div class="boot-session">
+          <strong>Essa’s desktop</strong>
+          <a href="./terminal.html">Open the standalone Terminal</a>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/desktop/main.tsx"></script>
   </body>
 </html>

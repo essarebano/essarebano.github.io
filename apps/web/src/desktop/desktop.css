@@ -2,7 +2,10 @@
   --paper: #f8f7f1;
   --ink: #232520;
   --focus: #2658a0;
-  background: #bfc5bc;
+  --wallpaper: #bfc5bc;
+  --pattern: #939b90;
+  --hover: #e4e6df;
+  background: var(--wallpaper);
   color: var(--ink);
   color-scheme: light;
   display: grid;
@@ -28,27 +31,40 @@
 .desk-menu {
   border-bottom: 2px solid var(--ink);
 }
-.desk-menu a {
-  color: var(--ink);
+.desk-menu {
+  padding-inline: max(1rem, env(safe-area-inset-left))
+    max(1rem, env(safe-area-inset-right));
+  padding-top: max(0.3rem, env(safe-area-inset-top));
 }
 .desk-area {
   position: relative;
   overflow: hidden;
-  background-image: radial-gradient(#939b90 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--pattern) 0.8px, transparent 0.8px);
   background-size: 4px 4px;
+}
+.desk-launcher {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.65rem;
+  padding: 1rem;
+  overflow: auto;
 }
 .desk-launch {
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  margin: 1rem;
-  background: transparent;
+  min-width: 5.25rem;
+  padding: 0.6rem;
+  background: var(--paper);
   border: 0;
   color: var(--ink);
   font-weight: bold;
   cursor: pointer;
 }
-.terminal-icon {
+.app-icon {
   display: grid;
   place-items: center;
   width: 3rem;
@@ -77,7 +93,9 @@
 }
 .desk-title button,
 .desk-grip button,
-.desk-status button {
+.desk-status button,
+.desk-menu button,
+.desk-boot button {
   min-height: 2.75rem;
   min-width: 2.75rem;
   border: 0;
@@ -99,11 +117,21 @@
   border-left: 0;
   font-size: 1rem;
 }
-.desk :is(.desk-title, .desk-grip, .desk-status) button:hover {
-  background: #e4e6df;
+.desk
+  :is(
+    .desk-title,
+    .desk-grip,
+    .desk-status,
+    .desk-menu,
+    .desk-boot-panel,
+    .geometry-panel
+  )
+  button:not(:disabled):hover,
+.desk-launch:hover {
+  background: var(--hover);
 }
 .desk button:focus-visible,
-.desk a:focus-visible,
+.desk-settings :is(select, input):focus-visible,
 .desk-frame:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
@@ -111,6 +139,8 @@
 .desk-content {
   grid-row: 3;
   overflow: auto;
+}
+.desk-content-terminal {
   color: #f8f8f2;
   background: var(--terminal);
   color-scheme: dark;
@@ -142,6 +172,10 @@
 }
 .desk-status {
   justify-content: flex-start;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  row-gap: 0;
+  padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--ink);
   font-size: 0.875rem;
 }
@@ -169,7 +203,15 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .desk-frame {
+  .desk-boot-panel {
+    animation: boot-appear 180ms ease-out;
+  }
+  @keyframes boot-appear {
+    from {
+      transform: translateY(3px);
+    }
+  }
+  .desk:not([data-motion='reduced']) .desk-frame {
     animation: window-open 100ms ease-out;
   }
   @keyframes window-open {
@@ -205,6 +247,9 @@
 .embedded-terminal .command-field input {
   caret-color: var(--accent);
 }
+.desk[data-motion='reduced'] .command-field input {
+  caret-animation: manual;
+}
 @media (prefers-reduced-motion: reduce) {
   .embedded-terminal input {
     caret-animation: manual;
@@ -226,4 +271,105 @@
   .embedded-terminal .workspace {
     min-height: 0;
   }
+}
+
+.desk[data-theme='dark'] {
+  --paper: #303632;
+  --ink: #f5f4eb;
+  --focus: #b4caff;
+  --wallpaper: #242a27;
+  --pattern: #4d5750;
+  --hover: #414943;
+  color-scheme: dark;
+}
+
+.desk-boot {
+  place-items: center;
+  grid-template-rows: 1fr;
+}
+
+.desk-boot-panel {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  padding: 1.5rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.desk-boot-panel strong {
+  font-size: 1.35rem;
+}
+
+.desk-boot button,
+.desk-menu button {
+  padding-inline: 0.85rem;
+  border: 1px solid var(--ink);
+}
+
+.desk-settings {
+  padding: 1rem;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3rem;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+}
+
+.setting-row :is(select, input) {
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  accent-color: var(--focus);
+}
+
+.setting-row select {
+  min-height: 2.75rem;
+  margin-block: 0.2rem;
+  padding-inline: 0.45rem;
+  font: inherit;
+}
+
+.desk-settings p {
+  max-width: 48ch;
+  font-size: 0.875rem;
+}
+
+.desk-storage-warning {
+  flex-basis: 100%;
+  padding-block: 0.35rem;
+}
+
+.app-icon-settings::before {
+  content: '';
+  display: block;
+  width: 55%;
+  height: 55%;
+  background:
+    radial-gradient(circle at 30% 17%, var(--paper) 2px, transparent 2.5px),
+    radial-gradient(circle at 70% 50%, var(--paper) 2px, transparent 2.5px),
+    radial-gradient(circle at 40% 83%, var(--paper) 2px, transparent 2.5px),
+    linear-gradient(var(--paper), var(--paper)) center 17% / 100% 1px no-repeat,
+    linear-gradient(var(--paper), var(--paper)) center 50% / 100% 1px no-repeat,
+    linear-gradient(var(--paper), var(--paper)) center 83% / 100% 1px no-repeat;
+}
+
+.desk[data-compact] .desk-launcher {
+  justify-content: center;
+}
+
+.desk[data-compact] .command-field input {
+  font-size: 1rem;
+}
+
+.desk[data-compact] .desk-content {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.desk[data-keyboard-viewport] .embedded-terminal .status-bar {
+  display: none;
 }

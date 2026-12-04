@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
+
 test('opens the lazy Terminal under CSP, retains it through minimize, and closes cleanly', async ({
   page,
 }, info) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -131,6 +136,7 @@ test('offers single-tap adjustments and holds the upper-left corner when resizin
 test('storage failure leaves geometry usable for the session', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
   await page.addInitScript(() =>
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -170,7 +176,9 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   await expect(launcher).toHaveCount(0);
   await expect(frame).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(page.getByRole('link', { name: 'Portfolio' })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Home', exact: true }),
+  ).toBeFocused();
   await page.setViewportSize({ width: 1200, height: 850 });
   await expect.poll(() => frame.boundingBox()).toEqual(floating);
   await page.getByRole('button', { name: 'Close Terminal' }).click();
@@ -180,6 +188,7 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
 test('keeps keyboard focus on the desktop while the Terminal chunk loads', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
   let releaseChunk!: () => void;
   const gate = new Promise<void>((resolve) => {
     releaseChunk = resolve;
@@ -237,6 +246,10 @@ test('keeps the adjustment controls clear of Terminal and dismisses them on comp
 test('can scroll to the command prompt in a short medium-width window', async ({
   page,
 }) => {
+  test.skip(
+    test.info().project.name === 'touch',
+    'Floating mode at this width needs a fine pointer.',
+  );
   await page.setViewportSize({ width: 700, height: 450 });
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();

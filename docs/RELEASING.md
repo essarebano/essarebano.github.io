@@ -40,15 +40,19 @@ The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557
 2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. After approval, merge the restoration and dispatch its new `main` SHA.
 3. Verify the public SHA, repeat the browser smoke checks and record what was restored. A successful rebuild to serve locally verifies the recovery inputs, while a production rollback also requires its own approval and deployment.
 
+### Local restoration rehearsal
+
+On 2026-12-03 UTC, the downloaded release archive matched the recorded SHA-256. Its inner tar was extracted into an empty build directory in a detached checkout of `2de3b20` and served without rebuilding. All 14 baseline smoke tests passed using Playwright Chromium 159 on the desktop and iPad Mini emulation profiles. The checks included the banner/version, command handling, history, completion and touch shortcuts. The first OS release still needs its approved candidate SHA, device and accessibility evidence, and live deployment verification.
+
 ## Terminal regression checks
 
-`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
+`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The production tests run the shared terminal interactions both in the desktop app and at `/terminal.html`. Separate tests start at the clean launcher and cover startup, navigation, persistence and the response to a synthetic visual-viewport resize. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
 
 ### Reproduce the baseline measurements
 
 With the pinned Node, pnpm and Playwright versions, run `pnpm test`. Use a fresh browser context per test, the Playwright desktop and iPad Mini device profiles, and the local Vite production server without network or CPU throttling. Record the Playwright browser revision and device profile when comparing runs.
 
-For the current single-entry build, measure initial JavaScript and CSS separately after `pnpm build`:
+For a single-entry baseline, measure initial JavaScript and CSS separately after `pnpm build`:
 
 ```sh
 gzip -n -c apps/web/dist/assets/index-*.js | wc -c
