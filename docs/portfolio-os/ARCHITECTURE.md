@@ -42,3 +42,7 @@ The adapter keeps separate versioned records for preferences, each app’s four 
 Typed allowlisted events (page_view, application_opened, project_viewed, resume_downloaded, demo_started, demo_completed). No-op implementation sends no requests. Future custom API requires separate ADR, privacy review, retention and abuse controls. No raw terminal input, files, environment or visitor text.
 
 Introduce a narrow persistence adapter with its first durable consumer in 0.4. Save preferences, per-app geometry and terminal history, and start with no running jobs or open windows on reload. V01 extends the adapter to writable files and revision checks; W01 extends it to tiling and migration across versions. Test stale file writes separately from low-risk preferences that can use documented last-write semantics. Validate a moving/resizing window against the production CSP before settling on a rendering technique.
+
+## Architecture application
+
+The desktop loads the repository decision records and this document’s Mermaid diagram when the Architecture window opens. The app displays the diagram’s dependencies as accessible text, includes the Mermaid source, and links each decision to its GitHub source. Runtime examples can follow the System monitor once it is available.

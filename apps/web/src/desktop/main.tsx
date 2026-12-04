@@ -23,6 +23,7 @@ import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
 const Terminal = lazy(() => import('../App'));
+const Architecture = lazy(() => import('./Architecture'));
 const apps = [
   {
     id: 'terminal',
@@ -35,6 +36,12 @@ const apps = [
     title: 'Settings',
     initial: { x: 45, y: 32, width: 420, height: 295 },
     minimum: { width: 280, height: 230 },
+  },
+  {
+    id: 'architecture',
+    title: 'Architecture',
+    initial: { x: 88, y: 54, width: 610, height: 490 },
+    minimum: { width: 290, height: 220 },
   },
 ];
 const runtime = createWindowRuntime(apps);
@@ -286,7 +293,11 @@ function Desktop() {
                   aria-hidden="true"
                   className={'app-icon app-icon-' + app.id}
                 >
-                  {app.id === 'terminal' ? '>_' : null}
+                  {app.id === 'terminal'
+                    ? '>_'
+                    : app.id === 'architecture'
+                      ? '↔'
+                      : null}
                 </span>
                 {app.title}
               </button>
@@ -314,6 +325,8 @@ function Desktop() {
             >
               {app.id === 'terminal' ? (
                 <Terminal embedded historyStore={desktopHistory} />
+              ) : app.id === 'architecture' ? (
+                <Architecture />
               ) : (
                 <Settings
                   preferences={preferences}

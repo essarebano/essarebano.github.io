@@ -1,0 +1,60 @@
+.architecture {
+  max-width: 64ch;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.architecture-picker {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 100%;
+  font-weight: 600;
+}
+
+.architecture-picker select {
+  width: 100%;
+  min-height: 2.75rem;
+  font: inherit;
+  padding-inline: 0.5rem;
+}
+
+.architecture :is(a, select, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.architecture a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.architecture figure {
+  margin: 1.2rem 0;
+}
+
+.architecture-edges {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.architecture-edges li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.architecture-edges li span:not([role]) {
+  padding: 0.35rem;
+  border: 1px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.architecture details pre {
+  padding: 0.5rem;
+  border: 1px solid var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
