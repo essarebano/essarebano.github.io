@@ -112,7 +112,7 @@ export default function Architecture() {
   const record = records.find(({ path }) => path === selection);
 
   return (
-    <section className="architecture">
+    <section className="architecture" data-diagram={selectedDiagram?.id}>
       <label className="architecture-picker">
         Document
         <select

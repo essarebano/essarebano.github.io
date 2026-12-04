@@ -4,10 +4,14 @@
   padding: 1rem;
 }
 
+.architecture[data-diagram='issue-dependencies'] {
+  max-width: 75rem;
+}
+
 .architecture-picker {
   display: grid;
   gap: 0.25rem;
-  max-width: 100%;
+  max-width: min(100%, 64ch);
   font-weight: 600;
 }
 

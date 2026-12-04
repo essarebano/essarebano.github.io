@@ -208,4 +208,11 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
     )
     .toBeGreaterThan(3000);
   await popup.close();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await viewer.getByRole('button', { name: 'Maximize Architecture' }).click();
+  const map = viewer.getByRole('img', { name: /Map of release/ });
+  await expect
+    .poll(async () => (await map.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(1000);
 });
