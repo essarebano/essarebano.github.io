@@ -26,6 +26,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@portfolio/filesystem':
+        specifier: workspace:*
+        version: link:../../packages/filesystem
       '@portfolio/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
@@ -48,6 +51,8 @@ importers:
       vite:
         specifier: 8.4.0
         version: 8.4.0(@types/node@24.19.4)
+
+  packages/filesystem: {}
 
   packages/runtime:
     dependencies:

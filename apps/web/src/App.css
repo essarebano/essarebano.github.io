@@ -417,3 +417,9 @@
     font-size: 0.875rem;
   }
 }
+
+.file-output {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
