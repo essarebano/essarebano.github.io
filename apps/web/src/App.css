@@ -19,6 +19,8 @@
 }
 
 .brand {
+  margin: 0;
+  font-size: inherit;
   font-weight: 700;
 }
 .brand-suffix {
@@ -194,16 +196,21 @@
 
 .hint button {
   border: 0;
+  min-height: 1.5rem;
   padding: 0.08rem 0.27rem;
   margin: 0 0.04rem;
-  background: var(--rule);
+  background: var(--accent);
   border-radius: 0.2rem;
-  color: var(--accent);
+  color: var(--panel);
   cursor: pointer;
 }
 
 .hint button:hover {
-  background: #50546b;
+  background: #d4b8ff;
+}
+
+.hint button:focus-visible {
+  outline-color: var(--accent);
 }
 
 .entry {
@@ -283,7 +290,7 @@
 .run-button:hover,
 .run-button:focus-visible {
   background: var(--rule);
-  color: var(--accent);
+  color: #d4b8ff;
 }
 
 .sidebar {

@@ -84,6 +84,9 @@ test.describe('with JavaScript disabled', () => {
       await page.locator('html').evaluate((element) => element.scrollWidth),
     ).toBeLessThanOrEqual(320);
     await desktop.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Essa’s desktop',
+    );
     await expect(
       page.getByRole('link', { name: 'Open the standalone Terminal' }),
     ).toBeVisible();

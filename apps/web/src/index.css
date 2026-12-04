@@ -92,7 +92,8 @@ a {
   color: var(--muted);
 }
 
-.boot-session strong {
+.boot-session :is(strong, h1) {
+  margin: 0;
   font-size: clamp(1.6rem, 5vw, 2.5rem);
   color: #f8f8f2;
   letter-spacing: -0.04em;

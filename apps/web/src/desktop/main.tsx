@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createWindowRuntime, type Size } from '@portfolio/runtime';
+import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
 import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
 import { Settings } from './Settings';
@@ -322,7 +323,7 @@ function Desktop() {
     return (
       <main className="desk desk-boot" data-theme={preferences.theme}>
         <div className="desk-boot-panel">
-          <strong>Essa’s desktop</strong>
+          <h1>Essa’s desktop</h1>
           <button
             ref={skip}
             onClick={() => {
@@ -347,7 +348,8 @@ function Desktop() {
       ref={desktop}
     >
       <header className="desk-menu">
-        <strong>Essa’s desktop</strong>
+        <h1>Essa’s desktop</h1>
+        <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
             Home
