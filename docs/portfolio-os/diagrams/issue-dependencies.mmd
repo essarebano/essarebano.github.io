@@ -1,0 +1,28 @@
+flowchart TD
+  Desktop["Desktop and Terminal foundation · #21 merged"]
+  Content["Approved content, CV and direct routes · #8 on hold"]
+  Desktop --> Sessions["Finish session qualification · #9"]
+  Content --> Sessions
+  Sessions --> Release["Public release qualification · #10"]
+  Content --> Release
+  Custom404["Custom 404 deployed and verified · #23"] --> Release
+
+  Desktop --> VFS["Shared revisioned filesystem · #11"]
+  Sessions -. "Formal V01 prerequisite" .-> VFS
+  VFS --> Editor["Explorer, Editor and Terminal integration · #12"]
+  VFS --> Parser["Restricted syntax parser · first part of #13"]
+  Parser --> Shell["Bounded shell execution · second part of #13"]
+  Editor --> Shell
+  Shell --> Jobs["Jobs, scheduler, IPC and monitor · #14"]
+  VFS --> Tiling["Tiling, migration and safe reset · #15"]
+  Sessions --> Tiling
+  Desktop --> Explorer["Architecture viewer · first part of #16"]
+  Jobs --> Explorer
+  Concept["Owner selects the simulation and completion condition"]
+  Concept --> Simulation["Lazy-loaded simulation · second part of #16"]
+  Release --> Acceptance["Nine-app qualification · #17"]
+  Editor --> Acceptance
+  Jobs --> Acceptance
+  Tiling --> Acceptance
+  Explorer --> Acceptance
+  Simulation --> Acceptance

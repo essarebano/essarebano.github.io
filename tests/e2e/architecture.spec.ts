@@ -36,8 +36,9 @@ test('opens the architecture document on demand and shows repository sources', a
   ).toHaveAttribute('href', /\/docs\/portfolio-os\/ARCHITECTURE\.md$/);
 
   const select = window.getByRole('combobox', { name: 'Document' });
-  await select.focus();
-  await select.press('ArrowDown');
+  await select.selectOption({
+    label: 'ADR 0001: Modular monolith and workspace',
+  });
   await expect(
     window.getByRole('heading', { name: /ADR 0001:/ }),
   ).toBeVisible();
@@ -78,6 +79,24 @@ test('keeps the architecture viewer usable on a narrow touch-size screen', async
       diagram.evaluate((element) => element.scrollWidth <= element.clientWidth),
     )
     .toBe(true);
+  await select.selectOption({ label: 'Issue dependencies' });
+  const image = window.getByRole('img', {
+    name: /Map of release and implementation prerequisites/,
+  });
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() =>
+      image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await image.boundingBox())?.width ?? 0)
+    .toBeLessThan(320);
+  await window.getByText('Text version', { exact: true }).click();
+  await expect(window.getByRole('listitem')).toHaveCount(23);
+  await expect(
+    window.getByRole('listitem').filter({ hasText: 'Formal V01 prerequisite' }),
+  ).toBeVisible();
   await select.selectOption({ label: 'ADR 0003: Clean desktop persistence' });
   await expect(
     window.getByRole('heading', {
@@ -94,4 +113,99 @@ test('keeps the architecture viewer usable on a narrow touch-size screen', async
   await expect(
     page.getByRole('button', { name: 'Architecture', exact: true }),
   ).toBeVisible();
+});
+
+test('displays both rendered diagrams with expandable Mermaid source and a full-size image', async ({
+  page,
+}) => {
+  const diagramRequests: string[] = [];
+  page.on('request', (request) => {
+    if (
+      /\/(build-and-release|issue-dependencies)-[^/]+\.png$/.test(request.url())
+    ) {
+      diagramRequests.push(request.url());
+    }
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Architecture', exact: true })
+    .press('Enter');
+  const viewer = page.getByRole('region', { name: 'Architecture window' });
+  const picker = viewer.getByRole('combobox', { name: 'Document' });
+  await expect(picker).toBeVisible();
+  expect(diagramRequests).toEqual([]);
+  await picker.press('ArrowDown');
+
+  for (const { title, alt, source, filename, edges } of [
+    {
+      title: 'Build and release workflow',
+      alt: /from a scoped branch/,
+      source: 'Owner approves the full main SHA',
+      filename: 'build-and-release.mmd',
+      edges: 11,
+    },
+    {
+      title: 'Issue dependencies',
+      alt: /Map of release and implementation prerequisites/,
+      source: 'Nine-app qualification',
+      filename: 'issue-dependencies.mmd',
+      edges: 23,
+    },
+  ]) {
+    await expect(viewer.getByRole('heading', { name: title })).toBeVisible();
+    const image = viewer.getByRole('img', { name: alt });
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() =>
+        image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(900);
+    const textVersion = viewer.getByText('Text version', { exact: true });
+    await textVersion.press('Enter');
+    await expect(viewer.getByRole('listitem')).toHaveCount(edges);
+    await expect(
+      viewer.getByRole('listitem').filter({ hasText: source }).first(),
+    ).toBeVisible();
+    await textVersion.press('Enter');
+    const summary = viewer.getByText('Mermaid source', { exact: true });
+    await summary.press('Enter');
+    await expect(viewer.locator('pre')).toBeVisible();
+    await expect(viewer.locator('pre')).toContainText(source);
+    const downloadLink = viewer.getByRole('link', {
+      name: 'Download Mermaid source',
+    });
+    const response = await page.request.get(
+      await downloadLink.evaluate((link: HTMLAnchorElement) => link.href),
+    );
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toBe(
+      await viewer.locator('pre').textContent(),
+    );
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      downloadLink.press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe(filename);
+    expect(await download.failure()).toBeNull();
+    if (title === 'Build and release workflow') await picker.press('ArrowDown');
+  }
+
+  expect(diagramRequests).toHaveLength(2);
+  const link = viewer.getByRole('link', {
+    name: 'Open full-size diagram (new tab)',
+  });
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    link.press('Enter'),
+  ]);
+  await expect(popup).toHaveURL(/\/issue-dependencies-[^/]+\.png$/);
+  await expect
+    .poll(() =>
+      popup
+        .locator('img')
+        .evaluate((element: HTMLImageElement) => element.naturalWidth),
+    )
+    .toBeGreaterThan(3000);
+  await popup.close();
 });

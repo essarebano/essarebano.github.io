@@ -32,6 +32,12 @@
   margin: 1.2rem 0;
 }
 
+.architecture-diagram img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .architecture-edges {
   display: grid;
   gap: 0.25rem;
