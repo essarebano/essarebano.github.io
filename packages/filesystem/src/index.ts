@@ -254,6 +254,18 @@ export function createFilesystem({
     listeners.dispatchEvent(new Event('storage'));
   }
 
+  function publish(
+    paths: readonly string[],
+    persistence: Change['persistence'],
+  ): Change {
+    const update = Object.freeze({
+      paths: Object.freeze([...paths]),
+      persistence,
+    });
+    listeners.dispatchEvent(new CustomEvent('change', { detail: update }));
+    return update;
+  }
+
   async function refresh() {
     if (!storage || memoryOnly) return;
     try {
@@ -263,6 +275,7 @@ export function createFilesystem({
         return;
       }
       const [loadedRevision, guest] = readSnapshot(raw);
+      if (loadedRevision === revision) return;
       const next = new Map([
         ...[...nodes].filter(([path]) => path === home || !under(path, home)),
         ...guest,
@@ -270,6 +283,7 @@ export function createFilesystem({
       checkQuota(next);
       nodes = next;
       revision = loadedRevision;
+      publish([home], 'durable');
     } catch {
       fallBack();
     }
@@ -314,15 +328,10 @@ export function createFilesystem({
         if (written) revision = nextRevision;
       }
       nodes = next;
-      const update: Change = Object.freeze({
-        paths: Object.freeze([...paths]),
-        persistence:
-          !memoryOnly && under(paths.at(-1) ?? '/', home)
-            ? 'durable'
-            : 'session',
-      });
-      listeners.dispatchEvent(new CustomEvent('change', { detail: update }));
-      return update;
+      return publish(
+        paths,
+        !memoryOnly && under(paths.at(-1) ?? '/', home) ? 'durable' : 'session',
+      );
     });
   }
 
@@ -456,6 +465,11 @@ export function createFilesystem({
       options: TransferOptions = {},
     ) {
       return transfer(source, destination, true, options);
+    },
+    resetGuest() {
+      return change([temporary, home], (next) => {
+        for (const path of next.keys()) if (writable(path)) next.delete(path);
+      });
     },
     isMemoryOnly: () => memoryOnly,
     subscribeToStorage(listener: () => void) {

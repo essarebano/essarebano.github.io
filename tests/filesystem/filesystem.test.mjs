@@ -277,3 +277,21 @@ test('counts Unicode characters in path segments', async () => {
     code: 'INVALID_PATH',
   });
 });
+
+test('notifies active subscribers once when a different session commits a new snapshot', async () => {
+  const storage = makeStorage();
+  const browser = createFilesystem({ storage });
+  const other = createFilesystem({ storage });
+  const events = [];
+  browser.subscribe((change) => events.push(change));
+  assert.equal((await browser.list()).length, 0);
+  await other.writeText('cross-tab.txt', 'from a competing writer');
+  assert.equal(
+    (await browser.readText('cross-tab.txt')).text,
+    'from a competing writer',
+  );
+  await browser.list();
+  assert.deepEqual(events, [
+    { paths: ['/home/guest'], persistence: 'durable' },
+  ]);
+});

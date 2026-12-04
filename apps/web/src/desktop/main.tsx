@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createWindowRuntime, type Size } from '@portfolio/runtime';
+import { guestFiles } from '../adapters/guest-files';
+import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
 import { Settings } from './Settings';
 import {
   desktopHistory,
@@ -28,20 +30,37 @@ const apps = [
   {
     id: 'terminal',
     title: 'Terminal',
+    icon: '>_',
     initial: { x: 110, y: 74, width: 850, height: 550 },
     minimum: { width: 330, height: 230 },
   },
   {
     id: 'settings',
     title: 'Settings',
+    icon: '',
     initial: { x: 45, y: 32, width: 420, height: 295 },
     minimum: { width: 280, height: 230 },
   },
   {
     id: 'architecture',
     title: 'Architecture',
+    icon: '↔',
     initial: { x: 88, y: 54, width: 610, height: 490 },
     minimum: { width: 290, height: 220 },
+  },
+  {
+    id: 'files',
+    title: 'File explorer',
+    icon: '▤',
+    initial: { x: 65, y: 50, width: 420, height: 390 },
+    minimum: { width: 285, height: 240 },
+  },
+  {
+    id: 'editor',
+    title: 'Text editor',
+    icon: 'Aa',
+    initial: { x: 175, y: 95, width: 575, height: 430 },
+    minimum: { width: 290, height: 260 },
   },
 ];
 const runtime = createWindowRuntime(apps);
@@ -76,6 +95,12 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [editor, setEditor] = useState<{ id: number; request: FileRequest }>();
+  const editorSequence = useRef(0);
+  const editorDirty = useRef(false);
+  const editorBusy = useRef(false);
+  const resetInProgress = useRef(false);
+  const [resetting, setResetting] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ id: string }>();
   const [booting, setBooting] = useState(
     () => !preferences.reduceMotion && !reducedMotion.matches && !hasBooted(),
@@ -222,7 +247,57 @@ function Desktop() {
     if (history.state?.portfolioApp) history.back();
   }
 
+  function openFile(request: FileRequest) {
+    if (editorBusy.current || resetInProgress.current) return;
+    if (editorDirty.current && !window.confirm('Discard unsaved changes?'))
+      return;
+    editorDirty.current = false;
+    setEditor({ id: ++editorSequence.current, request });
+    launch('editor');
+  }
+
+  async function resetFiles() {
+    if (editorBusy.current || resetInProgress.current)
+      return 'A file operation is running.';
+    if (!window.confirm('Delete guest files and discard any open text edits?'))
+      return '';
+    resetInProgress.current = true;
+    setResetting(true);
+    try {
+      const update = await guestFiles.resetGuest();
+      editorDirty.current = false;
+      setEditor({
+        id: ++editorSequence.current,
+        request: { path: '/home/guest/Untitled.txt', existing: false },
+      });
+      return update.persistence === 'durable'
+        ? 'Guest files cleared.'
+        : 'Session files cleared. Storage is unavailable.';
+    } catch {
+      return 'Guest files could not be cleared.';
+    } finally {
+      resetInProgress.current = false;
+      setResetting(false);
+    }
+  }
+
+  useEffect(() => {
+    function protectDraft(event: BeforeUnloadEvent) {
+      if (editorDirty.current || editorBusy.current || resetInProgress.current)
+        event.preventDefault();
+    }
+    window.addEventListener('beforeunload', protectDraft);
+    return () => window.removeEventListener('beforeunload', protectDraft);
+  }, []);
+
   function stop(id: string, close: boolean) {
+    if (close && id === 'editor') {
+      if (editorBusy.current || resetInProgress.current) return;
+      if (editorDirty.current && !window.confirm('Discard unsaved changes?'))
+        return;
+      editorDirty.current = false;
+      setEditor(undefined);
+    }
     if (close) runtime.close(id);
     else runtime.minimize(id);
     const next = activeWindow();
@@ -293,11 +368,7 @@ function Desktop() {
                   aria-hidden="true"
                   className={'app-icon app-icon-' + app.id}
                 >
-                  {app.id === 'terminal'
-                    ? '>_'
-                    : app.id === 'architecture'
-                      ? '↔'
-                      : null}
+                  {app.icon}
                 </span>
                 {app.title}
               </button>
@@ -308,6 +379,40 @@ function Desktop() {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
           const win = windows[layer];
+          let content;
+          switch (app.id) {
+            case 'terminal':
+              content = <Terminal embedded historyStore={desktopHistory} />;
+              break;
+            case 'architecture':
+              content = <Architecture />;
+              break;
+            case 'files':
+              content = <FileExplorer open={openFile} reset={resetFiles} />;
+              break;
+            case 'editor':
+              content = (
+                <TextEditor
+                  key={editor?.id ?? 0}
+                  request={editor?.request}
+                  resetting={resetting}
+                  changed={(dirty) => {
+                    editorDirty.current = dirty;
+                  }}
+                  busy={(running) => {
+                    editorBusy.current = running;
+                  }}
+                />
+              );
+              break;
+            default:
+              content = (
+                <Settings
+                  preferences={preferences}
+                  change={changePreferences}
+                />
+              );
+          }
           return (
             <WindowFrame
               key={win.id}
@@ -323,16 +428,7 @@ function Desktop() {
               place={(bounds) => runtime.place(win.id, bounds, area)}
               save={() => save(win.id)}
             >
-              {app.id === 'terminal' ? (
-                <Terminal embedded historyStore={desktopHistory} />
-              ) : app.id === 'architecture' ? (
-                <Architecture />
-              ) : (
-                <Settings
-                  preferences={preferences}
-                  change={changePreferences}
-                />
-              )}
+              {content}
             </WindowFrame>
           );
         })}
