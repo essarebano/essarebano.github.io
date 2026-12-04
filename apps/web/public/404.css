@@ -1,0 +1,103 @@
+:root {
+  color-scheme: light;
+  --paper: #f8f7f1;
+  --ink: #232520;
+  --focus: #2658a0;
+  --wallpaper: #bfc5bc;
+  --pattern: #939b90;
+  --hover: #e4e6df;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--wallpaper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100svh;
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background-image: radial-gradient(var(--pattern) 0.8px, transparent 0.8px);
+  background-size: 4px 4px;
+}
+
+header {
+  padding: 0.7rem 1rem;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  font-weight: 700;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+
+section {
+  width: min(100%, 32rem);
+  padding: clamp(1.15rem, 5vw, 2.5rem);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 5vw, 2.35rem);
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0.8rem 0 1.5rem;
+  line-height: 1.55;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-underline-offset: 0.18em;
+}
+
+.primary {
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.primary:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #303632;
+    --ink: #f5f4eb;
+    --focus: #b4caff;
+    --wallpaper: #242a27;
+    --pattern: #4d5750;
+    --hover: #414943;
+  }
+}
