@@ -61,6 +61,8 @@ for (const entry of ['standalone', 'desktop']) {
         'github',
         'banner',
         'clear',
+        'ls',
+        'cat',
       ];
       await expect(log.getByRole('term')).toHaveText(names);
       await run(page, 'WHOAMI');

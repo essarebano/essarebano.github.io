@@ -1,4 +1,12 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from 'react';
+import { FileError } from '@portfolio/filesystem';
+import { guestFiles } from './adapters/guest-files';
 import { version } from '../../../package.json';
 import './App.css';
 
@@ -23,6 +31,8 @@ const commands = {
   github: 'Find Essa on GitHub',
   banner: 'Show the welcome banner',
   clear: 'Clear the terminal',
+  ls: 'List a virtual directory (ls [path])',
+  cat: 'Read a virtual file (cat path)',
 };
 
 const commandNames = Object.keys(commands) as Array<keyof typeof commands>;
@@ -31,6 +41,36 @@ interface Entry {
   id: number;
   submitted: string;
   command: string;
+  output?: string;
+  error?: boolean;
+}
+
+async function readVirtualFile(command: 'ls' | 'cat', path: string) {
+  if ((command === 'cat' && !path) || path.startsWith('-')) {
+    return {
+      output: 'Usage: ' + (command === 'ls' ? 'ls [path]' : 'cat path'),
+      error: true,
+    };
+  }
+  try {
+    if (command === 'cat')
+      return { output: (await guestFiles.readText(path)).text };
+    const entries = await guestFiles.list(path || undefined);
+    return {
+      output:
+        entries
+          .map(({ name, kind }) => (kind === 'directory' ? name + '/' : name))
+          .join('\n') || '(empty directory)',
+    };
+  } catch (error) {
+    return {
+      output:
+        error instanceof FileError
+          ? error.message
+          : 'Could not read the virtual filesystem.',
+      error: true,
+    };
+  }
 }
 
 function Prompt() {
@@ -62,6 +102,13 @@ function Banner() {
 
 function CommandOutput({ entry }: { entry: Entry }) {
   switch (entry.command) {
+    case 'ls':
+    case 'cat':
+      return entry.error ? (
+        <p className="error">{entry.output}</p>
+      ) : (
+        <pre className="file-output">{entry.output ?? 'Reading…'}</pre>
+      );
     case 'help':
       return (
         <dl className="help-output">
@@ -133,6 +180,10 @@ export default function App({
   const [history, setHistory] = useState(() => historyStore?.read() ?? []);
   const [historyIndex, setHistoryIndex] = useState(history.length);
   const [draft, setDraft] = useState('');
+  const memoryOnly = useSyncExternalStore(
+    guestFiles.subscribeToStorage,
+    guestFiles.isMemoryOnly,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(0);
@@ -149,10 +200,13 @@ export default function App({
   }, [entries]);
 
   function runCommand(value: string) {
-    const submitted = value.trim();
-    if (!submitted) return;
+    const line = value.trimStart();
+    if (!line) return;
 
-    const command = submitted.toLowerCase();
+    const name = line.split(/\s/, 1)[0].toLowerCase();
+    const filesystemCommand = name === 'ls' || name === 'cat';
+    const submitted = filesystemCommand ? line : line.trimEnd();
+    const command = filesystemCommand ? name : submitted.toLowerCase();
     setInput('');
     setDraft('');
     const nextHistory = [...history, submitted];
@@ -171,6 +225,16 @@ export default function App({
 
     const entry = { id: nextId.current++, submitted, command };
     setEntries((current) => [...current, entry]);
+    if (command === 'ls' || command === 'cat') {
+      const path = submitted.slice(name.length).trimStart();
+      void readVirtualFile(command, path).then(({ output, error }) => {
+        setEntries((current) =>
+          current.map((item) =>
+            item.id === entry.id ? { ...item, output, error } : item,
+          ),
+        );
+      });
+    }
   }
 
   function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
@@ -261,6 +325,12 @@ export default function App({
               </div>
             )}
 
+            {memoryOnly && (
+              <p role="status" className="error">
+                Guest file storage is unavailable. File changes last for this
+                session only.
+              </p>
+            )}
             <div className="transcript" role="log" aria-label="Command output">
               {entries.map((entry) => (
                 <div className="entry" key={entry.id}>
