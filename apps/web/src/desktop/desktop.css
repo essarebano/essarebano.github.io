@@ -414,3 +414,7 @@
 .desk[data-keyboard-viewport] .embedded-terminal .status-bar {
   display: none;
 }
+
+.desk[data-keyboard-viewport] .desk-date {
+  display: none;
+}

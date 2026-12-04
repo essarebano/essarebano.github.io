@@ -199,12 +199,19 @@ function Desktop() {
       measure();
     };
     fitViewport();
-    const observer = new ResizeObserver(measure);
+    let pendingMeasure = 0;
+    const observer = new ResizeObserver(() => {
+      // Measuring and updating window bounds during resize delivery can
+      // trigger another delivery in the same frame.
+      window.cancelAnimationFrame(pendingMeasure);
+      pendingMeasure = window.requestAnimationFrame(measure);
+    });
     observer.observe(element);
     compactLayout.addEventListener('change', fitViewport);
     viewport?.addEventListener('resize', fitViewport);
     return () => {
       observer.disconnect();
+      window.cancelAnimationFrame(pendingMeasure);
       compactLayout.removeEventListener('change', fitViewport);
       viewport?.removeEventListener('resize', fitViewport);
     };
