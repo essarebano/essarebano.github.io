@@ -55,17 +55,52 @@ test('switches working apps by keyboard and restores focus on close', async ({
   await page.goto('/');
   await launcher(page, 'Settings').press('Enter');
   await expect(frame(page, 'Settings')).toBeFocused();
-  await page
-    .getByRole('button', { name: 'Open Terminal', exact: true })
-    .press('Enter');
+  const openTerminal = page.getByRole('button', {
+    name: 'Open Terminal',
+    exact: true,
+  });
+  await expect(openTerminal.locator('.app-icon-terminal')).toBeInViewport();
+  await openTerminal.press('Enter');
   await expect(frame(page, 'Terminal')).toBeFocused();
-  await page
-    .getByRole('button', { name: 'Focus Settings', exact: true })
-    .press('Enter');
+  await expect(frame(page, 'Settings')).toBeVisible();
+  const focusSettings = page.getByRole('button', {
+    name: 'Focus Settings',
+    exact: true,
+  });
+  await expect(focusSettings.locator('.app-icon-settings')).toBeInViewport();
+  await focusSettings.press('Enter');
   await expect(frame(page, 'Settings')).toBeFocused();
   await page.getByRole('button', { name: 'Close Settings' }).press('Enter');
   await expect(frame(page, 'Terminal')).toBeFocused();
   await expect(frame(page, 'Settings')).toHaveCount(0);
+});
+
+test('keeps every app shortcut reachable near the compact breakpoint', async ({
+  page,
+}, info) => {
+  const width = info.project.name === 'touch' ? 821 : 601;
+  await page.setViewportSize({ width, height: 500 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const terminal = launcher(page, 'Terminal');
+  await expect(terminal).toBeVisible();
+  const availableApps = await page
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button')
+    .count();
+  await terminal.click();
+  const taskbar = page.locator('.desk-status');
+  const shortcuts = taskbar.getByRole('button');
+  await expect(shortcuts).toHaveCount(availableApps);
+  for (const shortcut of await shortcuts.all()) {
+    await expect(shortcut).toBeInViewport({ ratio: 1 });
+    await expect(shortcut.locator('.app-icon')).toBeVisible();
+  }
+  await taskbar
+    .getByRole('button', { name: 'Open Settings', exact: true })
+    .click();
+  await expect(frame(page, 'Settings')).toBeFocused();
+  await expect(frame(page, 'Terminal')).toBeVisible();
 });
 
 test('keeps preferences and history across reload while starting a fresh session', async ({
