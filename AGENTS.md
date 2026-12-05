@@ -1,4 +1,7 @@
 # Agent instructions
+
+Update the root README whenever an issue is completed. Record the completed work and link the issue. Keep any remaining work linked to its follow-up issue.
+
 Read [the product specification](docs/portfolio-os/SPEC.md), the relevant companion specifications and the [decision records](docs/decisions/) before editing. Approved user requirements take precedence; proposed implementation details may be refined via ADR and human approval. Do not invent career facts or requirements. Work on scoped branch; inspect existing code and tests first. Preserve legacy behavior and version history. Implement smallest coherent vertical slice; avoid speculative dependencies, abstractions and packages. Add behavior tests and docs with changes. Never bypass quality gates, weaken security silently, commit secrets, merge or deploy without explicit human approval.
 
 Workflow: implementer (Ponytail principles: minimal sufficient implementation) → automated checks → independent critic (correctness, UX, accessibility, security, maintainability, boundaries) → fix/retest → human review. Critic inspects actual diff and test evidence, not just summary. If separate agent unavailable, explicitly report that review was self-review. Report changed files, requirement IDs, commands/results, failures, assumptions, deviations and remaining risks. Do not claim tests ran if not executed. Stop for material scope or architecture changes. Keep ADRs and changelog current. No autonomous production actions.

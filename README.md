@@ -38,8 +38,10 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The desktop includes Terminal, Settings and an Architecture viewer. It also
+The desktop includes Terminal, Settings, Architecture, File explorer and Text editor. It also
 shows the device’s local date and time and offers a session countdown.
+
+On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
 
 Terminal supports:
 
@@ -64,7 +66,7 @@ Terminal supports:
 | `ls [path]` | List files in the virtual filesystem |
 | `cat path` | Read a virtual text file |
 
-> Professional portfolio content is currently under development.
+> Approved content for `projects`, `skills` and `experience` is tracked in [issue #8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
 ## 🛠️ Technology stack
 
@@ -86,7 +88,7 @@ React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace 
 ![Zustand](https://img.shields.io/badge/Zustand-443E38)
 ![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
 
-The desktop uses a headless Zustand window runtime. Later milestones add shared filesystem and process services.
+The desktop uses a headless Zustand window runtime. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
 
 ## 🏗️ Architecture
 
@@ -107,7 +109,7 @@ The proposed Portfolio OS introduces a modular architecture that separates prese
 
 ### Portfolio OS specification
 
-The live terminal is version 0.2.0. Revision 1.2 describes the planned Portfolio OS. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+The live site opens the Portfolio OS desktop. The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the planned Portfolio OS. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
 
 [📐 Review the proposed architecture](https://github.com/essarebano/essarebano.github.io/pull/5)
 
@@ -118,13 +120,13 @@ The project evolves through incremental, milestone-based development.
 | Version | Milestone | Status |
 | --- | --- | --- |
 | `0.2.0` | Interactive terminal | ✅ Implemented |
-| `0.3` | Architecture and workspace foundation | 🚧 In progress · [workspace and release controls merged](https://github.com/essarebano/essarebano.github.io/pull/19) |
-| `0.4` | Desktop environment and portfolio | 🚧 [Window runtime](https://github.com/essarebano/essarebano.github.io/issues/7), [desktop and Settings](https://github.com/essarebano/essarebano.github.io/issues/9), [verified portfolio content](https://github.com/essarebano/essarebano.github.io/issues/8) |
-| `0.5` | Virtual filesystem and text editor | 🚧 [Virtual filesystem](https://github.com/essarebano/essarebano.github.io/issues/11) and [shared file apps](https://github.com/essarebano/essarebano.github.io/issues/12) |
-| `0.6` | Restricted shell and execution engine | 📋 Planned |
-| `0.7` | Process management and system monitor | 📋 Planned |
+| `0.3` | Architecture and workspace foundation | [Workspace foundation complete](https://github.com/essarebano/essarebano.github.io/issues/6) |
+| `0.4` | Desktop environment and portfolio | [Window runtime](https://github.com/essarebano/essarebano.github.io/issues/7) and [desktop and mobile sessions](https://github.com/essarebano/essarebano.github.io/issues/9) complete · [Verified portfolio content pending](https://github.com/essarebano/essarebano.github.io/issues/8) |
+| `0.5` | Virtual filesystem and text editor | [Virtual filesystem](https://github.com/essarebano/essarebano.github.io/issues/11) and [shared file apps](https://github.com/essarebano/essarebano.github.io/issues/12) complete |
+| `0.6` | Restricted shell and execution engine | [Parser merged](https://github.com/essarebano/essarebano.github.io/pull/33) · [Terminal execution pending](https://github.com/essarebano/essarebano.github.io/issues/13) |
+| `0.7` | Process management and system monitor | 📋 [Job lifecycle and System monitor planned](https://github.com/essarebano/essarebano.github.io/issues/14) |
 | `0.8` | Window tiling and advanced settings | 📋 Planned |
-| `0.9` | Architecture explorer and simulation | 📋 Planned |
+| `0.9` | Architecture explorer and simulation | Architecture viewer live · [Simulation pending](https://github.com/essarebano/essarebano.github.io/issues/16) |
 | `1.0` | Stable Portfolio OS release | 🎯 Target |
 
 Milestones represent development goals rather than fixed release dates. Follow the [development tracker](https://github.com/essarebano/essarebano.github.io/issues) for progress.
@@ -158,6 +160,8 @@ pnpm start
 Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
 
 Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
+
+Live verification for [the deployed `a6763f1` build](https://github.com/essarebano/essarebano.github.io/actions/runs/47499590625) passed 116 end-to-end tests with two expected skips in desktop Chromium and iPad Mini emulation. Physical iPad keyboard and IME verification is tracked in [issue #17](https://github.com/essarebano/essarebano.github.io/issues/17).
 
 ## 🌱 Always evolving
 
