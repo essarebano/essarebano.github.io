@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { FileError } from '@portfolio/filesystem';
+import { commands } from '@portfolio/shell';
 import { guestFiles } from './adapters/guest-files';
 import { version } from '../../../package.json';
 import './App.css';
@@ -21,19 +22,6 @@ const glyphs = [
 const banner = glyphs[0]
   .map((_, row) => glyphs.map((glyph) => glyph[row]).join('  '))
   .join('\n');
-
-const commands = {
-  help: 'List available commands',
-  whoami: 'Meet Essa',
-  projects: 'Browse project notes',
-  skills: 'Read the skills summary',
-  experience: 'Read the work history',
-  github: 'Find Essa on GitHub',
-  banner: 'Show the welcome banner',
-  clear: 'Clear the terminal',
-  ls: 'List a virtual directory (ls [path])',
-  cat: 'Read a virtual file (cat path)',
-};
 
 const commandNames = Object.keys(commands) as Array<keyof typeof commands>;
 
