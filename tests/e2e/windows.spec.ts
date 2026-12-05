@@ -29,9 +29,12 @@ test('opens the lazy Terminal under CSP, retains it through minimize, and closes
   else await minimize.press('Enter');
   await expect(frame).toHaveCount(0);
   await expect(launch).toBeFocused();
-  await page
-    .getByRole('button', { name: 'Restore Terminal', exact: true })
-    .click();
+  const restore = page.getByRole('button', {
+    name: 'Restore Terminal',
+    exact: true,
+  });
+  await expect(restore.locator('.app-icon-terminal')).toBeInViewport();
+  await restore.click();
   await expect(log).toContainText('Front-end engineer');
   await page.getByRole('button', { name: 'Maximize Terminal' }).click();
   await expect(

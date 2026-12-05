@@ -72,6 +72,14 @@ const compactLayout = matchMedia(
 );
 const bootKey = 'portfolio.boot.v1';
 
+function AppIcon({ app }: { app: (typeof apps)[number] }) {
+  return (
+    <span aria-hidden="true" className={'app-icon app-icon-' + app.id}>
+      {app.icon}
+    </span>
+  );
+}
+
 function activeWindow(windows = runtime.getState()) {
   return windows.filter((win) => !win.minimized).at(-1);
 }
@@ -373,12 +381,7 @@ function Desktop() {
                 className="desk-launch"
                 onClick={() => launch(app.id)}
               >
-                <span
-                  aria-hidden="true"
-                  className={'app-icon app-icon-' + app.id}
-                >
-                  {app.icon}
-                </span>
+                <AppIcon app={app} />
                 {app.title}
               </button>
             ))}
@@ -462,6 +465,7 @@ function Desktop() {
                   : 'Open';
                 return (
                   <button key={app.id} onClick={() => launch(app.id)}>
+                    <AppIcon app={app} />
                     {action} {app.title}
                   </button>
                 );
