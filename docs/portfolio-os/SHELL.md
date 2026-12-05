@@ -19,6 +19,12 @@ interface Command { name:string; description:string; execute(ctx:CommandContext)
 ```
 Inject filesystem/runtime capabilities and controlled session mutation API for cd/export/alias; no globals. Exit 0 success, 1 operation failure, 2 usage/syntax, 127 unknown command, 130 cancelled. Session starts /home/guest; HOME set; history persisted, env/aliases reset unless loaded from a guest script explicitly. No host shell/network access. Proposed limits: 64 KiB script, 1 MiB output per job, 16 concurrent jobs, alias/script depth 8, 30s default execution timeout (explicit bounded sleep/scheduler exceptions). Enforce bounded work and cancellation; no untrusted JS. Test quotes, whitespace, case, pipes, redirects, read-only errors, recursion, cancellation and legacy parity.
 
+### S01 parser
+
+The shell package parses a complete script into commands, pipelines and redirects with a 64 KiB UTF-8 source limit. Syntax errors include a zero-based UTF-16 offset. The parser preserves word boundaries, argument case and variable references. When an interpreter expands a word against its current environment, a missing variable contributes an empty string and an expanded value remains part of that word. Command handlers interpret flags. Each command may specify one input redirect and one output redirect.
+
+Terminal uses the package's command catalog for help and completion. Execution of the new grammar is the S02 slice. The interpreter needs a separate budget for expanded words because variable values can grow beyond the source limit.
+
 ### Milestone boundaries
 
 D04 preserves all eight legacy commands. V01 adds simple list/read commands without requiring the 0.6 parser. At S02 a minimal process handle supplies a job ID, bounded output and cooperative cancellation for interactive background pipelines. S02 exposes cancellation by the returned job ID through a minimal `kill` handler. R01 adds `ps` and `jobs` over the full job table, plus the scheduler and IPC. Scripts initially reject the background marker before executing any command. Persist history locally under the session policy. Analytics receives no command text.
