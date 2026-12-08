@@ -154,6 +154,12 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
     },
   ]) {
     await expect(viewer.getByRole('heading', { name: title })).toBeVisible();
+    await expect(
+      viewer.getByRole('link', { name: 'View this diagram on GitHub' }),
+    ).toHaveAttribute(
+      'href',
+      `https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/diagrams/${filename}`,
+    );
     const image = viewer.getByRole('img', { name: alt });
     await expect(image).toBeVisible();
     await expect
