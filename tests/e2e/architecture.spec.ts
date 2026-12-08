@@ -118,6 +118,13 @@ test('keeps the architecture viewer usable on a narrow touch-size screen', async
 test('displays both rendered diagrams with expandable Mermaid source and a full-size image', async ({
   page,
 }) => {
+  const sourceRoot =
+    'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/diagrams/';
+  await page
+    .context()
+    .route(`${sourceRoot}*.mmd`, (route) =>
+      route.fulfill({ contentType: 'text/plain', body: 'Diagram source' }),
+    );
   const diagramRequests: string[] = [];
   page.on('request', (request) => {
     if (
@@ -154,12 +161,18 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
     },
   ]) {
     await expect(viewer.getByRole('heading', { name: title })).toBeVisible();
-    await expect(
-      viewer.getByRole('link', { name: 'View this diagram on GitHub' }),
-    ).toHaveAttribute(
-      'href',
-      `https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/diagrams/${filename}`,
-    );
+    const sourceLink = viewer.getByRole('link', {
+      name: 'View this diagram on GitHub (new tab)',
+    });
+    await expect(sourceLink).toHaveAttribute('href', sourceRoot + filename);
+    const [sourceTab] = await Promise.all([
+      page.waitForEvent('popup'),
+      sourceLink.press('Enter'),
+    ]);
+    await expect(sourceTab).toHaveURL(sourceRoot + filename);
+    expect(await sourceTab.evaluate(() => window.opener === null)).toBe(true);
+    await sourceTab.close();
+    await expect(viewer.getByRole('heading', { name: title })).toBeVisible();
     const image = viewer.getByRole('img', { name: alt });
     await expect(image).toBeVisible();
     await expect
