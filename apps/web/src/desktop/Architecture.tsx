@@ -145,6 +145,15 @@ export default function Architecture() {
               Open full-size diagram (new tab)
             </a>
           </p>
+          <p>
+            <a
+              href={`${repository}docs/portfolio-os/diagrams/${selectedDiagram.id}.mmd`}
+              target="_blank"
+              rel="noopener"
+            >
+              View this diagram on GitHub (new tab)
+            </a>
+          </p>
           <details key={'text-' + selectedDiagram.id}>
             <summary>Text version</summary>
             <ul>

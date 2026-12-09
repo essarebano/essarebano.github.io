@@ -76,10 +76,10 @@ Terminal supports:
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![CSS](https://img.shields.io/badge/CSS-1572B6)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
+![Node.js 26](https://img.shields.io/badge/Node.js-26-339933?logo=nodedotjs&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace uses Node.js 24 and pnpm.
+React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace uses the Node.js 26 LTS release pinned in `.node-version` and pnpm.
 
 ### Planned evolution
 
@@ -126,7 +126,7 @@ The project evolves through incremental, milestone-based development.
 | `0.6` | Restricted shell and execution engine | [Parser merged](https://github.com/essarebano/essarebano.github.io/pull/33) · [Terminal execution pending](https://github.com/essarebano/essarebano.github.io/issues/13) |
 | `0.7` | Process management and system monitor | 📋 [Job lifecycle and System monitor planned](https://github.com/essarebano/essarebano.github.io/issues/14) |
 | `0.8` | Window tiling and advanced settings | 📋 Planned |
-| `0.9` | Architecture explorer and simulation | Architecture viewer live · [Simulation pending](https://github.com/essarebano/essarebano.github.io/issues/16) |
+| `0.9` | Architecture explorer and simulation | Architecture viewer links to diagram and decision sources · [Simulation pending](https://github.com/essarebano/essarebano.github.io/issues/16) |
 | `1.0` | Stable Portfolio OS release | 🎯 Target |
 
 Milestones represent development goals rather than fixed release dates. Follow the [development tracker](https://github.com/essarebano/essarebano.github.io/issues) for progress.
@@ -150,7 +150,7 @@ The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous i
 
 Pull requests and pushes to `main` run a frozen install, dependency audit, Prettier, ESLint, type checking, targeted unit tests and production browser tests. Reviewers use the pull request checklist and verify the required `check` result. Successful main builds are retained as SHA-tagged GitHub prereleases. Publishing or rolling back the live site requires a manual workflow dispatch with an approved source SHA. See [the Pages release and rollback runbook](docs/RELEASING.md) and [the PR quality gate decision](docs/PR-QUALITY-SPIKE.md).
 
-Use the Node version in `.node-version` and the pnpm version in `package.json`.
+Use the Node version in `.node-version` and the pnpm version in `package.json`. Upgrade the Node runtime and `@types/node` together when changing major versions. Dependabot still opens minor and patch updates for the typings.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts

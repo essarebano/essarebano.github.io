@@ -1,5 +1,5 @@
 flowchart TB
-  Checkout["Scoped branch"] --> Setup["Node 24 and pnpm 11.25"]
+  Checkout["Scoped branch"] --> Setup["Pinned Node.js and pnpm"]
   Setup --> Checks["Format, lint, types, unit and release tests"]
   Checks --> Build["Vite production build and Playwright"]
   Build --> Review["Review the diff and test evidence"]
