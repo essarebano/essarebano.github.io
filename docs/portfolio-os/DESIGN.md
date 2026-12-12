@@ -33,6 +33,7 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 
 | Component | Contract |
 | --- | --- |
+| AppLoading | Indeterminate activity and a polite status while a code chunk is pending. The reduced-motion story shows the static state. |
 | Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones and a disabled state |
 | FieldRow | One visible label wrapping one native control |
 | Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
@@ -41,3 +42,18 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP.
 
 Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.
+
+## Window motion
+
+The [window runtime](../../packages/runtime/src/windows.ts) owns focus order, bounds and visibility. The host updates those immediately. The [motion hook](../../apps/web/src/desktop/useWindowMotion.ts) manages each mounted frame’s transient phase and one Web Animation. A second action takes over from the current visual bounds. Closing unmounts immediately. Session storage and saved geometry never contain animation state.
+
+| Interaction | Feedback |
+| --- | --- |
+| Open | The launcher fades as the frame settles from 95% scale in 205 ms. A pending lazy import shows AppLoading. Content appears as soon as it is ready, with a 140 ms fade. |
+| Move or resize | After 4 CSS pixels of travel, a raised shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
+| Minimize | The frame becomes inert immediately. It shrinks toward the taskbar over 190 ms, then hides. Drafts and app instances stay mounted. |
+| Restore | A floating window returns from the chosen shortcut over 235 ms. Compact screens use the shorter opening motion. |
+| Maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. |
+| Reduce motion | Either the system setting or the local preference cancels playback, including the loading loop. Focus, selection, the activity label and pressed states stay visible. |
+
+Run `pnpm build:web` and `pnpm exec playwright test tests/e2e/motion.spec.ts`. The tests pause native playback for interruption and geometry checks and use normal playback for drag, loading and tile recovery. For manual review, reverse maximize mid-flight, drag to the stage edge, minimize a draft, restore from the taskbar, then repeat with Reduce motion. Check Home on a phone and the keyboard shortcut path on a physical tablet. Emulation alone cannot establish display smoothness or touch latency.

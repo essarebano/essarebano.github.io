@@ -89,7 +89,7 @@ React, TypeScript and Vite power `apps/web`. Shared Tailwind CSS controls and St
 ![Zustand](https://img.shields.io/badge/Zustand-443E38)
 ![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
 
-The desktop uses a headless Zustand window runtime. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
+The desktop uses a headless Zustand window runtime. Each frame manages its own interruptible [window motion](docs/portfolio-os/DESIGN.md#window-motion). Dragging tracks the pointer directly. Minimize sends the app to its taskbar shortcut and keeps the session alive. Enable Reduce motion in Settings or in your operating system to skip transitions. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
 
 ## 🏗️ Architecture
 

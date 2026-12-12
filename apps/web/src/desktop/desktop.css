@@ -76,6 +76,7 @@
 }
 .desk-frame {
   position: absolute;
+  transform-origin: top left;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   border: 2px solid var(--ink);
@@ -208,16 +209,56 @@
     }
   }
   .desk:not([data-motion='reduced']) .desk-frame {
-    animation: window-open 100ms ease-out;
+    transition: box-shadow 135ms ease-out;
   }
-  @keyframes window-open {
+  .desk:not([data-motion='reduced'])
+    :is(.desk-title, .desk-title button, .desk-status button) {
+    transition:
+      background-color 115ms ease-out,
+      color 115ms ease-out;
+  }
+  .desk:not([data-motion='reduced'])
+    :is(.desk-launcher, .desk-status)
+    .app-icon {
+    transition: transform 125ms cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+  .desk:not([data-motion='reduced'])
+    :is(.desk-launcher, .desk-status)
+    button:active
+    .app-icon {
+    transform: scale(0.9);
+  }
+  .desk:not([data-motion='reduced']) .desk-content > :not(.app-loading) {
+    animation: app-reveal 140ms ease-out;
+  }
+  .desk:not([data-motion='reduced']) .desk-launcher[inert] {
+    animation: dismiss-launcher 125ms ease-in;
+  }
+  @keyframes dismiss-launcher {
     from {
-      opacity: 0.65;
+      opacity: 1;
+      visibility: visible;
     }
     to {
-      opacity: 1;
+      opacity: 0;
+      visibility: visible;
     }
   }
+  @keyframes app-reveal {
+    from {
+      opacity: 0.45;
+    }
+  }
+}
+.desk-frame:is([data-phase='moving'], [data-phase='resizing']) {
+  box-shadow: 4px 12px 24px #14263755;
+  user-select: none;
+}
+.desk-frame[data-phase='moving'] .desk-title button:first-child {
+  cursor: grabbing;
+}
+.desk-frame[data-phase='minimizing'] {
+  pointer-events: none;
 }
 .geometry-panel {
   margin: 0.25rem;
@@ -403,6 +444,13 @@
 }
 .desk-frame:focus-within .desk-title button:hover {
   background: var(--hover);
+}
+.desk .desk-title button:not(:disabled):active {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.desk-launcher[inert] {
+  visibility: hidden;
 }
 @media (max-aspect-ratio: 1/1) {
   .desk-area::before {

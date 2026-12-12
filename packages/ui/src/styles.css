@@ -35,3 +35,14 @@
   --pattern: #365572;
   color-scheme: dark;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-loading:not([data-motion='reduced'] *) .activity-track > span {
+    animation: activity 780ms ease-in-out infinite alternate;
+  }
+  @keyframes activity {
+    to {
+      transform: translateX(200%);
+    }
+  }
+}

@@ -6,7 +6,7 @@ Start at the repository root. Check `git status -sb` and preserve existing work.
 
 | Area | Start here |
 | --- | --- |
-| Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry. `WindowFrame.tsx`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
+| Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry. `WindowFrame.tsx`, `useWindowMotion.ts`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
 | UI system | `packages/ui/src/index.ts`, `styles.css` and adjacent `*.stories.tsx`. Configure docs in `packages/ui/.storybook/`. See [design](docs/portfolio-os/DESIGN.md). |
 | Portfolio | `content/portfolio.md` → `apps/web/build/{content.ts,pages.tsx}` → `apps/web/src/portfolio/` and Terminal. See [content review](docs/portfolio-os/CONTENT.md). |
 | Terminal and files | `apps/web/src/App.tsx`, `desktop/FileApps.tsx` and `adapters/guest-files.ts` under the same source root. Standalone entry at `apps/web/terminal.html`. |
@@ -32,6 +32,7 @@ pnpm start
 | Boundaries and types | `pnpm lint` and `pnpm typecheck` |
 | Unit and packaging | `pnpm test:unit` and `python3 -B -m unittest discover -s tests/release` |
 | One suite | `node --test tests/runtime/windows.test.mjs` or, after a build, `pnpm exec playwright test tests/e2e/tiling.spec.ts --project=touch` |
+| Motion regression | After a web build, run `pnpm exec playwright test tests/e2e/motion.spec.ts`. See the [motion contract](docs/portfolio-os/DESIGN.md#window-motion). |
 | Build and inspect | `pnpm build` then `pnpm preview`. Web builds first, then Storybook at `/storybook/`. Running `pnpm build:web` alone cleans both outputs. |
 | Browser checks | `pnpm test` rebuilds and runs desktop Chromium and iPad Mini emulation. See `playwright.config.ts`. |
 | Before review | `pnpm verify` runs `pnpm check` and `pnpm test`. Run `pnpm audit --audit-level high` with registry access. |
