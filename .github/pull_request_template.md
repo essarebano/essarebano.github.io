@@ -1,11 +1,30 @@
 ## What changed
 
-Link the issue and summarize what someone can verify in this PR.
+<!-- Link the issue or requirement and describe the outcome a reviewer can verify. -->
+
+## Implementation
+
+<!-- Explain how it works, which files or components changed and why you chose this approach. Flag trade-offs, risks or follow-up work. -->
+
+## Screenshots
+
+<!-- For visual changes, paste labeled screenshots with descriptive alt text. Include desktop and mobile views when relevant. Add a short recording for motion. Redact private data. For nonvisual changes, replace both labels with "N/A" and a reason. -->
+
+**Before**
+
+**After**
+
+## Tests
+
+<!-- Record actual results. Include failures, skipped checks and anything still unverified. -->
+
+- **Automated** <!-- Commands and results, or a link to the CI run. -->
+- **Manual** <!-- Steps, expected and actual results, browser or device. Identify emulation. -->
 
 ## Before merging
 
-- [ ] I checked that GitHub Actions passed for the latest commit, including formatting, lint, type checks, unit tests and browser tests.
-- [ ] I added or updated tests for changed behavior, or explained why the existing coverage applies.
-- [ ] I verified the issue’s acceptance criteria and attached any manual checks that CI cannot cover.
-- [ ] I updated the README for each issue this PR completes and updated relevant docs for changes to setup, behavior, release steps or milestone progress.
-- [ ] I checked for open review findings and confirmed the intended merge or release order.
+- [ ] GitHub Actions `check` passed on the latest commit.
+- [ ] I added or updated tests for changed behavior, or explained why existing coverage applies.
+- [ ] I verified the acceptance criteria and attached relevant screenshots and manual results.
+- [ ] I updated the README for completed issues and any affected documentation.
+- [ ] I checked for unresolved review findings and confirmed any merge or release dependencies.
