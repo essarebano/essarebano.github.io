@@ -1,4 +1,13 @@
 # Runtime contracts
+
+## Implemented surface
+
+[Window runtime](../../packages/runtime/src/windows.ts) exports `createWindowRuntime`, `clampBounds` and `tileWindows`. The host supplies a fixed manifest list. Window state is ordered back to front. `launch` returns false for an unregistered ID and focuses an existing instance. Use `focus` to restore a minimized instance and `maximize` to toggle its size. `place` receives the available stage and clamps floating bounds. `close` removes the instance. Tiling and compact presentation derive display bounds without overwriting saved geometry. The host owns [motion and focus transfer](DESIGN.md#window-motion).
+
+## Target contracts
+
+The following interfaces describe the intended extensions. Jobs, scheduler, IPC and multiple instances are outside the current implementation.
+
 Framework-independent TypeScript; Zustand vanilla store is implementation detail. Public commands return typed results; immutable snapshots and subscriptions. React host maps app IDs to lazy loaders and per-app error boundaries.
 
 ```ts

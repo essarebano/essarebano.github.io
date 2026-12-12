@@ -1,6 +1,6 @@
 # Portfolio OS delivery roadmap
 
-**Start at F01.** The existing 0.2.0 site stays the baseline. Version 0.3 is the internal foundation, 0.4 is the first public OS release, and 1.0 completes nine applications. Each row is a reviewable unit of work. Milestone order expresses dependencies, not calendar estimates. Estimate after the baseline audit and first vertical slice.
+The [implementation review](IMPLEMENTATION-REVIEW.md) records current progress against the original 0.2.0 baseline. Version 0.3 is the internal foundation, 0.4 is the first public OS release, and 1.0 completes nine applications. Each row is a reviewable unit of work. Milestone order expresses dependencies, not calendar estimates. Estimate after the baseline audit and first vertical slice.
 
 | Work item | Needs | Requirements | Deliverable and evidence to close |
 |---|---|---|---|
@@ -25,7 +25,7 @@
 
 ## Review and ownership
 
-Essa supplies publishable content, product decisions and release approval. The implementer attaches the actual diff, requirement IDs, tests and results to each PR. The independent critic checks them, and the implementer resolves findings before human review. Track progress by work-item ID, PR and evidence link. A roadmap row is complete only after its acceptance evidence exists. The F01/F02 foundation work is complete in [#6](https://github.com/essarebano/essarebano.github.io/issues/6). The [first-window PR](https://github.com/essarebano/essarebano.github.io/pull/20) provides the integration base for D02/D04 while it is in review.
+Essa supplies publishable content, product decisions and release approval. The implementer attaches the actual diff, requirement IDs, tests and results to each PR. The independent critic checks them, and the implementer resolves findings before human review. Track progress by work-item ID, PR and evidence link. A roadmap row is complete only after its acceptance evidence exists. The F01/F02 foundation work is complete in [#6](https://github.com/essarebano/essarebano.github.io/issues/6). D01, D02 and D04 are tracked in [#7](https://github.com/essarebano/essarebano.github.io/issues/7) and [#9](https://github.com/essarebano/essarebano.github.io/issues/9). [#41](https://github.com/essarebano/essarebano.github.io/pull/41) delivered W01, reusable controls and the D03 preview. D03 still depends on verified content and a reviewed CV.
 
 | Decision or input | Needed by | How it is settled |
 |---|---|---|

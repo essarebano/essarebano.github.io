@@ -2,6 +2,8 @@
 
 **Scope.** This review covers the 12 supplied root documents, including the package README and AGENTS, all eight ADRs, and their fit with the current repository. It assesses readiness to plan the rebuild. Implementation, security testing of the future OS, release approval and capacity estimates are separate gates.
 
+For the current code and release gaps, see the [implementation review](IMPLEMENTATION-REVIEW.md). This document preserves the original baseline.
+
 ## Baseline verified on 2026-12-02 UTC
 
 | Evidence | Observation |

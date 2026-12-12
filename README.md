@@ -82,7 +82,7 @@ Terminal supports:
 
 React, TypeScript and Vite power `apps/web`. Shared Tailwind CSS controls and Storybook live in [packages/ui](packages/ui/). The workspace uses the Node.js 26 LTS release pinned in `.node-version` and pnpm.
 
-### Planned evolution
+### Desktop runtime
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=black)
@@ -93,26 +93,20 @@ The desktop uses a headless Zustand window runtime. Each frame manages its own i
 
 ## 🏗️ Architecture
 
-The project currently operates as a client-side React application distributed as a static website.
+Portfolio OS builds one static site from a React host and four private workspace packages. The [implementation review](docs/portfolio-os/IMPLEMENTATION-REVIEW.md) covers scalability, working demos and the remaining release gaps. The [architecture guide](docs/portfolio-os/ARCHITECTURE.md) maps the code and data flow.
 
-### Architectural direction
-
-The proposed Portfolio OS introduces a modular architecture that separates presentation, application behavior, and shared system capabilities:
-
-- Headless application runtime
-- Application registry and lifecycle management
-- Window management system
-- Virtual filesystem
-- Restricted shell interpreter
-- Process management and scheduling
-- Inter-process communication
-- Local data persistence
+| Package | Responsibility | Try it |
+| --- | --- | --- |
+| [Runtime](packages/runtime/src/windows.ts) | Window state and deterministic tiling | Tile Settings and Terminal, then return to floating. |
+| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Save `hello.txt` in Text editor and run `cat hello.txt`. |
+| [Shell](packages/shell/src/index.ts) | Command catalog and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
+| [UI](packages/ui/src/index.ts) | Tailwind tokens and React controls | Run `pnpm storybook` and switch the toolbar theme. |
 
 ### Portfolio OS specification
 
-The live site opens the Portfolio OS desktop. The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the planned Portfolio OS. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+The live site opens the Portfolio OS desktop. The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
 
-[📐 Review the proposed architecture](https://github.com/essarebano/essarebano.github.io/pull/5)
+[📐 Read the original architecture proposal](https://github.com/essarebano/essarebano.github.io/pull/5)
 
 ## 🗺️ Roadmap
 
