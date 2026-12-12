@@ -4,7 +4,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
-    "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
+    "storybook": "storybook dev -p 6006 --disable-telemetry",
     "build": "storybook build --disable-telemetry --output-dir ../../apps/web/dist/storybook"
   },
   "peerDependencies": {
