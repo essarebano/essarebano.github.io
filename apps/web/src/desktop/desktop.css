@@ -382,6 +382,7 @@
   overflow: auto;
 }
 .desk-launcher button {
+  scroll-margin-block: 0.5rem;
   font-weight: 600;
   font-family: inherit;
 }
