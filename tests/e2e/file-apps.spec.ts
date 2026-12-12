@@ -220,3 +220,24 @@ test('opens a saved file from the compact launcher', async ({ page }) => {
     )
     .toBe(true);
 });
+
+test('Settings keeps both a saved guest file and an unsaved edit on cancel, then clears both on confirmation', async ({
+  page,
+}) => {
+  await openExplorer(page);
+  await createFile(page, 'Keep.txt', 'Saved');
+  await content(page).fill('Unsaved');
+  await page.getByRole('button', { name: 'Open Settings' }).click();
+  const settings = page.getByRole('region', { name: 'Settings window' });
+  const reset = settings.getByRole('button', { name: 'Reset guest files' });
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await reset.click();
+  await expect(content(page)).toHaveValue('Unsaved');
+  await terminalRead(page, 'cat Keep.txt', 'Saved');
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await reset.click();
+  await expect(settings.getByRole('status')).toHaveText('Guest files cleared.');
+  await expect(content(page)).toHaveValue('');
+  await terminalRead(page, 'ls', '(empty directory)');
+});

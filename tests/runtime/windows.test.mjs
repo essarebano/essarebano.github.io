@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   createWindowRuntime,
   clampBounds,
+  tileWindows,
 } from '../../packages/runtime/src/windows.ts';
 const area = { width: 600, height: 480 };
 const app = {
@@ -74,4 +75,32 @@ test('launch owns its bounds regardless of changes to the caller’s objects', (
   runtime.launch('terminal');
   initial.x = 500;
   assert.equal(runtime.getState()[0].bounds.x, 10);
+});
+
+test('tiles partition odd viewports deterministically without overwriting floating bounds', () => {
+  const apps = Array.from({ length: 7 }, (_, i) => ({ ...app, id: String(i) }));
+  const viewport = { width: 999, height: 651 };
+  for (let count = 1; count <= apps.length; count++) {
+    const visible = apps.slice(0, count);
+    const layout = tileWindows(visible, viewport);
+    assert.deepEqual(layout, tileWindows(visible, viewport));
+    assert.equal(layout.size, count);
+    let covered = 0;
+    for (const [id, a] of layout) {
+      assert.deepEqual(clampBounds(a, app.minimum, viewport), a);
+      covered += a.width * a.height;
+      for (const [other, b] of layout) {
+        if (id !== other)
+          assert.ok(
+            a.x + a.width <= b.x ||
+              b.x + b.width <= a.x ||
+              a.y + a.height <= b.y ||
+              b.y + b.height <= a.y,
+          );
+      }
+    }
+    assert.equal(covered, viewport.width * viewport.height);
+  }
+  assert.equal(tileWindows(apps, { width: 400, height: 300 }), undefined);
+  assert.deepEqual(app.initial, { x: 10, y: 20, width: 360, height: 300 });
 });

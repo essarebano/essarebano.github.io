@@ -48,6 +48,7 @@ interface FrameProps {
   area: Size;
   layer: number;
   compact: boolean;
+  tile?: Bounds;
   obscured: boolean;
   children: ReactNode;
   place: (bounds: Bounds) => void;
@@ -62,6 +63,7 @@ export function WindowFrame({
   area,
   layer,
   compact,
+  tile,
   obscured,
   children,
   place,
@@ -74,7 +76,9 @@ export function WindowFrame({
 
   const [panel, setPanel] = useState<Operation | null>(null);
   const bounds = clampBounds(win.bounds, manifest.minimum, area);
-  const rect = compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds;
+  const fixed = compact || Boolean(tile);
+  const rect =
+    tile ?? (compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds);
   const drag = useRef<{
     id: number;
     x: number;
@@ -87,7 +91,7 @@ export function WindowFrame({
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (compact) {
+    if (fixed) {
       if (panel) setPanel(null);
       if (
         lastFocused.current?.isConnected === false &&
@@ -98,7 +102,7 @@ export function WindowFrame({
     } else if (panel) {
       panelRef.current?.querySelector('button')?.focus();
     }
-  }, [panel, compact]);
+  }, [panel, fixed]);
   useLayoutEffect(() => {
     const focused = document.activeElement;
     if (
@@ -198,7 +202,7 @@ export function WindowFrame({
       }}
     >
       <header className="desk-title">
-        {compact ? (
+        {fixed ? (
           <strong className="compact-title">{title}</strong>
         ) : (
           <button
@@ -213,7 +217,7 @@ export function WindowFrame({
         <button aria-label={'Minimize ' + title} onClick={() => dismiss(false)}>
           <span aria-hidden="true">−</span>
         </button>
-        {!compact && (
+        {!fixed && (
           <button
             aria-label={
               win.maximized ? 'Restore ' + title + ' size' : 'Maximize ' + title
@@ -230,7 +234,7 @@ export function WindowFrame({
           <span aria-hidden="true">×</span>
         </button>
       </header>
-      {panel && !compact && (
+      {panel && !fixed && (
         <div
           className="geometry-panel"
           ref={panelRef}
@@ -268,7 +272,7 @@ export function WindowFrame({
           </Suspense>
         </AppBoundary>
       </div>
-      {!compact && (
+      {!fixed && (
         <footer className="desk-grip">
           <span id={win.id + '-geometry-help'}>
             Drag, use arrow keys, or select a handle

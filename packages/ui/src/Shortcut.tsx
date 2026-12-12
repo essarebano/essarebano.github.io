@@ -1,0 +1,35 @@
+import type { ComponentProps, ReactNode } from 'react';
+
+type ShortcutProps = Omit<ComponentProps<'button'>, 'children'> & {
+  icon: ReactNode;
+  label: string;
+  action?: 'Open' | 'Focus' | 'Restore';
+};
+
+/** Use a text label for every app. Supply the action in the running app switcher. */
+export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
+  return (
+    <button
+      type="button"
+      className={`group flex cursor-pointer items-center border-0 text-ink font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        className={action ? 'size-6 shrink-0' : 'size-14'}
+      >
+        {icon}
+      </span>
+      <span
+        className={
+          action
+            ? 'text-sm'
+            : 'bg-paper px-1.5 py-0.5 text-sm group-hover:bg-ink group-hover:text-paper group-focus-visible:bg-selected group-focus-visible:text-ink'
+        }
+      >
+        {action && <span className="max-xl:sr-only">{action} </span>}
+        {label}
+      </span>
+    </button>
+  );
+}

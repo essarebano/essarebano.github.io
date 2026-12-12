@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+const palette = [
+  ['paper', 'Window and control surfaces', 'bg-paper text-ink'],
+  ['ink', 'Text and primary actions', 'bg-ink text-paper'],
+  ['hover', 'Pointer feedback', 'bg-hover text-ink'],
+  ['selected', 'Current app or selection', 'bg-selected text-ink'],
+  ['focus', 'Keyboard focus', 'bg-focus text-paper'],
+  ['danger', 'Destructive actions', 'bg-danger text-paper'],
+] as const;
+
+/** Switch the toolbar theme to compare pairs. Use the named utilities so contrast follows the surface. */
+function Palette() {
+  return (
+    <ul className="m-0 list-none p-0 font-sans">
+      {palette.map(([name, description, colors]) => (
+        <li
+          key={name}
+          className={`flex flex-wrap items-center gap-4 p-4 ${colors}`}
+        >
+          <code className="w-32">--{name}</code>
+          {description}
+        </li>
+      ))}
+    </ul>
+  );
+}
+const meta = { title: 'Foundations/Colors', component: Palette } satisfies Meta<
+  typeof Palette
+>;
+export default meta;
+export const SemanticPairs: StoryObj<typeof meta> = {};

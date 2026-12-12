@@ -41,7 +41,7 @@ test('updates the local date at midnight and supports pause, resume and reset', 
   await expect(page.getByRole('status')).toHaveText('Time is up.');
   await timer.press('Enter');
   await expect(remaining).toHaveText('0:00');
-  await page.getByRole('button', { name: 'Reset' }).press('Enter');
+  await page.getByRole('button', { name: 'Reset', exact: true }).press('Enter');
   await expect(remaining).toHaveCount(0);
   await expect(page.getByRole('status')).toBeEmpty();
   await page.getByRole('button', { name: 'Start' }).press('Enter');
@@ -65,7 +65,9 @@ test('fits the timer and mobile Home controls at 320 CSS pixels', async ({
   await expect(
     page.getByRole('spinbutton', { name: 'Minutes' }),
   ).toBeInViewport();
-  await expect(page.getByRole('button', { name: 'Reset' })).toBeInViewport();
+  await expect(
+    page.getByRole('button', { name: 'Reset', exact: true }),
+  ).toBeInViewport();
   expect(
     await page.locator('html').evaluate((element) => element.scrollWidth),
   ).toBe(320);

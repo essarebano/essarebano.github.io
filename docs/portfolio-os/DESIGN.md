@@ -26,3 +26,18 @@ The menu hides the date while the on-screen keyboard shrinks the viewport.
 The timer uses a deadline so it can catch up when a suspended tab returns.
 Completion appears in the interface and is announced once by assistive technology.
 The countdown stays in the active page and clears on reload.
+
+## Shared controls
+
+Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. Start with Foundations → Colors and switch the toolbar theme. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps semantic colors to CSS custom properties. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions. The Terminal keeps its own Dracula accent. Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
+
+| Component | Contract |
+| --- | --- |
+| Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones and a disabled state |
+| FieldRow | One visible label wrapping one native control |
+| Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
+| Shortcut | Launcher or taskbar button. Open, Focus and Restore remain accessible at narrow widths. |
+
+Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP.
+
+Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.

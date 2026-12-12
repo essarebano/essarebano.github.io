@@ -45,14 +45,21 @@ function writeRecord<T>(key: string, value: T) {
   }
 }
 
-export interface Preferences {
+interface LegacyPreferences {
   theme: 'light' | 'dark';
   reduceMotion: boolean;
 }
 
-const defaults: Preferences = { theme: 'light', reduceMotion: false };
+export interface Preferences extends LegacyPreferences {
+  layout: 'floating' | 'tiled';
+}
+const defaults: Preferences = {
+  theme: 'light',
+  reduceMotion: false,
+  layout: 'floating',
+};
 
-function isPreferences(value: unknown): value is Preferences {
+function isLegacy(value: unknown): value is LegacyPreferences {
   if (!value || typeof value !== 'object') return false;
   const { theme, reduceMotion } = value as Partial<Preferences>;
   return (
@@ -60,12 +67,29 @@ function isPreferences(value: unknown): value is Preferences {
   );
 }
 
-export function readPreferences() {
-  return readRecord('preferences.v1', isPreferences) ?? defaults;
+function isPreferences(value: unknown): value is Preferences {
+  return (
+    isLegacy(value) &&
+    'layout' in value &&
+    (value.layout === 'floating' || value.layout === 'tiled')
+  );
+}
+
+export function readPreferences(): Preferences {
+  const current = readRecord('preferences.v2', isPreferences);
+  if (current) return current;
+  const previous = readRecord('preferences.v1', isLegacy);
+  return previous
+    ? {
+        theme: previous.theme,
+        reduceMotion: previous.reduceMotion,
+        layout: 'floating',
+      }
+    : defaults;
 }
 
 export function writePreferences(preferences: Preferences) {
-  writeRecord('preferences.v1', preferences);
+  writeRecord('preferences.v2', preferences);
 }
 
 export const historyLimit = 100;

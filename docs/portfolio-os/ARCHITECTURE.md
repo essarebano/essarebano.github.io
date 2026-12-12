@@ -16,32 +16,36 @@ flowchart TD
   Adapters --> FS
 ```
 
-## Layout
+## Current layout
+
 ```
-apps/web/src/{bootstrap,desktop,mobile,routes,applications,adapters}
-packages/runtime/src/{applications,windows,processes,scheduler,events,contracts}
-packages/shell/src/{lexer,parser,interpreter,commands,session}
-packages/filesystem/src/
-packages/content/src/
-packages/ui/src/
-content/{profile,experience,projects,articles}/
-tests/e2e/
-docs/decisions/
+apps/web/build/          Markdown validation and static rendering
+apps/web/src/desktop/   app registry, windows, settings and host
+apps/web/src/portfolio/ shared professional views
+apps/web/src/adapters/  guest storage
+packages/runtime/src/   headless windows and layout
+packages/shell/src/     commands and parser
+packages/filesystem/src/ shared virtual files
+packages/ui/src/        React controls, tokens and stories
+packages/ui/.storybook/ local and static catalog configuration
+content/portfolio.md    public preview text
+tests/                  Node, Python and browser checks
 ```
-Create packages when their first consumer exists. Runtime and filesystem expose ports; browser adapters implement them at composition root. Shell depends on public runtime/filesystem contracts, never UI. Runtime does not import shell or app implementations. UI package has no domain dependencies. Applications cannot import other apps' internals. Enforce package exports and ESLint restrictions; reject cycles. Use direct calls for requests and typed events for committed changes. No event bus for routine local UI state.
+
+The diagram describes the target dependencies. Today the host composes the guest adapter and registry. The runtime supplies window state and a pure tile calculation. Web code consumes workspace exports. ESLint rejects private imports, domain dependencies in shared components, React imports in headless packages and reverse dependencies on the web host. Create packages only when their first consumer exists.
 
 ## Content and routes
-Trusted repository MDX compiled at build time; validate frontmatter (id, title, slug, status, technologies where applicable). Generate plain text projection for shell/VFS and HTML for direct routes from same content. Static entry points /about/, /experience/, /projects/, /projects/:slug/, /resume/; root desktop. Verify base paths on Pages. No runtime compilation of guest MDX. Professional pages should remain usable without desktop JS. Use original or licensed assets.
+
+The [content guide](CONTENT.md) describes the current Markdown subset. Vite validates this input, makes it available to Terminal and the portfolio apps, and renders the same article component to five static HTML files. No guest text runs through the build pipeline. [ADR 0009](../decisions/0009-components-and-pages.md) covers UI boundaries and the public Storybook.
 
 ## Persistence
-Browser adapters: IndexedDB is proposed for guest files (Dexie optional). The 0.4 desktop uses localStorage for its small preferences, geometry and bounded command history records. Version records; transactional writes; handle quota, unavailable storage and invalid records with visible warning and in-memory fallback. Never silently erase guest files; offer reset/export where feasible. Separate ephemeral process/window state from durable data. No cross-tab synchronization guarantee initially; detect conflicting writes or document last-write policy.
+
+The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling never writes geometry. Only guest files and open edits are cleared on a confirmed file reset. Fresh loads start with no windows or jobs.
 
 The adapter keeps separate versioned records for preferences, each app’s four floating bounds and the most recent 100 submitted commands (up to 160 characters per entry). It writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. The standalone terminal uses its own transient history.
 
 ## Analytics
 Typed allowlisted events (page_view, application_opened, project_viewed, resume_downloaded, demo_started, demo_completed). No-op implementation sends no requests. Future custom API requires separate ADR, privacy review, retention and abuse controls. No raw terminal input, files, environment or visitor text.
-
-Introduce a narrow persistence adapter with its first durable consumer in 0.4. Save preferences, per-app geometry and terminal history, and start with no running jobs or open windows on reload. V01 extends the adapter to writable files and revision checks; W01 extends it to tiling and migration across versions. Test stale file writes separately from low-risk preferences that can use documented last-write semantics. Validate a moving/resizing window against the production CSP before settling on a rendering technique.
 
 ## Architecture application
 

@@ -36,15 +36,17 @@ body {
   margin: 0;
 }
 
-button,
-input,
-code,
-pre,
-kbd {
-  font: inherit;
-}
-button {
-  color: inherit;
+@layer base {
+  button,
+  input,
+  code,
+  pre,
+  kbd {
+    font: inherit;
+  }
+  button {
+    color: inherit;
+  }
 }
 button,
 a {

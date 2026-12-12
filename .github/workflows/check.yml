@@ -52,16 +52,8 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --audit-level high
-      - name: Check formatting
-        run: pnpm format:check
-      - name: Lint
-        run: pnpm lint
-      - name: Check types
-        run: pnpm typecheck
-      - name: Run unit tests
-        run: pnpm test:unit
-      - name: Test Pages release packaging
-        run: python3 -B -m unittest discover -s tests/release
+      - name: Check formatting, lint, types, unit tests and release packaging
+        run: pnpm check
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Build and run browser tests

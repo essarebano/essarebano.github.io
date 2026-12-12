@@ -1,3 +1,5 @@
+import tailwind from '@tailwindcss/vite';
+import { policy, portfolioPages } from './build/pages.tsx';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
@@ -8,6 +10,8 @@ export default defineConfig({
     rolldownOptions: { input: ['index.html', 'desktop.html', 'terminal.html'] },
   },
   plugins: [
+    tailwind(),
+    portfolioPages(resolve(import.meta.dirname, '../../content/portfolio.md')),
     {
       name: 'portfolio-pages-preview',
       configurePreviewServer(server) {
@@ -56,8 +60,7 @@ export default defineConfig({
             tag: 'meta',
             attrs: {
               'http-equiv': 'Content-Security-Policy',
-              content:
-                "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'",
+              content: policy,
             },
             injectTo: 'head-prepend',
           },

@@ -80,6 +80,14 @@ function importRules(patterns) {
   };
 }
 
+const packageRules = [
+  ...privateWorkspacePaths,
+  {
+    regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/',
+    message: 'Workspace packages cannot import the web application.',
+  },
+];
+
 export default tseslint.config(
   { ignores: ['**/dist/', 'playwright-report/', 'test-results/'] },
   ...tseslint.configs.recommended,
@@ -90,11 +98,25 @@ export default tseslint.config(
   },
   {
     files: ['packages/**/*.{ts,tsx}'],
+    rules: importRules(packageRules),
+  },
+  {
+    files: ['packages/ui/**/*.{ts,tsx}'],
     rules: importRules([
-      ...privateWorkspacePaths,
+      ...packageRules,
       {
-        regex: '^@portfolio/web(?:/|$)|(?:^|/)apps/',
-        message: 'Workspace packages cannot import the web application.',
+        regex: '^@portfolio/',
+        message: 'UI components receive data and callbacks from the host.',
+      },
+    ]),
+  },
+  {
+    files: ['packages/{runtime,shell,filesystem}/**/*.{ts,tsx}'],
+    rules: importRules([
+      ...packageRules,
+      {
+        regex: '^(?:@portfolio/ui|react(?:-dom)?)(?:/|$)',
+        message: 'Keep runtime, shell and filesystem independent of the UI.',
       },
     ]),
   },
