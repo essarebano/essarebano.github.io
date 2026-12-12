@@ -1,5 +1,5 @@
 # Portfolio OS — approved product specification v1.2
-Status: approved direction; implementation not started. Product name TBD. Existing production: https://essarebano.github.io/; baseline version 0.2.0 (previously inspected, reverify before migration).
+Approved product direction. Seven of nine applications are registered. See the [implementation review](IMPLEMENTATION-REVIEW.md) for the current scope and [roadmap](ROADMAP.md) for remaining work. The package version remains 0.2.0. A version number alone does not identify the deployed build.
 
 ## Purpose
 Equal emphasis on professional portfolio, engineering showcase and experimental playground. Minimal, polished Classic Macintosh-inspired desktop; original assets. Rebuild from scratch in existing repository, preserving terminal behavior and version history. Publish foundation when ready; complete nine-app scope by v1.0.
@@ -31,10 +31,10 @@ Name, simulation concept, exact browser matrix, dependency versions and final vi
 
 ## Working from this specification
 
-Use [the roadmap](ROADMAP.md) for dependencies and acceptance evidence. The [review](REVIEW.md) records the differences from the live terminal. The eight [decision records](../decisions/) retain their original approval status. The [architecture](ARCHITECTURE.md), [design](DESIGN.md), [runtime](RUNTIME.md), [filesystem](FILESYSTEM.md), [shell](SHELL.md), [security](SECURITY.md), [testing](TESTING.md) and [deployment](DEPLOYMENT.md) documents define the contracts for each work item.
+Use [the roadmap](ROADMAP.md) for dependencies and acceptance evidence. The [review](REVIEW.md) records the differences from the live terminal. Each [decision record](../decisions/) tracks its own approval status. The [architecture](ARCHITECTURE.md), [design](DESIGN.md), [runtime](RUNTIME.md), [filesystem](FILESYSTEM.md), [shell](SHELL.md), [security](SECURITY.md), [testing](TESTING.md) and [deployment](DEPLOYMENT.md) documents define the contracts for each work item.
 
 The 0.3 foundation is an internal, reviewable build. The first planned public replacement is 0.4 after D05 approval. Keep publishing the current welcome text and package-derived version when the visitor opens Terminal or runs `banner`. The clean desktop policy applies to the OS entry, so a fresh visit opens the launcher and the visitor chooses Terminal. Direct professional URLs open their content immediately.
 
 ### Public content
 
-Begin with one owner-verified case study that explains the problem, Essa’s contribution, a design decision and what a visitor can try. Link the demo and source where public. A candidate for owner review is the [shopping list built with Valtio](https://github.com/essarebano/react-shopping-list-valtio). Add concrete examples to Skills and Experience and a downloadable, approved CV. A public contact link in Profile is a recommendation, pending Essa’s choice. Lorem text remains a baseline fixture and must be replaced before D03 passes.
+Begin with one owner-verified case study that explains the problem, Essa’s contribution, a design decision and what a visitor can try. Link the demo and source where public. A candidate for owner review is the [shopping list built with Valtio](https://github.com/essarebano/react-shopping-list-valtio). Add concrete examples to Skills and Experience and a downloadable, approved CV. A public contact link in Profile is a recommendation, pending Essa’s choice. The shared preview copy must receive owner approval before D03 passes.

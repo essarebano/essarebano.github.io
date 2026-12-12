@@ -4,7 +4,7 @@
 
 ## Editing
 
-Edit [content/portfolio.md](../../content/portfolio.md). Keep one H1 name and one of each named H2 section. Only plain paragraphs are supported. The build rejects missing, empty, duplicate and unknown sections. React escapes the text. Keep drafts and personal data out of the public repository. All sections are public, including the temporary copy.
+Edit [content/portfolio.md](../../content/portfolio.md). Keep one H1 name and one of each named H2 section. Use plain paragraphs. The parser rejects missing, empty, duplicate and unknown H2 sections. Other headings inside a section can become visible text. Review every line as publishable copy. React escapes the text. Keep drafts and personal data out of the public repository. All sections are public, including the temporary copy.
 
 | Source | Visitors see it in |
 | --- | --- |
