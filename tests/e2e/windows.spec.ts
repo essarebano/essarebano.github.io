@@ -301,3 +301,18 @@ test('keeps the command input focused if it is selected just after launch', asyn
   );
   await expect(input).toBeFocused();
 });
+
+test('restores visible focus to a scrolled launcher shortcut', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  await page.goto('/');
+  const shortcut = page.getByRole('button', {
+    name: 'Text editor',
+    exact: true,
+  });
+  await shortcut.click();
+  await page.getByRole('button', { name: 'Close Text editor' }).press('Enter');
+  await expect(shortcut).toBeFocused();
+  await expect(shortcut).toBeInViewport({ ratio: 1 });
+});

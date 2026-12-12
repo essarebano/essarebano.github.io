@@ -38,8 +38,9 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The desktop includes Terminal, Settings, Architecture, File explorer and Text editor. It also
-shows the device’s local date and time and offers a session countdown.
+The desktop includes Profile & CV, Project explorer, Terminal, Settings, Architecture, File explorer and Text editor. The menu offers a session countdown. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+
+Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
 On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
 
@@ -79,7 +80,7 @@ Terminal supports:
 ![Node.js 26](https://img.shields.io/badge/Node.js-26-339933?logo=nodedotjs&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace uses the Node.js 26 LTS release pinned in `.node-version` and pnpm.
+React, TypeScript and Vite power `apps/web`. Shared Tailwind CSS controls and Storybook live in [packages/ui](packages/ui/). The workspace uses the Node.js 26 LTS release pinned in `.node-version` and pnpm.
 
 ### Planned evolution
 
@@ -88,7 +89,7 @@ React, TypeScript, CSS and Vite power the terminal in `apps/web`. The workspace 
 ![Zustand](https://img.shields.io/badge/Zustand-443E38)
 ![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
 
-The desktop uses a headless Zustand window runtime. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
+The desktop uses a headless Zustand window runtime. Each frame manages its own interruptible [window motion](docs/portfolio-os/DESIGN.md#window-motion). Dragging tracks the pointer directly. Minimize sends the app to its taskbar shortcut and keeps the session alive. Enable Reduce motion in Settings or in your operating system to skip transitions. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
 
 ## 🏗️ Architecture
 
@@ -125,7 +126,7 @@ The project evolves through incremental, milestone-based development.
 | `0.5` | Virtual filesystem and text editor | [Virtual filesystem](https://github.com/essarebano/essarebano.github.io/issues/11) and [shared file apps](https://github.com/essarebano/essarebano.github.io/issues/12) complete |
 | `0.6` | Restricted shell and execution engine | [Parser merged](https://github.com/essarebano/essarebano.github.io/pull/33) · [Terminal execution pending](https://github.com/essarebano/essarebano.github.io/issues/13) |
 | `0.7` | Process management and system monitor | 📋 [Job lifecycle and System monitor planned](https://github.com/essarebano/essarebano.github.io/issues/14) |
-| `0.8` | Window tiling and advanced settings | 📋 Planned |
+| `0.8` | Window tiling and advanced settings | [Tiling, preference migration and confirmed reset](https://github.com/essarebano/essarebano.github.io/issues/15) |
 | `0.9` | Architecture explorer and simulation | Architecture viewer links to diagram and decision sources · [Simulation pending](https://github.com/essarebano/essarebano.github.io/issues/16) |
 | `1.0` | Stable Portfolio OS release | 🎯 Target |
 
@@ -144,6 +145,10 @@ Milestones represent development goals rather than fixed release dates. Follow t
 | Delivery | Build incrementally and validate continuously. |
 | Curiosity | Never stop exploring. |
 
+## Component documentation
+
+Run `pnpm storybook` for component development. The [design guide](docs/portfolio-os/DESIGN.md) explains the tokens, controls and themes. Run `pnpm build` then `pnpm preview` to inspect the combined Pages artifact. Open `/storybook/` on the preview server. It becomes public on the next approved release.
+
 ## 📦 Delivery and infrastructure
 
 The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous integration and deployment.
@@ -154,12 +159,14 @@ Use the Node version in `.node-version` and the pnpm version in `package.json`. 
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
+pnpm exec playwright install chromium
+pnpm hooks:install
 pnpm start
 ```
 
 Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
 
-Run `pnpm exec playwright install chromium` once, then `pnpm test` to check the production build at desktop and iPad-sized viewports.
+Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 
 Live verification for [the deployed `a6763f1` build](https://github.com/essarebano/essarebano.github.io/actions/runs/47499590625) passed 116 end-to-end tests with two expected skips in desktop Chromium and iPad Mini emulation. Physical iPad keyboard and IME verification is tracked in [issue #17](https://github.com/essarebano/essarebano.github.io/issues/17).
 

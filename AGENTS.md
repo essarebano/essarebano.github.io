@@ -1,7 +1,46 @@
-# Agent instructions
+# Working on Portfolio OS
 
-Update the root README whenever an issue is completed. Record the completed work and link the issue. Keep any remaining work linked to its follow-up issue.
+Start at the repository root. Check `git status -sb` and preserve existing work. Use a scoped branch. Read [SPEC](docs/portfolio-os/SPEC.md), the [roadmap](docs/portfolio-os/ROADMAP.md), the relevant [contracts](docs/portfolio-os/) and [ADRs](docs/decisions/). Approved user requirements take precedence. Ask about material changes to scope or architecture and record decisions. Preserve version history.
 
-Read [the product specification](docs/portfolio-os/SPEC.md), the relevant companion specifications and the [decision records](docs/decisions/) before editing. Approved user requirements take precedence; proposed implementation details may be refined via ADR and human approval. Do not invent career facts or requirements. Work on scoped branch; inspect existing code and tests first. Preserve legacy behavior and version history. Implement smallest coherent vertical slice; avoid speculative dependencies, abstractions and packages. Add behavior tests and docs with changes. Never bypass quality gates, weaken security silently, commit secrets, merge or deploy without explicit human approval.
+## Paths
 
-Workflow: implementer (Ponytail principles: minimal sufficient implementation) → automated checks → independent critic (correctness, UX, accessibility, security, maintainability, boundaries) → fix/retest → human review. Critic inspects actual diff and test evidence, not just summary. If separate agent unavailable, explicitly report that review was self-review. Report changed files, requirement IDs, commands/results, failures, assumptions, deviations and remaining risks. Do not claim tests ran if not executed. Stop for material scope or architecture changes. Keep ADRs and changelog current. No autonomous production actions.
+| Area | Start here |
+| --- | --- |
+| Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry. `WindowFrame.tsx`, `useWindowMotion.ts`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
+| UI system | `packages/ui/src/index.ts`, `styles.css` and adjacent `*.stories.tsx`. Configure docs in `packages/ui/.storybook/`. See [design](docs/portfolio-os/DESIGN.md). |
+| Portfolio | `content/portfolio.md` → `apps/web/build/{content.ts,pages.tsx}` → `apps/web/src/portfolio/` and Terminal. See [content review](docs/portfolio-os/CONTENT.md). |
+| Terminal and files | `apps/web/src/App.tsx`, `desktop/FileApps.tsx` and `adapters/guest-files.ts` under the same source root. Standalone entry at `apps/web/terminal.html`. |
+| Headless behavior | `packages/runtime/src/windows.ts`, `packages/shell/src/`, `packages/filesystem/src/`. Use workspace exports. Boundary checks live in `eslint.config.mjs` and `tests/lint/`. |
+| Build and release | `apps/web/vite.config.ts`, `apps/web/public/`, `.github/workflows/check.yml`, `scripts/pages_release.py`, `scripts/publish-pages-build.sh`, [runbook](docs/RELEASING.md). Generated `apps/web/dist/` stays out of Git. |
+
+## Commands
+
+Use Node from `.node-version`, pnpm from the root `packageManager`, Git and Python 3.11+. Run from the workspace root.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm exec playwright install chromium
+pnpm hooks:install
+pnpm start
+```
+
+| Task | Command |
+| --- | --- |
+| Component development | `pnpm storybook` on port 6006 |
+| Fast checks | `pnpm check` runs the five checks below |
+| Formatting | `pnpm format:check` or `pnpm format` to write changes. Review Markdown manually. |
+| Boundaries and types | `pnpm lint` and `pnpm typecheck` |
+| Unit and packaging | `pnpm test:unit` and `python3 -B -m unittest discover -s tests/release` |
+| One suite | `node --test tests/runtime/windows.test.mjs` or, after a build, `pnpm exec playwright test tests/e2e/tiling.spec.ts --project=touch` |
+| Motion regression | After a web build, run `pnpm exec playwright test tests/e2e/motion.spec.ts`. See the [motion contract](docs/portfolio-os/DESIGN.md#window-motion). |
+| Build and inspect | `pnpm build` then `pnpm preview`. Web builds first, then Storybook at `/storybook/`. Running `pnpm build:web` alone cleans both outputs. |
+| Browser checks | `pnpm test` rebuilds and runs desktop Chromium and iPad Mini emulation. See `playwright.config.ts`. |
+| Before review | `pnpm verify` runs `pnpm check` and `pnpm test`. Run `pnpm audit --audit-level high` with registry access. |
+
+## Shipping workflow
+
+1. Identify the requirement, issue and observable acceptance case. Implement the smallest coherent change. Add a failing example for a regression and a story for each shared control. Keep guest text inert, preserve CSP, exclude secrets and private material. Never invent career facts.
+2. Let deterministic checks enforce repeatable rules. The opt-in [pre-push hook](.githooks/pre-push) verifies a clean checked-out branch and runs `pnpm verify`. CI independently checks the pushed SHA with a frozen install and audit. See [hook setup and recovery](docs/PR-QUALITY-SPIKE.md). Never bypass failing gates.
+3. Ask an independent critic to inspect the actual diff and evidence for correctness, UX, accessibility, security, maintainability and boundaries. Fix and retest. If no separate reviewer is available, disclose self-review. Turn repeatable findings into regression checks.
+4. Update README and the [changelog](CHANGELOG.md) when completing an issue. Link incomplete criteria and decisions to follow-up issues. Include changed paths, requirement IDs, commands, results, failures, assumptions, deviations and manual gaps in the [PR](.github/pull_request_template.md). Distinguish emulation from physical devices.
+5. Check the current head and required GitHub result. Obtain explicit human approval before merging. Deployment and rollback each require a separate approved SHA. Never publish autonomously.

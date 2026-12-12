@@ -46,22 +46,20 @@ On 2026-12-03 UTC, the downloaded release archive matched the recorded SHA-256. 
 
 ## Terminal regression checks
 
-`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The production tests run the shared terminal interactions both in the desktop app and at `/terminal.html`. Separate tests start at the clean launcher and cover startup, navigation, persistence and the response to a synthetic visual-viewport resize. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. The 0.2 placeholder test is a copy fixture. Keep the interaction tests when owner-approved portfolio content replaces that copy.
+`pnpm test` builds production assets and runs Playwright with Chromium. The desktop project uses its desktop defaults and the touch project emulates iPad Mini at 768 × 1024 CSS pixels. The production tests run the shared terminal interactions both in the desktop app and at `/terminal.html`. Separate tests start at the clean launcher and cover startup, navigation, persistence and the response to a synthetic visual-viewport resize. The tests check a composing key event in the browser. Physical iPad Safari and system IME candidate selection are separate manual checks. Update both Terminal projection fixtures with the approved portfolio text and retain their interaction checks.
 
 ### Reproduce the baseline measurements
 
 With the pinned Node, pnpm and Playwright versions, run `pnpm test`. Use a fresh browser context per test, the Playwright desktop and iPad Mini device profiles, and the local Vite production server without network or CPU throttling. Record the Playwright browser revision and device profile when comparing runs.
 
-For a single-entry baseline, measure initial JavaScript and CSS separately after `pnpm build`:
-
-```sh
-gzip -n -c apps/web/dist/assets/index-*.js | wc -c
-gzip -n -c apps/web/dist/assets/index-*.css | wc -c
-```
-
-Record the byte counts against the commit. When the build gains split chunks, use the entry HTML and build manifest to add static imports and their styles to the initial total. Browser timings measured locally are lab results. Field Web Vitals require a separate approved measurement plan.
-
+Use `pnpm exec playwright test tests/e2e/budget.spec.ts` to verify the initial 200 KiB compressed JavaScript limit. Record the initial script sizes in the PR alongside the tested commit. Browser timings measured locally are lab results. Field Web Vitals require a separate approved measurement plan.
 
 ## Keep issue and roadmap status aligned
 
 Update the README in the implementation PR when an issue changes setup, features, release steps or milestone progress. Link the issue, test evidence and any open acceptance criteria in the PR. Use the project’s review status while approval or acceptance criteria are pending. Move the issue to Done after it is merged and its acceptance criteria pass, including live checks when the issue requires deployment.
+
+## Combined Pages artifact
+
+Run `pnpm build` in order. Vite cleans `apps/web/dist/` and emits the desktop, Terminal, 404 page and the professional directory indexes. The UI workspace then writes Storybook into `apps/web/dist/storybook/`. Upload and retain the whole directory. The Pages user site serves at the origin root. No rewrite or second deployment is required.
+
+Check `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/` with scripting disabled. Reload `/storybook/?path=/docs/controls-button--docs` with scripting enabled and check the themed example inside the iframe. Inspect the public examples before dispatch. The [content checklist](portfolio-os/CONTENT.md) still blocks verified-content sign-off. The existing rollback smoke check enumerates every HTML file in the restored archive, including nested indexes and Storybook’s iframe.

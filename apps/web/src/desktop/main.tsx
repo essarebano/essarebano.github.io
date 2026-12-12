@@ -1,3 +1,5 @@
+import { apps } from './apps';
+import { Icon, Shortcut } from '@portfolio/ui';
 import {
   lazy,
   useEffect,
@@ -7,7 +9,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createWindowRuntime, type Size } from '@portfolio/runtime';
+import {
+  createWindowRuntime,
+  tileWindows,
+  type Size,
+} from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
 import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
@@ -25,60 +31,20 @@ import {
 import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
+const Portfolio = lazy(() => import('../portfolio/Portfolio'));
 const Terminal = lazy(() => import('../App'));
 const Architecture = lazy(() => import('./Architecture'));
-const apps = [
-  {
-    id: 'terminal',
-    title: 'Terminal',
-    icon: '>_',
-    initial: { x: 110, y: 74, width: 850, height: 550 },
-    minimum: { width: 330, height: 230 },
-  },
-  {
-    id: 'settings',
-    title: 'Settings',
-    icon: '',
-    initial: { x: 45, y: 32, width: 420, height: 295 },
-    minimum: { width: 280, height: 230 },
-  },
-  {
-    id: 'architecture',
-    title: 'Architecture',
-    icon: '↔',
-    initial: { x: 88, y: 54, width: 610, height: 490 },
-    minimum: { width: 290, height: 220 },
-  },
-  {
-    id: 'files',
-    title: 'File explorer',
-    icon: '▤',
-    initial: { x: 65, y: 50, width: 420, height: 390 },
-    minimum: { width: 285, height: 240 },
-  },
-  {
-    id: 'editor',
-    title: 'Text editor',
-    icon: 'Aa',
-    initial: { x: 175, y: 95, width: 575, height: 430 },
-    minimum: { width: 290, height: 260 },
-  },
-];
 const runtime = createWindowRuntime(apps);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function subscribeToMotion(listener: () => void) {
+  reducedMotion.addEventListener('change', listener);
+  return () => reducedMotion.removeEventListener('change', listener);
+}
 const touchPointer = matchMedia('(pointer: coarse)');
 const compactLayout = matchMedia(
   '(max-width: 600px), (pointer: coarse) and (max-width: 820px)',
 );
 const bootKey = 'portfolio.boot.v1';
-
-function AppIcon({ app }: { app: (typeof apps)[number] }) {
-  return (
-    <span aria-hidden="true" className={'app-icon app-icon-' + app.id}>
-      {app.icon}
-    </span>
-  );
-}
 
 function activeWindow(windows = runtime.getState()) {
   return windows.filter((win) => !win.minimized).at(-1);
@@ -104,29 +70,45 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const systemReduced = useSyncExternalStore(
+    subscribeToMotion,
+    () => reducedMotion.matches,
+  );
+  const reduceMotion = systemReduced || preferences.reduceMotion;
   const [editor, setEditor] = useState<{ id: number; request: FileRequest }>();
   const editorSequence = useRef(0);
   const editorDirty = useRef(false);
   const editorBusy = useRef(false);
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
-  const [focusRequest, setFocusRequest] = useState<{ id: string }>();
-  const [booting, setBooting] = useState(
-    () => !preferences.reduceMotion && !reducedMotion.matches && !hasBooted(),
-  );
+  const [focusRequest, setFocusRequest] = useState<{
+    id: string;
+    source?: DOMRect;
+  }>();
+  const [booting, setBooting] = useState(() => !reduceMotion && !hasBooted());
   const [compact, setCompact] = useState(compactLayout.matches);
   const [keyboardViewport, setKeyboardViewport] = useState(false);
   const fullScreen = compact || keyboardViewport;
   const showSwitcher = !fullScreen || !active;
   const [area, setArea] = useState<Size>({ width: 0, height: 0 });
+  const tiled = preferences.layout === 'tiled' && !fullScreen;
+  const tiles = tiled
+    ? tileWindows(
+        apps.filter((app) =>
+          windows.some((win) => win.id === app.id && !win.minimized),
+        ),
+        area,
+      )
+    : undefined;
+  const singleWindow = fullScreen || (tiled && !tiles);
   const desktop = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
   const homeButton = useRef<HTMLButtonElement>(null);
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
-  function focusElement(id: string) {
-    setFocusRequest({ id });
+  function focusElement(id: string, source?: DOMRect) {
+    setFocusRequest({ id, source });
   }
 
   function showLauncher() {
@@ -140,7 +122,10 @@ function Desktop() {
 
   useLayoutEffect(() => {
     if (focusRequest) {
-      document.getElementById(focusRequest.id)?.focus({ preventScroll: true });
+      const target = document.getElementById(focusRequest.id);
+      target?.focus({ preventScroll: true });
+      if (target?.closest('.desk-launcher'))
+        target.scrollIntoView({ block: 'nearest' });
     }
   }, [focusRequest]);
 
@@ -251,11 +236,12 @@ function Desktop() {
     return () => window.removeEventListener('popstate', navigate);
   }, []);
 
-  function launch(id: string) {
+  function launch(id: string, button?: HTMLButtonElement) {
     staleAppEntry.current = false;
     if (compact) setMobileHistory(id);
+    const source = button?.querySelector('svg')?.getBoundingClientRect();
     runtime.launch(id, readGeometry(id));
-    focusElement('window-' + id);
+    focusElement('window-' + id, source);
   }
 
   function home() {
@@ -357,13 +343,18 @@ function Desktop() {
     <main
       className="desk"
       data-theme={preferences.theme}
-      data-motion={preferences.reduceMotion ? 'reduced' : undefined}
+      data-motion={reduceMotion ? 'reduced' : undefined}
       data-compact={compact || undefined}
       data-keyboard-viewport={keyboardViewport || undefined}
       ref={desktop}
     >
       <header className="desk-menu">
-        <h1>Essa’s desktop</h1>
+        <h1>
+          <span className="desk-mark">
+            <Icon name="desktop" />
+          </span>
+          Essa’s desktop
+        </h1>
         <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
@@ -372,27 +363,31 @@ function Desktop() {
         )}
       </header>
       <div className="desk-area" ref={stage}>
-        {!active && (
-          <nav className="desk-launcher" aria-label="Applications">
-            {apps.map((app) => (
-              <button
-                key={app.id}
-                id={'launch-' + app.id}
-                className="desk-launch"
-                onClick={() => launch(app.id)}
-              >
-                <AppIcon app={app} />
-                {app.title}
-              </button>
-            ))}
-          </nav>
-        )}
+        <nav
+          className="desk-launcher"
+          aria-label="Applications"
+          inert={Boolean(active)}
+        >
+          {apps.map((app) => (
+            <Shortcut
+              key={app.id}
+              id={'launch-' + app.id}
+              label={app.title}
+              icon={<Icon name={app.id} />}
+              onClick={(event) => launch(app.id, event.currentTarget)}
+            />
+          ))}
+        </nav>
         {apps.map((app) => {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
           const win = windows[layer];
           let content;
           switch (app.id) {
+            case 'profile':
+            case 'projects':
+              content = <Portfolio view={app.id} />;
+              break;
             case 'terminal':
               content = <Terminal embedded historyStore={desktopHistory} />;
               break;
@@ -417,10 +412,12 @@ function Desktop() {
                 />
               );
               break;
-            default:
+            case 'settings':
               content = (
                 <Settings
                   preferences={preferences}
+                  reset={resetFiles}
+                  resetting={resetting}
                   change={changePreferences}
                 />
               );
@@ -432,8 +429,15 @@ function Desktop() {
               manifest={app}
               area={area}
               layer={layer + 1}
-              compact={fullScreen}
-              obscured={fullScreen && active?.id !== win.id}
+              compact={singleWindow}
+              tile={tiles?.get(win.id)}
+              obscured={singleWindow && active?.id !== win.id && !win.minimized}
+              reduced={reduceMotion}
+              source={
+                focusRequest?.id === 'window-' + win.id
+                  ? focusRequest.source
+                  : undefined
+              }
               focus={() => runtime.focus(win.id)}
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
@@ -455,19 +459,31 @@ function Desktop() {
                   : windows.length +
                     (windows.length === 1 ? ' window' : ' windows')}
               </span>
+              {!windows.length && (
+                <nav aria-label="Portfolio links">
+                  <a href="/about/">About</a>
+                  <a href="/projects/">Projects</a>
+                  <a href="https://github.com/essarebano">GitHub</a>
+                </nav>
+              )}
               {apps.map((app) => {
                 const win = windows.find((window) => window.id === app.id);
-                if (!win && !active) return null;
+                if (!win && (fullScreen || !windows.length)) return null;
                 const action = win
                   ? win.minimized
                     ? 'Restore'
                     : 'Focus'
                   : 'Open';
                 return (
-                  <button key={app.id} onClick={() => launch(app.id)}>
-                    <AppIcon app={app} />
-                    {action} {app.title}
-                  </button>
+                  <Shortcut
+                    key={app.id}
+                    id={'switch-' + app.id}
+                    action={action}
+                    label={app.title}
+                    icon={<Icon name={app.id} />}
+                    aria-current={active?.id === app.id || undefined}
+                    onClick={(event) => launch(app.id, event.currentTarget)}
+                  />
                 );
               })}
             </>

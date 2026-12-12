@@ -93,3 +93,43 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
     },
   };
 }
+
+// Keep slots in registry order so focus changes never move a target under the pointer.
+// If no grid fits, the host presents one window at a time with its app switcher.
+export function tileWindows(apps: readonly AppManifest[], area: Size) {
+  if (!apps.length) return new Map<string, Bounds>();
+  const minimumWidth = Math.max(...apps.map((app) => app.minimum.width));
+  const minimumHeight = Math.max(...apps.map((app) => app.minimum.height));
+  let columns = 0;
+  let score = Infinity;
+  for (let count = 1; count <= apps.length; count++) {
+    const width = area.width / count;
+    const height = area.height / Math.ceil(apps.length / count);
+    if (width < minimumWidth || height < minimumHeight) continue;
+    const distance = Math.abs(Math.log(width / height / 1.4));
+    if (distance < score) {
+      columns = count;
+      score = distance;
+    }
+  }
+  if (!columns) return undefined;
+  const rows = Math.ceil(apps.length / columns);
+  return new Map(
+    apps.map(({ id }, index) => {
+      const row = Math.floor(index / columns);
+      const col = index % columns;
+      const rowSize = Math.min(columns, apps.length - row * columns);
+      const x = Math.floor((col * area.width) / rowSize);
+      const y = Math.floor((row * area.height) / rows);
+      return [
+        id,
+        {
+          x,
+          y,
+          width: Math.floor(((col + 1) * area.width) / rowSize) - x,
+          height: Math.floor(((row + 1) * area.height) / rows) - y,
+        },
+      ];
+    }),
+  );
+}

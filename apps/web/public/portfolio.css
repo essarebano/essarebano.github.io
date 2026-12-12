@@ -1,0 +1,67 @@
+.portfolio-page {
+  background: #aeced6;
+  background-image: radial-gradient(#7497a6 0.7px, transparent 0.8px);
+  background-size: 4px 4px;
+  color: #192633;
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: clamp(0.75rem, 6vw, 5rem);
+}
+.portfolio-page main {
+  margin: auto;
+  max-width: 44rem;
+  border: 2px solid currentColor;
+  background: #fffdf4;
+}
+.portfolio-page nav {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  border-bottom: 2px solid;
+}
+.portfolio-page nav a {
+  padding: 0.85rem 0.6rem;
+  color: inherit;
+  font-weight: 600;
+}
+.portfolio-page [aria-current] {
+  color: #fffdf4;
+  background: #192633;
+}
+.portfolio {
+  padding: clamp(1rem, 5%, 2.5rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.portfolio > :first-child {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.6rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.portfolio :is(h2, h3):not(:first-child) {
+  font-size: 1rem;
+  margin: 1.5rem 0 0.4rem;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.4rem;
+}
+.portfolio p {
+  margin: 0.6rem 0;
+}
+.portfolio .role {
+  font-size: 1.15rem;
+}
+.portfolio a {
+  color: var(--focus, #124eb3);
+  text-underline-offset: 0.2em;
+}
+.portfolio a:focus-visible,
+.portfolio-page nav a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -1px;
+}
+.portfolio code {
+  font-family: monospace;
+  background: var(--hover, #e0e9e6);
+}

@@ -32,3 +32,11 @@ The existing `main-2` ruleset had an empty required-check list. Add `check` ther
 ## When to revisit
 
 Keep one required job while the repo has one web application. If another package or slower suite makes feedback materially slower, separate the checks and keep an unconditional aggregate job that requires each check to succeed. Add coverage thresholds after there is enough application code and test history to set a useful threshold. Consider code-owner review for workflow changes when there is a second eligible reviewer. [GitHub status check behavior](https://docs.github.com/en/pull-requests/reference/status-checks)
+
+## Local feedback and merge evidence
+
+Run `pnpm hooks:install` once per clone. This sets the local Git `core.hooksPath` to `.githooks`. The installer leaves existing hook managers and executable hooks in place. When using a manager, register `.githooks/pre-push` in its pre-push chain and pass Git’s original stdin to it. To remove this repo’s installation, first verify `git config --local --get core.hooksPath` returns `.githooks`, then run `git config --local --unset core.hooksPath`.
+
+Push the checked-out branch from a clean tree. The hook compares the outgoing branch SHA to HEAD and runs `pnpm verify` once for the push. It ignores tag-only pushes and deletions. On failure, reproduce the first failing step, fix it, commit and retry. CI verifies the pushed revision independently and adds a frozen install and dependency audit.
+
+This is the project’s software factory workflow. Start each change with a concrete acceptance example. Reproduce defects in a test, keep the smallest useful fix and turn repeated review findings into mechanical checks. Record manual findings, skipped cases and rollback instructions in the PR. Human reviewers decide content accuracy, design quality, exceptions and release readiness. Never automate approval or mark an emulated check as physical-device evidence.

@@ -1,3 +1,4 @@
+import { Button } from '@portfolio/ui';
 import {
   useEffect,
   useLayoutEffect,
@@ -86,7 +87,7 @@ export function FileExplorer({
         <code>{directory}</code>
       </p>
       <div className="file-app-actions">
-        <button
+        <Button
           type="button"
           disabled={directory === '/'}
           onClick={() =>
@@ -94,8 +95,8 @@ export function FileExplorer({
           }
         >
           Up
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() =>
             open({
@@ -105,8 +106,9 @@ export function FileExplorer({
           }
         >
           New file
-        </button>
-        <button
+        </Button>
+        <Button
+          tone="danger"
           type="button"
           onClick={() =>
             void reset().then((result) => {
@@ -118,12 +120,12 @@ export function FileExplorer({
           }
         >
           Reset guest files
-        </button>
+        </Button>
       </div>
       <ul className="file-app-list" aria-label="Files" role="list">
         {entries.map((entry) => (
           <li key={entry.path}>
-            <button
+            <Button
               type="button"
               onClick={() => {
                 if (entry.kind === 'directory') visit(entry.path);
@@ -132,7 +134,7 @@ export function FileExplorer({
             >
               {entry.name}
               {entry.kind === 'directory' ? '/' : ''}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -303,13 +305,13 @@ export function TextEditor({
       {readOnly && <p>This file is read-only.</p>}
       {conflict ? (
         <div className="file-app-actions">
-          <button
+          <Button
             type="button"
             disabled={saving || resetting}
             onClick={() => void save('overwrite')}
           >
             Overwrite file
-          </button>
+          </Button>
           <label className="file-app-field">
             Copy path
             <input
@@ -319,22 +321,23 @@ export function TextEditor({
               onChange={(event) => setCopyPath(event.target.value)}
             />
           </label>
-          <button
+          <Button
             type="button"
             disabled={saving || resetting}
             onClick={() => void save('copy')}
           >
             Save copy
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
+          tone="primary"
           type="submit"
           ref={saveButton}
           disabled={loading || saving || resetting || readOnly}
         >
           Save
-        </button>
+        </Button>
       )}
       <p role="status">
         {loading ? 'Opening file…' : saving ? 'Saving…' : status}

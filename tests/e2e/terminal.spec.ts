@@ -47,6 +47,20 @@ for (const entry of ['standalone', 'desktop']) {
       }
     });
 
+    test('projects, skills and experience share the portfolio previews', async ({
+      page,
+    }) => {
+      const { log } = terminal(page);
+      await run(page, 'projects');
+      await run(page, 'skills');
+      await run(page, 'experience');
+      await expect(log.locator('.output')).toHaveText([
+        'Portfolio OS · The full case study is in preparation. /projects/portfolio-os/',
+        'Skills examples are in preparation. /about/',
+        'Work history is in preparation. /experience/',
+      ]);
+    });
+
     test('lists the legacy commands and runs them case-insensitively', async ({
       page,
     }) => {
@@ -162,18 +176,3 @@ for (const entry of ['standalone', 'desktop']) {
     });
   });
 }
-
-test('characterizes 0.2 placeholder copy for later replacement', async ({
-  page,
-}) => {
-  await page.goto('/terminal.html');
-  const { log } = terminal(page);
-  await run(page, 'projects');
-  await run(page, 'skills');
-  await run(page, 'experience');
-  await expect(log.locator('.output')).toHaveText([
-    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
-    'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-    'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
-  ]);
-});

@@ -1,0 +1,73 @@
+import { readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Plugin } from 'vite';
+import { Article, routes, type Route } from '../src/portfolio/Article.tsx';
+import { parsePortfolio } from './content.ts';
+
+export const policy =
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
+
+export function portfolioPages(file: string): Plugin {
+  const content = parsePortfolio(readFileSync(file, 'utf8'));
+  const pages = new Map<string, string>();
+  for (const route of Object.keys(routes) as Route[]) {
+    const html = renderToStaticMarkup(
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta httpEquiv="Content-Security-Policy" content={policy} />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="referrer" content="no-referrer" />
+          <title>{routes[route] + ' · ' + content.name}</title>
+          <link rel="stylesheet" href="/portfolio.css" />
+        </head>
+        <body className="portfolio-page">
+          <main>
+            <nav aria-label="Portfolio">
+              <a href="/">Desktop</a>
+              {Object.entries(routes).map(([href, title]) =>
+                href === '/projects/portfolio-os/' ? null : (
+                  <a
+                    key={href}
+                    aria-current={href === route ? 'page' : undefined}
+                    href={href}
+                  >
+                    {title}
+                  </a>
+                ),
+              )}
+            </nav>
+            <Article content={content} route={route} />
+          </main>
+        </body>
+      </html>,
+    );
+    pages.set(route, '<!doctype html>' + html);
+  }
+  return {
+    name: 'portfolio-pages',
+    config: () => ({ define: { __PORTFOLIO__: JSON.stringify(content) } }),
+    generateBundle() {
+      for (const [route, source] of pages)
+        this.emitFile({
+          type: 'asset',
+          fileName: route.slice(1) + 'index.html',
+          source,
+        });
+    },
+    configureServer(server) {
+      server.watcher.add(file);
+      server.watcher.on('change', (path) => {
+        if (path === file) void server.restart();
+      });
+      server.middlewares.use((req, res, next) => {
+        const page = pages.get(
+          req.url?.split('?')[0].replace(/index\.html$/, '') ?? '',
+        );
+        if (!page) return next();
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(page);
+      });
+    },
+  };
+}

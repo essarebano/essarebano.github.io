@@ -1,31 +1,51 @@
+import { useState } from 'react';
+import { Button, FieldRow } from '@portfolio/ui';
 import type { Preferences } from './storage';
 
 export function Settings({
   preferences,
   change,
+  reset,
+  resetting,
 }: {
   preferences: Preferences;
   change: (preferences: Preferences) => void;
+  reset: () => Promise<string>;
+  resetting: boolean;
 }) {
+  const [status, setStatus] = useState('');
   return (
     <div className="desk-settings">
-      <div className="setting-row">
-        <label htmlFor="desktop-theme">Theme</label>
+      <FieldRow label="Theme">
         <select
-          id="desktop-theme"
           value={preferences.theme}
-          onChange={(event) => {
-            const theme =
-              event.currentTarget.value === 'dark' ? 'dark' : 'light';
-            change({ ...preferences, theme });
-          }}
+          onChange={(event) =>
+            change({
+              ...preferences,
+              theme: event.currentTarget.value === 'dark' ? 'dark' : 'light',
+            })
+          }
         >
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
-      </div>
-      <label className="setting-row">
-        <span>Reduce motion</span>
+      </FieldRow>
+      <FieldRow label="Window layout">
+        <select
+          value={preferences.layout}
+          onChange={(event) =>
+            change({
+              ...preferences,
+              layout:
+                event.currentTarget.value === 'tiled' ? 'tiled' : 'floating',
+            })
+          }
+        >
+          <option value="floating">Floating</option>
+          <option value="tiled">Tiled</option>
+        </select>
+      </FieldRow>
+      <FieldRow label="Reduce motion">
         <input
           type="checkbox"
           checked={preferences.reduceMotion}
@@ -36,10 +56,19 @@ export function Settings({
             })
           }
         />
-      </label>
+      </FieldRow>
       <p>
-        Changes apply to this browser. System motion preferences also apply.
+        Settings stay in this browser. Small screens show one app at a time.
+        System motion preferences also apply.
       </p>
+      <Button
+        tone="danger"
+        disabled={resetting}
+        onClick={async () => setStatus(await reset())}
+      >
+        Reset guest files
+      </Button>
+      <p role="status">{status}</p>
     </div>
   );
 }

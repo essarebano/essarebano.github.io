@@ -1,0 +1,48 @@
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './*.tsx';
+@source '../.storybook/preview.tsx';
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-selected: var(--selected);
+  --color-hover: var(--hover);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+}
+
+:root,
+[data-theme='light'] {
+  --paper: #fffdf4;
+  --ink: #192633;
+  --hover: #e0e9e6;
+  --focus: #124eb3;
+  --selected: #c4e3fe;
+  --danger: #9f2c1e;
+  --wallpaper: #aeced6;
+  --pattern: #7497a6;
+}
+[data-theme='dark'] {
+  --paper: #212f3c;
+  --ink: #fffdf4;
+  --hover: #31475c;
+  --selected: #284e70;
+  --focus: #ffcb6a;
+  --danger: #ffa697;
+  --wallpaper: #203e55;
+  --pattern: #365572;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-loading:not([data-motion='reduced'] *) .activity-track > span {
+    animation: activity 780ms ease-in-out infinite alternate;
+  }
+  @keyframes activity {
+    to {
+      transform: translateX(200%);
+    }
+  }
+}

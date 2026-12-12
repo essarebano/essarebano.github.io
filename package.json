@@ -9,14 +9,20 @@
   },
   "scripts": {
     "start": "pnpm --filter @portfolio/web dev",
-    "build": "pnpm --filter @portfolio/web build",
+    "build": "pnpm build:web && pnpm build:storybook",
     "preview": "pnpm --filter @portfolio/web preview",
-    "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
+    "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p tests/e2e/tsconfig.json && tsc -p packages/ui",
     "lint": "eslint . --max-warnings 0",
     "test": "pnpm build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:unit": "node --test 'tests/**/*.test.mjs'"
+    "test:unit": "node --test 'tests/**/*.test.mjs'",
+    "build:web": "pnpm --filter @portfolio/web build",
+    "build:storybook": "pnpm --filter @portfolio/ui build",
+    "storybook": "pnpm --filter @portfolio/ui storybook",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && python3 -B -m unittest discover -s tests/release",
+    "verify": "pnpm check && pnpm test",
+    "hooks:install": "sh scripts/install-hooks.sh"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

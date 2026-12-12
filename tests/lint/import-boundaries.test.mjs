@@ -5,6 +5,11 @@ import { ESLint } from 'eslint';
 test('static and lazy imports obey the workspace boundaries', async () => {
   const eslint = new ESLint();
   const fixtures = [
+    ['packages/filesystem/src/probe.tsx', "import 'react';", true],
+    ['packages/ui/src/probe.tsx', "import '@portfolio/runtime';", true],
+    ['packages/ui/src/probe.tsx', "import 'react';", false],
+    ['packages/shell/src/probe.ts', "void import('@portfolio/ui');", true],
+    ['packages/runtime/src/probe.ts', "import 'react';", true],
     ['packages/runtime/src/probe.ts', "import '@portfolio/web';", true],
     [
       'packages/runtime/src/probe.ts',

@@ -109,28 +109,22 @@ function CommandOutput({ entry }: { entry: Entry }) {
         </dl>
       );
     case 'whoami':
-      return <p>Essa Rebano · Front-end engineer</p>;
+      return (
+        <p>
+          {__PORTFOLIO__.name} · {__PORTFOLIO__.Role}
+        </p>
+      );
     case 'projects':
       return (
         <p>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-          eiusmod tempor incididunt ut labore et dolore magna aliqua.
+          {__PORTFOLIO__.Project} · {__PORTFOLIO__['Case study']}{' '}
+          /projects/portfolio-os/
         </p>
       );
     case 'skills':
-      return (
-        <p>
-          Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
-          nisi ut aliquip ex ea commodo consequat.
-        </p>
-      );
+      return <p>{__PORTFOLIO__.Skills} /about/</p>;
     case 'experience':
-      return (
-        <p>
-          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
-          dolore eu fugiat nulla pariatur.
-        </p>
-      );
+      return <p>{__PORTFOLIO__.Experience} /experience/</p>;
     case 'github':
       return (
         <p>

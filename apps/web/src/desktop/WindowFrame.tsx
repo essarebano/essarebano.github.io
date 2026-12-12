@@ -1,3 +1,5 @@
+import { AppLoading } from '@portfolio/ui';
+import { useWindowMotion } from './useWindowMotion';
 import {
   Component,
   Suspense,
@@ -48,7 +50,10 @@ interface FrameProps {
   area: Size;
   layer: number;
   compact: boolean;
+  tile?: Bounds;
   obscured: boolean;
+  reduced: boolean;
+  source?: DOMRect;
   children: ReactNode;
   place: (bounds: Bounds) => void;
   save: () => void;
@@ -62,7 +67,10 @@ export function WindowFrame({
   area,
   layer,
   compact,
+  tile,
   obscured,
+  reduced,
+  source,
   children,
   place,
   save,
@@ -74,20 +82,45 @@ export function WindowFrame({
 
   const [panel, setPanel] = useState<Operation | null>(null);
   const bounds = clampBounds(win.bounds, manifest.minimum, area);
-  const rect = compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds;
+  // Keep the outgoing tile intact after the runtime releases its slot.
+  const lastTile = useRef<Bounds | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!win.minimized) lastTile.current = tile;
+  }, [tile, win.minimized]);
+  const visibleTile = win.minimized ? lastTile.current : tile;
+  const fixed = compact || Boolean(visibleTile);
+  const rect =
+    visibleTile ??
+    (compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds);
   const drag = useRef<{
     id: number;
     x: number;
     y: number;
     bounds: Bounds;
+    preview?: Bounds;
   } | null>(null);
   const suppressClick = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const frameRef = useRef<HTMLElement>(null);
+  const [gesture, setGesture] = useState<Operation | null>(null);
+  const motion = useWindowMotion(
+    frameRef,
+    win.id,
+    {
+      rect,
+      minimized: win.minimized,
+      maximized: win.maximized,
+      compact,
+      obscured,
+      tiled: Boolean(visibleTile),
+    },
+    reduced,
+    source,
+  );
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (compact) {
+    if (fixed) {
       if (panel) setPanel(null);
       if (
         lastFocused.current?.isConnected === false &&
@@ -98,7 +131,7 @@ export function WindowFrame({
     } else if (panel) {
       panelRef.current?.querySelector('button')?.focus();
     }
-  }, [panel, compact]);
+  }, [panel, fixed]);
   useLayoutEffect(() => {
     const focused = document.activeElement;
     if (
@@ -110,6 +143,14 @@ export function WindowFrame({
     }
   }, [area.height]);
 
+  function clearGesture() {
+    drag.current = null;
+    if (frameRef.current) frameRef.current.style.translate = '';
+    setGesture(null);
+  }
+  useLayoutEffect(() => {
+    if (fixed || win.maximized || win.minimized) clearGesture();
+  }, [fixed, win.maximized, win.minimized, area.width, area.height]);
   function closePanel() {
     setPanel(null);
     trigger.current?.focus();
@@ -130,13 +171,15 @@ export function WindowFrame({
     save();
   }
   function dismiss(close: boolean) {
-    drag.current = null;
+    clearGesture();
     setPanel(null);
     stop(close);
   }
   function endGesture(e: PointerEvent<HTMLButtonElement>) {
     if (drag.current?.id !== e.pointerId) return;
-    drag.current = null;
+    const { preview } = drag.current;
+    clearGesture();
+    if (preview) place(preview);
     if (suppressClick.current) save();
   }
   function handle(operation: Operation) {
@@ -150,6 +193,7 @@ export function WindowFrame({
       },
       onPointerDown(e: PointerEvent<HTMLButtonElement>) {
         if (e.button !== 0 || drag.current) return;
+        motion.takeControl();
         suppressClick.current = false;
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, bounds };
@@ -161,11 +205,24 @@ export function WindowFrame({
           dy = e.clientY - g.y;
         if (!suppressClick.current && Math.max(Math.abs(dx), Math.abs(dy)) < 4)
           return;
-        suppressClick.current = true;
-        setPanel(null);
-        change(g.bounds, operation, dx, dy);
+        if (!suppressClick.current) {
+          suppressClick.current = true;
+          setGesture(operation);
+          setPanel(null);
+        }
+        if (operation === 'move') {
+          // Direct manipulation stays local to the compositor until release.
+          const next = clampBounds(
+            { ...g.bounds, x: g.bounds.x + dx, y: g.bounds.y + dy },
+            manifest.minimum,
+            area,
+          );
+          g.preview = next;
+          frameRef.current!.style.translate = `${next.x - g.bounds.x}px ${next.y - g.bounds.y}px`;
+        } else change(g.bounds, operation, dx, dy);
       },
       onPointerUp: endGesture,
+      onPointerCancel: endGesture,
       onLostPointerCapture: endGesture,
       onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
         suppressClick.current = false;
@@ -188,17 +245,25 @@ export function WindowFrame({
         focus();
       }}
       onPointerDownCapture={focus}
-      hidden={win.minimized || obscured}
+      hidden={obscured || (win.minimized && motion.phase === 'minimized')}
+      inert={win.minimized}
+      data-phase={
+        gesture === 'move'
+          ? 'moving'
+          : gesture === 'resize'
+            ? 'resizing'
+            : motion.phase
+      }
       style={{
         zIndex: layer,
         left: rect.x,
         top: rect.y,
-        width: rect.width,
-        height: rect.height,
+        width: compact ? '100%' : rect.width,
+        height: compact ? '100%' : rect.height,
       }}
     >
       <header className="desk-title">
-        {compact ? (
+        {fixed ? (
           <strong className="compact-title">{title}</strong>
         ) : (
           <button
@@ -213,7 +278,7 @@ export function WindowFrame({
         <button aria-label={'Minimize ' + title} onClick={() => dismiss(false)}>
           <span aria-hidden="true">−</span>
         </button>
-        {!compact && (
+        {!fixed && (
           <button
             aria-label={
               win.maximized ? 'Restore ' + title + ' size' : 'Maximize ' + title
@@ -230,7 +295,7 @@ export function WindowFrame({
           <span aria-hidden="true">×</span>
         </button>
       </header>
-      {panel && !compact && (
+      {panel && !fixed && (
         <div
           className="geometry-panel"
           ref={panelRef}
@@ -263,12 +328,12 @@ export function WindowFrame({
         }
       >
         <AppBoundary title={title}>
-          <Suspense fallback={<p role="status">Opening {title}…</p>}>
+          <Suspense fallback={<AppLoading title={title} />}>
             {children}
           </Suspense>
         </AppBoundary>
       </div>
-      {!compact && (
+      {!fixed && (
         <footer className="desk-grip">
           <span id={win.id + '-geometry-help'}>
             Drag, use arrow keys, or select a handle

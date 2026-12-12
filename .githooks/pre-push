@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Only verify outgoing branch updates. Deleting a ref has no build to check.
+verify=no
+while read -r ref source target _; do
+  case "$target" in
+    refs/heads/*)
+      if [ "$ref" = "(delete)" ]; then
+        continue
+      fi
+      if [ "$source" != "$(git rev-parse HEAD)" ] || [ -n "$(git status --porcelain)" ]; then
+        echo 'Check out the branch being pushed and commit or set aside local edits so the tests exercise the outgoing commit.' >&2
+        exit 1
+      fi
+      verify=yes
+      ;;
+  esac
+done
+if [ "$verify" = yes ]; then
+  exec pnpm verify
+fi
