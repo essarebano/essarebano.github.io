@@ -20,12 +20,7 @@ The 0.4 launcher uses full-screen app windows on narrow screens and on touch scr
 
 The desktop launcher icons are drawn with original CSS. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The desktop menu shows the visitor’s local date and time. Timer opens a countdown
-with a range of 1–120 minutes and controls to start, pause, resume and reset it.
-The menu hides the date while the on-screen keyboard shrinks the viewport.
-The timer uses a deadline so it can catch up when a suspended tab returns.
-Completion appears in the interface and is announced once by assistive technology.
-The countdown stays in the active page and clears on reload.
+The desktop menu shows the visitor’s local date and time. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 ## Shared controls
 

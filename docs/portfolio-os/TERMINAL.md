@@ -9,7 +9,7 @@ Replies come from local rules and public portfolio content. There is no AI servi
 - Use `help` for the catalog. Tab completes a unique command prefix. Up and Down recall input and recover an unfinished draft. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
 - Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. Only `ls` accepts `-a` to include dotfiles. File operations run in submission order. Text stays inert in the transcript.
-- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard to File explorer, Text editor and Terminal. The directory and discovery controls belong to the Terminal window.
+- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. The launcher and taskbar hide File explorer and Text editor. Use Terminal to navigate the files.
 
 <details>
 <summary>Discovery walkthrough for reviewers (spoilers)</summary>
@@ -19,7 +19,7 @@ Replies come from local rules and public portfolio content. There is no AI servi
 3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** for a small ASCII surprise, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
 4. To hear a reply, toggle **Sound off** to **Sound on** and ask another question. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
-6. **Standard mode** mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Guest files and existing shell history are separate. Reload to verify the result.
+6. **Standard mode** mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
 Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](evidence/terminal/desktop.png) and the emulated phone [before](evidence/terminal/before-phone.png) and [after](evidence/terminal/phone.png). See the [phone discovery](evidence/terminal/phone-companion.png) and [silent recording of typewriter motion](evidence/terminal/reply.mp4).
 
@@ -46,7 +46,7 @@ From the root after [setup](../../AGENTS.md#commands), run the following checks.
 ```sh
 node --test tests/terminal/discovery.test.mjs
 pnpm build:web
-pnpm exec playwright test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/file-apps.spec.ts
+pnpm exec playwright test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/filesystem.spec.ts tests/e2e/file-apps.spec.ts tests/e2e/clock.spec.ts
 pnpm verify
 ```
 

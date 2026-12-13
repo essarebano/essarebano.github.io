@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test('lists mounts and reads case-sensitive virtual files in Terminal', async ({
   page,
@@ -44,9 +44,7 @@ test('keeps read-only files available when guest database access fails', async (
   );
 });
 
-test('reads the same saved guest file after a new Terminal session', async ({
-  page,
-}) => {
+async function seedGuestFiles(page: Page) {
   await page.goto('/terminal.html');
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   const run = page.getByRole('button', { name: /^Run/ });
@@ -76,6 +74,14 @@ test('reads the same saved guest file after a new Terminal session', async ({
               revision: 'seed',
               nodes: [
                 [
+                  '/home/guest/Projects',
+                  { kind: 'directory', revision: 'folder-1' },
+                ],
+                [
+                  '/home/guest/Projects/.postcard',
+                  { kind: 'file', revision: 'file-2', text: 'Visitor note' },
+                ],
+                [
                   '/home/guest/Project Notes.txt ',
                   {
                     kind: 'file',
@@ -90,7 +96,33 @@ test('reads the same saved guest file after a new Terminal session', async ({
         };
       }),
   );
+}
 
+test('a guest Projects folder takes precedence and its postcard cannot unlock Dedenne', async ({
+  page,
+}) => {
+  await seedGuestFiles(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  const output = page.getByRole('log').locator('.output').last();
+  const companion = page.getByRole('button', { name: 'Open Dedenne' });
+  await input.fill('cat Projects/.postcard');
+  await input.press('Enter');
+  await expect(output).toHaveText('Visitor note');
+  await expect(companion).toHaveCount(0);
+  await input.fill('cat /portfolio/Projects/.postcard');
+  await input.press('Enter');
+  await expect(companion).toBeVisible();
+});
+
+test('reads a saved guest file across sessions and clears it only after confirmation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1150, height: 760 });
+  await seedGuestFiles(page);
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  const run = page.getByRole('button', { name: /^Run/ });
   for (const path of ['/terminal.html', '/']) {
     await page.goto(path);
     if (path === '/')
@@ -101,4 +133,25 @@ test('reads the same saved guest file after a new Terminal session', async ({
     await expect(log).toContainText('<em>Saved notes</em>');
     await expect(log.locator('em')).toHaveCount(0);
   }
+
+  await page.getByRole('button', { name: 'Open Settings' }).click();
+  const reset = page.getByRole('button', { name: 'Reset guest files' });
+  const lastOutput = page.getByRole('log').locator('.output').last();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await reset.click();
+  await page.getByRole('button', { name: 'Focus Terminal' }).click();
+  await input.fill('cat ~/Project Notes.txt ');
+  await run.click();
+  await expect(lastOutput).toHaveText('<em>Saved notes</em>');
+
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await reset.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Guest files cleared.' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Focus Terminal' }).click();
+  await input.fill('ls');
+  await run.click();
+  await expect(lastOutput).toHaveText('(empty directory)');
 });

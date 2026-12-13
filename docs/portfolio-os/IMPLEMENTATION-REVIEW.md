@@ -36,7 +36,7 @@ Run `pnpm build`, then `pnpm preview`. Use the URL Vite prints.
 
 | Path or action | Expected result | Remaining evidence |
 | --- | --- | --- |
-| Open Text editor, save `hello.txt`, read it with `cat hello.txt`, reload | Guest text survives. Open windows do not. | Test near-quota performance on a physical device. |
+| Run `pnpm exec playwright test tests/e2e/filesystem.spec.ts` after building | Terminal reads saved guest files across reloads and only clears them after confirmation. [#46](https://github.com/essarebano/essarebano.github.io/pull/46) hid the file app shortcuts. | Test near-quota performance on a physical device. |
 | Open Settings and Terminal, tile, shrink the viewport and return to floating | The active window stays reachable and previous bounds return. | [#15](https://github.com/essarebano/essarebano.github.io/issues/15) covers implementation. [#17](https://github.com/essarebano/essarebano.github.io/issues/17) covers physical devices. |
 | Open Architecture and select an ADR or diagram | Lazy view with source links and text alternatives | [#16](https://github.com/essarebano/essarebano.github.io/issues/16) needs an approved simulation and lifecycle checks. |
 | Disable JavaScript and reload `/projects/portfolio-os/` | Static project notes and instructions for a desktop demo that requires JavaScript | Approved work history, case study and download are pending in #8. |

@@ -45,3 +45,7 @@ export const apps = [
     minimum: { width: 290, height: 260 },
   },
 ] satisfies (AppManifest & { id: IconName })[];
+
+export const launcherApps = apps.filter(
+  ({ id }) => id !== 'files' && id !== 'editor',
+);
