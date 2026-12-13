@@ -98,7 +98,7 @@ Portfolio OS builds one static site from a React host and four private workspace
 | Package | Responsibility | Try it |
 | --- | --- | --- |
 | [Runtime](packages/runtime/src/windows.ts) | Window state and deterministic tiling | Tile Settings and Terminal, then return to floating. |
-| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Run `echo hello > hello.txt` and then `cat hello.txt` in Terminal. |
+| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Run `cat /portfolio/README.txt` in Terminal. |
 | [Shell](packages/shell/src/index.ts) | Command catalog and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
 | [UI](packages/ui/src/index.ts) | Tailwind tokens and React controls | Run `pnpm storybook` and switch the toolbar theme. |
 
