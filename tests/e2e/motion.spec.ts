@@ -32,44 +32,44 @@ test('window motion is interruptible and never delays focus, input, or a restore
 }) => {
   await pauseFrames(page);
   await desktop(page);
-  await button(page, 'Text editor').press('Enter');
-  const frame = page.locator('#window-editor');
+  await button(page, 'Terminal').press('Enter');
+  const frame = page.locator('#window-terminal');
   await expect(frame).toBeFocused();
   await expect(frame).toHaveAttribute('data-phase', 'opening');
   const finish = () =>
     frame.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
   await finish();
-  const content = frame.getByRole('textbox', { name: 'Content' });
-  await content.fill('Retain this draft');
+  const content = frame.getByRole('textbox', { name: 'Terminal command' });
+  await content.fill('Retain this input');
   const controls = frame.locator('.desk-title button:last-child');
   const close = await controls.boundingBox();
-  await button(page, 'Maximize Text editor').press('Enter');
+  await button(page, 'Maximize Terminal').press('Enter');
   expect((await controls.boundingBox())!.width).toBe(close!.width);
   await expect(frame).toHaveAttribute('data-phase', 'maximizing');
   await frame.evaluate((el) => {
     el.getAnimations()[0].currentTime = 90;
   });
   const before = await frame.boundingBox();
-  await button(page, 'Restore Text editor size').press('Enter');
+  await button(page, 'Restore Terminal size').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'unmaximizing');
   const after = await frame.boundingBox();
   expect(Math.abs(before!.width - after!.width)).toBeLessThan(1);
   await finish();
-  await button(page, 'Minimize Text editor').press('Enter');
+  await button(page, 'Minimize Terminal').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'minimizing');
   await expect(frame).toHaveAttribute('inert', '');
-  await expect(button(page, 'Text editor')).toBeFocused();
-  await button(page, 'Restore Text editor').press('Enter');
+  await expect(button(page, 'Terminal')).toBeFocused();
+  await button(page, 'Restore Terminal').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'restoring');
   await expect(frame).toBeFocused();
-  await expect(content).toHaveValue('Retain this draft');
+  await expect(content).toHaveValue('Retain this input');
   await expect
     .poll(() => frame.evaluate((el) => el.getAnimations().length))
     .toBe(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(frame).toHaveAttribute('data-phase', 'idle');
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
-  await button(page, 'Minimize Text editor').click();
+  await button(page, 'Minimize Terminal').click();
   await expect(frame).toBeHidden();
 });
 

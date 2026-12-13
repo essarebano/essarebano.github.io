@@ -1,4 +1,4 @@
-import { apps } from './apps';
+import { apps, launcherApps } from './apps';
 import { Icon, Shortcut } from '@portfolio/ui';
 import {
   lazy,
@@ -368,7 +368,7 @@ function Desktop() {
           aria-label="Applications"
           inert={Boolean(active)}
         >
-          {apps.map((app) => (
+          {launcherApps.map((app) => (
             <Shortcut
               key={app.id}
               id={'launch-' + app.id}
@@ -466,7 +466,7 @@ function Desktop() {
                   <a href="https://github.com/essarebano">GitHub</a>
                 </nav>
               )}
-              {apps.map((app) => {
+              {launcherApps.map((app) => {
                 const win = windows.find((window) => window.id === app.id);
                 if (!win && (fullScreen || !windows.length)) return null;
                 const action = win
