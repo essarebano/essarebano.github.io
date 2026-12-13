@@ -1,0 +1,150 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  converse,
+  greeting,
+  isQuestion,
+  newProgress,
+  normalize,
+  remember,
+  timeMood,
+  type Mood,
+  type Progress,
+} from './dialogue';
+import { readProgress, saveProgress, key } from './progress';
+import { useSpeech } from './useSpeech';
+import type { FileResult } from './files';
+
+export function useCompanion(active: boolean, reduced: boolean) {
+  const [progress, setProgress] = useState(readProgress);
+  const saved = useRef(progress);
+  const [enabled, setEnabled] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  const speech = useSpeech(active, reduced);
+  const questions = useRef(new Set<string>());
+  const turn = useRef(0);
+  const lingering = useRef<{ mood: Mood; until: number } | null>(null);
+  function update(p: Progress | null) {
+    saved.current = p;
+    setProgress(p);
+    setTemporary(!saveProgress(p));
+  }
+  function leave() {
+    setEnabled(false);
+    lingering.current = null;
+    speech.mute();
+  }
+  useLayoutEffect(() => {
+    function changed(event: StorageEvent) {
+      if (event.key !== key && event.key !== null) return;
+      const p = readProgress();
+      saved.current = p;
+      setProgress(p);
+      if (!p) {
+        questions.current.clear();
+        leave();
+      }
+    }
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
+  function forget() {
+    if (
+      !confirm(
+        'Forget the companion, friendship and discoveries on this device? Your files will stay intact.',
+      )
+    )
+      return false;
+    leave();
+    questions.current.clear();
+    turn.current = 0;
+    update(null);
+    return true;
+  }
+  function open() {
+    if (!saved.current) return;
+    const now = new Date();
+    const hello = greeting(saved.current, now);
+    update({ ...saved.current, last: now.getTime() });
+    setEnabled(true);
+    return hello;
+  }
+  function discover(result: FileResult, id: number, latest: boolean) {
+    const p = saved.current;
+    if (!p) {
+      if (result.discovery === 'postcard') update(newProgress());
+      return;
+    }
+    if (result.discovery === 'reply') {
+      update({ ...p, reply: true, hint: 0 });
+      return;
+    }
+    if (!enabled || result.error) return;
+    const next = {
+      ...p,
+      last: Date.now(),
+      visited: remember(p.visited, result.discovery ? 'projects' : 'files'),
+    };
+    if (
+      (result.discovery === 'projects' || result.discovery === 'listing') &&
+      p.count === 7 &&
+      !p.reply
+    ) {
+      next.hint = result.discovery === 'listing' ? 4 : Math.max(1, p.hint);
+      if (!p.hint && latest) void speech.speak(id, 'Oh?', 'curious', 7, true);
+    }
+    update(next);
+  }
+  function begin(text: string, command: boolean) {
+    const p = saved.current;
+    if (!enabled || !p) return;
+    const q = normalize(text);
+    const next = { ...p };
+    if (next.count < 7 && q && isQuestion(text) && !questions.current.has(q)) {
+      questions.current.add(q);
+      next.count++;
+    }
+    if (command) next.pending = null;
+    if (command && (next.count !== p.count || p.pending)) update(next);
+    else saved.current = next;
+  }
+  function cancelOffer() {
+    const p = saved.current;
+    if (p?.pending && enabled) update({ ...p, pending: null });
+  }
+  function talk(text: string, id: number) {
+    const p = saved.current;
+    if (!enabled || !p) return;
+    const count = p.count;
+    const now = Date.now();
+    const prior = lingering.current;
+    const base =
+      prior && prior.until > now
+        ? prior.mood
+        : timeMood(new Date(now).getHours());
+    const result = converse(
+      text,
+      { ...p, count, last: now },
+      base,
+      turn.current++,
+    );
+    lingering.current =
+      result.mood !== base ? { mood: result.mood, until: now + 120000 } : null;
+    update(result.progress);
+    void speech.speak(id, result.text, result.mood, count);
+    return result;
+  }
+  return {
+    progress,
+    saved,
+    temporary,
+    enabled,
+    speech,
+    leave,
+    forget,
+    open,
+    discover,
+    talk,
+    begin,
+    cancelOffer,
+  };
+}

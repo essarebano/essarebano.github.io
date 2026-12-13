@@ -241,3 +241,14 @@ test('Settings keeps both a saved guest file and an unsaved edit on cancel, then
   await expect(content(page)).toHaveValue('');
   await terminalRead(page, 'ls', '(empty directory)');
 });
+
+test('a guest postcard can be read without unlocking the companion', async ({
+  page,
+}) => {
+  await openExplorer(page);
+  await createFile(page, '.postcard', 'Visitor note');
+  await terminalRead(page, 'cat .postcard', 'Visitor note');
+  await expect(page.getByRole('button', { name: 'Open Dedenne' })).toHaveCount(
+    0,
+  );
+});

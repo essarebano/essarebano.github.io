@@ -389,7 +389,14 @@ function Desktop() {
               content = <Portfolio view={app.id} />;
               break;
             case 'terminal':
-              content = <Terminal embedded historyStore={desktopHistory} />;
+              content = (
+                <Terminal
+                  embedded
+                  historyStore={desktopHistory}
+                  active={!win.minimized && active?.id === win.id}
+                  reduced={reduceMotion}
+                />
+              );
               break;
             case 'architecture':
               content = <Architecture />;

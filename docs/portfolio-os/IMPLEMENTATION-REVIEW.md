@@ -15,6 +15,8 @@ Reviewed [main at 32da862](https://github.com/essarebano/essarebano.github.io/co
 
 3. **Terminal output can grow for the lifetime of a window.** In [App.tsx](../../apps/web/src/App.tsx), each command appends an entry. A file read updates the array and React renders the entire transcript. In a fresh desktop session, 105 submissions of `whoami` produced 105 rendered entries and 100 persisted history entries. `clear` removed all rendered entries. Standalone history is unbounded in memory. Repeated `cat` commands can retain large file outputs. Before [#13](https://github.com/essarebano/essarebano.github.io/issues/13), set separate limits on retained bytes, rendered lines and background output. Test truncation notices, pending reads after clear, keyboard recall and cancellation.
 
+**Follow-up** — [Terminal](TERMINAL.md) now retains up to 100 entries per window and ignores stale file completions after clear. Byte and line budgets for large files and background jobs remain open under [#13](https://github.com/essarebano/essarebano.github.io/issues/13).
+
 ### Growth and maintenance
 
 4. **The host knows every app.** [Desktop](../../apps/web/src/desktop/main.tsx) subscribes to the whole window list, scans it for launcher state and renders apps via a separate switch. A new manifest can appear without a matching view. Use a typed, exhaustive mapping as the next app lands. Keep process events out of the window list. Profile a busy monitor beside a dragging window before adding selectors or memoization. See [#14](https://github.com/essarebano/essarebano.github.io/issues/14).

@@ -77,6 +77,8 @@ for (const entry of ['standalone', 'desktop']) {
         'clear',
         'ls',
         'cat',
+        'cd',
+        'pwd',
       ];
       await expect(log.getByRole('term')).toHaveText(names);
       await run(page, 'WHOAMI');

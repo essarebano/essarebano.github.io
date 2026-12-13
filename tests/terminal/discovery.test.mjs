@@ -1,0 +1,133 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  intent,
+  professional,
+  timeMood,
+  converse,
+  greeting,
+  validProgress,
+  newProgress,
+} from '../../apps/web/src/terminal/dialogue.ts';
+import { scoreReply, render } from '../../apps/web/src/terminal/voice.ts';
+
+test('only explicit phrases map to trusted commands', () => {
+  assert.equal(intent('Show me your projects!'), 'ls /portfolio/Projects');
+  assert.equal(
+    intent('Read the postcard'),
+    'cat /portfolio/Projects/.postcard',
+  );
+  assert.equal(intent('Read the postcard | cat ~/private'), null);
+  assert.equal(intent('ls -a Projects'), null);
+  assert.equal(professional('answer'), null);
+  assert.match(professional('What are you capable of?'), /explore projects/);
+  assert.match(professional('What is this built with?'), /TypeScript/);
+  assert.doesNotMatch(professional('What is your voice?'), /Dedenne|chirp/);
+});
+
+test('rejects invalid local progress, prototype keys and unearned letters', () => {
+  const p = newProgress();
+  assert.ok(validProgress(p));
+  for (const bad of [
+    null,
+    {},
+    { ...p, count: -1 },
+    { ...p, hint: 99 },
+    { ...p, count: 1.1 },
+    { ...p, visited: ['<script>'] },
+    { ...p, pending: 'constructor' },
+    { ...p, reply: true },
+    { ...p, last: -1 },
+  ])
+    assert.equal(validProgress(bad), false);
+});
+
+test('adaptive dialogue has bounded clues and resumable offers', () => {
+  const p = newProgress();
+  const ask = (q, state = p) => converse(q, state, 'calm', 0);
+  assert.match(ask('How do clouds float?').text, /give me a clue/);
+  assert.match(ask('How do clouds float?', { ...p, count: 7 }).text, /stumped/);
+  const offered = ask('Can I change the voice?').progress;
+  assert.equal(offered.pending, 'voice');
+  assert.match(ask('yes', offered).text, /four short calls/);
+  assert.equal(ask('no', offered).progress.pending, null);
+  assert.doesNotMatch(ask('Another hint?').text, /\.reply/);
+  let state = { ...p, count: 7, hint: 1 };
+  for (const clue of [
+    /wrote back/,
+    /dot/,
+    /ls -a/,
+    /cat .*\.reply/,
+    /cat .*\.reply/,
+  ]) {
+    const response = ask('Another hint?', state);
+    state = response.progress;
+    assert.match(response.text, clue);
+    assert.ok(validProgress(state));
+  }
+  assert.deepEqual(p, newProgress());
+});
+
+test('return greetings preserve friendship, open offers and the local clock', () => {
+  assert.deepEqual([0, 5, 6, 11, 12, 21, 22].map(timeMood), [
+    'sleepy',
+    'sleepy',
+    'bright',
+    'bright',
+    'calm',
+    'calm',
+    'sleepy',
+  ]);
+  const p = { ...newProgress(), count: 7, pending: 'files' };
+  const now = new Date(2026, 0, 1, 14);
+  const greetings = [0, 8, 72, 336, 1440].map(
+    (h) => greeting({ ...p, last: now.getTime() - h * 3600000 }, now).text,
+  );
+  assert.equal(new Set(greetings).size, 5);
+  assert.ok(greetings.every((line) => line.includes('files')));
+  assert.equal(p.count, 7);
+});
+
+test('the voice preserves all four calls, timing, breaks and deterministic variations', () => {
+  for (const [id, line] of ['Got it.', 'Aww…', 'Wow!', 'Really?'].entries()) {
+    const first = scoreReply(line, 'calm', 3, 0, 0);
+    assert.equal(first.beats.at(-1).id, id);
+    assert.deepEqual(first, scoreReply(line, 'calm', 3, 0, 0));
+    assert.notDeepEqual(first, scoreReply(line, 'calm', 3, 1, 0));
+  }
+  for (const mood of [
+    'calm',
+    'bright',
+    'sleepy',
+    'delighted',
+    'curious',
+    'cozy',
+  ]) {
+    for (const count of [0, 3, 7])
+      for (let take = 0; take < 12; take++) {
+        const text = 'Welcome back! You found it. What was inside? 🇵🇭';
+        const score = scoreReply(text, mood, count, take, 1);
+        assert.equal(score.delivery, 'clear');
+        assert.equal(score.letters.map((l) => l.g).join(''), text);
+        assert.equal(score.letters.at(-1).g, '🇵🇭');
+        let end = 0;
+        for (const beat of score.beats) {
+          assert(beat.at >= end - 1e-9);
+          end = beat.at + beat.duration;
+          assert(end < score.duration);
+        }
+      }
+    assert(
+      render(scoreReply('Really?', mood, 7, 0, 0)).every(
+        (a) => Number.isFinite(a) && Math.abs(a) < 0.9,
+      ),
+    );
+  }
+  const cue = scoreReply('', 'curious', 7, 1, 0, true);
+  assert.deepEqual(
+    cue.beats.map((b) => b.id),
+    [3],
+  );
+  assert(render(cue).every((a) => Math.abs(a) < 0.5));
+  assert.equal(scoreReply('Hi', 'sleepy', 3, 0, 0).pre.kind, 'hm');
+});

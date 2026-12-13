@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added silent natural-language answers, directory navigation and a discoverable [Terminal companion](docs/portfolio-os/TERMINAL.md) with optional synthesized sound.
+
 - Documented the current workspace boundaries, package examples, scalability review and remaining release checks.
 - Added interruptible window opening, minimize, restore, maximize and tiling transitions, direct drag feedback and an accessible app loading indicator. System and desktop motion preferences take effect immediately.
 - Added a shared Markdown preview for Profile & CV, Project explorer, five static HTML routes and both Terminals. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) awaits verified content and CV.

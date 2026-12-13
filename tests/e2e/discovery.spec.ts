@@ -1,0 +1,254 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const key = 'portfolio.terminal.discovery.v1';
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+const input = (page: Page) =>
+  page.getByRole('textbox', { name: 'Terminal command' });
+const last = (page: Page) => page.getByRole('log').locator('.output').last();
+async function run(page: Page, text: string) {
+  await input(page).fill(text);
+  await input(page).press('Enter');
+}
+async function open(page: Page) {
+  await page.goto('/');
+  await button(page, 'Terminal').click();
+  await expect(input(page)).toBeVisible();
+}
+async function discover(page: Page) {
+  await button(page, 'Browse projects').click();
+  await button(page, 'Show hidden files').click();
+  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await button(page, 'Read .postcard').click();
+  await button(page, 'Open Dedenne').click();
+  await expect(button(page, 'Sound off')).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    // Count actual Web Audio operations without replacing synthesis or playback.
+    let starts = 0,
+      stops = 0,
+      contexts = 0;
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        document.documentElement.dataset.contexts = String(++contexts);
+      }
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      document.documentElement.dataset.starts = String(++starts);
+      start.apply(this, args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      document.documentElement.dataset.stops = String(++stops);
+      stop.apply(this, args);
+    };
+  });
+});
+
+test('opens silently inside PortfolioOS and keeps discovery, activation and sound separate', async ({
+  page,
+}) => {
+  await open(page);
+  const html = page.locator('html');
+  await expect(page.locator('body')).not.toContainText(
+    /Dedenne|chirp|friendship/,
+  );
+  await run(page, 'What is this built with?');
+  await expect(last(page)).toContainText('React');
+  await run(page, 'Who is Essa?');
+  await expect(last(page)).toContainText('Essa Rebano');
+  await run(page, 'answer');
+  await expect(last(page)).toContainText('Command not found');
+  await run(page, 'cat /portfolio/Projects/.reply');
+  await expect(last(page)).toContainText('NOT_FOUND');
+  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await discover(page);
+  await run(page, 'Can I change your voice?');
+  await expect(button(page, 'Yes, please')).toBeVisible();
+  await run(page, 'help');
+  await expect(button(page, 'Yes, please')).toHaveCount(0);
+  await expect(html).not.toHaveAttribute('data-contexts', /./);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        localStorage.getItem('portfolio.terminal.history.v1'),
+      ),
+    )
+    .not.toContain('voice');
+  await button(page, 'Sound off').click();
+  await run(page, 'How are you feeling?');
+  await expect(html).toHaveAttribute('data-starts', '1');
+  await input(page).fill('draft');
+  await expect(html).toHaveAttribute('data-stops', '1');
+  await expect(input(page)).toHaveValue('draft');
+  await button(page, 'Standard mode').click();
+  await run(page, 'hello');
+  await expect(last(page)).toContainText('explore projects');
+  await open(page);
+  await expect(button(page, 'Open Dedenne')).toBeVisible();
+  await expect(html).not.toHaveAttribute('data-contexts', /./);
+  page.once('dialog', (dialog) => dialog.accept());
+  await button(page, 'Forget discovery').click();
+  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+});
+
+test('case-sensitive navigation, protected unlock and persistent friendship', async ({
+  page,
+}) => {
+  await page.goto('/terminal.html');
+  await run(page, 'cd Projects');
+  await run(page, 'pwd');
+  await expect(last(page)).toHaveText('/portfolio/Projects');
+  await run(page, 'ls');
+  await expect(last(page)).toHaveText('PortfolioOS.txt');
+  await run(page, 'ls -a');
+  await expect(last(page)).toContainText('.postcard');
+  await run(page, 'cat .Postcard');
+  await expect(last(page)).toContainText('NOT_FOUND');
+  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await run(page, 'cat .postcard');
+  await button(page, 'Open Dedenne').click();
+  for (const question of [
+    'How are you?',
+    'How are you?',
+    'What is this built with?',
+    'Who is Essa?',
+  ])
+    await run(page, question);
+  await expect(page.getByText('Familiar · 3/7')).toBeVisible();
+  await run(page, 'cat .postcard');
+  await expect(last(page)).toContainText('Stay curious');
+  await run(page, 'ls -a');
+  await expect(last(page)).not.toContainText('.reply');
+  for (const question of [
+    'What can you do?',
+    'Who are you?',
+    'How do I read a file?',
+    'What is rain?',
+  ])
+    await run(page, question);
+  await button(page, 'Pet Dedenne').click();
+  await expect(last(page)).toContainText('right behind my ears');
+  await expect(last(page).locator('pre')).toContainText('(o)___(o)');
+  await button(page, 'Revisit Projects').click();
+  await button(page, 'What’s wrong?').click();
+  await expect(last(page)).toContainText('wrote back');
+  await page.reload();
+  await button(page, 'Open Dedenne').click();
+  await button(page, 'Another hint?').click();
+  await expect(last(page)).toContainText('dot');
+  await button(page, 'Reveal files').click();
+  await button(page, 'Read .reply').click();
+  await expect(last(page)).toContainText('two lights');
+  await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /./);
+});
+
+test('muting, minimizing and delayed listings cannot leave audio behind', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.addInitScript(
+    (k) =>
+      localStorage.setItem(
+        k,
+        JSON.stringify({
+          count: 7,
+          last: 1,
+          pending: null,
+          hint: 0,
+          reply: false,
+          visited: [],
+        }),
+      ),
+    key,
+  );
+  await open(page);
+  await button(page, 'Open Dedenne').click();
+  await button(page, 'Sound off').click();
+  const html = page.locator('html');
+  await run(page, 'What is this built with?');
+  await expect(html).toHaveAttribute('data-starts', '1');
+  await button(page, 'Minimize Terminal').click();
+  await expect(html).toHaveAttribute('data-stops', '1');
+  await button(page, 'Restore Terminal').click();
+  await page.evaluate(() => {
+    const original = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      const request = original.apply(this, args);
+      request.addEventListener(
+        'success',
+        (event) => {
+          event.stopImmediatePropagation();
+          document.documentElement.dataset.held = 'yes';
+          window.addEventListener(
+            'resume-read',
+            () => request.onsuccess?.call(request, event),
+            { once: true },
+          );
+        },
+        { once: true },
+      );
+      return request;
+    };
+  });
+  await run(page, 'ls /portfolio/Projects');
+  await expect(html).toHaveAttribute('data-held', 'yes');
+  await button(page, 'Minimize Terminal').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('resume-read')));
+  await expect(
+    page.getByRole('log', { includeHidden: true }).locator('.output').last(),
+  ).toContainText('PortfolioOS.txt');
+  await button(page, 'Restore Terminal').click();
+  await expect(page.getByText('Deh-neh? A clue in Projects.')).toBeVisible();
+  await button(page, 'Sound on').click();
+  await expect(html).toHaveAttribute('data-starts', '1');
+});
+
+test('reports unavailable progress storage and failed deletion', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Storage.prototype.removeItem = () => {
+      throw new DOMException('blocked');
+    };
+  });
+  await open(page);
+  await discover(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await button(page, 'Forget discovery').click();
+  await expect(page.getByText(/Saved progress may return/)).toBeVisible();
+});
+
+test('keeps the prompt in reach after long replies on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await button(page, 'Show tech stack').click();
+  await discover(page);
+  await run(page, 'Can you help with my files?');
+  await expect(button(page, 'Yes, please')).toBeInViewport();
+  await expect(input(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('voiced replies can be skipped without submitting an empty command', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page);
+  await discover(page);
+  await button(page, 'Sound off').click();
+  await run(page, 'What is this built with?');
+  await expect(button(page, 'Show full reply')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-starts', '1');
+  await input(page).press('Escape');
+  await expect(button(page, 'Show full reply')).toHaveCount(0);
+  await expect(last(page)).toContainText('Storybook for documentation.');
+  await expect(page.locator('html')).toHaveAttribute('data-stops', '1');
+});

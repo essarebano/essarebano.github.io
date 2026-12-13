@@ -9,7 +9,7 @@ Start at the repository root. Check `git status -sb` and preserve existing work.
 | Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry. `WindowFrame.tsx`, `useWindowMotion.ts`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
 | UI system | `packages/ui/src/index.ts`, `styles.css` and adjacent `*.stories.tsx`. Configure docs in `packages/ui/.storybook/`. See [design](docs/portfolio-os/DESIGN.md). |
 | Portfolio | `content/portfolio.md` → `apps/web/build/{content.ts,pages.tsx}` → `apps/web/src/portfolio/` and Terminal. See [content review](docs/portfolio-os/CONTENT.md). |
-| Terminal and files | `apps/web/src/App.tsx`, `desktop/FileApps.tsx` and `adapters/guest-files.ts` under the same source root. Standalone entry at `apps/web/terminal.html`. |
+| Terminal and files | Start at `apps/web/src/App.tsx`. See `terminal/` for dialogue, file navigation, progress and the voice worker, `desktop/FileApps.tsx` for file apps and `adapters/guest-files.ts` for shared storage. See [Terminal](docs/portfolio-os/TERMINAL.md). Standalone entry at `apps/web/terminal.html`. |
 | Headless behavior | `packages/runtime/src/windows.ts`, `packages/shell/src/`, `packages/filesystem/src/`. Use workspace exports. Boundary checks live in `eslint.config.mjs` and `tests/lint/`. |
 | Build and release | `apps/web/vite.config.ts`, `apps/web/public/`, `.github/workflows/check.yml`, `scripts/pages_release.py`, `scripts/publish-pages-build.sh`, [runbook](docs/RELEASING.md). Generated `apps/web/dist/` stays out of Git. |
 
@@ -32,6 +32,7 @@ pnpm start
 | Boundaries and types | `pnpm lint` and `pnpm typecheck` |
 | Unit and packaging | `pnpm test:unit` and `python3 -B -m unittest discover -s tests/release` |
 | One suite | `node --test tests/runtime/windows.test.mjs` or, after a build, `pnpm exec playwright test tests/e2e/tiling.spec.ts --project=touch` |
+| Terminal regression | `node --test tests/terminal/discovery.test.mjs` and after a web build `pnpm exec playwright test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/file-apps.spec.ts` |
 | Motion regression | After a web build, run `pnpm exec playwright test tests/e2e/motion.spec.ts`. See the [motion contract](docs/portfolio-os/DESIGN.md#window-motion). |
 | Build and inspect | `pnpm build` then `pnpm preview`. Web builds first, then Storybook at `/storybook/`. Running `pnpm build:web` alone cleans both outputs. |
 | Browser checks | `pnpm test` rebuilds and runs desktop Chromium and iPad Mini emulation. See `playwright.config.ts`. |

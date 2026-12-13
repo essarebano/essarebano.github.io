@@ -75,6 +75,13 @@ const storage: GuestStorage = {
 export const guestFiles = createFilesystem({
   storage,
   trusted: {
+    '/portfolio/Projects/PortfolioOS.txt':
+      __PORTFOLIO__.Project +
+      '\n' +
+      __PORTFOLIO__['Case study'] +
+      '\n/projects/portfolio-os/',
+    '/portfolio/Projects/.postcard':
+      'I left a little light on in the last window.\nIf you ever get lost, follow the blinking cursor home.\nOpen in Terminal with cat /portfolio/Projects/.postcard',
     '/system/version.txt': version + '\n',
     '/portfolio/README.txt':
       'Portfolio OS\nhttps://github.com/essarebano/essarebano.github.io\n',

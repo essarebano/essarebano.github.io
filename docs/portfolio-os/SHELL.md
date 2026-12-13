@@ -23,7 +23,7 @@ Inject filesystem/runtime capabilities and controlled session mutation API for c
 
 The shell package parses a complete script into commands, pipelines and redirects with a 64 KiB UTF-8 source limit. Syntax errors include a zero-based UTF-16 offset. The parser preserves word boundaries, argument case and variable references. When an interpreter expands a word against its current environment, a missing variable contributes an empty string and an expanded value remains part of that word. Command handlers interpret flags. Each command may specify one input redirect and one output redirect.
 
-Terminal uses the package's command catalog for help and completion. Execution of the new grammar is the S02 slice. The interpreter needs a separate budget for expanded words because variable values can grow beyond the source limit.
+Terminal uses the package's command catalog for help and completion. Its [interactive session](TERMINAL.md) recognizes a small set of phrases and literal paths, including a single `ls -a` flag. Execution of the new grammar is the S02 slice. The interpreter needs a separate budget for expanded words because variable values can grow beyond the source limit.
 
 ### Milestone boundaries
 
