@@ -308,11 +308,11 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
   await page.setViewportSize({ width: 320, height: 360 });
   await page.goto('/');
   const shortcut = page.getByRole('button', {
-    name: 'Text editor',
+    name: 'Architecture',
     exact: true,
   });
   await shortcut.click();
-  await page.getByRole('button', { name: 'Close Text editor' }).press('Enter');
+  await page.getByRole('button', { name: 'Close Architecture' }).press('Enter');
   await expect(shortcut).toBeFocused();
   await expect(shortcut).toBeInViewport({ ratio: 1 });
 });

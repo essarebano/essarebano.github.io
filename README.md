@@ -38,7 +38,7 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The desktop includes Profile & CV, Project explorer, Terminal, Settings, Architecture, File explorer and Text editor. The menu offers a session countdown. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+The launcher shows Profile & CV, Project explorer, Terminal, Settings and Architecture. The menu shows the local date and time. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
 Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
@@ -98,7 +98,7 @@ Portfolio OS builds one static site from a React host and four private workspace
 | Package | Responsibility | Try it |
 | --- | --- | --- |
 | [Runtime](packages/runtime/src/windows.ts) | Window state and deterministic tiling | Tile Settings and Terminal, then return to floating. |
-| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Save `hello.txt` in Text editor and run `cat hello.txt`. |
+| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Run `cat /portfolio/README.txt` in Terminal. |
 | [Shell](packages/shell/src/index.ts) | Command catalog and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
 | [UI](packages/ui/src/index.ts) | Tailwind tokens and React controls | Run `pnpm storybook` and switch the toolbar theme. |
 
