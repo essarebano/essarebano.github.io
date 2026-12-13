@@ -22,6 +22,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
   const speech = useSpeech(active, reduced);
   const questions = useRef(new Set<string>());
   const turn = useRef(0);
+  const session = useRef(0);
   const lingering = useRef<{ mood: Mood; until: number } | null>(null);
   function update(p: Progress | null) {
     saved.current = p;
@@ -29,6 +30,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
     setTemporary(!saveProgress(p));
   }
   function leave() {
+    session.current++;
     setEnabled(false);
     lingering.current = null;
     speech.mute();
@@ -62,13 +64,24 @@ export function useCompanion(active: boolean, reduced: boolean) {
   }
   function open() {
     if (!saved.current) return;
+    session.current++;
     const now = new Date();
     const hello = greeting(saved.current, now);
     update({ ...saved.current, last: now.getTime() });
     setEnabled(true);
     return hello;
   }
-  function discover(result: FileResult, id: number, latest: boolean) {
+  // A read may complete after a reset in another tab or a switch to standard mode.
+  // Keep its file output, but only apply discoveries to the originating session.
+  function trackFile(id: number) {
+    const startedIn = session.current;
+    const soundToken = speech.revision.current;
+    return (result: FileResult) => {
+      if (startedIn !== session.current) return;
+      discover(result, id, soundToken === speech.revision.current);
+    };
+  }
+  function discover(result: FileResult, id: number, canSpeak: boolean) {
     const p = saved.current;
     if (!p) {
       if (result.discovery === 'postcard') update(newProgress());
@@ -90,7 +103,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
       !p.reply
     ) {
       next.hint = result.discovery === 'listing' ? 4 : Math.max(1, p.hint);
-      if (!p.hint && latest) void speech.speak(id, 'Oh?', 'curious', 7, true);
+      if (!p.hint && canSpeak) void speech.speak(id, 'Oh?', 'curious', 7, true);
     }
     update(next);
   }
@@ -135,14 +148,14 @@ export function useCompanion(active: boolean, reduced: boolean) {
   }
   return {
     progress,
-    saved,
+    getFriendshipCount: () => saved.current?.count ?? null,
     temporary,
     enabled,
     speech,
     leave,
     forget,
     open,
-    discover,
+    trackFile,
     talk,
     begin,
     cancelOffer,

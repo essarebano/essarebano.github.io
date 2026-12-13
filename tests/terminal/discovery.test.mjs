@@ -20,6 +20,7 @@ test('only explicit phrases map to trusted commands', () => {
   assert.equal(intent('Read the postcard | cat ~/private'), null);
   assert.equal(intent('ls -a Projects'), null);
   assert.equal(professional('answer'), null);
+  assert.ok(professional('A hint?').includes('ls -a /portfolio/Projects'));
   assert.match(professional('What are you capable of?'), /explore projects/);
   assert.match(professional('What is this built with?'), /TypeScript/);
   assert.doesNotMatch(professional('What is your voice?'), /Dedenne|chirp/);

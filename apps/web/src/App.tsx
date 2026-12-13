@@ -1,4 +1,3 @@
-import { TerminalActions } from './terminal/TerminalActions';
 import {
   useLayoutEffect,
   useRef,
@@ -6,12 +5,13 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from 'react';
-import { fileCommand, home, type FileResult } from './terminal/files';
-import { intent, professional, type Mood } from './terminal/dialogue';
-import { useCompanion } from './terminal/useCompanion';
 import { commands } from '@portfolio/shell';
-import { guestFiles } from './adapters/guest-files';
 import { version } from '../../../package.json';
+import { guestFiles } from './adapters/guest-files';
+import { intent, professional, type Mood } from './terminal/dialogue';
+import { fileCommand, home, type FileResult } from './terminal/files';
+import { TerminalActions } from './terminal/TerminalActions';
+import { useCompanion } from './terminal/useCompanion';
 import './App.css';
 
 const github = 'https://github.com/essarebano';
@@ -280,7 +280,7 @@ export default function App({
     if (file) {
       add(entry);
       const token = generation.current;
-      const soundToken = speech.revision.current;
+      const onRead = companion.trackFile(id);
       const arg = request.slice(name.length).trimStart();
       // Resolve relative paths in submission order even during rapid input.
       files.current = files.current.then(async () => {
@@ -290,18 +290,14 @@ export default function App({
           command,
           arg,
           from,
-          companion.saved.current?.count ?? null,
+          companion.getFriendshipCount(),
         );
         if (token !== generation.current) return;
         if (result.directory) {
           directory.current = result.directory;
           setCwd(result.directory);
         }
-        companion.discover(
-          result,
-          id,
-          id === nextId.current - 1 && soundToken === speech.revision.current,
-        );
+        onRead(result);
         setEntries((items) =>
           items.map((item) =>
             item.id === id ? { ...item, ...result, cwd: from } : item,

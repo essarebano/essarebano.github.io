@@ -37,37 +37,32 @@ interface Score {
   pre?: Pickup;
 }
 const colors = {
-  calm: { label: 'Calm', pitch: 1, stretch: 1, gain: 1, lift: 0 },
+  calm: { pitch: 1, stretch: 1, gain: 1, lift: 0 },
   bright: {
-    label: 'Bright',
     pitch: 1.046,
     stretch: 0.94,
     gain: 0.98,
     lift: 0.05,
   },
   sleepy: {
-    label: 'Sleepy',
     pitch: 0.875,
     stretch: 1.19,
     gain: 0.68,
     lift: -0.05,
   },
   curious: {
-    label: 'Curious',
     pitch: 1.025,
     stretch: 1.035,
     gain: 0.94,
     lift: 0.12,
   },
   delighted: {
-    label: 'Delighted',
     pitch: 1.105,
     stretch: 0.885,
     gain: 1,
     lift: 0.085,
   },
   cozy: {
-    label: 'Cozy',
     pitch: 0.955,
     stretch: 1.105,
     gain: 0.84,
@@ -109,21 +104,13 @@ function interpret(part: string) {
     ? 2
     : 0;
 }
-function basePlan(
-  text: string,
-  style = 'auto',
-  bond = 0.65,
-  pace = 1,
-  take = 0,
-  command = false,
-) {
+function basePlan(text: string, bond: number, take: number) {
   const letters: Score['letters'] = [],
     beats: Beat[] = [],
     readout: Score = { text, letters, beats, duration: 0, delivery: 'clear' };
-  if (command || !text.trim()) return readout;
+  if (!text.trim()) return readout;
   const rand = dice(text, take),
     between = (a: number, b: number) => a + (b - a) * rand();
-  const tech = style === 'technical';
   const shapes = [0.13, -0.12, 0.065, -0.055, 0.018, -0.16, 0.105, -0.018];
   const inflection = shapes[take % shapes.length];
   let time = 0.025;
@@ -135,11 +122,7 @@ function basePlan(
     const part = piece.trim(),
       start = time;
     const voiced = /[\p{L}\p{N}]/u.test(part) && !part.startsWith('`');
-    const intent = tech
-      ? 0
-      : style === 'auto'
-        ? interpret(part)
-        : Number(style);
+    const intent = interpret(part);
     const chars = Array.from(segmenter.segment(piece), (x) => x.segment);
     const weights = chars.map((g) =>
       /\s/.test(g) ? 0.46 : /[.,!?…:;]/.test(g) ? 0.55 : 1,
@@ -148,7 +131,7 @@ function basePlan(
     let span = voiced
       ? Math.max(
           [0.226, 0.322, 0.343, 0.42][intent] * (1 - 0.6 * inflection),
-          weight / (pace * [30, 25, 35, 29][intent]),
+          weight / [30, 25, 35, 29][intent],
         )
       : part.startsWith('`')
         ? Math.min(0.85, weight / 37)
@@ -163,7 +146,7 @@ function basePlan(
     const end = start + span;
     if (voiced) {
       const spacing =
-        (tech ? 1.32 : 0.82) +
+        0.82 +
         0.11 * Number(text.length > 95) -
         bond * 0.15 -
         (intent === 2 ? 0.12 : 0);
@@ -200,9 +183,7 @@ function basePlan(
         ][intent];
         let id = final
           ? intent
-          : tech
-            ? 0
-            : supporting[Math.floor(rand() * supporting.length)];
+          : supporting[Math.floor(rand() * supporting.length)];
         if (!final && id === beats.at(-1)?.id) id = id === 0 ? intent : 0;
         if (!final && intent === 0 && bond < 0.55) id = 0;
         const pair = id > 1,
@@ -212,7 +193,7 @@ function basePlan(
         let duration = clamp(
           (slot * between(0.55, 0.82) + 0.02 * bond) * stretch,
           pair ? 0.235 : 0.123,
-          tech ? 0.19 : pair ? 0.52 : id === 1 ? 0.385 : 0.272,
+          pair ? 0.52 : id === 1 ? 0.385 : 0.272,
         );
         if (
           prior &&
@@ -245,8 +226,8 @@ function basePlan(
           0.57,
         );
         const question = /[?？]/.test(part);
-        const scale = tech ? 0.44 : final ? 0.91 : 0.72;
-        const color = tech ? 0.86 : 1 + between(-0.08, 0.075) - 0.05 * bond;
+        const scale = final ? 0.91 : 0.72;
+        const color = 1 + between(-0.08, 0.075) - 0.05 * bond;
         const voices: Note[] = [];
         for (let j = 0; j < (pair ? 2 : 1); j++) {
           const len = pair
@@ -417,19 +398,15 @@ export function render(p: Score) {
 
 function plan(
   text: string,
-  style = 'auto',
-  bond = 0.65,
-  pace = 1,
-  take = 0,
-  command = false,
-  delivery = 'auto',
-  cooldown = 0,
+  bond: number,
+  take: number,
+  delivery: string,
+  cooldown: number,
 ) {
-  const p = basePlan(text, style, bond, pace, take, command);
-  p.delivery = 'clear';
+  const p = basePlan(text, bond, take);
   if (
     !p.beats.length ||
-    style === 'technical' ||
+    delivery === 'clear' ||
     text.trimStart().startsWith('`')
   )
     return p;
@@ -439,10 +416,7 @@ function plan(
   if (delivery === 'auto') {
     if (cooldown || rand() > 0.25 + 0.11 * bond) return p;
     // Choose a gesture from the opening clause, even if it begins with a supporting call.
-    const intent =
-      style === 'auto'
-        ? interpret(text.split(/(?<=[,.!?…;。！？])/u)[0].trim())
-        : Number(style);
+    const intent = interpret(text.split(/(?<=[,.!?…;。！？])/u)[0].trim());
     const pool = [
       ['pause', 'pause', 'he'],
       ['long', 'long', 'he'],
@@ -450,13 +424,11 @@ function plan(
       ['hm', 'hm', 'pause', 'he'],
     ][intent];
     const thinking =
-      style === 'auto' &&
       /^(let me (think|see|check)|i wonder|i think|maybe|i’m not sure|i'm not sure|i’m still learning)\b/i.test(
         text.trim(),
       );
     delivery = thinking ? 'hm' : pool[Math.floor(rand() * pool.length)];
   }
-  if (delivery === 'clear') return p;
   p.delivery = delivery;
   const shift = (dt: number, from = 0) => {
     for (const l of p.letters) if (l.when >= from) l.when += dt;
@@ -465,9 +437,7 @@ function plan(
   };
   if (delivery === 'hm' || delivery === 'he') {
     const thinking = delivery === 'hm';
-    const duration =
-      (thinking ? 0.152 + 0.041 * rand() : 0.082 + 0.032 * rand()) /
-      Math.sqrt(pace);
+    const duration = thinking ? 0.152 + 0.041 * rand() : 0.082 + 0.032 * rand();
     const at = 0.008;
     p.pre = {
       at,
@@ -481,7 +451,7 @@ function plan(
     const start = at + duration + (thinking ? 0.05 : 0.027);
     shift(start - Math.min(first.at - 0.012, p.letters[0].when));
   } else if (delivery === 'pause') {
-    const gap = (0.059 + 0.047 * rand()) / pace;
+    const gap = 0.059 + 0.047 * rand();
     if (first.voices.length === 2) {
       const second = first.voices[1];
       shift(gap, first.at + second.offset);
@@ -586,11 +556,8 @@ export function scoreReply(
       : 'auto';
   const score = plan(
     cue ? 'Oh?' : text,
-    cue ? '3' : 'auto',
     Math.min(1, questions / 7),
-    1,
     take,
-    false,
     delivery,
     cooldown,
   );

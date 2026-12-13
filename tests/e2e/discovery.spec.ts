@@ -28,6 +28,14 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     // Count actual Web Audio operations without replacing synthesis or playback.
+    let workers = 0;
+    window.Worker = class extends Worker {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        if (String(args[0]).includes('voice.worker'))
+          document.documentElement.dataset.voiceWorkers = String(++workers);
+      }
+    };
     let starts = 0,
       stops = 0,
       contexts = 0;
@@ -149,6 +157,52 @@ test('case-sensitive navigation, protected unlock and persistent friendship', as
   await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /./);
 });
 
+async function holdNextRead(page: Page) {
+  await page.evaluate(() => {
+    const original = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      IDBFactory.prototype.open = original;
+      const request = original.apply(this, args);
+      request.addEventListener(
+        'success',
+        (event) => {
+          event.stopImmediatePropagation();
+          document.documentElement.dataset.held = 'yes';
+          window.addEventListener(
+            'resume-read',
+            () => request.onsuccess?.call(request, event),
+            { once: true },
+          );
+        },
+        { once: true },
+      );
+      return request;
+    };
+  });
+}
+
+test('forgetting in another tab invalidates pending discoveries', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await run(page, 'cat /portfolio/Projects/.postcard');
+  const companion = button(page, 'Open Dedenne');
+  await expect(companion).toBeVisible();
+  await holdNextRead(page);
+  await run(page, 'cat /portfolio/Projects/.postcard');
+  await expect(page.locator('html')).toHaveAttribute('data-held', 'yes');
+  const other = await context.newPage();
+  await other.goto('/terminal.html');
+  other.once('dialog', (dialog) => dialog.accept());
+  await button(other, 'Forget discovery').click();
+  await expect(companion).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('resume-read')));
+  await expect(last(page)).toContainText('blinking cursor');
+  await expect(companion).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+});
+
 test('muting, minimizing and delayed listings cannot leave audio behind', async ({
   page,
 }) => {
@@ -177,26 +231,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await button(page, 'Minimize Terminal').click();
   await expect(html).toHaveAttribute('data-stops', '1');
   await button(page, 'Restore Terminal').click();
-  await page.evaluate(() => {
-    const original = IDBFactory.prototype.open;
-    IDBFactory.prototype.open = function (...args) {
-      const request = original.apply(this, args);
-      request.addEventListener(
-        'success',
-        (event) => {
-          event.stopImmediatePropagation();
-          document.documentElement.dataset.held = 'yes';
-          window.addEventListener(
-            'resume-read',
-            () => request.onsuccess?.call(request, event),
-            { once: true },
-          );
-        },
-        { once: true },
-      );
-      return request;
-    };
-  });
+  await holdNextRead(page);
   await run(page, 'ls /portfolio/Projects');
   await expect(html).toHaveAttribute('data-held', 'yes');
   await button(page, 'Minimize Terminal').click();
@@ -206,6 +241,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   ).toContainText('PortfolioOS.txt');
   await button(page, 'Restore Terminal').click();
   await expect(page.getByText('Deh-neh? A clue in Projects.')).toBeVisible();
+  await expect(html).toHaveAttribute('data-voice-workers', '1');
   await button(page, 'Sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
 });

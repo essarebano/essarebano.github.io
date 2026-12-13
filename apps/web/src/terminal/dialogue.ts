@@ -121,7 +121,7 @@ export function professional(input: string) {
     return topics.terminal;
   if (/^(thanks|thank you)$/.test(q)) return 'You’re welcome.';
   if (/\b(hidden|hint|clue|secret|dotfiles?)\b/.test(q))
-    return 'A filename that starts with a dot is hidden. Try ls -a Projects to include hidden files.';
+    return 'A filename that starts with a dot is hidden. Try ls -a /portfolio/Projects to include hidden files.';
   const topic = topicPatterns.find(
     ([id, test]) => id !== 'voice' && test.test(q),
   )?.[0];
