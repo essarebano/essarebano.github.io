@@ -430,3 +430,59 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.terminal-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  align-items: center;
+  margin-block: 0.55rem;
+  font-size: 0.88rem;
+}
+.terminal-choices:empty {
+  display: none;
+}
+.terminal-choices button {
+  color: var(--cyan);
+  border: 1px solid var(--rule);
+  border-radius: 0.35rem;
+  background: transparent;
+  padding: 0.32rem 0.55rem;
+  min-height: 2.3rem;
+  cursor: pointer;
+  font: inherit;
+}
+.terminal-choices button:hover,
+.terminal-choices button[aria-pressed='true'] {
+  border-color: var(--cyan);
+  background: #8be9fd14;
+}
+.terminal-choices button:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+.terminal-answer strong {
+  color: var(--accent);
+}
+.companion-panel {
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.prompt-path,
+.status-path {
+  max-width: 13ch;
+  overflow: hidden;
+  display: inline-block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.command-line .prompt-path {
+  max-width: 8ch;
+}
+@media (pointer: coarse) {
+  .terminal-choices button {
+    min-height: 44px;
+  }
+}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added silent natural-language answers, directory navigation and a discoverable [Terminal companion](docs/portfolio-os/TERMINAL.md) with optional synthesized sound.
 - Removed the desktop countdown and hid File explorer and Text editor from the launcher and taskbar.
 - Documented the current workspace boundaries, package examples, scalability review and remaining release checks.
 - Added interruptible window opening, minimize, restore, maximize and tiling transitions, direct drag feedback and an accessible app loading indicator. System and desktop motion preferences take effect immediately.

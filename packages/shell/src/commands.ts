@@ -7,6 +7,8 @@ export const commands = {
   github: 'Find Essa on GitHub',
   banner: 'Show the welcome banner',
   clear: 'Clear the terminal',
-  ls: 'List a virtual directory (ls [path])',
+  ls: 'List a virtual directory (ls [-a] [path])',
   cat: 'Read a virtual file (cat path)',
+  cd: 'Change directory (cd [path])',
+  pwd: 'Show the current directory',
 } as const;

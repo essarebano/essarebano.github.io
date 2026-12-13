@@ -44,7 +44,9 @@ Profile & CV and Project explorer share [public preview content](content/portfol
 
 On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
 
-Terminal supports:
+Open **Terminal** and ask “What are you capable of?” or “What is this built with?” For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) covers the optional discovery, keyboard controls and local storage.
+
+Terminal supports the following features.
 
 - Interactive command execution
 - Command history and autocomplete
@@ -64,7 +66,9 @@ Terminal supports:
 | `github` | Display my GitHub profile link |
 | `banner` | Replay the welcome banner |
 | `clear` | Clear the terminal |
-| `ls [path]` | List files in the virtual filesystem |
+| `pwd` | Show the working directory |
+| `cd [path]` | Change folders, or return home without an argument |
+| `ls [-a] [path]` | List virtual files, including hidden names with `-a` |
 | `cat path` | Read a virtual text file |
 
 > Approved content for `projects`, `skills` and `experience` is tracked in [issue #8](https://github.com/essarebano/essarebano.github.io/issues/8).
