@@ -21,7 +21,7 @@ Replies come from local rules and public portfolio content. There is no AI servi
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
 6. **Standard mode** mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Guest files and existing shell history are separate. Reload to verify the result.
 
-[Desktop capture](evidence/terminal/desktop.png) · [Narrow phone capture](evidence/terminal/phone-companion.png)
+Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](evidence/terminal/desktop.png) and the emulated phone [before](evidence/terminal/before-phone.png) and [after](evidence/terminal/phone.png). See the [phone discovery](evidence/terminal/phone-companion.png) and [silent recording of typewriter motion](evidence/terminal/reply.mp4).
 
 </details>
 
