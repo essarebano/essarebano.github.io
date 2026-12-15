@@ -13,13 +13,24 @@ test('lists mounts and reads case-sensitive virtual files in Terminal', async ({
       'cat /portfolio/README.txt',
       'Portfolio OS\nhttps://github.com/essarebano/essarebano.github.io',
     ],
-    ['cat /portfolio/readme.txt', 'NOT_FOUND: /portfolio/readme.txt'],
+    [
+      'cat /portfolio/readme.txt',
+      'Couldn’t find /portfolio/readme.txt. Check spelling and capitalization.',
+    ],
     ['ls', '(empty directory)'],
     ['cat', 'Usage: cat path'],
   ]) {
     await input.fill(command);
     await run.click();
     await expect(output.locator('.output').last()).toHaveText(expected);
+    if (command === 'cat /portfolio/readme.txt') {
+      await page
+        .getByRole('button', { name: 'List files in /portfolio' })
+        .click();
+      await expect(output.locator('.output').last()).toContainText(
+        'README.txt',
+      );
+    }
   }
 });
 

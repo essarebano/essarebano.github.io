@@ -6,7 +6,7 @@ Status: Proposed
 IndexedDB and localStorage adapters; Dexie optional pending validation.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. The current browser adapter uses native IndexedDB for revisioned guest files and localStorage for small records. A failed storage operation can leave changes available only for this session. The adapter handles transactions and conflict detection without an extra database library. This implementation note leaves the proposal status unchanged.
 
 ## 0.4 implementation
 

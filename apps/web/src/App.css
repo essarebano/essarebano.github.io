@@ -12,6 +12,7 @@
 }
 
 .brand,
+.masthead nav,
 .profile-link {
   display: inline-flex;
   align-items: center;
@@ -108,6 +109,7 @@
 }
 
 .terminal {
+  container-type: inline-size;
   overflow-y: auto;
   min-height: 0;
   padding: clamp(1.25rem, 4vw, 3.25rem);
@@ -129,6 +131,7 @@
 }
 
 .echo > span:last-child {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -224,6 +227,7 @@
   margin-top: 0.9rem;
 }
 .output .error {
+  overflow-wrap: anywhere;
   color: var(--amber);
 }
 
@@ -277,6 +281,8 @@
 }
 
 .run-button {
+  min-height: 44px;
+  min-width: 44px;
   align-self: center;
   padding: 0.25rem 0.4rem;
   border: 0;
@@ -307,6 +313,13 @@
   font-weight: 700;
 }
 
+.sidebar h3 {
+  color: var(--muted);
+  margin: 0.8rem 0.65rem 0.3rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
 .sidebar ul {
   margin: 0;
   padding: 0;
@@ -367,7 +380,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .terminal {
-    height: clamp(22rem, 55svh, 32rem);
+    height: clamp(26rem, 72svh, 34rem);
   }
   .ascii {
     font-size: clamp(0.52rem, 3.45vw, 1.45rem);
@@ -396,14 +409,59 @@
   }
 }
 
-@media (max-width: 23rem) {
-  .sidebar ul {
+.command-preview {
+  display: none;
+}
+/* Let visitors read the entire example before running it. The input remains
+   the only interactive element and keeps native selection and IME behavior. */
+@container (width < 30rem) {
+  .command-field:has(.command-preview) {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command-preview,
+  .command-field:has(.command-preview) input {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .command-preview {
+    display: block;
+    white-space: pre-wrap;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  .command-field input:has(+ .command-preview):not(:focus) {
+    opacity: 0;
+  }
+  .command-field input:focus + .command-preview {
+    visibility: hidden;
   }
 }
-
+@container (width < 35rem) {
+  .command-line,
+  .echo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.4rem;
+    padding-right: 0;
+  }
+  .command-line label,
+  .echo > span {
+    grid-column: 1 / -1;
+  }
+  .command-line .prompt-path {
+    max-width: 13ch;
+  }
+  .run-button {
+    background: var(--rule);
+    color: var(--cyan);
+  }
+}
 @media (max-width: 32rem) {
+  .brand-suffix {
+    display: none;
+  }
   .status-bar {
     grid-template-columns: 1fr;
     min-height: 2.75rem;
@@ -413,6 +471,9 @@
   }
   .keyboard-hints {
     justify-content: space-between;
+  }
+  .layout .terminal {
+    padding: 1rem;
   }
   .terminal {
     font-size: 0.875rem;
@@ -442,6 +503,10 @@
 .terminal-choices:empty {
   display: none;
 }
+.terminal-choices a {
+  color: var(--cyan);
+  padding-block: 0.6rem;
+}
 .terminal-choices button {
   color: var(--cyan);
   border: 1px solid var(--rule);
@@ -451,6 +516,8 @@
   min-height: 2.3rem;
   cursor: pointer;
   font: inherit;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .terminal-choices button:hover,
 .terminal-choices button[aria-pressed='true'] {

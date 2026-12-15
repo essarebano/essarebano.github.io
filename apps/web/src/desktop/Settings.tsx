@@ -30,7 +30,7 @@ export function Settings({
           <option value="dark">Dark</option>
         </select>
       </FieldRow>
-      <FieldRow label="Window layout">
+      <FieldRow label="Desktop window layout">
         <select
           value={preferences.layout}
           onChange={(event) =>
@@ -58,8 +58,9 @@ export function Settings({
         />
       </FieldRow>
       <p>
-        Settings stay in this browser. Small screens show one app at a time.
-        System motion preferences also apply.
+        This browser remembers your settings. Window layout applies on larger
+        screens. Small screens show one app at a time. System motion preferences
+        also apply.
       </p>
       <Button
         tone="danger"
@@ -68,7 +69,7 @@ export function Settings({
       >
         Reset guest files
       </Button>
-      <p role="status">{status}</p>
+      <p role="status">{resetting ? 'Clearing guest files…' : status}</p>
     </div>
   );
 }

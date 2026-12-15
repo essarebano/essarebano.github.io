@@ -6,6 +6,8 @@ Replies come from local rules and public portfolio content. There is no AI servi
 
 ## Navigation
 
+- **Try in Terminal** opens the project example without running it. Press **Run** on the prefilled command, or **Read project file** if a draft occupies the prompt. Independent shortcuts preserve the draft. The **cat** shortcut prepares an empty prompt for a path.
+
 - Use `help` for the catalog. Tab completes a unique command prefix. Up and Down recall input and recover an unfinished draft. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
 - Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. Only `ls` accepts `-a` to include dotfiles. File operations run in submission order. Text stays inert in the transcript.

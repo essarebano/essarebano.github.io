@@ -23,7 +23,11 @@ async function openTerminal() {
 
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <App
+        demoRequest={
+          new URLSearchParams(location.search).get('demo') === 'project' ? 1 : 0
+        }
+      />
     </StrictMode>,
   );
 }

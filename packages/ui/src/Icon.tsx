@@ -6,7 +6,7 @@ const ink = '#192633';
 const artwork = {
   terminal: (
     <>
-      <path fill={ink} d="M2 4h28v23H2z" />
+      <path stroke="var(--icon-edge, #192633)" fill={ink} d="M2 4h28v23H2z" />
       <path fill={paper} d="M2 4h28v5H2z" />
       <path stroke="#99e7c5" d="m7 13 5 4-5 4m8 0h7" />
     </>
@@ -14,7 +14,7 @@ const artwork = {
   profile: (
     <>
       <path fill={paper} d="M2 6h28v21H2z" />
-      <path fill={blue} d="M6 22v-4h2v-2h5v2h2v4z" />
+      <path fill={blue} d="M6 22v-5h9v5z" />
       <path fill={gold} d="M8 11h5v5H8z" />
       <path d="M18 12h9m-9 4h9m-9 4h6" />
     </>
@@ -45,7 +45,12 @@ const artwork = {
   ),
   architecture: (
     <>
-      <path fill="none" d="M16 11v5H7v5m9-5h9v5" />
+      <path
+        fill="none"
+        stroke="var(--icon-edge, #192633)"
+        strokeWidth="3"
+        d="M16 11v5H7v5m9-5h9v5"
+      />
       <path fill={paper} d="M11 3h10v8H11z" />
       <path fill={blue} d="M2 21h10v7H2z" />
       <path fill={gold} d="M20 21h10v7H20z" />
@@ -54,8 +59,8 @@ const artwork = {
   settings: (
     <>
       <path fill={paper} d="M3 3h26v26H3z" />
-      <path d="M7 10h18M7 16h18M7 22h18" />
-      <path fill={blue} d="M10 8h4v4h-4zm9 6h4v4h-4zm-6 6h4v4h-4z" />
+      <path d="M7 9h18M7 16h18M7 23h18" />
+      <path fill={blue} d="M9 7h4v4H9zm10 7h4v4h-4zm-7 7h4v4h-4z" />
     </>
   ),
   desktop: (
@@ -67,6 +72,7 @@ const artwork = {
   ),
 };
 export type IconName = keyof typeof artwork;
+export const iconNames = Object.keys(artwork) as IconName[];
 export function Icon({ name }: { name: IconName }) {
   return (
     <svg
