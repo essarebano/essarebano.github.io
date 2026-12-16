@@ -17,4 +17,5 @@ export const pins = [
     title: 'A little reminder',
     text: 'Take a screen break. Stretch, breathe, and look out the window.',
   },
+  { calendar: true },
 ];

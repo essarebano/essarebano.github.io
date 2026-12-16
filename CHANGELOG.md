@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.
-- The dual monitors, TV and lighting follow local time. The wall clock ticks every second and opens a larger dial. Visitors can explore notes, switch computer inputs, play music and interact with the desk and gaming setup.
+- The dual monitors, TV and lighting follow local time. The wall clock has distinct hour, minute and second hands. The corkboard calendar opens a month view with today highlighted and updates at local midnight. Visitors can explore notes, switch computer inputs, play music and interact with the desk and gaming setup.
 - Added persistent desktop navigation, distinct taskbar states, compact landscape controls and a night palette for the coastal wallpaper.
 - Connected the project demo to a bundled file, preserved command drafts across shortcuts and added plain-language recovery for missing files.
 - Added source walkthroughs, diagram zoom and keyboard-accessible document controls to Architecture. Expanded the shared UI catalog and decision notes.

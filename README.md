@@ -40,7 +40,9 @@ It is an opportunity to explore:
 
 The Office is the interactive homepage. Click the main monitor, keyboard, mouse or laptop to zoom into the display. The steaming sweet potato marks startup. Choose Log In to open the existing portfolio as Guest. Skip startup and reduced motion both take you straight to login.
 
-The visitor’s local clock sets the sky, window light, workstation and TV. The analog wall clock follows the visitor’s device time down to the second. Click it for a larger dial and digital readout. Previewing another lighting period through either clock or the window keeps the actual time on both displays.
+The visitor’s local clock sets the sky, window light, workstation and TV. The wall clock has a short plum hour hand, a longer teal minute hand and a red hand that ticks every second. Select the clock for a larger dial and digital readout.
+
+The calendar on the lower right of the corkboard shows the local month, date and weekday. Select it to see the whole month with today highlighted. It turns the page at local midnight. Previewing a different lighting period leaves the clock and calendar on real local time.
 
 | Local time | Main monitor | Portrait monitor | TV |
 | --- | --- | --- | --- |
