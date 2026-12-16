@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import overview from '../../../../docs/portfolio-os/ARCHITECTURE.md?raw';
 import buildSource from '../../../../docs/portfolio-os/diagrams/build-and-release.mmd?raw';
 import buildSourceUrl from '../../../../docs/portfolio-os/diagrams/build-and-release.mmd?url&no-inline';
@@ -17,7 +17,7 @@ const diagrams = [
     image: buildImage,
     alt: 'Build and release flow from a scoped branch to GitHub Pages verification',
     description:
-      'Development and review lead to a SHA-tagged archive. Production deployment requires approval of the full commit SHA.',
+      'A main push archives a tested build. After the owner approves a commit, a manual release runs checks and builds again. An approved rollback verifies and restores a retained build.',
     source: buildSource,
     sourceUrl: buildSourceUrl,
     relationship: 'leads to',
@@ -28,7 +28,7 @@ const diagrams = [
     image: dependenciesImage,
     alt: 'Map of release and implementation prerequisites for nine-app qualification',
     description:
-      'Arrows run from prerequisites to dependent issues, ending at nine-app release qualification.',
+      'Planning snapshot from December 2026. Issue #9 closed on 5 December. The viewer shipped independently of the planned job monitor in #14.',
     source: dependenciesSource,
     sourceUrl: dependenciesSourceUrl,
     relationship: 'is a prerequisite for',
@@ -48,7 +48,10 @@ const records = Object.entries(
     return { path, title: heading.replace(/^# /, ''), source, body };
   });
 
-const diagram = overview.match(/```mermaid\n([\s\S]*?)```/)?.[1].trim() ?? '';
+const diagram =
+  overview
+    .match(/## Target dependencies[\s\S]*?```mermaid\n([\s\S]*?)```/)?.[1]
+    .trim() ?? '';
 function diagramEdges(source: string) {
   const labels = new Map<string, string>();
   const links: { from: string; to: string; note?: string }[] = [];
@@ -92,8 +95,14 @@ function renderInline(text: string, source: string) {
       if (!URL.canParse(link[2], source)) return link[1];
       const url = new URL(link[2], source);
       return url.href.startsWith(repository + 'docs/') ? (
-        <a key={index} href={url.href}>
-          {link[1]}
+        <a
+          key={index}
+          href={url.href}
+          target="_blank"
+          rel="noopener"
+          title="Opens in a new tab"
+        >
+          {link[1]} (new tab)
         </a>
       ) : (
         link[1]
@@ -106,16 +115,326 @@ function renderInline(text: string, source: string) {
   });
 }
 
-export default function Architecture() {
-  const [selection, setSelection] = useState('overview');
+const shortTitles: Record<string, string> = {
+  '0001': 'Workspace',
+  '0002': 'State',
+  '0003': 'Persistence',
+  '0004': 'Shell',
+  '0005': 'Content',
+  '0006': 'Deployment',
+  '0007': 'Analytics',
+  '0008': 'Storage',
+  '0009': 'Components',
+};
+function shortTitle(title: string) {
+  const number = title.match(/^ADR (\d+):/)?.[1];
+  return number && shortTitles[number]
+    ? number + ' · ' + shortTitles[number]
+    : title;
+}
+
+const launchSteps = [
+  [
+    'Launcher',
+    'A labeled shortcut passes the selected app ID to the desktop host.',
+    'apps/web/src/desktop/main.tsx',
+  ],
+  [
+    'Window runtime',
+    'The host looks up saved bounds. The runtime focuses an existing instance or creates a window from the app registry.',
+    'packages/runtime/src/windows.ts',
+  ],
+  [
+    'Window state',
+    'Zustand publishes the new back-to-front order. The last visible window is active.',
+    'packages/runtime/src/windows.ts',
+  ],
+  [
+    'Frame',
+    'React renders the title, controls and content area. The layout determines the visible bounds.',
+    'apps/web/src/desktop/WindowFrame.tsx',
+  ],
+  [
+    'Terminal module',
+    'The first launch requests Terminal on demand. While it loads, the frame shows progress.',
+    'apps/web/src/desktop/main.tsx',
+  ],
+  [
+    'Keyboard focus',
+    'The host focuses the frame. Loading the app leaves any later keyboard choice in place.',
+    'apps/web/src/desktop/main.tsx',
+  ],
+];
+const fileSteps = [
+  [
+    'Command field',
+    'Run submits the command. Terminal dispatches cat directly and queues reads in order.',
+    'apps/web/src/App.tsx',
+  ],
+  [
+    'Path lookup',
+    'The file handler resolves the absolute path from the virtual root. The current directory can change without breaking this example.',
+    'apps/web/src/terminal/files.ts',
+  ],
+  [
+    'Virtual filesystem',
+    'The shared filesystem reads a trusted, read-only file. Its text comes from the same portfolio data as the static pages.',
+    'packages/filesystem/src/index.ts',
+  ],
+  [
+    'Browser storage',
+    'The adapter supplies the bundled project text. Guest files use IndexedDB when available. Reading this example requires no saved guest file.',
+    'apps/web/src/adapters/guest-files.ts',
+  ],
+  [
+    'Transcript',
+    'React displays the result as plain text. The transcript lives in this window until you clear or close it.',
+    'apps/web/src/App.tsx',
+  ],
+];
+function Walkthrough({ file }: { file: boolean }) {
+  const [current, setCurrent] = useState(0);
+  const steps = file ? fileSteps : launchSteps;
+  return (
+    <>
+      <h2 tabIndex={-1}>
+        {file ? 'Reading the project file' : 'Opening Terminal'}
+      </h2>
+      <p>
+        {file
+          ? 'Follow the command from Run to the transcript.'
+          : 'Follow the shortcut from the desktop to a focused window.'}
+      </p>
+      <ol className="trace">
+        {steps.map(([name, description, path], index) => (
+          <li key={name}>
+            <button
+              aria-current={index === current ? 'step' : undefined}
+              aria-expanded={index === current}
+              onClick={() => setCurrent(index === current ? -1 : index)}
+            >
+              {index + 1}. {name}
+            </button>
+            {index === current && (
+              <div>
+                <p>{description}</p>
+                <a href={repository + path} target="_blank" rel="noopener">
+                  {path.split('/').at(-1)} (new tab)
+                </a>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
+  const [zoom, setZoom] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
+  function fit() {
+    setZoom(1);
+    viewport.current?.scrollTo(0, 0);
+  }
+  return (
+    <>
+      <h2>{item.title}</h2>
+      {item.id === 'issue-dependencies' && (
+        <p className="map-summary">
+          <strong>Shell prerequisites</strong>
+          <br />
+          Filesystem → editor and parser → shell execution → jobs and monitor.
+        </p>
+      )}
+      <div className="zoom-actions" role="group" aria-label="Diagram zoom">
+        <button
+          disabled={zoom === 1}
+          onClick={() => setZoom(zoom / 2)}
+          aria-label="Zoom out"
+        >
+          −
+        </button>
+        <output aria-label="Zoom level">{zoom}×</output>
+        <button
+          disabled={zoom === 16}
+          onClick={() => setZoom(zoom * 2)}
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <button onClick={fit}>Fit</button>
+      </div>
+      <div
+        ref={viewport}
+        className="diagram-viewport"
+        tabIndex={0}
+        role="region"
+        aria-label="Diagram preview"
+      >
+        <img
+          style={{ width: zoom * 100 + '%' }}
+          src={item.image}
+          alt={item.alt}
+        />
+      </div>
+      <p>{item.description}</p>
+      {item.id === 'issue-dependencies' && (
+        <details className="issue-paths" open>
+          <summary>Prerequisite paths</summary>
+          <p>
+            <strong>Public release</strong>
+            <br />
+            Desktop, content and session checks → public release checks.
+          </p>
+          <p>
+            <strong>Shell</strong>
+            <br />
+            Filesystem → editor and parser → shell execution → jobs and monitor.
+          </p>
+          <p>
+            <strong>Qualification</strong>
+            <br />
+            Release checks, editor, jobs, tiling, viewer and simulation →
+            nine-app review.
+          </p>
+        </details>
+      )}
+      <details>
+        <summary>Text version</summary>
+        <ul>
+          {item.edges.map(({ id, from, to, note }) => (
+            <li key={id}>
+              {from} {item.relationship} {to}
+              {note && ' (' + note + ')'}
+            </li>
+          ))}
+        </ul>
+      </details>
+      <details>
+        <summary>Mermaid source</summary>
+        <p>
+          <a href={item.sourceUrl} download={item.id + '.mmd'}>
+            Download Mermaid source
+          </a>
+        </p>
+        <pre>{item.source}</pre>
+      </details>
+      <p>
+        <a href={item.image} target="_blank" rel="noopener">
+          Open full-size diagram (new tab)
+        </a>
+      </p>
+      <p>
+        <a
+          href={repository + 'docs/portfolio-os/diagrams/' + item.id + '.mmd'}
+          target="_blank"
+          rel="noopener"
+        >
+          View this diagram on GitHub (new tab)
+        </a>
+      </p>
+    </>
+  );
+}
+
+function Overview({ select }: { select: (value: string) => void }) {
+  return (
+    <>
+      <h2>How this desktop works</h2>
+      <p>
+        React draws the windows in your browser. A Zustand store tracks their
+        size, position and stacking order. Minimize Terminal and its transcript
+        stays in memory. Refresh and you get a clean desktop.
+      </p>
+      <div className="trace-actions">
+        <button onClick={() => select('launch')}>Window launch</button>
+        <button onClick={() => select('file')}>Read a file</button>
+      </div>
+      <h3>What gets saved?</h3>
+      <p>
+        The desktop can save preferences, window positions and up to 100
+        recognized commands locally. Natural questions stay in memory. Discovery
+        progress has a separate record. Guest files use IndexedDB with a session
+        fallback.
+      </p>
+      <h3>One source for five pages</h3>
+      <p>
+        Vite validates public Markdown and builds five HTML pages that work
+        without JavaScript. Terminal and the portfolio apps use the same data.
+      </p>
+      <h3>Components and performance</h3>
+      <p>
+        Shared controls live in <code>@portfolio/ui</code>. Terminal,
+        Architecture and the portfolio articles load on demand. The browser test
+        enforces a 200 KiB gzip limit for startup scripts.
+      </p>
+      <p>
+        <a href="/storybook/" target="_blank" rel="noopener">
+          Explore Storybook (new tab)
+        </a>
+      </p>
+      <p>
+        <a
+          href={repository + 'tests/e2e/budget.spec.ts'}
+          target="_blank"
+          rel="noopener"
+        >
+          See the performance test (new tab)
+        </a>
+      </p>
+    </>
+  );
+}
+export default function Architecture({
+  traceRequest = 0,
+}: {
+  traceRequest?: number;
+}) {
+  const [selection, setSelection] = useState(
+    traceRequest ? 'file' : 'overview',
+  );
+  const [seenTrace, setSeenTrace] = useState(traceRequest);
+  if (traceRequest !== seenTrace) {
+    setSeenTrace(traceRequest);
+    setSelection('file');
+  }
+  const reader = useRef<HTMLDivElement>(null);
+  const focusWalkthrough = useRef(false);
+  useLayoutEffect(() => {
+    reader.current?.scrollTo(0, 0);
+    if (focusWalkthrough.current) {
+      reader.current?.querySelector('h2')?.focus({ preventScroll: true });
+      focusWalkthrough.current = false;
+    }
+  }, [selection, traceRequest]);
   const selectedDiagram = renderedDiagrams.find(({ id }) => id === selection);
   const record = records.find(({ path }) => path === selection);
-
   return (
-    <section className="architecture" data-diagram={selectedDiagram?.id}>
-      <label className="architecture-picker">
-        Document
+    <section className="architecture">
+      <div className="document-tools">
+        <div className="document-sections" role="group" aria-label="Sections">
+          <button
+            onClick={() => setSelection('overview')}
+            aria-pressed={!selectedDiagram && !record}
+          >
+            Overview
+          </button>
+          <button
+            onClick={() => setSelection(diagrams[0].id)}
+            aria-pressed={!!selectedDiagram}
+          >
+            Diagrams
+          </button>
+          <button
+            onClick={() => setSelection(records[0].path)}
+            aria-pressed={!!record}
+          >
+            Decisions
+          </button>
+        </div>
         <select
+          aria-label="Document"
           value={selection}
           onChange={(event) => setSelection(event.target.value)}
         >
@@ -127,97 +446,91 @@ export default function Architecture() {
               </option>
             ))}
           </optgroup>
+          <optgroup label="Walkthroughs">
+            <option value="launch">Window launch</option>
+            <option value="file">Read a file</option>
+          </optgroup>
           <optgroup label="Decision records">
             {records.map(({ path, title }) => (
               <option key={path} value={path}>
-                {title}
+                {shortTitle(title)}
               </option>
             ))}
           </optgroup>
+          <option value="roadmap">Roadmap</option>
         </select>
-      </label>
-      {selectedDiagram ? (
-        <article>
-          <h2>{selectedDiagram.title}</h2>
-          <p>{selectedDiagram.description}</p>
-          <p>
-            <a href={selectedDiagram.image} target="_blank" rel="noopener">
-              Open full-size diagram (new tab)
-            </a>
-          </p>
-          <p>
-            <a
-              href={`${repository}docs/portfolio-os/diagrams/${selectedDiagram.id}.mmd`}
-              target="_blank"
-              rel="noopener"
-            >
-              View this diagram on GitHub (new tab)
-            </a>
-          </p>
-          <details key={'text-' + selectedDiagram.id}>
-            <summary>Text version</summary>
-            <ul>
-              {selectedDiagram.edges.map(({ id, from, to, note }) => (
-                <li key={id}>
-                  {from} {selectedDiagram.relationship} {to}
-                  {note && ' (' + note + ')'}
-                </li>
-              ))}
-            </ul>
-          </details>
-          <details key={selectedDiagram.id}>
-            <summary>Mermaid source</summary>
+      </div>
+      <div
+        className="document-reader"
+        ref={reader}
+        tabIndex={0}
+        role="region"
+        aria-label="Document content"
+      >
+        <article
+          key={selection + traceRequest}
+          data-diagram={selectedDiagram?.id}
+        >
+          {selectedDiagram ? (
+            <Diagram item={selectedDiagram} />
+          ) : record ? (
+            <>
+              <h2>{record.title}</h2>
+              {record.body.map((line, index) => {
+                if (!line.trim()) return null;
+                if (line.startsWith('## '))
+                  return <h3 key={index}>{line.slice(3)}</h3>;
+                return <p key={index}>{renderInline(line, record.source)}</p>;
+              })}
+              <p>
+                <a href={record.source} target="_blank" rel="noopener">
+                  View this decision on GitHub (new tab)
+                </a>
+              </p>
+            </>
+          ) : selection === 'roadmap' ? (
+            <>
+              <h2>Planned application dependencies</h2>
+              <p>
+                The shell parser has its own tests. Terminal still dispatches
+                commands directly. An interpreter and a separate content package
+                are future work.
+              </p>
+              <ul>
+                {overviewEdges.map(({ id, from, to }) => (
+                  <li key={id}>
+                    {from} → {to}
+                  </li>
+                ))}
+              </ul>
+              <details>
+                <summary>Mermaid source</summary>
+                <pre>{diagram}</pre>
+              </details>
+            </>
+          ) : selection === 'overview' ? (
+            <Overview
+              select={(value) => {
+                focusWalkthrough.current = true;
+                setSelection(value);
+              }}
+            />
+          ) : (
+            <Walkthrough file={selection === 'file'} />
+          )}
+          {!record && !selectedDiagram && (
             <p>
               <a
-                href={selectedDiagram.sourceUrl}
-                download={selectedDiagram.id + '.mmd'}
+                href={repository + 'docs/portfolio-os/ARCHITECTURE.md'}
+                target="_blank"
+                rel="noopener"
               >
-                Download Mermaid source
+                View the architecture source on GitHub (new tab)
               </a>
             </p>
-            <pre>{selectedDiagram.source}</pre>
-          </details>
-          <figure className="architecture-diagram">
-            <img src={selectedDiagram.image} alt={selectedDiagram.alt} />
-          </figure>
+          )}
         </article>
-      ) : record ? (
-        <article>
-          <h2>{record.title}</h2>
-          <a href={record.source}>View this decision on GitHub</a>
-          {record.body.map((line, index) => {
-            if (!line.trim()) return null;
-            if (line.startsWith('## '))
-              return <h3 key={index}>{line.slice(3)}</h3>;
-            return <p key={index}>{renderInline(line, record.source)}</p>;
-          })}
-        </article>
-      ) : (
-        <article>
-          <h2>Planned application dependencies</h2>
-          <a href={repository + 'docs/portfolio-os/ARCHITECTURE.md'}>
-            View the architecture source on GitHub
-          </a>
-          <figure>
-            <figcaption>Direction of each dependency</figcaption>
-            <ul className="architecture-edges" role="list">
-              {overviewEdges.map(({ id, from, to }) => (
-                <li key={id}>
-                  <span>{from}</span>
-                  <span aria-label="depends on" role="img">
-                    →
-                  </span>
-                  <span>{to}</span>
-                </li>
-              ))}
-            </ul>
-          </figure>
-          <details>
-            <summary>Mermaid source</summary>
-            <pre>{diagram}</pre>
-          </details>
-        </article>
-      )}
+      </div>
     </section>
   );
 }

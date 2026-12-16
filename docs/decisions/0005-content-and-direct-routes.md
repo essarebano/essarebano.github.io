@@ -6,4 +6,4 @@ Status: Approved direction
 Markdown/MDX canonical; static HTML professional routes proposed.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. One validated Markdown file feeds both interactive apps and five static HTML pages. Readers can follow a project link with JavaScript off. The current [content format](../portfolio-os/CONTENT.md) limits page structure and requires a rebuild for changes.

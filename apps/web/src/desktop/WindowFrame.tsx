@@ -1,8 +1,7 @@
-import { AppLoading } from '@portfolio/ui';
+import { AppNotice, Button, WindowTitle } from '@portfolio/ui';
 import { useWindowMotion } from './useWindowMotion';
 import {
   Component,
-  Suspense,
   useRef,
   useLayoutEffect,
   useState,
@@ -17,8 +16,10 @@ import {
   type Bounds,
   type Size,
 } from '@portfolio/runtime';
+import type { RecoveryLink } from './apps';
+
 class AppBoundary extends Component<
-  { children: ReactNode; title: string },
+  { children: ReactNode; title: string; id: string; recovery?: RecoveryLink },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -26,11 +27,30 @@ class AppBoundary extends Component<
     return { failed: true };
   }
   render() {
+    const { recovery } = this.props;
     return this.state.failed ? (
-      <p role="alert">
-        {this.props.title} couldn’t open. Close the window and reload the
-        desktop to try again.
-      </p>
+      <AppNotice urgent title={this.props.title + ' couldn’t open.'}>
+        <p>Other windows are still available.</p>
+        <Button
+          onClick={() => {
+            document
+              .getElementById('window-' + this.props.id)
+              ?.focus({ preventScroll: true });
+            this.setState({ failed: false });
+          }}
+        >
+          Try again
+        </Button>
+        {recovery && (
+          <p>
+            <a target="_blank" rel="noopener" href={recovery.href}>
+              {recovery.label} (new tab)
+            </a>
+          </p>
+        )}
+        <p>Reloading closes all windows and clears drafts and transcripts.</p>
+        <Button onClick={() => location.reload()}>Reload desktop</Button>
+      </AppNotice>
     ) : (
       this.props.children
     );
@@ -47,9 +67,12 @@ const directions = [
 interface FrameProps {
   win: AppWindow;
   manifest: AppManifest;
+  recovery?: RecoveryLink;
   area: Size;
   layer: number;
   compact: boolean;
+  hasHome: boolean;
+  active: boolean;
   tile?: Bounds;
   obscured: boolean;
   reduced: boolean;
@@ -64,9 +87,12 @@ interface FrameProps {
 export function WindowFrame({
   win,
   manifest,
+  recovery,
   area,
   layer,
   compact,
+  hasHome,
+  active,
   tile,
   obscured,
   reduced,
@@ -262,39 +288,29 @@ export function WindowFrame({
         height: compact ? '100%' : rect.height,
       }}
     >
-      <header className="desk-title">
-        {fixed ? (
-          <strong className="compact-title">{title}</strong>
-        ) : (
-          <button
-            aria-label={'Move ' + title}
-            aria-describedby={win.id + '-geometry-help'}
-            disabled={win.maximized}
-            {...handle('move')}
-          >
-            {title}
-          </button>
-        )}
-        <button aria-label={'Minimize ' + title} onClick={() => dismiss(false)}>
-          <span aria-hidden="true">−</span>
-        </button>
-        {!fixed && (
-          <button
-            aria-label={
-              win.maximized ? 'Restore ' + title + ' size' : 'Maximize ' + title
-            }
-            onClick={() => {
-              setPanel(null);
-              maximize();
-            }}
-          >
-            <span aria-hidden="true">{win.maximized ? '❐' : '□'}</span>
-          </button>
-        )}
-        <button aria-label={'Close ' + title} onClick={() => dismiss(true)}>
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+      <WindowTitle
+        title={title}
+        active={active}
+        maximized={win.maximized}
+        move={
+          fixed
+            ? undefined
+            : {
+                'aria-describedby': win.id + '-geometry-help',
+                ...handle('move'),
+              }
+        }
+        minimize={hasHome ? undefined : () => dismiss(false)}
+        maximize={
+          fixed
+            ? undefined
+            : () => {
+                setPanel(null);
+                maximize();
+              }
+        }
+        close={() => dismiss(true)}
+      />
       {panel && !fixed && (
         <div
           className="geometry-panel"
@@ -327,15 +343,16 @@ export function WindowFrame({
             : 'desk-content'
         }
       >
-        <AppBoundary title={title}>
-          <Suspense fallback={<AppLoading title={title} />}>
-            {children}
-          </Suspense>
+        <AppBoundary title={title} id={win.id} recovery={recovery}>
+          {children}
         </AppBoundary>
       </div>
       {!fixed && (
         <footer className="desk-grip">
-          <span id={win.id + '-geometry-help'}>
+          <span
+            className={panel ? '' : 'sr-only'}
+            id={win.id + '-geometry-help'}
+          >
             Drag, use arrow keys, or select a handle
           </span>
           <button

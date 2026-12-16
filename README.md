@@ -50,11 +50,13 @@ The visitor’s local clock sets the sky, window light, workstation and TV. The 
 
 The sky changes from dusk to night at 8 pm. Click the portrait display to browse the two code files, change chat channels and react to messages, or read both articles. All screen content is simulated locally. Click the KVM to switch both displays between the Mac mini and laptop. Click the laptop bag to open or close it. The TV cycles through programs, the controller pegboard opens a channel menu, and the PS4, Steam Deck and gamepad select game mode. Automatic TV scheduling resumes at the next lighting period.
 
-The launcher shows Profile & CV, Project explorer, Terminal, Settings and Architecture. The menu shows the local date and time. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
 Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
 On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
+
+In **Project explorer**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
 
 Open **Terminal** and ask “What are you capable of?” or “What is this built with?” For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) covers the optional discovery, keyboard controls and local storage.
 
@@ -120,7 +122,7 @@ Portfolio OS builds one static site from a React host and four private workspace
 
 ### Portfolio OS specification
 
-The live site opens the Portfolio OS desktop. The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+Open the Portfolio OS desktop directly at [`/desktop.html`](https://essarebano.github.io/desktop.html). The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
 
 [📐 Read the original architecture proposal](https://github.com/essarebano/essarebano.github.io/pull/5)
 
@@ -174,7 +176,7 @@ pnpm hooks:install
 pnpm start
 ```
 
-Open `/` on the local server to explore the interactive Three.js office. Select the laptop or main monitor, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
+Open `/` on the local server to explore the interactive Three.js office. Select the laptop or main monitor, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
 
 Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 

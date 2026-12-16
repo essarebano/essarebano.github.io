@@ -65,3 +65,28 @@
   font-family: monospace;
   background: var(--hover, #e0e9e6);
 }
+
+.portfolio .demo-command {
+  display: block;
+  padding: 0.65rem;
+  font-size: clamp(0.8125rem, 3.5vw, 0.94rem);
+  user-select: all;
+}
+.portfolio .demo-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  margin-block: 0.25rem;
+  font: inherit;
+  font-weight: 600;
+  border: 2px solid var(--ink, #192633);
+  background: var(--ink, #192633);
+  color: var(--paper, #fffdf4);
+  text-decoration: none;
+  cursor: pointer;
+}
+.portfolio .demo-action:is(:hover, :focus-visible) {
+  color: var(--ink, #192633);
+  background: var(--selected, #c4e3fe);
+}

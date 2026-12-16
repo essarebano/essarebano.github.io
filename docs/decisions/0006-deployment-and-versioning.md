@@ -6,4 +6,4 @@ Status: Approved
 Replace production when foundation passes; continue 0.2.0 history; human approval.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. Retaining a tested build for each main commit gives rollback a verifiable source. An ordinary manual release runs a fresh build and checks for the approved commit, which costs additional CI time. See the [release runbook](../RELEASING.md).
