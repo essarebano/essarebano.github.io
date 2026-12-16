@@ -9,7 +9,7 @@ async function desktop(page: Page) {
   await page.addInitScript(() =>
     sessionStorage.setItem('portfolio.boot.v1', 'done'),
   );
-  await page.goto('/');
+  await page.goto('/desktop.html');
 }
 
 const button = (page: Page, name: string) =>

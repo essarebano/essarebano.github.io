@@ -8,18 +8,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/jersey-10": "5.3.1",
+    "@fontsource/pixelify-sans": "5.3.1",
     "@portfolio/filesystem": "workspace:*",
     "@portfolio/runtime": "workspace:*",
     "@portfolio/shell": "workspace:*",
+    "@portfolio/ui": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@portfolio/ui": "workspace:*"
+    "three": "0.187.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "vite": "8.4.1",
-    "@tailwindcss/vite": "4.3.5"
+    "vite": "8.4.1"
   }
 }

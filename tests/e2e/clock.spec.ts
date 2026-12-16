@@ -12,7 +12,7 @@ test('updates the local date at midnight without a countdown control', async ({
   const start = new Date('2026-12-05T04:59:00Z');
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start);
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const date = page.locator('time');
   await expect(date).toHaveText(/Dec 4, 2026.*11:59 PM/);
   await expect(page.getByRole('button', { name: 'Timer' })).toHaveCount(0);
@@ -25,7 +25,7 @@ test('updates the local date at midnight without a countdown control', async ({
 
 test('fits the mobile Home control at 320 CSS pixels', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Essa’s desktop',
@@ -39,4 +39,52 @@ test('fits the mobile Home control at 320 CSS pixels', async ({ page }) => {
   await expect
     .poll(async () => (await settings.boundingBox())?.height)
     .toBeGreaterThan(100);
+});
+
+test('the wall clock follows real seconds and midnight during a lighting preview', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-05T04:59:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-05T04:59:59.650Z'));
+  await page.goto('/');
+  const wall = page.getByRole('button', { name: 'Wall clock', exact: true });
+  const digital = page.locator('#time span');
+  await expect(digital).toHaveText('11:59 PM');
+  await page.getByRole('button', { name: 'Room lighting' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Morning', exact: true })
+    .press('Enter');
+  await page.clock.fastForward(350);
+  await expect(digital).toHaveText('12:00 AM');
+  await expect(page.locator('body')).toHaveAttribute('data-time', 'morning');
+  await wall.press('Enter');
+  const detail = page.locator('dialog time');
+  await expect(detail).toHaveText('12:00:00 AM');
+  const dial = page.locator('dialog canvas');
+  const pixels = () =>
+    dial.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  const midnight = await pixels();
+  await page.clock.fastForward(1000);
+  await expect(detail).toHaveText('12:00:01 AM');
+  expect(await pixels()).not.toEqual(midnight);
+  await page.clock.setSystemTime(new Date('2026-12-05T20:30:45Z'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(detail).toHaveText('3:30:45 PM');
+  await expect(detail).toHaveAttribute('datetime', '15:30:45');
+  // Relative to the dial's center, the hands should point left, down and just below three.
+  const hands = await dial.evaluate((el) => {
+    const ctx = (el as HTMLCanvasElement).getContext('2d')!;
+    const pixel = (x: number, y: number) => {
+      const [r, g, b] = ctx.getImageData(20 + x, 21 + y, 1, 1).data;
+      return r > 2 * g ? 'red' : b > r ? 'dark' : 'face';
+    };
+    return [pixel(-9, 0), pixel(-1, 10), pixel(6, 2)];
+  });
+  expect(hands).toEqual(['red', 'dark', 'dark']);
+  await expect(digital).toHaveText('3:30 PM');
+  await expect(wall).toHaveAccessibleDescription('3:30:45 PM');
+  await page
+    .getByRole('button', { name: 'Local time', exact: true })
+    .press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-time', 'day');
 });

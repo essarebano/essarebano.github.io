@@ -8,7 +8,7 @@ test('initial desktop scripts stay local and within the 200 KiB gzip budget', as
   page.on('request', (request) => {
     if (request.resourceType() === 'script') scripts.add(request.url());
   });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await expect(
     page.getByRole('navigation', { name: 'Applications' }),
   ).toBeVisible();

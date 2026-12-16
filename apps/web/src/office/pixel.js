@@ -1,0 +1,150 @@
+// World units project to a 2:1 pixel grid. y is height, z runs along the window wall.
+export const W = 500,
+  H = 426,
+  ink = '#301e35',
+  seam = '#643448',
+  gold = '#ffcb76';
+export const P = (x, y, z) => [226 + x - z, 168 + (x + z) / 2 - y];
+export const add = ([x, y], a, b) => [x + a, y + b];
+let c, seed;
+export function start(ctx, n = 13) {
+  c = ctx;
+  seed = n;
+  c.imageSmoothingEnabled = false;
+}
+export const rand = () =>
+  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+export const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+export function rect(x, y, w, h, color) {
+  c.fillStyle = color;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+export const dot = ([x, y], color, size = 1) => rect(x, y, size, size, color);
+export function line([x, y], [u, v], col, s = 1) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x - u), Math.abs(y - v))));
+  for (let i = 0; i <= n; i++)
+    rect(x + ((u - x) * i) / n, y + ((v - y) * i) / n, s, s, col);
+}
+export function path(points, col, s = 1) {
+  for (let i = 1; i < points.length; i++)
+    line(points[i - 1], points[i], col, s);
+}
+export function poly(points, col, stroke) {
+  let y0 = Math.floor(Math.min(...points.map((p) => p[1]))),
+    y1 = Math.ceil(Math.max(...points.map((p) => p[1])));
+  for (let y = y0; y < y1; y++) {
+    const hits = [];
+    for (let i = 0; i < points.length; i++) {
+      const [x, a] = points[i],
+        [u, b] = points[(i + 1) % points.length];
+      if (a <= y + 0.5 != b <= y + 0.5)
+        hits.push(x + ((u - x) * (y + 0.5 - a)) / (b - a));
+    }
+    hits.sort((a, b) => a - b);
+    for (let i = 0; i < hits.length; i += 2)
+      rect(
+        Math.round(hits[i]),
+        y,
+        Math.round(hits[i + 1]) - Math.round(hits[i]),
+        1,
+        col,
+      );
+  }
+  if (stroke) path([...points, points[0]], stroke);
+}
+export function oval(x, y, rx, ry, col, out) {
+  if (out) oval(x, y, rx + 1, ry + 1, out);
+  for (let i = Math.ceil(-ry); i <= ry; i++) {
+    const w = Math.round(rx * Math.sqrt(1 - (i / (ry + 0.3)) ** 2));
+    rect(x - w, y + i, 2 * w + 1, 1, col);
+  }
+}
+export function glow(x, y, r, col, alpha = 0.5, sy = 1, mode = 'screen') {
+  c.save();
+  c.translate(x, y);
+  c.scale(1, sy);
+  c.globalCompositeOperation = mode;
+  const grad = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  grad.addColorStop(0, col);
+  grad.addColorStop(0.38, col + '88');
+  grad.addColorStop(1, col + '00');
+  c.globalAlpha = alpha;
+  c.fillStyle = grad;
+  c.fillRect(-r, -r, r * 2, r * 2);
+  c.restore();
+}
+export function gradient(x1, y1, x2, y2, colors) {
+  const g = c.createLinearGradient(x1, y1, x2, y2);
+  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+  return g;
+}
+export function clip(points, fn) {
+  c.save();
+  c.beginPath();
+  for (const [x, y] of points) c.lineTo(x, y);
+  c.closePath();
+  c.clip();
+  fn();
+  c.restore();
+}
+export function tint(color, mode = 'source-atop') {
+  c.save();
+  c.globalCompositeOperation = mode;
+  rect(0, 0, W, H, color);
+  c.restore();
+}
+export function face(a, b, h, col, out) {
+  poly([a, b, add(b, 0, -h), add(a, 0, -h)], col, out);
+}
+export function tile(x, y, z, w, d, col, out) {
+  poly(
+    [P(x, y, z), P(x + w, y, z), P(x + w, y, z + d), P(x, y, z + d)],
+    col,
+    out,
+  );
+}
+export function box(x, y, z, w, h, d, [top, left, right, edge], outline = ink) {
+  const a = P(x, y, z + d),
+    b = P(x + w, y, z + d),
+    e = P(x + w, y, z);
+  face(a, b, h, left, outline);
+  face(b, e, h, right, outline);
+  tile(x, y + h, z, w, d, top, outline);
+  if (edge) path([add(a, 1, 1 - h), add(b, 0, 1 - h), add(e, -1, 1 - h)], edge);
+}
+export const wood = ['#eda565', '#b76040', '#91443b', '#ffcd81'],
+  darkwood = ['#ad5742', '#7f3c3a', '#592e39', '#de8251'],
+  metal = ['#686079', '#383047', '#241f35', '#8f8092'],
+  cream = ['#fff1ba', '#eabc8a', '#b57469', '#ffdb9a'];
+export function star(x, y, col, r = 2) {
+  rect(x - r, y, 2 * r + 1, 1, col);
+  rect(x, y - r, 1, 2 * r + 1, col);
+  if (r > 2) rect(x - 1, y - 1, 3, 3, col);
+}
+
+// Paint in a screen's native grid first, then project whole columns into the
+// room. Every glyph keeps the same thickness on both display orientations.
+export function display(x, y, width, height, slope, paint) {
+  const target = c;
+  const bitmap = document.createElement('canvas');
+  bitmap.width = width;
+  bitmap.height = height;
+  c = bitmap.getContext('2d');
+  try {
+    paint();
+  } finally {
+    c = target;
+  }
+  for (let u = 0; u < width; u++)
+    c.drawImage(
+      bitmap,
+      u,
+      0,
+      1,
+      height,
+      x + u,
+      Math.round(y + u * slope),
+      1,
+      height,
+    );
+}

@@ -2,26 +2,117 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#241b38" />
     <meta name="referrer" content="no-referrer" />
     <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+      name="description"
+      content="Explore the office and start the computer to visit the portfolio."
     />
-    <meta name="description" content="Essa Rebano’s portfolio desktop." />
-    <title>Essa’s portfolio desktop</title>
-    <link rel="stylesheet" href="/src/index.css" />
-    <link rel="stylesheet" href="/portfolio.css" />
+    <title>The Office · Essa Rebano</title>
   </head>
   <body>
-    <div id="root">
-      <main class="desktop-fallback">
-        <div class="boot-session">
-          <h1>Essa’s desktop</h1>
-          <a href="/about/">View profile and projects</a>
-          <a href="./terminal.html">Open the standalone Terminal</a>
+    <main id="room" hidden>
+      <div id="sky" aria-hidden="true"></div>
+      <div id="scene" aria-label="Isometric pixel-art office"></div>
+      <div id="hotspots"></div>
+      <header>
+        <div class="brand"><i data-icon="pc"></i>The Office</div>
+        <div class="controls">
+          <button
+            id="time"
+            aria-label="Room lighting"
+            title="Room lighting"
+            class="panel"
+          >
+            <i data-icon="moon"></i><span></span>
+          </button>
+          <button
+            id="sound"
+            aria-label="Mute sound"
+            title="Mute sound"
+            class="panel"
+          >
+            <i data-icon="speaker"></i>
+          </button>
+          <button
+            id="fullscreen"
+            aria-label="Full screen"
+            title="Full screen"
+            class="panel"
+          >
+            <i data-icon="expand"></i>
+          </button>
         </div>
-      </main>
+      </header>
+      <footer>
+        <div class="hint">
+          <i data-icon="pointer"></i><span>Click objects to interact</span>
+        </div>
+        <button class="primary" id="enter">
+          Start computer <i data-icon="arrow"></i>
+        </button>
+      </footer>
+      <div id="tooltip" hidden></div>
+      <div id="toast" role="status"></div>
+    </main>
+    <main id="fallback">
+      <h1>Essa Rebano</h1>
+      <a href="./desktop.html">Open desktop</a>
+      <a href="/about/">View profile and projects</a>
+      <a href="/terminal.html">Open the standalone Terminal</a>
+    </main>
+    <section id="login" aria-label="Portfolio login" hidden>
+      <div class="lock-time">
+        <div id="date"></div>
+        <time></time>
+      </div>
+      <div class="account">
+        <img class="avatar" alt="" src="/src/office/dedenne.webp" />
+        <h1>Guest</h1>
+        <a id="loginButton" href="./desktop.html"
+          >Log In <span aria-hidden="true">→</span></a
+        >
+      </div>
+      <button class="back">‹ &nbsp; Back to office</button>
+    </section>
+    <div id="boot" role="status" aria-label="Starting computer" hidden>
+      <svg
+        role="img"
+        aria-label="Steaming sweet potato"
+        viewBox="0 0 128 118"
+        fill="currentColor"
+      >
+        <g
+          class="steam"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linecap="round"
+        >
+          <path d="M41 44 C28 30 50 27 41 14" />
+          <path d="M62 39 C47 23 73 20 61 5" />
+          <path d="M82 35 C71 25 91 20 83 10" />
+        </g>
+        <path
+          fill-rule="evenodd"
+          d="M5 102 C13 95 15 89 19 78 C27 56 43 52 64 50 C82 48 86 39 100 40 C108 40 114 42 123 36 C124 43 114 48 115 58 C117 82 99 99 76 105 C55 110 42 103 31 104 C22 104 14 109 5 102Z
+        M34 76 Q35 64 50 62 Q41 67 40 73 Q38 79 34 76Z
+        M47 90 Q52 86 55 91 Q50 94 47 90Z
+        M85 87 Q94 84 98 75 Q98 89 85 87Z
+        M92 58 Q96 52 101 56 Q97 61 92 58Z
+        M65 75 Q68 70 73 71 Q70 77 65 75Z"
+        />
+      </svg>
+      <div id="progress"></div>
     </div>
-    <script type="module" src="/src/desktop/main.tsx"></script>
+    <button id="skip" hidden>Skip startup</button>
+    <dialog aria-labelledby="title">
+      <div class="titlebar">
+        <span id="title"></span><button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/src/office/main.js"></script>
   </body>
 </html>

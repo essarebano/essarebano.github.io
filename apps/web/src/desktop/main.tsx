@@ -68,6 +68,7 @@ function activeWindow(windows = runtime.getState()) {
 }
 
 function hasBooted() {
+  if (location.hash === '#office') return true;
   try {
     return sessionStorage.getItem(bootKey) === 'done';
   } catch {

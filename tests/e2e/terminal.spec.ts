@@ -46,7 +46,7 @@ for (const entry of ['standalone', 'desktop']) {
       if (entry === 'standalone') {
         await page.goto('/terminal.html');
       } else {
-        await page.goto('/');
+        await page.goto('/desktop.html');
         await page
           .getByRole('button', { name: 'Terminal', exact: true })
           .click();

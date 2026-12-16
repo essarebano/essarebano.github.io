@@ -44,7 +44,7 @@ test('opens both portfolio apps with usable profile and source links', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page
     .getByRole('button', { name: 'Profile & CV', exact: true })
     .press('Enter');

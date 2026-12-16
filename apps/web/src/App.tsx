@@ -452,7 +452,7 @@ export default function App({
             </span>
           </h1>
           <nav aria-label="Terminal links">
-            <a className="profile-link" href="/">
+            <a className="profile-link" href="/desktop.html">
               Desktop
             </a>
             <a className="profile-link" href={github}>

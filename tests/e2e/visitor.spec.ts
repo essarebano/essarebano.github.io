@@ -10,7 +10,12 @@ for (const direct of [true, false]) {
       ' project',
     async ({ page }) => {
       await page.goto(direct ? '/projects/portfolio-os/' : '/');
-      if (!direct) await button(page, 'Project explorer').click();
+      if (!direct) {
+        await button(page, 'Start computer').click();
+        await page.getByRole('link', { name: 'Log In' }).click();
+        await expect(page).toHaveURL('/desktop.html');
+        await button(page, 'Project explorer').click();
+      }
       await page
         .getByRole(direct ? 'link' : 'button', { name: 'Try in Terminal' })
         .click();
@@ -33,7 +38,7 @@ for (const direct of [true, false]) {
         );
         await expect(
           page.getByRole('link', { name: 'Desktop' }),
-        ).toHaveAttribute('href', '/');
+        ).toHaveAttribute('href', '/desktop.html');
       } else {
         await trace.click();
         await expect(
@@ -65,7 +70,7 @@ for (const width of [320, 390])
     'keeps commands editable at ' + width + 'px and through rotation',
     async ({ page }) => {
       await page.setViewportSize({ width, height: 640 });
-      await page.goto('/');
+      await page.goto('/desktop.html');
       await button(page, 'Terminal').click();
       const input = page.getByRole('textbox', { name: 'Terminal command' });
       await input.fill('cd Projects');
@@ -118,7 +123,7 @@ test('missing folders offer a bounded recovery command without invalidating hist
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Terminal').click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('cat ' + 'x'.repeat(150) + '/z');
@@ -142,7 +147,7 @@ test('desktop menus support keyboard navigation and window switching', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'About PortfolioOS').press('Enter');
   await expect(page.getByText(/PortfolioOS · v/)).toBeVisible();
   await page.keyboard.press('Escape');
@@ -174,7 +179,7 @@ test('desktop menus support keyboard navigation and window switching', async ({
 });
 test('640px landscape keeps all shortcuts above the fold', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const apps = page.getByRole('navigation', { name: 'Applications' });
   await expect(apps.getByRole('button')).toHaveCount(5);
   for (const icon of await apps.getByRole('button').all()) {
@@ -218,7 +223,7 @@ test('shortcuts preserve a recalled command and the unsent draft behind it', asy
       JSON.stringify(Array.from({ length: 100 }, (_, i) => 'command' + i)),
     ),
   );
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Terminal').click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('unfinished draft');
@@ -242,7 +247,7 @@ test('the Portfolio menu stays in bounds on rotation and dismisses on reverse Ta
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const trigger = button(page, 'Portfolio');
   const menu = page.getByRole('navigation', { name: 'Portfolio links' });
   await trigger.press('Enter');
@@ -262,7 +267,7 @@ test('visiting Projects from the Portfolio menu preserves a suspended Terminal d
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Terminal').click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('pending');
@@ -287,7 +292,7 @@ test('visiting Projects from the Portfolio menu preserves a suspended Terminal d
 test('a failed desktop demo can resume in standalone Terminal', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Project explorer').click();
   await page.route('**/assets/App-*.js', (route) => route.abort());
   await button(page, 'Try in Terminal').click();

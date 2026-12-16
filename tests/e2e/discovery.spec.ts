@@ -11,7 +11,7 @@ async function run(page: Page, text: string) {
   await input(page).press('Enter');
 }
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Terminal').click();
   await expect(input(page)).toBeVisible();
 }

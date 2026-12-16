@@ -314,7 +314,7 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 360 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const shortcut = page.getByRole('button', {
     name: 'Architecture',
     exact: true,
@@ -329,7 +329,7 @@ test('retries a failed app while preserving another window and exposes its title
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 850 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('preserve this draft');
