@@ -1,3 +1,4 @@
+import { projectFile } from '../portfolio/demo';
 import { FileError, normalizePath } from '@portfolio/filesystem';
 import { guestFiles } from '../adapters/guest-files';
 
@@ -9,6 +10,8 @@ const reply = projects + '/.reply';
 export interface FileResult {
   output: string;
   error?: boolean;
+  project?: boolean;
+  listPath?: string;
   directory?: string;
   discovery?: 'postcard' | 'reply' | 'projects' | 'listing';
 }
@@ -26,6 +29,19 @@ async function resolve(path: string, cwd: string) {
     }
   }
   return target;
+}
+
+async function recoveryDirectory(path: string) {
+  const parent = path.slice(0, path.lastIndexOf('/')) || '/';
+  // Keep generated commands within the input and persisted history limit.
+  if (('ls ' + parent).length <= 160) {
+    try {
+      if ((await guestFiles.stat(parent)).kind === 'directory') return parent;
+    } catch {
+      // The requested parent can itself be missing. The root always exists.
+    }
+  }
+  return '/';
 }
 
 export async function fileCommand(
@@ -80,7 +96,7 @@ export async function fileCommand(
               : ''),
           discovery: 'postcard',
         };
-      return { output: text };
+      return { output: text, project: target === projectFile };
     }
     const entries = await guestFiles.list(target);
     const names = entries
@@ -93,6 +109,21 @@ export async function fileCommand(
         target === projects ? (all ? 'listing' : 'projects') : undefined,
     };
   } catch (error) {
+    if (error instanceof FileError && error.code === 'NOT_FOUND') {
+      const missing = error.path;
+      return {
+        output:
+          'Couldn’t find ' + missing + '. Check spelling and capitalization.',
+        error: true,
+        listPath: await recoveryDirectory(missing),
+      };
+    }
+    if (error instanceof FileError && error.code === 'IS_DIRECTORY')
+      return {
+        output: error.path + ' is a folder. List its files to choose one.',
+        error: true,
+        listPath: await recoveryDirectory(error.path + '/'),
+      };
     return {
       output:
         error instanceof FileError

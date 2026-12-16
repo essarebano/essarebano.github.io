@@ -1,70 +1,185 @@
 .architecture {
-  max-width: 64ch;
-  margin-inline: auto;
-  padding: 1rem;
-}
-
-.architecture[data-diagram='issue-dependencies'] {
-  max-width: 75rem;
-}
-
-.architecture-picker {
-  display: grid;
-  gap: 0.25rem;
-  max-width: min(100%, 64ch);
-  font-weight: 600;
-}
-
-.architecture-picker select {
-  width: 100%;
-  min-height: 2.75rem;
-  font: inherit;
-  padding-inline: 0.5rem;
-}
-
-.architecture :is(a, select, summary):focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.architecture a {
-  color: inherit;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 12rem;
   overflow-wrap: anywhere;
 }
-
-.architecture figure {
-  margin: 1.2rem 0;
+.architecture
+  :is(a, select, summary, .document-reader, .diagram-viewport):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
-
-.architecture-diagram img {
-  display: block;
-  max-width: 100%;
-  height: auto;
+.architecture a {
+  color: var(--focus);
+  text-underline-offset: 0.2em;
 }
-
-.architecture-edges {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0;
-  list-style: none;
-}
-
-.architecture-edges li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+.document-tools,
+.document-sections,
+.trace-actions,
+.zoom-actions {
+  display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-
-.architecture-edges li span:not([role]) {
-  padding: 0.35rem;
-  border: 1px solid var(--ink);
-  overflow-wrap: anywhere;
+.document-tools {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
 }
-
+.architecture :is(button, select, summary) {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+}
+.architecture :is(button, select) {
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.4rem 0.65rem;
+}
+.architecture button:enabled:hover,
+.architecture summary:hover {
+  background: var(--hover);
+}
+.architecture button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.document-sections {
+  flex: none;
+  gap: 0;
+}
+.document-sections button {
+  border-right-width: 0;
+  flex: auto;
+  white-space: nowrap;
+  padding-inline: 0.45rem;
+}
+.document-sections button:last-child {
+  border-right-width: 1px;
+}
+.document-sections button[aria-pressed='true'],
+.trace button[aria-current] {
+  background: var(--selected);
+}
+.document-tools select {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+}
+.document-reader {
+  overflow: auto;
+  flex: 1;
+  container-type: size;
+}
+.architecture article {
+  max-width: 64ch;
+  margin-inline: auto;
+  padding: 1rem;
+  line-height: 1.55;
+}
+.architecture h2 {
+  font-size: 1.4rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.65rem;
+}
+.architecture h3 {
+  font-size: 1rem;
+  border-bottom: 1px solid var(--ink);
+  margin: 1.4rem 0 0.5rem;
+  padding-bottom: 0.4rem;
+}
+.architecture p {
+  margin: 0.55rem 0;
+}
+.architecture .trace-actions {
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+.trace {
+  list-style: none;
+  padding: 0;
+}
+.trace li {
+  margin: 0.4rem 0;
+}
+.trace button {
+  width: 100%;
+  text-align: left;
+}
+.trace li div {
+  padding: 0 0.65rem 0.5rem;
+  border-left: 3px solid var(--focus);
+}
+.architecture [data-diagram] {
+  max-width: 75rem;
+}
+.architecture [data-diagram='build-and-release'] {
+  max-width: 44rem;
+}
+.zoom-actions {
+  margin-bottom: 0.5rem;
+}
+.zoom-actions button {
+  min-width: 44px;
+}
+.zoom-actions output {
+  min-width: 3ch;
+  text-align: center;
+}
+.diagram-viewport {
+  max-height: max(140px, 100cqh - 9rem);
+  overflow: auto;
+  border: 1px solid var(--ink);
+}
+.diagram-viewport img {
+  display: block;
+  height: auto;
+}
+.architecture details {
+  border-top: 1px solid var(--ink);
+}
+.architecture summary {
+  padding: 0.6rem 0.4rem;
+}
 .architecture details pre {
   padding: 0.5rem;
   border: 1px solid var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.architecture .map-summary {
+  display: none;
+  font-size: 0.9rem;
+}
+@container (width < 35rem) {
+  .document-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+  .document-sections button {
+    flex: 1;
+    font-size: 0.84rem;
+    padding-inline: 0.2rem;
+  }
+  .architecture .map-summary {
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .architecture article {
+    padding: 0.75rem;
+  }
+}
+@media (max-height: 420px) {
+  .document-tools {
+    padding: 0.15rem;
+  }
+  .document-sections {
+    display: none;
+  }
 }

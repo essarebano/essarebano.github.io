@@ -29,7 +29,14 @@ export function portfolioPages(file: string): Plugin {
                 href === '/projects/portfolio-os/' ? null : (
                   <a
                     key={href}
-                    aria-current={href === route ? 'page' : undefined}
+                    aria-current={
+                      href === route
+                        ? 'page'
+                        : href === '/projects/' &&
+                            route === '/projects/portfolio-os/'
+                          ? 'location'
+                          : undefined
+                    }
                     href={href}
                   >
                     {title}

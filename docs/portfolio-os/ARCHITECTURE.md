@@ -1,23 +1,26 @@
 # Architecture
 One pnpm workspace produces a static GitHub Pages site. React subscribes to a Zustand vanilla store for windows. Guest files use an asynchronous adapter. Component state stays local. The [implementation review](IMPLEMENTATION-REVIEW.md) explains where this design can grow and what to measure next.
 
-## Target dependencies
-
-The Architecture app reads the first Mermaid block below. The planned interpreter and content package represent future dependencies.
+## Current system
 
 ```mermaid
 flowchart TD
-  UI[Desktop / mobile / professional pages] --> Host[Application host]
-  Host --> Apps[Application modules]
-  Apps --> Runtime[Headless runtime]
-  Apps --> Shell[Shell interpreter]
-  Shell --> Runtime
-  Shell --> FS[Filesystem]
-  Apps --> FS
-  Apps --> Content[Content package]
-  Bootstrap[Web bootstrap] --> Runtime
-  Bootstrap --> Adapters[Browser adapters]
-  Adapters --> FS
+  Visitor --> Desktop[React desktop host]
+  Visitor --> Pages[Static portfolio pages]
+  Desktop --> Runtime[Window runtime]
+  Runtime --> Zustand[Zustand vanilla store]
+  Desktop --> UI[Shared controls]
+  Desktop --> Apps[Portfolio and Architecture]
+  Desktop --> Terminal
+  Terminal --> Commands[Shell command catalog]
+  Terminal --> Handler[File commands]
+  Handler --> Files[Virtual filesystem]
+  Files --> Adapter[Guest storage adapter]
+  Adapter --> DB[(IndexedDB)]
+  Markdown[Portfolio Markdown] --> Build[Vite build]
+  Build --> Pages
+  Build --> Apps
+  Build --> Terminal
 ```
 
 ## Current layout
@@ -36,7 +39,7 @@ content/portfolio.md    public preview text
 tests/                  Node, Python and browser checks
 ```
 
-The diagram describes the target dependencies. Today the host composes the guest adapter and registry. The runtime supplies window state and a pure tile calculation. Web code consumes workspace exports. ESLint rejects private imports, domain dependencies in shared components, React imports in headless packages and reverse dependencies on the web host. Create packages only when their first consumer exists.
+The host composes the guest adapter and registry. The runtime supplies window state and a pure tile calculation. Web code consumes workspace exports. ESLint rejects private imports, domain dependencies in shared components, React imports in headless packages and reverse dependencies on the web host. Create packages only when their first consumer exists.
 
 ## Current data flow
 
@@ -48,7 +51,14 @@ The diagram describes the target dependencies. Today the host composes the guest
 | Read a file from Terminal | `App.tsx` → the same filesystem instance in that page | Read-only. Desktop command history persists independently. |
 | Open component docs | `/storybook/` → manager → story iframe | Public examples use static inputs. Keep guest data out of the catalog. |
 
-The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md) distinguishes current commands from future process services. The [shell parser](SHELL.md#s01-parser) has tests but the Terminal still dispatches its ten commands directly.
+The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md) distinguishes current commands from future process services. The [shell parser](SHELL.md#s01-parser) has tests. Terminal dispatches the [command catalog](../../packages/shell/src/commands.ts) directly.
+
+## Reading the project file
+
+1. **Try in Terminal** offers `cat /portfolio/Projects/PortfolioOS.txt`. The visitor submits the command. The project link selects a fixed example and accepts no arbitrary command text.
+2. [Terminal](../../apps/web/src/App.tsx) sends the absolute path to the [file handler](../../apps/web/src/terminal/files.ts). It queues reads so a previous directory change finishes first.
+3. The [filesystem](../../packages/filesystem/src/index.ts) reads the trusted text supplied by the [browser adapter](../../apps/web/src/adapters/guest-files.ts). The project file comes from the build. The read works with empty or unavailable guest storage.
+4. Terminal renders the result as plain text. **Back to project** returns to the article. On the desktop, **How this file is read** opens the walkthrough in the Architecture app.
 
 ## Adding an application
 
@@ -65,13 +75,36 @@ The [content guide](CONTENT.md) describes the current Markdown subset. Vite vali
 
 The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling never writes geometry. Only guest files and open edits are cleared on a confirmed file reset. Fresh loads start with no windows or jobs.
 
-The adapter keeps separate versioned records for preferences, each app’s four floating bounds and the most recent 100 submitted commands (up to 160 characters per entry). It writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. The standalone terminal uses its own transient history.
+The adapter keeps separate versioned records for preferences, each app’s four floating bounds and the most recent 100 recognized desktop commands (up to 160 characters per entry). It writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. Natural questions, drafts and transcripts stay in memory. Discovery progress uses a separate `portfolio.terminal.discovery.v1` record. The standalone terminal uses its own transient history.
 
 ## Analytics
 No analytics service is wired into the desktop. The proposed allowlist covers page views, app opens, project views, CV downloads and demo start or completion. Future custom API requires separate ADR, privacy review, retention and abuse controls. No raw terminal input, files, environment or visitor text.
 
 ## Architecture application
 
-The desktop loads the repository decision records and this document’s Mermaid diagram when the Architecture window opens. The app displays the diagram’s dependencies as accessible text, includes the Mermaid source, and links each decision to its GitHub source. Runtime examples can follow the System monitor once it is available.
+The desktop loads this guide and the decision records with the Architecture window. Overview describes the running system. Window launch and Read a file trace interactions to their source. The roadmap shows the target dependencies separately.
 
 The document picker also opens the build and release workflow and the issue dependency map. Each diagram has a full-size image, a text version of its connections, and expandable, downloadable Mermaid source. The [diagrams directory](diagrams/) keeps each `.mmd` file beside its PNG export. Update the source and regenerate its PNG together when the release workflow or issue dependencies change. The current PNGs use Mermaid 11.17.2 with HTML labels disabled.
+
+## Interpreting the diagrams
+
+The issue map captures planning dependencies. As of 14 December 2026, #9 had closed and the viewer was available independently of the planned monitor in #14. The build diagram summarizes the process. A main push retains a tested archive. A normal manual release checks and rebuilds the approved main commit. An approved rollback verifies and restores the selected retained files. See the [release runbook](../RELEASING.md).
+
+## Target dependencies
+
+The Architecture roadmap reads the Mermaid block in this section. The interpreter and content package represent future dependencies.
+
+```mermaid
+flowchart TD
+  UI[Desktop / mobile / professional pages] --> Host[Application host]
+  Host --> Apps[Application modules]
+  Apps --> Runtime[Headless runtime]
+  Apps --> Shell[Shell interpreter]
+  Shell --> Runtime
+  Shell --> FS[Filesystem]
+  Apps --> FS
+  Apps --> Content[Content package]
+  Bootstrap[Web bootstrap] --> Runtime
+  Bootstrap --> Adapters[Browser adapters]
+  Adapters --> FS
+```

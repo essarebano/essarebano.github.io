@@ -16,11 +16,11 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 The internal desktop at `/desktop.html` uses system UI type, grayscale window controls and a keyboard focus ring. The stippled workspace, terminal icon and window chrome are original CSS and text covered by the repository copyright. Terminal uses its bundled [Fira Code font license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt) and Dracula colors. Window opening motion follows the reduced-motion preference.
 
 
-The 0.4 launcher uses full-screen app windows on narrow screens and on touch screens up to 820 CSS pixels wide. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
+The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
-The desktop launcher icons are drawn with original CSS. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
+The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The desktop menu shows the visitor’s local date and time. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
+The computer mark opens About PortfolioOS. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 ## Shared controls
 
@@ -28,8 +28,11 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 
 | Component | Contract |
 | --- | --- |
+| WindowTitle | Active, inactive, maximized and compact frames. Omit unavailable actions. |
+| Menu | Native popover disclosure for links and commands. Tab traverses items. Escape dismisses it. |
+| AppNotice | Local feedback and recovery actions. Reserve alert for disruptive failures. |
 | AppLoading | Indeterminate activity and a polite status while a code chunk is pending. The reduced-motion story shows the static state. |
-| Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones and a disabled state |
+| Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
 | FieldRow | One visible label wrapping one native control |
 | Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
 | Shortcut | Launcher or taskbar button. Open, Focus and Restore remain accessible at narrow widths. |

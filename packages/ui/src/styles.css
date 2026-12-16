@@ -15,6 +15,7 @@
 
 :root,
 [data-theme='light'] {
+  --icon-edge: #192633;
   --paper: #fffdf4;
   --ink: #192633;
   --hover: #e0e9e6;
@@ -25,6 +26,7 @@
   --pattern: #7497a6;
 }
 [data-theme='dark'] {
+  --icon-edge: #b5dded;
   --paper: #212f3c;
   --ink: #fffdf4;
   --hover: #31475c;
@@ -45,4 +47,126 @@
       transform: translateX(200%);
     }
   }
+}
+
+.menu-trigger,
+.menu-panel {
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.menu-trigger {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.6rem;
+  cursor: pointer;
+  font-weight: 600;
+  border: 0;
+}
+.menu-trigger:has(+ .menu-panel:popover-open),
+.menu-panel [aria-current] {
+  background: var(--selected);
+}
+.menu-panel {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  --menu-width: min(240px, 100vw - 8px);
+  width: var(--menu-width);
+  left: clamp(4px, var(--trigger-left), 100vw - var(--menu-width) - 4px);
+  max-height: calc(100dvh - 4.5rem);
+  padding: 0.25rem;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 #19263366;
+  overflow: auto;
+}
+.menu-panel :is(a, button),
+.menu-panel p {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0.65rem;
+  min-height: 44px;
+}
+.menu-panel button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+.menu-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.menu-panel :is(a, button:enabled):hover,
+.menu-trigger:hover {
+  background: var(--hover);
+}
+.menu-panel :is(a, button):focus-visible,
+.menu-trigger:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.desk-title {
+  display: flex;
+  align-items: stretch;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid currentColor;
+}
+.desk-title[data-active] {
+  background: var(--selected);
+}
+.desk-title button {
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid currentColor;
+}
+.desk-title :is(button:first-child, strong) {
+  flex: 1;
+  text-align: left;
+  padding-inline: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-left: 0;
+  font-size: 1rem;
+}
+.desk-title strong {
+  align-self: center;
+}
+.desk-title button:first-child:enabled {
+  cursor: move;
+  touch-action: none;
+}
+.desk-title button:enabled:hover {
+  background: var(--hover);
+}
+.desk-title button:enabled:active {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.desk-title button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.app-notice {
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color-scheme: normal;
+}
+.app-notice a {
+  color: var(--focus);
 }

@@ -6,4 +6,4 @@ Status: Approved
 No workspace restore; durable preferences, files, history and per-app geometry.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. A clean launch avoids reopening a private transcript for the next visitor. A refresh loses unsent text and the current window arrangement. Preferences, saved guest files, recognized command history and floating bounds can persist in the same browser. See [persistence](../portfolio-os/ARCHITECTURE.md#persistence).

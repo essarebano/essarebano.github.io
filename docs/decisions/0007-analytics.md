@@ -6,4 +6,4 @@ Status: Approved
 No-op adapter initially; custom service later.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. The desktop sends no analytics events. This avoids collecting visitor input and leaves completion rates unknown. Browser tests can verify a working flow. Measuring real usage would require the [privacy review](../portfolio-os/ARCHITECTURE.md#analytics).

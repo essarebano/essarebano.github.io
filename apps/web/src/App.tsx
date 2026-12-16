@@ -7,6 +7,8 @@ import {
 } from 'react';
 import { commands } from '@portfolio/shell';
 import { version } from '../../../package.json';
+import { demoCommand } from './portfolio/demo';
+import { DemoCommand } from './portfolio/DemoCommand';
 import { guestFiles } from './adapters/guest-files';
 import { intent, professional, type Mood } from './terminal/dialogue';
 import { fileCommand, home, type FileResult } from './terminal/files';
@@ -28,6 +30,12 @@ const banner = glyphs[0]
 
 const commandNames = Object.keys(commands) as Array<keyof typeof commands>;
 
+const commandGroups = {
+  Portfolio: ['whoami', 'projects', 'skills', 'experience', 'github'],
+  Files: ['ls', 'cat', 'cd', 'pwd'],
+  Session: ['help', 'banner', 'clear'],
+} satisfies Record<string, (keyof typeof commands)[]>;
+
 interface Entry {
   id: number;
   submitted: string;
@@ -38,6 +46,8 @@ interface Entry {
   portrait?: boolean;
   discovery?: FileResult['discovery'];
   cwd?: string;
+  project?: boolean;
+  listPath?: string;
 }
 
 function Prompt({ cwd = home }: { cwd?: string }) {
@@ -136,7 +146,9 @@ function CommandOutput({ entry, partial }: { entry: Entry; partial?: string }) {
     case 'github':
       return (
         <p>
-          <a href={github}>github.com/essarebano</a>
+          <a href={github} target="_blank" rel="noopener noreferrer">
+            github.com/essarebano (new tab)
+          </a>
         </p>
       );
     case 'banner':
@@ -161,19 +173,37 @@ export default function App({
   active = true,
   reduced = false,
   historyStore,
+  demoRequest = 0,
+  onProject,
+  onTrace,
 }: {
   embedded?: boolean;
   active?: boolean;
   reduced?: boolean;
   historyStore?: CommandHistory;
-} = {}) {
+  demoRequest?: number;
+  onProject?: () => void;
+  onTrace?: () => void;
+}) {
   const Container = embedded ? 'div' : 'main';
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(demoRequest ? demoCommand : '');
+  const [seenDemo, setSeenDemo] = useState(demoRequest);
+  const [offerDemo, setOfferDemo] = useState(false);
+  if (seenDemo !== demoRequest) {
+    setSeenDemo(demoRequest);
+    if (demoRequest && !input) setInput(demoCommand);
+    setOfferDemo(Boolean(input && input !== demoCommand));
+  }
   const [entries, setEntries] = useState<Entry[]>([]);
   const [welcome, setWelcome] = useState(true);
   const [history, setHistory] = useState(() => historyStore?.read() ?? []);
-  const [historyIndex, setHistoryIndex] = useState(history.length);
-  const [draft, setDraft] = useState('');
+  // Freeze the list while browsing. A shortcut can append to live history
+  // and evict its oldest entry without moving the visitor's place.
+  const recall = useRef<{
+    items: string[];
+    index: number;
+    draft: string;
+  } | null>(null);
   const memoryOnly = useSyncExternalStore(
     guestFiles.subscribeToStorage,
     guestFiles.isMemoryOnly,
@@ -205,8 +235,7 @@ export default function App({
     setInput('');
     const saved = historyStore?.read() ?? [];
     setHistory(saved);
-    setHistoryIndex(saved.length);
-    setDraft('');
+    recall.current = null;
     inputRef.current?.focus();
   }
   function openCompanion() {
@@ -223,10 +252,14 @@ export default function App({
   }
 
   useLayoutEffect(() => {
-    if (!embedded && window.matchMedia('(pointer: fine)').matches) {
+    if (
+      !embedded &&
+      !demoRequest &&
+      window.matchMedia('(pointer: fine)').matches
+    ) {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, [embedded]);
+  }, [embedded, demoRequest]);
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
@@ -235,14 +268,14 @@ export default function App({
     // Narrow windows scroll the host pane instead of the transcript.
     if (
       embedded &&
-      entries.length &&
+      (entries.length || demoRequest) &&
       terminal.scrollHeight <= terminal.clientHeight
     ) {
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }
-  }, [entries, speech.partial, enabled, embedded, active]);
+  }, [entries, speech.partial, enabled, embedded, active, demoRequest]);
 
-  function runCommand(value: string) {
+  function runCommand(value: string, keepInput = false) {
     const line = value.trimStart();
     if (!line) return;
 
@@ -259,16 +292,23 @@ export default function App({
       request.toLowerCase() === 'pwd';
     const command = file ? name : request.toLowerCase();
     companion.begin(submitted, Object.hasOwn(commands, command));
-    setInput('');
-    setDraft('');
+    if (!keepInput || submitted === demoCommand) setOfferDemo(false);
+    if (!keepInput) {
+      setInput('');
+      recall.current = null;
+    }
     const limit = historyStore?.limit ?? 100;
     const retained = [...history, submitted].slice(-limit);
     // Keep natural language out of durable shell history, including later writes.
-    if (historyStore && !mapped && Object.hasOwn(commands, command)) {
+    if (
+      historyStore &&
+      !mapped &&
+      submitted.length <= 160 &&
+      Object.hasOwn(commands, command)
+    ) {
       historyStore.write([...historyStore.read(), submitted].slice(-limit));
     }
     setHistory(retained);
-    setHistoryIndex(retained.length);
     if (command === 'clear') {
       generation.current++;
       setWelcome(false);
@@ -375,20 +415,27 @@ export default function App({
       if (!history.length) return;
 
       event.preventDefault();
-      const step = event.key === 'ArrowUp' ? -1 : 1;
-      const nextIndex = Math.min(
-        history.length,
-        Math.max(0, historyIndex + step),
-      );
-      if (nextIndex === historyIndex) return;
-      if (historyIndex === history.length) setDraft(input);
-      setHistoryIndex(nextIndex);
-      setInput(nextIndex === history.length ? draft : history[nextIndex]);
+      const { items, index, draft } = recall.current ?? {
+        items: history,
+        index: history.length,
+        draft: input,
+      };
+      const next = index + (event.key === 'ArrowUp' ? -1 : 1);
+      if (next < 0 || next > items.length) return;
+      if (next === items.length) {
+        recall.current = null;
+        setInput(draft);
+      } else {
+        recall.current = { items, index: next, draft };
+        setInput(items[next]);
+      }
     }
   }
 
   function runShortcut(command: string) {
-    runCommand(command);
+    if (command === 'cat') {
+      if (!input) setInput('cat ');
+    } else runCommand(command, true);
     inputRef.current?.focus();
   }
 
@@ -404,9 +451,14 @@ export default function App({
               essa<span className="brand-suffix"> / portfolio</span>
             </span>
           </h1>
-          <a className="profile-link" href={github}>
-            GitHub
-          </a>
+          <nav aria-label="Terminal links">
+            <a className="profile-link" href="/">
+              Desktop
+            </a>
+            <a className="profile-link" href={github}>
+              GitHub
+            </a>
+          </nav>
         </header>
       )}
 
@@ -489,6 +541,57 @@ export default function App({
               openCompanion={openCompanion}
               forget={forget}
             />
+            {last?.listPath && (
+              <div className="terminal-choices">
+                <button
+                  type="button"
+                  onClick={() => runShortcut('ls ' + last.listPath)}
+                >
+                  List files in {last.listPath}
+                </button>
+              </div>
+            )}
+            {(demoRequest > 0 || last?.project) && (
+              <div className="terminal-choices">
+                {offerDemo && input !== demoCommand && (
+                  <>
+                    <span role="status">
+                      Your draft is still in the prompt. Choose Read project
+                      file to run the example separately.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => runShortcut(demoCommand)}
+                    >
+                      Read project file
+                    </button>
+                  </>
+                )}
+                {last?.project &&
+                  !offerDemo &&
+                  (onTrace ? (
+                    <button type="button" onClick={onTrace}>
+                      How this file is read
+                    </button>
+                  ) : (
+                    <a
+                      href="https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md#reading-the-project-file"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      How this file is read
+                      <span className="sr-only"> (new tab)</span>
+                    </a>
+                  ))}
+                {onProject ? (
+                  <button type="button" onClick={onProject}>
+                    Back to project
+                  </button>
+                ) : (
+                  <a href="/projects/portfolio-os/">Back to project</a>
+                )}
+              </div>
+            )}
             <form
               className="command-line"
               onSubmit={(event) => {
@@ -518,6 +621,11 @@ export default function App({
                   }}
                   onKeyDown={handleKeys}
                 />
+                {input === demoCommand && (
+                  <span className="command-preview" aria-hidden="true">
+                    <DemoCommand />
+                  </span>
+                )}
               </div>
               <button type="submit" className="run-button">
                 Run<span aria-hidden="true"> ↵</span>
@@ -527,16 +635,24 @@ export default function App({
 
           <aside className="sidebar" aria-labelledby="commands-heading">
             <h2 id="commands-heading">Commands</h2>
-            <ul>
-              {commandNames.map((command) => (
-                <li key={command}>
-                  <button type="button" onClick={() => runShortcut(command)}>
-                    <code>{command}</code>
-                    <span>{commands[command]}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {Object.entries(commandGroups).map(([group, names]) => (
+              <div key={group}>
+                <h3>{group}</h3>
+                <ul>
+                  {names.map((command) => (
+                    <li key={command}>
+                      <button
+                        type="button"
+                        onClick={() => runShortcut(command)}
+                      >
+                        <code>{command}</code>
+                        <span>{commands[command]}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </aside>
         </div>
 

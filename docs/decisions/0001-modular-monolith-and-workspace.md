@@ -6,4 +6,4 @@ Status: Approved
 pnpm workspace; headless runtime; no distributed services.
 
 ## Consequences
-Implement within the boundaries and acceptance criteria in the companion specifications. Revisit via a new ADR if evidence warrants a change; preserve decision history.
+Implementation review, 14 December 2026. The site and Storybook ship together. A shared workspace lets the host import typed controls and test headless packages in isolation. Coordinating releases and checking dependencies across the shared browser origin are ongoing costs. See the [component decision](0009-components-and-pages.md).

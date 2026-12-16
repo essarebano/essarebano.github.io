@@ -1,3 +1,4 @@
+import { projectDemoUrl } from '../portfolio/demo';
 import type { AppManifest } from '@portfolio/runtime';
 import type { IconName } from '@portfolio/ui';
 
@@ -21,16 +22,16 @@ export const apps = [
     minimum: { width: 330, height: 230 },
   },
   {
-    id: 'settings',
-    title: 'Settings',
-    initial: { x: 45, y: 32, width: 420, height: 425 },
-    minimum: { width: 280, height: 230 },
-  },
-  {
     id: 'architecture',
     title: 'Architecture',
     initial: { x: 88, y: 54, width: 610, height: 490 },
     minimum: { width: 290, height: 220 },
+  },
+  {
+    id: 'settings',
+    title: 'Settings',
+    initial: { x: 45, y: 32, width: 420, height: 425 },
+    minimum: { width: 280, height: 230 },
   },
   {
     id: 'files',
@@ -49,3 +50,30 @@ export const apps = [
 export const launcherApps = apps.filter(
   ({ id }) => id !== 'files' && id !== 'editor',
 );
+
+export interface RecoveryLink {
+  label: string;
+  href: string;
+}
+
+export function recoveryLink(
+  id: string,
+  demoRequested: boolean,
+): RecoveryLink | undefined {
+  switch (id) {
+    case 'architecture':
+      return {
+        label: 'Architecture guide',
+        href: 'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md',
+      };
+    case 'terminal':
+      return {
+        label: 'Standalone Terminal',
+        href: demoRequested ? projectDemoUrl : '/terminal.html',
+      };
+    case 'projects':
+      return { label: 'Project notes', href: '/projects/portfolio-os/' };
+    case 'profile':
+      return { label: 'About Essa', href: '/about/' };
+  }
+}

@@ -4,3 +4,6 @@ export { FieldRow } from './FieldRow';
 export { Shortcut } from './Shortcut';
 export { Icon, type IconName } from './Icon';
 export { AppLoading } from './AppLoading';
+export { Menu } from './Menu';
+export { WindowTitle } from './WindowTitle';
+export { AppNotice } from './AppNotice';
