@@ -8,6 +8,17 @@ Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` and `pn
 
 Use the PR template as a reviewer checklist. CI verifies the automated checks and reviewers confirm manual acceptance, documentation and outstanding findings. No extra workflow needs to parse PR text.
 
+## After a parent PR merges
+
+A follow-up PR can still show green checks against the old feature branch. When checking that PR, update it in place so reviewers see only the remaining work.
+
+1. Confirm the parent merged and identify its destination, usually `main`. Fetch the destination and the follow-up branch. Record the follow-up diff against its original base before changing the target.
+2. Merge the latest destination into the follow-up branch locally. A squash merge can give identical files different commit histories. Compare the original parent’s files with the destination, resolve conflicts and preserve any newer changes on both sides.
+3. Review the resulting diff against the destination. For `main`, use `git diff --stat origin/main...HEAD` and `git diff --check origin/main...HEAD`. Confirm the parent’s changes no longer appear in the diff. Run `pnpm verify` and `pnpm audit --audit-level high`.
+4. Set the PR base to the destination before pushing the updated follow-up branch. The push triggers CI against the new base. Update the PR description and evidence, check for unresolved review findings, and verify that GitHub reports a clean merge and a passing `check` on the new head.
+
+Leave the PR open for human approval. [Publishing to Pages](RELEASING.md) requires its own approval.
+
 ## Enforce it on main
 
 | Setting | Value |
