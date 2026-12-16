@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.
-- The dual monitors, TV and lighting follow local time. The wall clock has distinct hour, minute and second hands. The corkboard calendar opens a month view with today highlighted and updates at local midnight. Visitors can explore notes, switch computer inputs, play music and interact with the desk and gaming setup.
+- The dual monitors, TV and lighting follow local time. The wall clock has distinct hour, minute and second hands. Select the clock, calendar or a pin for a temporary close-up. Other objects respond directly in the room.
+- Double-click or double-tap the main monitor to start. The desk screens sleep after 30 seconds of inactivity and wake together. The portrait monitor has an independent power switch.
+- Added four TV programs, a Steam Deck power indicator and evening game mode. Morning coffee has pixelated steam. The bag opens to reveal its contents, and repeated taps on the chair or plush trigger a nudge, spin and flight with sound.
 - Added persistent desktop navigation, distinct taskbar states, compact landscape controls and a night palette for the coastal wallpaper.
 - Connected the project demo to a bundled file, preserved command drafts across shortcuts and added plain-language recovery for missing files.
 - Added source walkthroughs, diagram zoom and keyboard-accessible document controls to Architecture. Expanded the shared UI catalog and decision notes.

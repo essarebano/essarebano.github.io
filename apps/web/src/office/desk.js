@@ -167,29 +167,35 @@ export function keyboard() {
   oval(x - 1, y - 1, 5, 4, '#ffe6a7');
   line([x - 1, y - 1], [x - 4, y - 4], seam);
 }
-export function laptop(active) {
+export function laptop(active, sleeping) {
   box(19, 56, 150, 22, 2, 34, metal);
   const a = P(19, 58, 184),
     b = P(19, 58, 150);
   poly([a, b, add(b, -4, -23), add(a, -4, -23)], '#1e1b2d', ink);
   poly(
     [add(a, 2, -4), add(b, -2, -2), add(b, -5, -21), add(a, -1, -21)],
-    active
-      ? gradient(...add(a, 0, -24), ...a, ['#3062ba', '#a752b7', '#ff9067'])
-      : '#333046',
+    sleeping
+      ? '#121326'
+      : active
+        ? gradient(...add(a, 0, -24), ...a, ['#3062ba', '#a752b7', '#ff9067'])
+        : gradient(...add(a, 0, -24), ...a, ['#213863', '#5568a6', '#77bccc']),
   );
-  for (const u of [4, 15]) {
-    poly(
-      [
-        add(a, u - 3, -20 - u / 2),
-        add(a, u + 4, -24 - u / 2),
-        add(a, u + 3, -5 - u / 2),
-        add(a, u, -3 - u / 2),
-      ],
-      '#67557793',
-    );
-  }
-  if (active) {
+  if (sleeping) {
+    oval(76, 192, 3, 3, gold);
+    oval(77, 191, 2, 2, '#121326');
+  } else
+    for (const u of [4, 15]) {
+      poly(
+        [
+          add(a, u - 3, -20 - u / 2),
+          add(a, u + 4, -24 - u / 2),
+          add(a, u + 3, -5 - u / 2),
+          add(a, u, -3 - u / 2),
+        ],
+        '#67557793',
+      );
+    }
+  if (!sleeping && active) {
     for (let i = 0; i < 6; i++)
       rect(
         ...add(a, 6 + i * 4, -7 - i * 2),
@@ -311,16 +317,16 @@ export function laptopBag(open) {
         [-24, 17],
         [-19, 20],
         [15, 20],
-        [23, 11],
-        [-17, 9],
+        [23, 7],
+        [-17, 6],
       ],
       '#181528',
     );
     shape(
       [
         [-16, 5],
-        [-16, 24],
-        [1, 24],
+        [-16, 32],
+        [1, 32],
         [1, 5],
       ],
       '#ca6845',
@@ -328,8 +334,8 @@ export function laptopBag(open) {
     shape(
       [
         [-14, 8],
-        [-14, 23],
-        [0, 23],
+        [-14, 31],
+        [0, 31],
         [0, 8],
       ],
       '#ffe2ae',
@@ -337,22 +343,22 @@ export function laptopBag(open) {
     shape(
       [
         [-13, 5],
-        [-13, 21],
-        [2, 21],
+        [-13, 29],
+        [2, 29],
         [2, 5],
       ],
-      '#e58e44',
+      '#ffad45',
     );
     seamLine(
       [
-        [-2, 21],
+        [-2, 29],
         [-2, 9],
       ],
       '#993c38',
       2,
     );
     for (let i = 0; i < 2; i++)
-      oval(...at(9, 18 + i * 3), 5, 4, '#27243c', '#dedbd8');
+      oval(...at(9, 20 + i * 4), 5, 4, '#27243c', '#dedbd8');
     seamLine(
       [
         [11, 17],
@@ -362,9 +368,9 @@ export function laptopBag(open) {
       '#dedbd8',
       2,
     );
-    rect(...at(16, 23), 4, 5, '#f4f0e3');
+    rect(...at(16, 25), 4, 5, '#f4f0e3');
   }
-  const lip = open ? 9 : 15;
+  const lip = open ? 6 : 15;
   shape(
     [
       [-19, -16],

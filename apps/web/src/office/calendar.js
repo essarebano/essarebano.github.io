@@ -71,53 +71,20 @@ function print(text, y, color, size = 1) {
 
 export function calendarSheet(now) {
   const [x, y] = calendarCenter;
-  display(x - 11, y - 19, 24, 30, 0.5, () => {
-    rect(2, 3, 22, 27, '#793944');
-    rect(0, 1, 22, 27, seam);
-    rect(1, 2, 20, 25, '#e8b989');
-    rect(1, 2, 20, 24, '#fff8d8');
-    rect(1, 2, 20, 7, '#b72640');
-    for (const u of [2, 18]) {
-      rect(u, 0, 2, 4, ink);
-      rect(u, 0, 1, 3, '#ffdc91');
-    }
-    print(months[now.getMonth()], 3, '#fff8d8');
-    print(String(now.getDate()), 10, ink, 2);
-    print(weekdays[now.getDay()], 21, seam);
-  });
+  display(x - 11, y - 19, 24, 30, 0.5, () => drawDate(now));
 }
 
-export function renderMonth(container, now) {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const day = now.getDate();
-  const date = document.createElement('time');
-  date.dateTime = [year, month + 1, day]
-    .map((n) => String(n).padStart(2, '0'))
-    .join('-');
-  date.textContent = now.toLocaleDateString('en-US', { dateStyle: 'full' });
-  const table = document.createElement('table');
-  table.createCaption().textContent = now.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-  const header = table.createTHead().insertRow();
-  for (const weekday of weekdays) {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = weekday;
-    header.append(th);
+export function drawDate(now) {
+  rect(2, 3, 22, 27, '#793944');
+  rect(0, 1, 22, 27, seam);
+  rect(1, 2, 20, 25, '#e8b989');
+  rect(1, 2, 20, 24, '#fff8d8');
+  rect(1, 2, 20, 7, '#b72640');
+  for (const u of [2, 18]) {
+    rect(u, 0, 2, 4, ink);
+    rect(u, 0, 1, 3, '#ffdc91');
   }
-  const first = new Date(year, month, 1).getDay();
-  const last = new Date(year, month + 1, 0).getDate();
-  const body = table.createTBody();
-  for (let start = 1 - first; start <= last; start += 7) {
-    const row = body.insertRow();
-    for (let n = start; n < start + 7; n++) {
-      const cell = row.insertCell();
-      if (n >= 1 && n <= last) cell.textContent = String(n);
-      if (n === day) cell.setAttribute('aria-current', 'date');
-    }
-  }
-  container.replaceChildren(table, date);
+  print(months[now.getMonth()], 3, '#fff8d8');
+  print(String(now.getDate()), 10, ink, 2);
+  print(weekdays[now.getDay()], 21, seam);
 }

@@ -21,12 +21,22 @@
         <div class="controls">
           <button
             id="time"
+            aria-controls="lighting"
+            aria-expanded="false"
             aria-label="Room lighting"
             title="Room lighting"
             class="panel"
           >
             <i data-icon="moon"></i><span></span>
           </button>
+          <div id="lighting" hidden aria-label="Room lighting">
+            <button data-mode="auto">Local time</button>
+            <button data-mode="morning">Morning</button>
+            <button data-mode="day">Afternoon</button>
+            <button data-mode="sunset">Sunset</button>
+            <button data-mode="night">Night</button>
+            <button id="lamp">Desk lamp</button>
+          </div>
           <button
             id="sound"
             aria-label="Mute sound"
@@ -53,6 +63,8 @@
           Start computer <i data-icon="arrow"></i>
         </button>
       </footer>
+      <div id="detail" hidden aria-live="polite"></div>
+      <div id="tvNotice" role="status"></div>
       <div id="tooltip" hidden></div>
       <div id="toast" role="status"></div>
     </main>
@@ -107,12 +119,6 @@
       <div id="progress"></div>
     </div>
     <button id="skip" hidden>Skip startup</button>
-    <dialog aria-labelledby="title">
-      <div class="titlebar">
-        <span id="title"></span><button id="close" aria-label="Close">×</button>
-      </div>
-      <div id="content"></div>
-    </dialog>
     <script type="module" src="/src/office/main.js"></script>
   </body>
 </html>
