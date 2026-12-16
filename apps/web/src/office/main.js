@@ -18,6 +18,7 @@ import { seat } from './chair';
 import { readPreferences } from '../desktop/storage';
 import { icon } from './icons';
 import { landscape } from './scenery';
+import { calendarCenter, renderMonth } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
 
@@ -52,6 +53,7 @@ function timeOfDay(now) {
         : 'sunset';
 }
 let clockTimer;
+let calendarDate;
 function syncClock() {
   clearTimeout(clockTimer);
   const now = new Date();
@@ -68,19 +70,28 @@ function syncClock() {
     $('#time span').textContent = value;
     $('#login time').textContent = value.split(' ')[0];
   }
-  const date = now.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
-  if ($('#date').textContent !== date) $('#date').textContent = date;
+  const date = now.toDateString();
+  const dateChanged = calendarDate !== date;
+  if (dateChanged) {
+    calendarDate = date;
+    $('[data-object=calendar]').setAttribute(
+      'aria-description',
+      now.toLocaleDateString('en-US', { dateStyle: 'full' }),
+    );
+    if (dialog.open && $('.calendar')) renderMonth($('.calendar'), now);
+    $('#date').textContent = now.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+  }
   const exact = now.toLocaleTimeString('en-US');
   $('[data-object=clock]').setAttribute('aria-description', exact);
   if (dialog.open && $('.clock-detail')) drawClockDetail(exact);
 
   const time = state.mode === 'auto' ? timeOfDay(now) : state.mode;
   if (time !== state.time) setLighting(time);
-  else scene.refreshClock();
+  else scene.refreshClock(dateChanged);
 }
 
 function setLighting(time) {
@@ -243,17 +254,23 @@ function lights() {
   scene.refresh();
   audio.chirp(440, state.lights ? 660 : 330);
 }
+const calendarIndex = pins.findIndex((post) => post.calendar);
 function pin(index = 0, direction = 0) {
   const post = pins[index];
-  panel('Corkboard  ·  ' + (index + 1) + ' / ' + pins.length);
-  if (post.picture)
-    landscape(add('canvas', '', 'snapshot'), post.picture === 'moon');
-  add('h2', post.title);
-  add('p', post.text, post.picture ? '' : 'paper');
+  const title = post.calendar ? 'Calendar' : 'Corkboard';
+  panel(title + '  ·  ' + (index + 1) + ' / ' + pins.length);
+  if (post.calendar) {
+    renderMonth(add('div', '', 'calendar'), state.now);
+  } else {
+    if (post.picture)
+      landscape(add('canvas', '', 'snapshot'), post.picture === 'moon');
+    add('h2', post.title);
+    add('p', post.text, post.picture ? '' : 'paper');
+  }
   for (const step of [-1, 1]) {
     const button = add(
       'button',
-      step < 0 ? '‹  Previous' : 'Next  ›',
+      step < 0 ? '‹  Previous pin' : 'Next pin  ›',
       'small',
       () => pin((index + step + pins.length) % pins.length, step),
     );
@@ -377,6 +394,7 @@ const targets = {
   clock: ['Wall clock', ...clockCenter, () => lighting(true)],
   laptop: ['Start laptop', notebook.x, notebook.y, enter],
   board: ['Explore corkboard', ...corkCenter, () => pin()],
+  calendar: ['Calendar', ...calendarCenter, () => pin(calendarIndex)],
   window: ['Change time of day', 87, 120, () => lighting()],
   music: ['Play music', ...cans, play],
   coffee: ['Sip coffee', mug[0], mug[1] - 7, sip],
@@ -468,9 +486,11 @@ scene.canvas.onclick = (e) => {
     tip.hidden = true;
     if (key === 'board') {
       const [x, y] = scene.project(...corkCenter);
-      pin(
-        (e.clientX > x ? 1 : 0) + (e.clientY > y + (e.clientX - x) / 2 ? 2 : 0),
-      );
+      // Undo the board's slope before selecting a photo or note.
+      const row = e.clientY - (e.clientX - x) / 2;
+      const [, divider] = scene.project(corkCenter[0], corkCenter[1] - 13);
+      if (e.clientX > x) pin(row > y ? calendarIndex : 1);
+      else pin(row > y ? 2 : row > divider ? 3 : 0);
     } else targets[key][3]();
   }
 };

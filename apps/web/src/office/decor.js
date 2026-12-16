@@ -24,10 +24,10 @@ export function board() {
   for (let i = 0; i < 400; i++)
     dot(f(rand() * 53, rand() * 60), pick(['#8735406b', '#ffbf7868']));
   for (const [x, y, w, h, color] of [
-    [4, 7, 18, 17, '#ffe179'],
+    [4, 4, 18, 11, '#ffe179'],
     [29, 5, 20, 24, '#ffedd0'],
     [6, 31, 20, 24, '#ffecc5'],
-    [31, 34, 17, 15, '#ffa386'],
+    [6, 18, 17, 10, '#ffa386'],
   ]) {
     face(f(x + 1, y + h + 2), f(x + w + 1, y + h + 2), h, '#793944');
     face(f(x, y + h), f(x + w, y + h), h, color);
@@ -51,7 +51,7 @@ export function board() {
         y === 5 ? '#32405d' : '#654365',
       );
     } else {
-      for (let k = 0; k < 3; k++)
+      for (let k = 0; k < 2; k++)
         line(
           f(x + 3, y + 5 + k * 3),
           f(x + w - 3 - k * 2, y + 5 + k * 3),
@@ -67,8 +67,9 @@ export const clockCenter = P(211, 125, 5);
 export function clockFace(now, center = clockCenter) {
   const [x, y] = center;
   oval(x + 1, y + 2, 18, 20, '#713d45', ink);
-  oval(x, y, 16, 18, '#eaae67', ink);
-  oval(x, y, 14, 16, '#fff0bb', seam);
+  oval(x, y, 17, 19, '#eaae67', ink);
+  oval(x, y - 1, 16, 18, '#ffda85');
+  oval(x, y, 15, 17, '#fff5d3', seam);
 
   // Measure clockwise from twelve, using the same ellipse for ticks and hands.
   function point(turns, length) {
@@ -80,15 +81,29 @@ export function clockFace(now, center = clockCenter) {
   }
   for (let i = 0; i < 12; i++) {
     const tick = i / 12;
-    line(point(tick, i % 3 === 0 ? 11.5 : 13), point(tick, 14), seam);
+    if (i % 3 === 0) line(point(tick, 12.5), point(tick, 15), ink);
+    else line(point(tick, 14), point(tick, 15), seam);
   }
 
   const seconds = now.getSeconds() / 60;
   const minutes = (now.getMinutes() + seconds) / 60;
   const hours = ((now.getHours() % 12) + minutes) / 12;
-  line(center, point(hours, 7), ink, 2);
-  line(center, point(minutes, 11), '#172e50');
-  line(point(seconds, -3), point(seconds, 12), '#e1313b');
+  // Center the thicker strokes on the pivot, even when the hands overlap.
+  function hand(turns, length, width, color) {
+    const offset = (width - 1) / 2;
+    const tip = point(turns, length);
+    line(
+      [x - offset, y - offset],
+      [tip[0] - offset, tip[1] - offset],
+      color,
+      width,
+    );
+  }
+  hand(hours, 7, 3, ink);
+  hand(minutes, 11, 2, '#12546a');
+  const tip = point(seconds, 13);
+  line(point(seconds, -3), tip, '#e02436');
+  oval(...tip, 1, 1, '#e02436');
   oval(x, y, 1, 1, ink);
   dot(center, gold);
 }

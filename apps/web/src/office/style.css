@@ -447,7 +447,22 @@ body:is([data-time='morning'], [data-time='day'])
 .small {
   font-size: 23px;
   padding: 8px 14px 11px;
-  margin-right: 16px;
+}
+.small + .small {
+  margin-left: 16px;
+}
+@media (max-width: 390px) {
+  #content:has(.clock-detail, .calendar, .small) {
+    padding: 14px 12px;
+  }
+  .small {
+    padding-inline: 8px;
+    font-size: 20px;
+  }
+  .clock-detail {
+    padding-bottom: 10px;
+    gap: 10px;
+  }
 }
 .paper,
 .snapshot {
@@ -884,4 +899,46 @@ body.reduce-motion * {
 .evening button {
   color: #7d335b;
   padding: 7px;
+}
+
+.calendar {
+  background: #fff9df;
+  border: 2px solid var(--edge);
+  box-shadow: 0 4px #bc875a;
+  margin-bottom: 22px;
+  text-align: center;
+}
+.calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 3px;
+  padding: 4px;
+  font-size: clamp(20px, 6vw, 25px);
+}
+.calendar caption {
+  background: #a52b41;
+  color: #fff9df;
+  font-size: 32px;
+  padding: 9px;
+  border-bottom: 2px solid var(--edge);
+  box-shadow: inset 0 3px #e86059;
+}
+.calendar th {
+  font-size: clamp(16px, 5vw, 20px);
+  font-weight: 400;
+  color: #764559;
+}
+.calendar td {
+  padding: 4px 0;
+}
+.calendar [aria-current] {
+  background: var(--plum);
+  color: var(--yellow);
+  clip-path: var(--step);
+}
+.calendar time {
+  display: block;
+  border-top: 2px dashed #bc875a;
+  padding: 10px 3px;
+  font-size: clamp(20px, 6vw, 25px);
 }

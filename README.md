@@ -40,7 +40,9 @@ It is an opportunity to explore:
 
 The Office is the interactive homepage. Click the main monitor, keyboard, mouse or laptop to zoom into the display. The steaming sweet potato marks startup. Choose Log In to open the existing portfolio as Guest. Skip startup and reduced motion both take you straight to login.
 
-The visitor’s local clock sets the sky, window light, workstation and TV. The analog wall clock follows the visitor’s device time down to the second. Click it for a larger dial and digital readout. Previewing another lighting period through either clock or the window keeps the actual time on both displays.
+The visitor’s local clock sets the sky, window light, workstation and TV. The wall clock has a short plum hour hand, a longer teal minute hand and a red hand that ticks every second. Select the clock for a larger dial and digital readout.
+
+The calendar on the lower right of the corkboard shows the local month, date and weekday. Select it to see the whole month with today highlighted. It turns the page at local midnight. Previewing a different lighting period leaves the clock and calendar on real local time.
 
 | Local time | Main monitor | Portrait monitor | TV |
 | --- | --- | --- | --- |
@@ -178,7 +180,7 @@ pnpm start
 
 Open `/` on the local server to explore the interactive Three.js office. Select the laptop or main monitor, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
 
-Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
+Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. When a parent PR merges, [update the follow-up PR](docs/PR-QUALITY-SPIKE.md#after-a-parent-pr-merges) and verify it against the new base. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 
 Live verification for [the deployed `a6763f1` build](https://github.com/essarebano/essarebano.github.io/actions/runs/47499590625) passed 116 end-to-end tests with two expected skips in desktop Chromium and iPad Mini emulation. Physical iPad keyboard and IME verification is tracked in [issue #17](https://github.com/essarebano/essarebano.github.io/issues/17).
 

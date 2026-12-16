@@ -2,6 +2,7 @@ import plushURL from './dedenne.webp';
 import * as T from 'three';
 import { W, H, start, glow, tint, star, rect, oval } from './pixel';
 import { shell, windowView, carpet } from './room';
+import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard } from './decor';
 import { mediaUnit, ps4, steamDeck, tv, gamepad, gameLights } from './gaming';
 import {
@@ -101,6 +102,7 @@ export function createRoom(parent, state) {
   layer(null, 0, () => shell(state.time));
   layer('window', 4, () => windowView(state.time));
   layer('board', 6, board);
+  const calendar = layer('calendar', 6.5, () => calendarSheet(state.now));
   layer('robot', 7, shelf);
   layer('pegboard', 8, pegboard);
   const wallClock = layer('clock', 9, () => clockFace(state.now));
@@ -282,7 +284,8 @@ export function createRoom(parent, state) {
       if (data.some((a, i) => i % 4 === 3 && a > 145)) return name;
     }
   }
-  function refreshClock() {
+  function refreshClock(dateChanged) {
+    if (dateChanged) calendar.paint();
     wallClock.paint();
     dirty = true;
   }

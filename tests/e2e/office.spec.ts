@@ -328,6 +328,14 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await interact(page, 252, 68);
+  await expect(
+    page.getByRole('heading', { name: 'A little reminder' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await interact(page, 276, 105);
+  await expect(page.getByRole('table')).toBeVisible();
+  await page.keyboard.press('Escape');
   await interact(page, 432, 151);
   await expect(page.getByRole('dialog', { name: 'Wall clock' })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
