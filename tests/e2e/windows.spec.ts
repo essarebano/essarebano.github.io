@@ -306,7 +306,7 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 360 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const shortcut = page.getByRole('button', {
     name: 'Architecture',
     exact: true,

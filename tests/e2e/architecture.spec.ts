@@ -10,7 +10,7 @@ test('opens the architecture document on demand and shows repository sources', a
     }
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const launch = page.getByRole('button', {
     name: 'Architecture',
     exact: true,
@@ -66,7 +66,7 @@ test('keeps the architecture viewer usable on a narrow touch-size screen', async
 }) => {
   await page.setViewportSize({ width: 320, height: 650 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Architecture', exact: true }).click();
   const window = page.getByRole('region', { name: 'Architecture' });
   const select = window.getByRole('combobox', { name: 'Document' });
@@ -134,7 +134,7 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
     }
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page
     .getByRole('button', { name: 'Architecture', exact: true })
     .press('Enter');

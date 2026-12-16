@@ -38,6 +38,18 @@ It is an opportunity to explore:
 
 ### Current experience
 
+The Office is the interactive homepage. Click the main monitor, keyboard, mouse or laptop to zoom into the display. The steaming sweet potato marks startup. Choose Log In to open the existing portfolio as Guest. Skip startup and reduced motion both take you straight to login.
+
+The visitor’s local clock sets the sky, window light, workstation and TV. The analog wall clock follows the visitor’s device time down to the second. Click it for a larger dial and digital readout. Previewing another lighting period through either clock or the window keeps the actual time on both displays.
+
+| Local time | Main monitor | Portrait monitor | TV |
+| --- | --- | --- | --- |
+| 5 am to noon | Website and developer tools | Code editor | News |
+| Noon to 5 pm | Video meeting | Team chat | Off |
+| 5 pm to 5 am | Video player | Illustrated articles | First-person sci-fi game |
+
+The sky changes from dusk to night at 8 pm. Click the portrait display to browse the two code files, change chat channels and react to messages, or read both articles. All screen content is simulated locally. Click the KVM to switch both displays between the Mac mini and laptop. Click the laptop bag to open or close it. The TV cycles through programs, the controller pegboard opens a channel menu, and the PS4, Steam Deck and gamepad select game mode. Automatic TV scheduling resumes at the next lighting period.
+
 The launcher shows Profile & CV, Project explorer, Terminal, Settings and Architecture. The menu shows the local date and time. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
 Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
@@ -162,7 +174,7 @@ pnpm hooks:install
 pnpm start
 ```
 
-Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
+Open `/` on the local server to explore the interactive Three.js office. Select the laptop or main monitor, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
 
 Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 

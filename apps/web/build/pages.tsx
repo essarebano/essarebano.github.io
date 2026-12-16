@@ -24,7 +24,7 @@ export function portfolioPages(file: string): Plugin {
         <body className="portfolio-page">
           <main>
             <nav aria-label="Portfolio">
-              <a href="/">Desktop</a>
+              <a href="/desktop.html">Desktop</a>
               {Object.entries(routes).map(([href, title]) =>
                 href === '/projects/portfolio-os/' ? null : (
                   <a

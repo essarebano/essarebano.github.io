@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.
+- The dual monitors, TV and lighting follow local time. The wall clock ticks every second and opens a larger dial. Visitors can explore notes, switch computer inputs, play music and interact with the desk and gaming setup.
 - Added silent natural-language answers, directory navigation and a discoverable [Terminal companion](docs/portfolio-os/TERMINAL.md) with optional synthesized sound.
 - Removed the desktop countdown and hid File explorer and Text editor from the launcher and taskbar.
 - Documented the current workspace boundaries, package examples, scalability review and remaining release checks.
