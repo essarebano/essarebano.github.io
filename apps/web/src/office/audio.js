@@ -91,3 +91,23 @@ export function music(play) {
   }
   return true;
 }
+
+// Short caster clicks, an accelerating swivel, then a landing chord.
+export function chairSound(kind) {
+  if (!startAudio()) return;
+  const notes = {
+    nudge: [260, 195],
+    spin: [294, 392, 494, 587, 494, 392],
+    flight: [392, 494, 587, 784, 988, 1175, 1568],
+    land: [196, 294, 392],
+  }[kind];
+  notes.forEach((frequency, i) => {
+    tone(
+      frequency,
+      i * (kind === 'spin' ? 0.115 : 0.075),
+      0.18,
+      0.075,
+      'triangle',
+    );
+  });
+}

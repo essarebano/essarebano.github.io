@@ -38,19 +38,21 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The Office is the interactive homepage. Click the main monitor, keyboard, mouse or laptop to zoom into the display. The steaming sweet potato marks startup. Choose Log In to open the existing portfolio as Guest. Skip startup and reduced motion both take you straight to login.
+The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
 
-The visitor’s local clock sets the sky, window light, workstation and TV. The wall clock has a short plum hour hand, a longer teal minute hand and a red hand that ticks every second. Select the clock for a larger dial and digital readout.
+The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
 
-The calendar on the lower right of the corkboard shows the local month, date and weekday. Select it to see the whole month with today highlighted. It turns the page at local midnight. Previewing a different lighting period leaves the clock and calendar on real local time.
+The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room lighting** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.
 
 | Local time | Main monitor | Portrait monitor | TV |
 | --- | --- | --- | --- |
 | 5 am to noon | Website and developer tools | Code editor | News |
-| Noon to 5 pm | Video meeting | Team chat | Off |
-| 5 pm to 5 am | Video player | Illustrated articles | First-person sci-fi game |
+| Noon to 5 pm | Video meeting | Team chat | Off until the first tap |
+| 5 pm to 5 am | Video player | Illustrated articles | Game with the Steam Deck on |
 
-The sky changes from dusk to night at 8 pm. Click the portrait display to browse the two code files, change chat channels and react to messages, or read both articles. All screen content is simulated locally. Click the KVM to switch both displays between the Mac mini and laptop. Click the laptop bag to open or close it. The TV cycles through programs, the controller pegboard opens a channel menu, and the PS4, Steam Deck and gamepad select game mode. Automatic TV scheduling resumes at the next lighting period.
+Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
+
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The chair respects the sound and motion settings.
 
 The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
@@ -178,7 +180,7 @@ pnpm hooks:install
 pnpm start
 ```
 
-Open `/` on the local server to explore the interactive Three.js office. Select the laptop or main monitor, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
+Open `/` on the local server to explore the interactive Three.js office. Double-click or double-tap the main monitor or select Start computer, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
 
 Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. When a parent PR merges, [update the follow-up PR](docs/PR-QUALITY-SPIKE.md#after-a-parent-pr-merges) and verify it against the new base. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 

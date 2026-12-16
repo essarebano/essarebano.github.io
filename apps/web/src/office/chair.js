@@ -12,9 +12,73 @@ import {
 } from './pixel';
 
 export const seat = P(141, 0, 115);
-export function chair() {
+const turn = 2 * Math.PI;
+const durations = { nudge: 460, spin: 1140, flight: 4000 };
+
+export function chairPose(motion, now) {
+  const p = Math.min(
+    1,
+    Math.max(0, (now - motion.start) / durations[motion.kind]),
+  );
+  const angle = motion.angle;
+  if (motion.kind === 'nudge') {
+    return {
+      angle: 0,
+      lift: 0,
+      offset: Math.round(6 * Math.sin(turn * p) * (1 - p)),
+    };
+  }
+  if (motion.kind === 'spin') {
+    return { angle: turn * (1 - (1 - p) ** 2), lift: 0, offset: 0 };
+  }
+  // The swivel coasts while airborne, then loses speed as the casters land.
+  const rise = Math.min(1, p * 4);
+  const fall = Math.max(0, (p - 0.72) / 0.24);
+  const height = 114 * (1 - (1 - rise) ** 2 - Math.min(1, fall) ** 2);
+  const bounce = p > 0.96 ? 4 * Math.sin(((p - 0.96) * Math.PI) / 0.04) : 0;
+  return {
+    angle: angle + (10 * turn - angle) * (p + 0.8 * p * p * (1 - p)),
+    lift: Math.round(
+      height + (5 * Math.sin(6 * Math.PI * p) * height) / 114 + bounce,
+    ),
+    offset: 0,
+  };
+}
+
+export function beginMotion(previous, kind) {
+  const start = performance.now();
+  const angle = previous ? chairPose(previous, start).angle : 0;
+  return { kind, start, angle, duration: durations[kind] };
+}
+
+export function chair(ctx, image, pose = { angle: 0, lift: 0, offset: 0 }) {
+  const { angle, lift, offset } = pose;
   const [x, y] = seat;
-  oval(x, y + 2, 48, 20, '#49193466');
+  const radius = 48 - Math.round(lift / 6);
+  oval(
+    x,
+    y + 2,
+    radius,
+    Math.round(radius * 0.42),
+    lift > 30 ? '#4919343b' : '#49193466',
+  );
+  ctx.save();
+  ctx.translate(offset, -lift);
+  base();
+  const front = Math.cos(angle) >= 0;
+  if (front) backrest(angle);
+  cushion();
+  const near = Math.sin(angle) > 0 ? 1 : -1;
+  armrest(-near, angle);
+  if (image.naturalWidth) plush(ctx, image, angle);
+  if (!front) backrest(angle);
+  armrest(near, angle);
+  ctx.restore();
+}
+
+function base() {
+  const [x, y] = seat;
+
   for (let i = 0; i < 5; i++) {
     let a = i * 1.256 + 0.3,
       u = Math.round(x + Math.cos(a) * 35),
@@ -27,7 +91,17 @@ export function chair() {
   }
   box(136, 7, 110, 10, 26, 10, metal);
   oval(x, y - 14, 9, 4, '#514356', ink);
-  const t = (u, v) => [x + u, y - v];
+}
+
+function backrest(angle) {
+  const [x, y] = seat;
+  const cosine = Math.cos(angle),
+    sine = Math.sin(angle);
+  // Project the backrest around the central post, behind the cushion at rest.
+  const t = (u, v) => [
+    x + u * cosine - 18 * sine,
+    y - v + ((u + 8) * sine + 18 * (1 - cosine)) / 2,
+  ];
   const shape = (arr, c, s = ink) =>
     poly(
       arr.map((p) => t(...p)),
@@ -91,21 +165,11 @@ export function chair() {
     '#6b5568',
   );
   line(t(-25, 109), t(2, 112), '#9a7b8a', 2);
-  shape(
-    [
-      [-31, 44],
-      [6, 54],
-      [36, 45],
-      [33, 33],
-      [20, 26],
-      [-10, 25],
-      [-29, 30],
-    ],
-    '#292236',
-  );
-  oval(x + 2, y - 40, 34, 12, '#735364', ink);
-  oval(x + 4, y - 42, 33, 11, '#a5736d');
-  line(t(-19, 34), t(0, 31), '#df8c76');
+  if (cosine < 0) {
+    line(t(-9, 45), t(-9, 89), ink, 6);
+    line(t(-8, 45), t(-8, 89), '#887082', 3);
+    return;
+  }
   // quilted cushion
   shape(
     [
@@ -146,21 +210,49 @@ export function chair() {
   for (let i = -19; i < 12; i += 8)
     for (let j = 54; j < 72; j += 7)
       rect(...t(i + (j % 2) * 3, j), 2, 2, '#ffc075');
-  for (let [u, v] of [
-    [-31, 39],
-    [31, 35],
-  ]) {
-    line(t(u, v), t(u, v + 18), ink, 5);
-    line(t(u + 1, v), t(u + 1, v + 16), '#746072', 2);
-    oval(...t(u, v + 17), 8, 4, '#392e46', ink);
-    oval(...t(u, v + 19), 8, 3, '#61516a', ink);
-    line(t(u - 5, v + 21), t(u + 3, v + 21), '#928094');
-  }
 }
 
-export function plush(ctx, image) {
-  const x = seat[0] + 4;
-  const y = Math.round(seat[1]) - 40;
+function cushion() {
+  const [x, y] = seat;
+  const t = (u, v) => [x + u, y - v];
+  const shape = (points, color) =>
+    poly(
+      points.map((p) => t(...p)),
+      color,
+      ink,
+    );
+  shape(
+    [
+      [-31, 44],
+      [6, 54],
+      [36, 45],
+      [33, 33],
+      [20, 26],
+      [-10, 25],
+      [-29, 30],
+    ],
+    '#292236',
+  );
+  oval(x + 2, y - 40, 34, 12, '#735364', ink);
+  oval(x + 4, y - 42, 33, 11, '#a5736d');
+  line(t(-19, 34), t(0, 31), '#df8c76');
+}
+
+function armrest(side, angle) {
+  const [x, y] = seat;
+  const u = side * 31 * Math.cos(angle);
+  const v = 37 - side * (2 + 14 * Math.sin(angle));
+  const t = (dx, dy) => [x + dx, y - dy];
+  line(t(u, v), t(u, v + 18), ink, 5);
+  line(t(u + 1, v), t(u + 1, v + 16), '#746072', 2);
+  oval(...t(u, v + 17), 8, 4, '#392e46', ink);
+  oval(...t(u, v + 19), 8, 3, '#61516a', ink);
+  line(t(u - 5, v + 21), t(u + 3, v + 21), '#928094');
+}
+
+function plush(ctx, image, angle) {
+  const x = Math.round(seat[0] + 4 * Math.cos(angle) + 8 * Math.sin(angle));
+  const y = Math.round(seat[1] - 44 + 4 * Math.cos(angle));
   oval(x - 3, y - 1, 19, 5, '#71304099');
   ctx.drawImage(image, x - 24, y - 43, 48, 48);
 }

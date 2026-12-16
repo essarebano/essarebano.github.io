@@ -91,7 +91,7 @@ export function ps4(playing) {
   dot(f(43, 4), playing ? '#46f9ec' : '#ad5e50');
   if (playing) glow(...f(27, 13), 23, '#128aff', 0.5, 0.46);
 }
-export function steamDeck() {
+export function steamDeck(on) {
   const f = (u, v) => P(88 + u, 59 - v, 29);
   box(99, 37, 20, 19, 4, 13, metal);
   poly(
@@ -114,14 +114,22 @@ export function steamDeck() {
   );
   line(f(3, 2), f(39, 2), '#817589');
   face(f(9, 18), f(34, 18), 14, '#0d132b', '#594f66');
-  face(f(10, 17), f(33, 17), 12, '#2f4c75');
-  for (let i = 0; i < 3; i++)
-    face(
-      f(12 + 7 * i, 16),
-      f(17 + 7 * i, 16),
-      8,
-      ['#feac60', '#7c7ae4', '#47b0ad'][i],
-    );
+  // The lit screen and power strip are visible even when the TV has a different input.
+  line(f(16, 2), f(26, 2), on ? '#79ffca' : '#873d43', 2);
+  if (on) {
+    face(f(10, 17), f(33, 17), 12, '#2f4c75');
+    for (let i = 0; i < 3; i++)
+      face(
+        f(12 + 7 * i, 16),
+        f(17 + 7 * i, 16),
+        8,
+        ['#feac60', '#7c7ae4', '#47b0ad'][i],
+      );
+    glow(...f(21, 9), 16, '#30e2ff', 0.44);
+  } else {
+    line(f(17, 6), f(13, 15), '#292745', 2);
+    line(f(20, 6), f(16, 15), '#292745');
+  }
   for (let u of [5, 38]) {
     oval(...f(u, u === 5 ? 7 : 10), 2, 2, '#675572', ink);
     face(f(u - 2, 18), f(u + 2, 18), 4, '#574c5b', ink);
@@ -194,6 +202,126 @@ function newscast(f) {
   for (let i = 21; i < 80; i += 10) line(f(i, 41), f(i + 6, 41), '#394979', 2);
   line(f(0, 47), f(87, 47), '#ef514b', 2);
 }
+// Two contestants race the studio clock in a cooking competition.
+function reality() {
+  rect(0, 0, 87, 48, '#f39266');
+  for (let x = 0; x < 87; x += 8) rect(x, 0, 3, 33, '#ea7059');
+  rect(0, 6, 87, 3, '#fff6c9');
+  oval(43, 10, 8, 8, '#fff6d2', ink);
+  line([43, 5], [43, 10], ink, 2);
+  line([43, 10], [47, 12], '#e44540', 2);
+  for (const [x, apron, skin] of [
+    [21, '#cc3144', '#ffc48d'],
+    [66, '#177892', '#ba6850'],
+  ]) {
+    oval(x, 22, 9, 10, ink);
+    rect(x - 8, 21, 17, 9, skin);
+    for (const dx of [-4, 4]) {
+      rect(x + dx, 22, 2, 3, ink);
+      oval(x + dx, 12, 5, 4, '#fffbe1');
+    }
+    rect(x - 8, 14, 17, 5, '#fffbe1');
+    rect(x - 7, 17, 15, 1, '#febf92');
+    oval(x, 10, 5, 5, '#fffbe1');
+    rect(x - 2, 27, 5, 1, ink);
+    rect(x - 11, 30, 23, 8, '#fffbe1');
+    rect(x - 7, 30, 15, 9, apron);
+    line([x + 10, 34], [x + 15, 22], ink, 2);
+    oval(x + 15, 22, 2, 3, '#693442');
+  }
+  rect(0, 36, 87, 12, '#733550');
+  rect(0, 36, 87, 3, '#ffce77');
+  for (const x of [20, 65]) {
+    oval(x, 38, 13, 4, '#62dde0', ink);
+    rect(x - 13, 35, 27, 3, '#fff7d9');
+    oval(x - 4, 34, 4, 2, '#63b550');
+    oval(x + 2, 33, 4, 3, '#f54c38');
+  }
+}
+
+// A rainy detective series, with a skyline beyond the window and episode subtitles.
+function series() {
+  rect(0, 0, 87, 48, gradient(0, 0, 0, 37, ['#192056', '#448dd2', '#84efe5']));
+  oval(60, 12, 8, 8, '#e1fff4');
+  for (let x = 0; x < 87; x += 7) {
+    const y = 15 + Math.floor(rand() * 16);
+    rect(x, y, 6, 20, '#353971');
+    for (let v = y + 2; v < 35; v += 4)
+      rect(x + 1, v, 3, 1, rand() < 0.4 ? '#ffc473' : '#6b87bd');
+  }
+  for (let i = 0; i < 64; i++) {
+    const x = rand() * 87,
+      y = rand() * 35;
+    line([x, y], [x - 2, y + 4], '#b0f7ff80');
+  }
+  for (const x of [4, 43, 78]) rect(x, 0, 3, 36, '#13182d');
+  rect(0, 35, 87, 13, '#13182d');
+  oval(24, 21, 9, 10, '#191834');
+  rect(26, 19, 7, 8, '#ee9472');
+  rect(33, 22, 2, 2, '#ee9472');
+  rect(13, 8, 21, 11, '#241f42');
+  rect(13, 14, 21, 3, '#ad4058');
+  rect(7, 17, 34, 3, '#13182d');
+  poly(
+    [
+      [4, 39],
+      [12, 31],
+      [21, 28],
+      [15, 24],
+      [31, 27],
+      [43, 39],
+    ],
+    '#191834',
+  );
+  line([29, 28], [35, 36], '#6885ad', 2);
+  for (const x of [23, 33, 46, 54])
+    rect(x, 41, x === 33 ? 11 : 6, 2, '#fff8cf');
+}
+
+// Letterboxed road movie at sunset.
+function movie() {
+  rect(0, 0, 87, 48, '#0e1020');
+  rect(0, 6, 87, 36, gradient(0, 6, 0, 31, ['#863c96', '#ff686e', '#ffca53']));
+  oval(52, 20, 10, 10, '#fff4ae');
+  for (const y of [21, 24, 27]) rect(41, y, 23, 1, '#ff9573');
+  for (const side of [-1, 1]) {
+    const ridge = [
+      [0, 28],
+      [10, 19],
+      [16, 23],
+      [25, 11],
+      [28, 11],
+      [30, 23],
+      [44, 15],
+      [44, 31],
+      [0, 31],
+    ];
+    poly(
+      ridge.map(([x, y]) => [43 + side * x, y]),
+      '#682e62',
+    );
+  }
+  rect(0, 29, 87, 13, '#321d47');
+  for (const x of [16, 69]) line([44, 29], [x, 41], '#f69a64', 2);
+  rect(42, 37, 3, 4, '#fff0b1');
+  poly(
+    [
+      [36, 34],
+      [39, 28],
+      [47, 28],
+      [51, 34],
+    ],
+    '#ec414c',
+    ink,
+  );
+  rect(40, 29, 7, 2, '#422444');
+  rect(35, 32, 17, 4, '#b52849');
+  for (const x of [36, 47]) {
+    rect(x, 35, 4, 2, ink);
+    rect(x, 33, 4, 2, '#ffe388');
+  }
+}
+
 function sciFi() {
   // A first-person view from a space station looking out over a violet moon.
   rect(
@@ -309,7 +437,14 @@ export function tv(mode) {
   const f = (u, v) => P(149 + u, 94 - v, 18);
   face(f(-2, 49), f(89, 49), 51, '#151326', ink);
   if (mode === 'news') newscast(f);
-  else if (mode === 'game') display(...f(0, 0), 87, 48, 0.5, sciFi);
+  else if (mode !== 'off')
+    display(
+      ...f(0, 0),
+      87,
+      48,
+      0.5,
+      { reality, series, movie, game: sciFi }[mode],
+    );
   else {
     face(
       f(0, 48),

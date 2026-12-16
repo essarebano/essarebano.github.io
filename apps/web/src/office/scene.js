@@ -20,7 +20,7 @@ import {
   laptopBag,
 } from './desk';
 import { monitor, mainScreen, sideScreen, screenLights } from './screens';
-import { chair, plush } from './chair';
+import { chair, chairPose } from './chair';
 
 export function createRoom(parent, state) {
   const scene = new T.Scene(),
@@ -55,7 +55,7 @@ export function createRoom(parent, state) {
     function paint() {
       ctx.clearRect(0, 0, W, H);
       start(ctx, 58 + z * 21);
-      if (draw(ctx) === false) return;
+      draw(ctx);
       const shade = {
         morning: '#ffc76616',
         day: '#38496a2c',
@@ -80,10 +80,15 @@ export function createRoom(parent, state) {
             t = Math.min(t, y);
             b = Math.max(b, y);
           }
+        // A morning-only object has no bounds until its first visible frame.
+        if (r < l) {
+          map.needsUpdate = true;
+          return;
+        }
         const pad = 10;
         l = Math.max(l - pad, 0);
         r = Math.min(r + pad, W - 1);
-        t = Math.max(t - pad, 0);
+        t = Math.max(t - (name === 'chair' ? 145 : pad), 0);
         b = Math.min(b + pad, H - 1);
         const w = r - l + 1,
           h = b - t + 1;
@@ -108,34 +113,37 @@ export function createRoom(parent, state) {
   const wallClock = layer('clock', 9, () => clockFace(state.now));
   layer(null, 10, carpet);
   layer(null, 12, mediaUnit);
-  layer('ps4', 13, () => ps4(state.channel === 'game'));
+  layer('ps4', 13, () => ps4(state.ps4));
   layer('tv', 14, () => tv(state.channel));
-  layer('handheld', 15, steamDeck);
+  layer('handheld', 15, () => steamDeck(state.deckOn));
   layer('gamepad', 16, gamepad);
   layer(null, 20, desk);
   layer('lights', 22, () => lamp(state.lights));
-  layer('computer', 23, mount);
+  layer(null, 23, mount);
   layer('portrait', 24, () => sideScreen(state));
   layer('computer', 25, () => mainScreen(state));
-  layer('laptop', 26, () => laptop(state.laptop));
+  layer('laptop', 26, () => laptop(state.laptop, state.sleeping));
   layer('mini', 27, () => macMini(!state.laptop));
   layer('kvm', 28, () => kvm(state.laptop));
-  layer('computer', 29, keyboard);
-  layer('coffee', 30, () => coffee(state.empty));
+  layer('keyboard', 29, keyboard);
+  layer('coffee', 30, () => state.time === 'morning' && coffee(state.empty));
   layer('music', 31, headphones);
   layer('bag', 34, () => laptopBag(state.bagOpen));
-  layer(null, 45, chair);
   const toy = new Image();
-  const plushLayer = layer('plush', 48, (ctx) => {
-    if (!toy.naturalWidth) return false;
-    plush(ctx, toy);
+  const chairLayer = layer('chair', 45, (ctx) => {
+    const pose =
+      state.motion && !state.reduceMotion
+        ? chairPose(state.motion, performance.now())
+        : undefined;
+    chair(ctx, toy, pose);
   });
-  toy.onload = () => {
-    plushLayer.paint();
+  function restChair() {
+    chairLayer.paint();
     dirty = true;
-  };
+  }
+  toy.onload = restChair;
   toy.src = plushURL;
-  layer(null, 60, () => {
+  const lightLayer = layer(null, 60, () => {
     if (state.time === 'morning') {
       glow(84, 110, 76, '#ffdd69', 0.41);
       glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
@@ -150,9 +158,12 @@ export function createRoom(parent, state) {
       glow(253, 245, 91, '#ff9941', 0.18);
       glow(245, 121, 38, '#ffc544', 0.26);
     }
-    if (state.time === 'night' || state.time === 'sunset' || !state.lights) {
+    if (
+      !state.sleeping &&
+      (state.time === 'night' || state.time === 'sunset' || !state.lights)
+    ) {
       glow(146, 178, 61, '#559fff', 0.26, 0.5);
-      glow(196, 144, 38, '#9cb4ff', 0.17);
+      if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
     }
     if (state.channel !== 'off')
       glow(
@@ -167,16 +178,16 @@ export function createRoom(parent, state) {
     const t = state.reduceMotion ? 0 : performance.now() / 1000;
     if (state.channel === 'game') gameLights(t);
     screenLights(state, t);
-    if (!state.empty)
+    if (state.time === 'morning' && !state.empty)
       for (let j = 0; j < 2; j++)
-        for (let i = 0; i < 10; i++) {
-          const a = (i + t * 6 + j * 7) % 15;
+        for (let i = 0; i < 6; i++) {
+          const a = Math.floor((i * 3 + t * 8 + j * 7) % 18);
           rect(
             mug[0] - 3 + j * 5 + Math.sin(a * 0.51 + t * 2) * 1.7,
             mug[1] - 18 - a,
+            a > 13 ? 1 : 2,
             2,
-            1,
-            a > 10 ? '#fff4dc67' : '#fff4dcad',
+            a > 12 ? '#fff4dc77' : '#fff9e3df',
           );
         }
     if (state.playing)
@@ -289,8 +300,17 @@ export function createRoom(parent, state) {
     wallClock.paint();
     dirty = true;
   }
-  function refresh() {
-    layers.forEach((l) => l.paint());
+  // Keep rapid taps responsive by redrawing just the changed props and their lighting.
+  function refresh(...objects) {
+    for (const layer of layers) {
+      if (
+        !objects.length ||
+        objects.includes(layer.name) ||
+        layer === fx ||
+        layer === lightLayer
+      )
+        layer.paint();
+    }
     dirty = true;
   }
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
@@ -319,6 +339,7 @@ export function createRoom(parent, state) {
       ctx.drawImage(source.canvas, 0, 0);
     }
   }
+  let lastChairFrame = 0;
   function frame(t) {
     if (!parent.hidden) {
       if (state.reduceMotion && (panX || panY || targetX || targetY)) {
@@ -329,6 +350,15 @@ export function createRoom(parent, state) {
         panX += (targetX - panX) * 0.13;
         panY += (targetY - panY) * 0.13;
         move(zoom);
+      }
+      if (
+        state.motion &&
+        !state.reduceMotion &&
+        t - lastChairFrame >= 1000 / 36
+      ) {
+        chairLayer.paint();
+        lastChairFrame = t;
+        dirty = true;
       }
       if (t - last > 100 && !state.reduceMotion) {
         fx.paint();
@@ -346,5 +376,5 @@ export function createRoom(parent, state) {
   refresh();
   frame(0);
   window.addEventListener('resize', resize);
-  return { move, refresh, refreshClock, hit, project, canvas };
+  return { move, refresh, refreshClock, hit, project, canvas, restChair };
 }

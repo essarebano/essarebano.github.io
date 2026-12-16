@@ -17,7 +17,7 @@ const blue = '#78cfff';
 const lilac = '#d69dff';
 const amber = '#ffca64';
 
-function frame({ x, y, w, h }, paint) {
+function frame({ x, y, w, h }, sleeping, powered, paint) {
   const left = x - w / 2,
     top = y - h / 2 + w / 4;
   const at = (u, v) => [left + u, top + v - u / 2];
@@ -25,9 +25,19 @@ function frame({ x, y, w, h }, paint) {
   face(at(-2, h + 3), at(w + 2, h + 3), h + 5, '#121326', '#181227');
   line(at(-3, -3), at(w + 1, -3), '#9c93a9');
   line(at(-3, -2), at(-3, h + 1), '#5b536f');
-  display(left, top, w, h, -0.5, paint);
+  if (powered && !sleeping) display(left, top, w, h, -0.5, paint);
+  else if (powered) {
+    // Moon and amber standby LED distinguish sleep from the manual power switch.
+    oval(x, y, 4, 4, amber);
+    oval(x + 2, y - 1, 3, 3, '#121326');
+  }
   rect(...at(w / 2 - 3, h + 2), 6, 1, '#59647e');
-  rect(...at(w - 4, h + 1), 2, 1, mint);
+  rect(
+    ...at(w - 4, h + 1),
+    2,
+    1,
+    powered ? (sleeping ? amber : mint) : '#584359',
+  );
 }
 
 function titlebar(w, laptop) {
@@ -253,19 +263,24 @@ const programs = {
   evening: [video, article],
 };
 export function mainScreen(state) {
-  frame(monitor, () => programs[activity(state.time)][0](state.laptop));
+  frame(monitor, state.sleeping, true, () =>
+    programs[activity(state.time)][0](state.laptop),
+  );
 }
 export function sideScreen(state) {
-  frame(portrait, () => programs[activity(state.time)][1](state.laptop));
+  frame(portrait, state.sleeping, state.portraitOn, () =>
+    programs[activity(state.time)][1](state.laptop),
+  );
 }
 
 export function screenLights(state, t) {
+  if (state.sleeping) return;
   const mode = activity(state.time);
   const at = ({ x, y, w, h }, u, v) => [
     x - w / 2 + u,
     y - h / 2 + w / 4 + v - Math.floor(u / 2),
   ];
-  if (mode === 'work' && t % 1.2 < 0.65) {
+  if (state.portraitOn && mode === 'work' && t % 1.2 < 0.65) {
     rect(...at(portrait, 25, 21), 1, 3, white);
   } else if (mode === 'meeting') {
     for (let i = 0; i < 3; i++) {

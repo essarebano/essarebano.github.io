@@ -58,9 +58,8 @@ test('the wall clock follows real seconds and midnight during a lighting preview
   await expect(digital).toHaveText('12:00 AM');
   await expect(page.locator('body')).toHaveAttribute('data-time', 'morning');
   await wall.press('Enter');
-  const detail = page.locator('dialog time');
-  await expect(detail).toHaveText('12:00:00 AM');
-  const dial = page.locator('dialog canvas');
+  const dial = page.locator('#detail.clock canvas');
+  await expect(dial).toHaveAccessibleName('12:00:00 AM');
   const pixels = () =>
     dial.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
   const midnight = await pixels();
@@ -81,12 +80,12 @@ test('the wall clock follows real seconds and midnight during a lighting preview
     }),
   ).toEqual(['hour', 'minute', 'second']);
   await page.clock.fastForward(1000);
-  await expect(detail).toHaveText('12:00:01 AM');
+  await expect(dial).toHaveAccessibleName('12:00:01 AM');
   expect(await pixels()).not.toEqual(midnight);
   await page.clock.setSystemTime(new Date('2026-12-05T20:30:45Z'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(detail).toHaveText('3:30:45 PM');
-  await expect(detail).toHaveAttribute('datetime', '15:30:45');
+  await expect(dial).toHaveAccessibleName('3:30:45 PM');
+
   // Relative to the dial's center, the hands should point left, down and just below three.
   const hands = await dial.evaluate((el) => {
     const ctx = (el as HTMLCanvasElement).getContext('2d')!;
@@ -99,6 +98,7 @@ test('the wall clock follows real seconds and midnight during a lighting preview
   expect(hands).toEqual(['red', 'dark', 'dark']);
   await expect(digital).toHaveText('3:30 PM');
   await expect(wall).toHaveAccessibleDescription('3:30:45 PM');
+  await page.locator('#time').press('Enter');
   await page
     .getByRole('button', { name: 'Local time', exact: true })
     .press('Enter');
@@ -116,30 +116,21 @@ test('the corkboard tracks local midnight, leap day and a restored tab', async (
     'Monday, February 28, 2028',
   );
   await calendar.press('Enter');
-  const today = page.locator('dialog time');
-  const current = page.locator('td[aria-current="date"]');
-  await expect(today).toHaveText('Monday, February 28, 2028');
+  const today = page.locator('#detail.calendar canvas');
+  await expect(today).toHaveAccessibleName('Monday, February 28, 2028');
+  const pixels = () =>
+    today.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  const before = await pixels();
   await page.clock.fastForward(1000);
-  await expect(today).toHaveText('Tuesday, February 29, 2028');
-  await expect(today).toHaveAttribute('datetime', '2028-02-29');
-  await expect(current).toHaveText('29');
-  await expect(current).toHaveJSProperty('cellIndex', 2);
-  await expect(
-    page
-      .getByRole('table', { name: 'February 2028' })
-      .getByRole('cell', { name: '30' }),
-  ).toHaveCount(0);
+  await expect(today).toHaveAccessibleName('Tuesday, February 29, 2028');
+  expect(await pixels()).not.toEqual(before);
   await page.clock.fastForward(86400000);
-  await expect(today).toHaveText('Wednesday, March 1, 2028');
-  await expect(current).toHaveText('1');
-  await expect(
-    page
-      .getByRole('table', { name: 'March 2028' })
-      .getByRole('cell', { name: '31' }),
-  ).toBeVisible();
+  await expect(today).toHaveCount(0);
+  await calendar.press('Enter');
+  await expect(today).toHaveAccessibleName('Wednesday, March 1, 2028');
   await page.clock.setSystemTime(new Date('2029-01-01T05:05:00Z'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(today).toHaveText('Monday, January 1, 2029');
+  await expect(today).toHaveAccessibleName('Monday, January 1, 2029');
   await page.keyboard.press('Escape');
   await expect(calendar).toHaveAccessibleDescription('Monday, January 1, 2029');
 });
