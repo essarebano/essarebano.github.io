@@ -1,6 +1,7 @@
 import {
   P,
   rect,
+  star,
   line,
   path,
   poly,
@@ -35,7 +36,12 @@ export function desk() {
     line(P(67, 12 + 15 * i, 169), P(67, 12 + 15 * i, 180), ink, 3);
     line(P(68, 13 + 15 * i, 169), P(68, 13 + 15 * i, 180), gold);
   }
+  // The thick lip casts a narrow, dark band over the cabinet.
+  line(P(67, 49, 156), P(67, 49, 195), '#542135a6', 3);
   box(5, 50, 11, 70, 6, 190, wood);
+  line(P(75, 51, 11), P(75, 51, 201), '#53253c');
+  line(P(74, 56, 12), P(74, 56, 200), '#ffe1a5');
+  line(P(6, 56, 201), P(74, 56, 201), '#ffbd74');
   for (let i = 0; i < 72; i++) {
     const x = 7 + rand() * 66,
       z = 13 + rand() * 164;
@@ -46,6 +52,9 @@ export function desk() {
     );
   }
   tile(11, 56, 76, 22, 38, '#5e284057');
+  tile(19, 56, 83, 26, 68, '#431c3c42');
+  tile(22, 56, 51, 18, 31, '#431c3c59');
+  tile(40, 56, 54, 33, 86, '#52274080');
   tile(17, 56, 150, 27, 37, '#58253e62');
   tile(36, 56, 51, 35, 87, '#84515b', seam);
   tile(38, 56, 53, 31, 83, '#41384f');
@@ -73,7 +82,17 @@ export function lamp(on) {
     '#dc6541',
     ink,
   );
-  rect(x + 10, y - 43, 4, 10, '#ff9553');
+  poly(
+    [
+      [x + 6, y - 38],
+      [x + 8, y - 44],
+      [x + 15, y - 44],
+      [x + 19, y - 37],
+    ],
+    '#ff9853',
+  );
+  line([x + 9, y - 44], [x + 7, y - 39], '#ffe099', 2);
+  line([x + 4, y - 36], [x + 22, y - 36], '#a0443b');
   oval(x + 14, y - 32, 12, 4, on ? '#fff5a1' : '#d98851', ink);
   oval(x + 14, y - 30, 4, 3, on ? '#fffee0' : '#fee4a0');
   if (on) {
@@ -87,10 +106,30 @@ export function lamp(on) {
       ],
       '#ffdc622b',
     );
-    glow(x + 14, y - 31, 39, '#ff8823', 0.95);
+    oval(x + 15, y + 2, 21, 6, '#ffe79159');
+    glow(x + 14, y - 31, 39, '#ff8823', 0.76);
     glow(x + 14, y - 1, 35, '#ffbc31', 0.86, 0.46);
   }
 }
+// A seeded plume widens towards the pool of light. Keep it behind the
+// monitors and coffee cup, and separate from the lamp's clickable silhouette.
+export function lampDust(t) {
+  const [x, y] = light;
+  for (let i = 0; i < 26; i++) {
+    const phase = rand() * 6.28;
+    const age = (rand() + t * (0.09 + rand() * 0.13)) % 1;
+    const drift = Math.sin(t * 1.25 + phase);
+    const u = x + 15 + (rand() - 0.5) * (56 - 35 * age) + drift * 3;
+    const v = y + 6 - 36 * age;
+    const brightness = Math.sin(Math.PI * age) * (0.76 + 0.24 * drift);
+    if (brightness < 0.2) continue;
+    if (brightness > 0.86 && i % 3 === 0) {
+      glow(u, v, 5, '#ffda57', 0.55);
+      star(u, v, '#fffec3', 1);
+    } else rect(u, v, 1, 1, brightness > 0.6 ? '#ffffcf' : '#fff4b2a6');
+  }
+}
+
 // Both VESA arms hinge on the same clamped post behind the displays.
 export function mount() {
   path([P(24, 57, 157), P(10, 57, 145), P(14, 57, 83), P(22, 57, 78)], ink, 2);

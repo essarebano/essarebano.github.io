@@ -511,7 +511,7 @@ for (const [key, [name, x, y]] of Object.entries(targets)) {
   btn.setAttribute('aria-label', name);
   btn.onclick = (event) => activate(key, event);
   if (key === 'bag') btn.setAttribute('aria-expanded', 'false');
-  btn.onfocus = () => tooltip(key, ...scene.project(x, y));
+  btn.onfocus = () => tooltip(key, ...scene.project(key, x, y));
   btn.onblur = () => (tip.hidden = true);
   $('#hotspots').append(btn);
   buttons.push([btn, x, y]);
@@ -527,17 +527,24 @@ window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
 function place() {
   buttons.forEach(([b, x, y]) => {
-    const [u, v] = scene.project(x, y);
+    const [u, v] = scene.project(b.dataset.object, x, y);
+    if (
+      document.activeElement === b &&
+      !tip.hidden &&
+      b.matches(':focus-visible')
+    )
+      tooltip(b.dataset.object, u, v);
     b.style.left = u + 'px';
     b.style.top = v + 'px';
   });
-  const [right, top] = scene.project(441, 204, 14);
+  const [right, top] = scene.project('tvNotice', 441, 204);
   $('#tvNotice').style.right = Math.max(8, innerWidth - right) + 'px';
   $('#tvNotice').style.top = top + 'px';
   detail.place();
 }
 place();
 window.addEventListener('resize', place);
+scene.onOrbit?.(place);
 function objectAt(x, y) {
   // A swivel can move the armrest or headrest away between taps.
   if (
@@ -566,23 +573,20 @@ function activate(key, event) {
   if (!key) return;
   if (state.sleeping && deskDevices.includes(key)) return wake();
   if (key === 'board' && event.target === scene.canvas) {
-    const [x, y] = scene.project(...corkCenter);
-    // Undo the board's slope before selecting a photo or note.
-    const row = event.clientY - (event.clientX - x) / 2;
-    const [, divider] = scene.project(corkCenter[0], corkCenter[1] - 13);
-    if (event.clientX > x) {
-      if (row > y) detail.magnify('calendar', calendarCenter);
+    const [column, row] = scene.boardPoint(event.clientX, event.clientY);
+    if (column > 0) {
+      if (row > 0) detail.magnify('calendar', calendarCenter);
       else pin(1);
-    } else pin(row > y ? 2 : row > divider ? 3 : 0);
+    } else pin(row > 0 ? 2 : row > -13 ? 3 : 0);
   } else targets[key][3](event);
 }
 scene.canvas.onclick = (e) => {
   tip.hidden = true;
   activate(objectAt(e.clientX, e.clientY), e);
 };
-if (touch) $('.hint span').textContent = 'Tap objects to interact';
+
 for (const event of ['pointerdown', 'pointermove', 'keydown'])
-  document.addEventListener(event, resetIdle);
+  document.addEventListener(event, resetIdle, { capture: true });
 resetIdle();
 
 let animation;
@@ -705,6 +709,14 @@ function updateMotion() {
     state.reduceMotion = preference;
     scene.refresh();
   }
+  $('.hint span').textContent =
+    scene.orbit && !state.reduceMotion
+      ? touch
+        ? 'Tap or drag'
+        : 'Click or drag to explore'
+      : touch
+        ? 'Tap objects to interact'
+        : 'Click objects to interact';
   document.body.classList.toggle('reduce-motion', state.reduceMotion);
   if (state.reduceMotion && phase === 'boot') login();
 }

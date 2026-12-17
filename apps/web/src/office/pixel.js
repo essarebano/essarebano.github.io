@@ -122,14 +122,22 @@ export function star(x, y, col, r = 2) {
   if (r > 2) rect(x - 1, y - 1, 3, 3, col);
 }
 
+const displays = new Map();
 // Paint in a screen's native grid first, then project whole columns into the
 // room. Every glyph keeps the same thickness on both display orientations.
 export function display(x, y, width, height, slope, paint) {
   const target = c;
-  const bitmap = document.createElement('canvas');
-  bitmap.width = width;
-  bitmap.height = height;
-  c = bitmap.getContext('2d');
+  // Reuse one scratch surface per native display size across animation frames.
+  const key = width + 'x' + height;
+  if (!displays.has(key)) {
+    const bitmap = document.createElement('canvas');
+    bitmap.width = width;
+    bitmap.height = height;
+    displays.set(key, bitmap.getContext('2d'));
+  }
+  c = displays.get(key);
+  const bitmap = c.canvas;
+  c.clearRect(0, 0, width, height);
   try {
     paint();
   } finally {

@@ -31,13 +31,21 @@ for (const [device, x, y] of [
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Keep the delay between taps independent of shader compilation and
+    // accessibility assertions on slower software renderers.
+    if (device === 'monitor') {
+      await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+      await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+    }
     await page.goto('/');
     await expect(page.locator('#scene canvas')).toBeVisible();
     if (device === 'monitor') {
       await interact(page, x, y);
       await expect(page.locator('#toast')).toContainText(/Double-(click|tap)/);
       await expect(page.locator('#skip')).toBeHidden();
+      await page.clock.fastForward(180);
       await interact(page, x, y);
+      await page.clock.resume();
     } else await page.locator('#enter').click();
     const skip = page.getByRole('button', { name: 'Skip startup' });
     if (device === 'button') await skip.press('Enter');
@@ -128,6 +136,8 @@ test('office bundle failure leaves a working portfolio route', async ({
 });
 
 test('explores the office without leaving the room', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
   await page.goto('/');
   const use = (name: string) =>
     page.getByRole('button', { name, exact: true }).press('Enter');
@@ -233,6 +243,10 @@ test('the TV and coffee follow local time without resetting evening choices at n
 test('the bag, desk inputs, monitor power and room objects work without opening login or a modal', async ({
   page,
 }) => {
+  // Keep the room in one lighting period and the camera at rest while
+  // checking the fixed positions of the small desk controls.
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
   await page.goto('/');
   const body = page.locator('body');
   const portrait = page.locator('[data-object=portrait]');
@@ -340,9 +354,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await expect(body).toHaveAttribute('data-tones', '18');
 });
 
-test('the canvas fallback supports the wall clock and monitor without WebGL', async ({
-  page,
-}) => {
+async function useCanvasFallback(page: Page) {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = new Proxy(original, {
@@ -353,6 +365,12 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
       },
     });
   });
+}
+
+test('the canvas fallback supports the wall clock and monitor without WebGL', async ({
+  page,
+}) => {
+  await useCanvasFallback(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await interact(page, 252, 68);
@@ -435,4 +453,211 @@ test('desk screens sleep after 30 seconds and wake together without starting log
   await expect(page.locator('#login')).toBeHidden();
   await main();
   await expect(page.locator('#loginButton')).toBeVisible();
+});
+
+// Sample the actual rendered artwork. Keep the clock, hover labels and sky
+// outside the probes and use Canvas 2D so readback works after compositing.
+function sampleRoom(page: Page, regions: Record<string, number[]>) {
+  return page
+    .locator('#scene canvas')
+    .evaluate((canvas: HTMLCanvasElement, rects) => {
+      const ctx = canvas.getContext('2d')!;
+      return Object.fromEntries(
+        Object.entries(rects).map(([name, [x, y, w, h]]) => {
+          const pixels = ctx.getImageData(
+            Math.round(canvas.width / 2 + x - 250),
+            Math.round(canvas.height / 2 + y - 209),
+            w,
+            h,
+          ).data;
+          return [name, String.fromCharCode(...pixels)];
+        }),
+      );
+    }, regions);
+}
+
+test('office animation stays inside powered screens and follows reduced motion', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await useCanvasFallback(page);
+  await page.goto('/');
+  const use = (name: string) =>
+    page.locator('[data-object=' + name + ']').press('Enter');
+  const pixels = () =>
+    sampleRoom(page, {
+      main: [106, 120, 52, 19],
+      side: [184, 93, 30, 41],
+      tv: [374, 195, 53, 18],
+      window: [54, 118, 32, 40],
+      lamp: [239, 113, 25, 29],
+    });
+  async function changes() {
+    await page.clock.fastForward(250);
+    const first = await pixels();
+    await page.clock.fastForward(1420);
+    const second = await pixels();
+    return Object.fromEntries(
+      Object.keys(first).map((key) => [key, first[key] !== second[key]]),
+    );
+  }
+  const allOn = { main: true, side: true, tv: true, window: true, lamp: true };
+  await expect(changes()).resolves.toEqual(allOn);
+  for (const channel of ['reality', 'series', 'movie', 'game']) {
+    await use(channel === 'game' ? 'ps4' : 'tv');
+    await expect(page.locator('body')).toHaveAttribute('data-tv', channel);
+    expect((await changes()).tv).toBe(true);
+  }
+  await use('window');
+  await expect(changes()).resolves.toEqual({ ...allOn, tv: false });
+  await use('window');
+  await expect(changes()).resolves.toEqual(allOn);
+  await use('window');
+  await use('portrait');
+  await use('lights');
+  await expect(changes()).resolves.toEqual({
+    ...allOn,
+    side: false,
+    lamp: false,
+  });
+  await page.clock.fastForward(30000);
+  await expect(changes()).resolves.toEqual({
+    ...allOn,
+    main: false,
+    side: false,
+    lamp: false,
+  });
+  await use('computer');
+  await use('portrait');
+  await use('lights');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('body')).toHaveClass(/reduce-motion/);
+  expect(Object.values(await changes())).not.toContain(true);
+});
+
+test('the chair swivels above stationary casters and settles back on its starting pixels', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await useCanvasFallback(page);
+  await page.goto('/');
+  await page
+    .locator('.avatar')
+    .evaluate((image: HTMLImageElement) => image.decode());
+  const chair = page.locator('[data-object=chair]');
+  const capture = async (ms: number) => {
+    await page.clock.fastForward(ms);
+    return sampleRoom(page, {
+      seat: [215, 209, 74, 64],
+      wheels: [215, 286, 74, 30],
+    });
+  };
+  const still = await capture(200);
+  await chair.press('Enter');
+  await page.clock.fastForward(150);
+  await chair.press('Enter');
+  const spinning = await capture(300);
+  expect(spinning.wheels).toEqual(still.wheels);
+  expect(spinning.seat).not.toEqual(still.seat);
+  expect(await capture(900)).toEqual(still);
+});
+
+async function loadDiorama(page: Page) {
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const scene = page.locator('#scene canvas');
+  await expect(scene).toBeVisible();
+  test.skip(
+    !(await scene.evaluate((el: HTMLCanvasElement) =>
+      Boolean(el.getContext('webgl2')),
+    )),
+    'WebGL 2 is unavailable',
+  );
+}
+
+test('dragging the 3D room moves the clock, its hit target and its close-up together', async ({
+  page,
+}) => {
+  await loadDiorama(page);
+  const [x, y] = point(page, 250, 360);
+  const endX = x + page.viewportSize()!.width * 0.3;
+  const swing = async () => {
+    if (test.info().project.name === 'touch') {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      });
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: endX, y }],
+      });
+      await page.clock.fastForward(730);
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+      await session.detach();
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.clock.fastForward(29600);
+      await page.mouse.move(endX, y);
+      await page.clock.fastForward(730);
+      await page.mouse.up();
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-screens',
+        'awake',
+      );
+    }
+  };
+  await swing();
+  // Before the camera settles, the dial is above and to the left of
+  // its resting position. A press there should open the live close-up.
+  await interact(page, 405, 115);
+  const detail = page.locator('#detail.clock');
+  await expect(detail).toBeVisible();
+  const centerY = async () => {
+    const box = (await detail.boundingBox())!;
+    return box.y + box.height / 2;
+  };
+  const angled = await centerY();
+  await page.clock.fastForward(730);
+  expect(await centerY()).toBeGreaterThan(angled + 20);
+  await page.keyboard.press('Escape');
+  await interact(page, 432, 151);
+  await expect(detail).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('body')).toHaveClass(/reduce-motion/);
+  await swing();
+  await interact(page, 405, 115);
+  await expect(detail).toBeHidden();
+  await expect(page.locator('#login')).toBeHidden();
+});
+
+test('the 3D television animates its program and holds the picture with reduced motion', async ({
+  page,
+}) => {
+  await loadDiorama(page);
+  const [x, y] = point(page, 361, 179),
+    [right, bottom] = point(page, 440, 229);
+  const tv = () =>
+    page.screenshot({ clip: { x, y, width: right - x, height: bottom - y } });
+  const moving = async () => {
+    await page.clock.fastForward(250);
+    const a = await tv();
+    await page.clock.fastForward(1420);
+    return !a.equals(await tv());
+  };
+  expect(await moving()).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('body')).toHaveClass(/reduce-motion/);
+  expect(await moving()).toBe(false);
 });

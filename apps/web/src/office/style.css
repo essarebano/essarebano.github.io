@@ -119,12 +119,20 @@ body[data-time='sunset'] #sky {
   opacity: 0.35;
   top: 24%;
   left: -4%;
+  animation: cloud-drift 38s linear infinite alternate;
+}
+@keyframes cloud-drift {
+  to {
+    translate: 12vw 2vh;
+  }
 }
 #sky::after {
   top: 55%;
   left: auto;
   right: -6%;
   transform: scaleX(-1);
+  animation-duration: 52s;
+  animation-direction: alternate-reverse;
 }
 body[data-time='day'] #sky::before,
 body[data-time='day'] #sky::after {
@@ -515,7 +523,9 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  #sky::before,
+  #sky::after {
     animation: none !important;
     transition: none !important;
   }
@@ -725,7 +735,9 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   }
 }
 
-body.reduce-motion * {
+body.reduce-motion *,
+body.reduce-motion #sky::before,
+body.reduce-motion #sky::after {
   animation: none !important;
   transition: none !important;
 }
