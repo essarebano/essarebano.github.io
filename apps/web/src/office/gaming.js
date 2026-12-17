@@ -21,6 +21,14 @@ import {
 } from './pixel';
 import { controller } from './decor';
 
+export const channelColor = {
+  news: '#328bff',
+  reality: '#ff823b',
+  series: '#39bafb',
+  movie: '#ff5461',
+  game: '#ae4afe',
+};
+
 export function tvMode(time) {
   if (time === 'morning') return 'news';
   if (time === 'day') return 'off';
@@ -143,33 +151,33 @@ const glyphs = {
   W: ['10001', '10001', '10101', '10101', '01010'],
   S: ['111', '100', '111', '001', '111'],
 };
-function newscast(f) {
-  face(
-    f(0, 48),
-    f(87, 48),
-    48,
-    gradient(...f(0, 0), ...f(0, 46), ['#252962', '#337fbd', '#53d1da']),
-  );
-  for (let i = 0; i < 8; i++) line(f(0, i * 6), f(87, i * 6), '#b8e4ef36');
+function newscast(t) {
+  rect(0, 0, 87, 48, gradient(0, 0, 0, 46, ['#252962', '#337fbd', '#53d1da']));
+  for (let i = 0; i < 8; i++) rect(0, i * 6, 87, 1, '#b8e4ef36');
   // Studio globe and headline
-  oval(...f(61, 17), 14, 13, '#2780bd', '#7ee2ee');
+  oval(61, 17, 14, 13, '#2780bd', '#7ee2ee');
   for (let i = -1; i < 2; i++)
-    line(f(50, 17 + i * 5), f(72, 17 + i * 5), '#a7eafa');
-  face(f(45, 29), f(81, 29), 16, '#da394f');
+    line([50, 17 + i * 5], [72, 17 + i * 5], '#a7eafa');
+  for (let i = 0; i < 4; i++) {
+    const longitude = (((t * 0.32 + i / 4) % 1) - 0.5) * Math.PI;
+    const dx = 12 * Math.sin(longitude);
+    line([61 + dx * 0.35, 5], [61 + dx, 15], '#97f8fd');
+  }
+  rect(45, 13, 36, 16, '#da394f');
   let x = 49;
   for (const letter of 'NEWS') {
     const rows = glyphs[letter];
     rows.forEach((row, j) =>
       [...row].forEach((n, i) => {
         if (n === '1')
-          line(f(x + i, 17 + j * 2), f(x + i, 18 + j * 2), '#fff2c9');
+          line([x + i, 17 + j * 2], [x + i, 18 + j * 2], '#fff2c9');
       }),
     );
     x += rows[0].length + 2;
   }
   // Presenter behind the desk
-  oval(...f(23, 18), 11, 12, '#382237', ink);
-  oval(...f(24, 19), 8, 9, '#fcba7c');
+  oval(23, 18, 11, 12, '#382237', ink);
+  oval(24, 19, 8, 9, '#fcba7c');
   poly(
     [
       [14, 15],
@@ -178,11 +186,17 @@ function newscast(f) {
       [32, 13],
       [27, 12],
       [19, 17],
-    ].map((a) => f(...a)),
+    ],
     ink,
   );
-  for (let u of [20, 27]) dot(f(u, 19), ink, 2);
-  line(f(23, 24), f(26, 24), '#b34645');
+  for (let u of [20, 27]) rect(u, 19, 2, t % 3.7 < 0.2 ? 1 : 2, ink);
+  rect(
+    23,
+    24,
+    4,
+    1 + (t % 3 < 2.25 && Math.sin(t * 13) > 0 ? 2 : 0),
+    '#b34645',
+  );
   poly(
     [
       [5, 37],
@@ -192,24 +206,38 @@ function newscast(f) {
       [29, 27],
       [39, 30],
       [42, 37],
-    ].map((a) => f(...a)),
+    ],
     '#18244d',
     ink,
   );
-  poly([f(18, 28), f(25, 37), f(29, 28)], '#fff0d9');
-  face(f(0, 47), f(87, 47), 10, '#f6e5bc');
-  face(f(0, 47), f(17, 47), 10, '#f24643');
-  for (let i = 21; i < 80; i += 10) line(f(i, 41), f(i + 6, 41), '#394979', 2);
-  line(f(0, 47), f(87, 47), '#ef514b', 2);
+  poly(
+    [
+      [18, 28],
+      [25, 37],
+      [29, 28],
+    ],
+    '#fff0d9',
+  );
+  rect(0, 37, 87, 10, '#f6e5bc');
+  for (let x = -Math.floor((t * 12) % 39); x < 87; x += 39) {
+    rect(x, 41, 9, 2, '#394979');
+    rect(x + 11, 41, 5, 2, '#687494');
+    rect(x + 18, 41, 12, 2, '#394979');
+    rect(x + 33, 40, 3, 3, '#ef514b');
+  }
+  rect(0, 37, 17, 10, '#f24643');
+  rect(3, 40, 3, 3, '#fff4aa');
+  rect(8, 41, 6, 1, '#ffefca');
+  line([0, 47], [87, 47], '#ef514b', 2);
 }
 // Two contestants race the studio clock in a cooking competition.
-function reality() {
+function reality(t) {
   rect(0, 0, 87, 48, '#f39266');
   for (let x = 0; x < 87; x += 8) rect(x, 0, 3, 33, '#ea7059');
   rect(0, 6, 87, 3, '#fff6c9');
   oval(43, 10, 8, 8, '#fff6d2', ink);
   line([43, 5], [43, 10], ink, 2);
-  line([43, 10], [47, 12], '#e44540', 2);
+  line([43, 10], [43 + 5 * Math.sin(t), 10 - 5 * Math.cos(t)], '#e44540', 2);
   for (const [x, apron, skin] of [
     [21, '#cc3144', '#ffc48d'],
     [66, '#177892', '#ba6850'],
@@ -226,8 +254,11 @@ function reality() {
     rect(x - 2, 27, 5, 1, ink);
     rect(x - 11, 30, 23, 8, '#fffbe1');
     rect(x - 7, 30, 15, 9, apron);
-    line([x + 10, 34], [x + 15, 22], ink, 2);
-    oval(x + 15, 22, 2, 3, '#693442');
+    const stir = t * 4 + x;
+    const spoon = [x + 12 + 5 * Math.cos(stir), 24 + 4 * Math.sin(stir)];
+    line([x + 10, 34], spoon, ink, 2);
+    oval(...spoon, 2, 3, '#693442');
+    oval(x + 10, 33, 3, 2, skin, ink);
   }
   rect(0, 36, 87, 12, '#733550');
   rect(0, 36, 87, 3, '#ffce77');
@@ -235,12 +266,20 @@ function reality() {
     oval(x, 38, 13, 4, '#62dde0', ink);
     rect(x - 13, 35, 27, 3, '#fff7d9');
     oval(x - 4, 34, 4, 2, '#63b550');
-    oval(x + 2, 33, 4, 3, '#f54c38');
+    const toss = (t * 0.85 + x * 0.12) % 1;
+    oval(
+      x + 2 + Math.sin(toss * 6.28) * 3,
+      33 - 32 * toss * (1 - toss),
+      4,
+      3,
+      '#f54c38',
+    );
+    rect(x + 1, 32 - 32 * toss * (1 - toss), 2, 1, '#ffb45a');
   }
 }
 
 // A rainy detective series, with a skyline beyond the window and episode subtitles.
-function series() {
+function series(t) {
   rect(0, 0, 87, 48, gradient(0, 0, 0, 37, ['#192056', '#448dd2', '#84efe5']));
   oval(60, 12, 8, 8, '#e1fff4');
   for (let x = 0; x < 87; x += 7) {
@@ -250,8 +289,8 @@ function series() {
       rect(x + 1, v, 3, 1, rand() < 0.4 ? '#ffc473' : '#6b87bd');
   }
   for (let i = 0; i < 64; i++) {
-    const x = rand() * 87,
-      y = rand() * 35;
+    const x = (rand() * 87 + 87 - ((t * 14) % 87)) % 87,
+      y = ((rand() * 40 + t * 28) % 40) - 4;
     line([x, y], [x - 2, y + 4], '#b0f7ff80');
   }
   for (const x of [4, 43, 78]) rect(x, 0, 3, 36, '#13182d');
@@ -274,12 +313,18 @@ function series() {
     '#191834',
   );
   line([29, 28], [35, 36], '#6885ad', 2);
-  for (const x of [23, 33, 46, 54])
-    rect(x, 41, x === 33 ? 11 : 6, 2, '#fff8cf');
+  if (t % 3.6 < 3.2) {
+    const words = Math.floor(t / 3.6) % 2 ? [10, 6, 11, 7, 9] : [6, 11, 6, 8];
+    let x = 44 - Math.floor(words.reduce((sum, w) => sum + w + 2, 0) / 2);
+    for (const width of words) {
+      rect(x, 41, width, 2, '#fff8cf');
+      x += width + 2;
+    }
+  }
 }
 
 // Letterboxed road movie at sunset.
-function movie() {
+function movie(t) {
   rect(0, 0, 87, 48, '#0e1020');
   rect(0, 6, 87, 36, gradient(0, 6, 0, 31, ['#863c96', '#ff686e', '#ffca53']));
   oval(52, 20, 10, 10, '#fff4ae');
@@ -303,26 +348,38 @@ function movie() {
   }
   rect(0, 29, 87, 13, '#321d47');
   for (const x of [16, 69]) line([44, 29], [x, 41], '#f69a64', 2);
-  rect(42, 37, 3, 4, '#fff0b1');
+  // Road markings grow and accelerate from the vanishing point.
+  for (let i = 0; i < 3; i++) {
+    const distance = ((t * 0.77 + i / 3) % 1) ** 2;
+    const y = 29 + 12 * distance;
+    rect(43 - distance, y, 1 + 2 * distance, 1 + distance * 2, '#fff0b1');
+    for (const side of [-1, 1]) {
+      const x = 44 + side * (6 + 36 * distance);
+      rect(x, y - distance * 7, 1 + distance * 2, 1 + distance * 7, '#472440');
+      rect(x, y - distance * 7, 1 + distance * 2, 1 + distance, '#ffda80');
+    }
+  }
+  const drift = Math.round(Math.sin(t * 1.3) * 5);
   poly(
     [
       [36, 34],
       [39, 28],
       [47, 28],
       [51, 34],
-    ],
+    ].map(([x, y]) => [x + drift, y]),
     '#ec414c',
     ink,
   );
-  rect(40, 29, 7, 2, '#422444');
-  rect(35, 32, 17, 4, '#b52849');
+  rect(40 + drift, 29, 7, 2, '#422444');
+  rect(35 + drift, 32, 17, 4, '#b52849');
   for (const x of [36, 47]) {
-    rect(x, 35, 4, 2, ink);
-    rect(x, 33, 4, 2, '#ffe388');
+    rect(x + drift, 35, 4, 2, ink);
+    rect(x + drift, 33, 4, 2, '#ffe388');
+    glow(x + drift + 2, 34, 5, '#ff3946', 0.5);
   }
 }
 
-function sciFi() {
+function sciFi(t) {
   // A first-person view from a space station looking out over a violet moon.
   rect(
     0,
@@ -363,15 +420,19 @@ function sciFi() {
     line(f(10, 10), f(27, 3), '#b38bea', 2);
   }
   // Two floating sentries and a cyan reticle in the center of the visor.
-  for (const [x, y] of [
-    [33, 23],
-    [56, 18],
-  ]) {
+  const pulse = (Math.sin(t * 3) + 1) / 2;
+  for (const side of [-1, 1]) {
+    const x = 44 + side * 12 + 4 * Math.sin(t * 1.7 + side);
+    const y = 20 - side * 2 + 3 * Math.cos(t * 2.2 + side);
+    glow(x, y, 8, '#ff4467', 0.24 + pulse * 0.4);
     oval(x, y + 6, 4, 1, '#ff4567');
     oval(x, y, 6, 4, '#241433', '#f95680');
     rect(x - 4, y - 2, 9, 4, '#d43766');
     rect(x - 2, y - 1, 5, 2, '#ffedaf');
     rect(x - 5, y - 8, 11, 1, '#ff557e');
+    const p = (t * 0.8 + (side + 1) / 2) % 2;
+    if (p < 1)
+      oval(x + (43 - x) * p, y + (29 - y) * p, 1, 1, '#ffefbf', '#ff4762');
   }
   for (const sign of [-1, 1]) {
     line([43 + sign * 3, 23], [43 + sign * 6, 23], '#bcffff');
@@ -422,13 +483,14 @@ function sciFi() {
   line([52, 34], [59, 31], '#bafaff', 2);
   line([61, 36], [67, 43], '#57f4ff', 3);
   line([64, 35], [70, 41], '#ff824a', 2);
-  glow(55, 31, 10, '#4ae1ff', 0.6);
+  glow(55, 31, 10, '#4ae1ff', 0.5 + pulse * 0.4);
   for (let i = 0; i < 5; i++)
     rect(4 + 5 * i, 4, 4, 2, i === 4 ? '#49587c' : '#51f1ff');
   rect(4, 7, 13, 1, '#fe5c93');
   for (let i = 0; i < 3; i++) rect(72 + i * 4, 4, 3, 2, '#ffd46d');
 }
-export function tv(mode) {
+const channels = { news: newscast, reality, series, movie, game: sciFi };
+export function tv(mode, t) {
   for (let x of [155, 221]) {
     line(P(x, 47, 19), P(x - 6, 37, 26), ink, 3);
     line(P(x, 47, 19), P(x + 5, 37, 23), ink, 3);
@@ -436,15 +498,7 @@ export function tv(mode) {
   box(145, 43, 14, 95, 55, 4, metal);
   const f = (u, v) => P(149 + u, 94 - v, 18);
   face(f(-2, 49), f(89, 49), 51, '#151326', ink);
-  if (mode === 'news') newscast(f);
-  else if (mode !== 'off')
-    display(
-      ...f(0, 0),
-      87,
-      48,
-      0.5,
-      { reality, series, movie, game: sciFi }[mode],
-    );
+  if (mode !== 'off') display(...f(0, 0), 87, 48, 0.5, () => channels[mode](t));
   else {
     face(
       f(0, 48),
@@ -456,26 +510,4 @@ export function tv(mode) {
       poly([f(u, 1), f(u + 7, 1), f(u - 11, 47), f(u - 18, 47)], '#8b769721');
   }
   rect(...f(83, 50), 3, 1, mode === 'off' ? '#ff555d' : '#8ef9fb');
-}
-
-// Soft propulsion glow and slow energy pulses stay inside the TV glass.
-export function gameLights(t) {
-  const at = (u, v) => P(149 + u, 94 - v, 18);
-  const pulse = (Math.sin(t * 3) + 1) / 2;
-  glow(...at(55, 31), 9, '#55eeff', 0.25 + pulse * 0.45);
-  for (const [x, y] of [
-    [33, 23],
-    [56, 18],
-  ]) {
-    glow(...at(x, y), 8, '#ff4467', 0.2 + pulse * 0.4);
-    const p = (t * 0.8 + x) % 2;
-    if (p < 1)
-      oval(
-        ...at(x + (43 - x) * p, y + (29 - y) * p),
-        1,
-        1,
-        '#ffefbf',
-        '#ff4762',
-      );
-  }
 }

@@ -50,9 +50,11 @@ The visitor’s local time sets the sky, window light, workstation and TV. Tap t
 | Noon to 5 pm | Video meeting | Team chat | Off until the first tap |
 | 5 pm to 5 am | Video player | Illustrated articles | Game with the Steam Deck on |
 
+Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illuminates drifting dust. Turn the lamp off to extinguish the beam and particles. The TV and both desk monitors run short pixel animations, from the scrolling news ticker to a sailboat crossing the bay. Sleeping and powered-off displays stay still. Enable **Reduce motion** in Settings or your system preferences for a still scene with a live clock.
+
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The chair respects the sound and motion settings.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
 
 The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 

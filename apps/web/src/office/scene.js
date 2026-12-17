@@ -1,10 +1,10 @@
 import plushURL from './dedenne.webp';
 import * as T from 'three';
-import { W, H, start, glow, tint, star, rect, oval } from './pixel';
-import { shell, windowView, carpet } from './room';
+import { W, H, start, glow, tint, rect, oval } from './pixel';
+import { shell, windowView, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard } from './decor';
-import { mediaUnit, ps4, steamDeck, tv, gamepad, gameLights } from './gaming';
+import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
 import {
   desk,
   mount,
@@ -13,13 +13,14 @@ import {
   kvm,
   laptop,
   lamp,
+  lampDust,
   coffee,
   headphones,
   mug,
   cans,
   laptopBag,
 } from './desk';
-import { monitor, mainScreen, sideScreen, screenLights } from './screens';
+import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose } from './chair';
 
 export function createRoom(parent, state) {
@@ -35,6 +36,7 @@ export function createRoom(parent, state) {
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const layers = [];
+  let seconds = 0;
   // Pixel sprites sit on parallel planes. Z separates the walls, props and foreground.
   function layer(name, z, draw) {
     const source = document.createElement('canvas');
@@ -51,22 +53,23 @@ export function createRoom(parent, state) {
     );
     plane.position.z = z;
     scene.add(plane);
-    let bounds;
+    const item = { name, plane, ctx, paint, left: 0, top: 0 };
+    let cropped = false;
     function paint() {
       ctx.clearRect(0, 0, W, H);
       start(ctx, 58 + z * 21);
-      draw(ctx);
+      draw(ctx, state.reduceMotion ? 0 : seconds);
       const shade = {
         morning: '#ffc76616',
         day: '#38496a2c',
         sunset: '#e94e4711',
         night: '#25164a47',
       }[state.time];
-      if (z < 60 && ![4, 14, 22, 24, 25].includes(z)) tint(shade);
+      if (z < 60 && ![4, 14, 22, 22.5, 24, 25].includes(z)) tint(shade);
       if (!state.lights && z < 60 && ![4, 14, 24, 25].includes(z))
         tint(state.time === 'night' ? '#23195391' : '#45265344');
       // Crop the plane to opaque artwork once, avoiding full-screen overdraw per prop.
-      if (!bounds && z < 60) {
+      if (!cropped && z < 60) {
         const rgba = ctx.getImageData(0, 0, W, H).data;
         let l = W,
           r = 0,
@@ -82,7 +85,7 @@ export function createRoom(parent, state) {
           }
         // A morning-only object has no bounds until its first visible frame.
         if (r < l) {
-          map.needsUpdate = true;
+          plane.visible = false;
           return;
         }
         const pad = 10;
@@ -94,34 +97,45 @@ export function createRoom(parent, state) {
           h = b - t + 1;
         plane.scale.set(w / W, h / H, 1);
         plane.position.set((r + l + 1 - W) / 2, (H - t - b - 1) / 2, z);
-        map.offset.set(l / W, 1 - (b + 1) / H);
-        map.repeat.set(w / W, h / H);
-        bounds = true;
+        // Upload only the sprite pixels on subsequent frames. Keep the drawing
+        // functions in room coordinates, including the raised chair's full arc.
+        const sprite = ctx.getImageData(l, t, w, h);
+        source.width = w;
+        source.height = h;
+        ctx.putImageData(sprite, 0, 0);
+        ctx.translate(-l, -t);
+        item.left = l;
+        item.top = t;
+        plane.visible = true;
+        cropped = true;
       }
       map.needsUpdate = true;
     }
-    const item = { name, plane, ctx, paint };
     layers.push(item);
     return item;
   }
   layer(null, 0, () => shell(state.time));
-  layer('window', 4, () => windowView(state.time));
+  const windowLayer = layer('window', 4, (_, t) =>
+    windowView(state.time, t, state.reduceMotion ? 0 : panX),
+  );
   layer('board', 6, board);
   const calendar = layer('calendar', 6.5, () => calendarSheet(state.now));
   layer('robot', 7, shelf);
   layer('pegboard', 8, pegboard);
   const wallClock = layer('clock', 9, () => clockFace(state.now));
   layer(null, 10, carpet);
+  layer(null, 11, () => sunbeams(state.time));
   layer(null, 12, mediaUnit);
   layer('ps4', 13, () => ps4(state.ps4));
-  layer('tv', 14, () => tv(state.channel));
+  const tvLayer = layer('tv', 14, (_, t) => tv(state.channel, t));
   layer('handheld', 15, () => steamDeck(state.deckOn));
   layer('gamepad', 16, gamepad);
   layer(null, 20, desk);
   layer('lights', 22, () => lamp(state.lights));
+  const dust = layer(null, 22.5, (_, t) => lampDust(t));
   layer(null, 23, mount);
-  layer('portrait', 24, () => sideScreen(state));
-  layer('computer', 25, () => mainScreen(state));
+  const portraitLayer = layer('portrait', 24, (_, t) => sideScreen(state, t));
+  const monitorLayer = layer('computer', 25, (_, t) => mainScreen(state, t));
   layer('laptop', 26, () => laptop(state.laptop, state.sleeping));
   layer('mini', 27, () => macMini(!state.laptop));
   layer('kvm', 28, () => kvm(state.laptop));
@@ -165,19 +179,15 @@ export function createRoom(parent, state) {
       glow(146, 178, 61, '#559fff', 0.26, 0.5);
       if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
     }
-    if (state.channel !== 'off')
-      glow(
-        393,
-        207,
-        90,
-        state.channel === 'game' ? '#c33bfc' : '#3685fe',
-        0.21,
-      );
+    if (state.channel !== 'off') {
+      const color = channelColor[state.channel];
+      glow(397, 207, 83, color, 0.18);
+      glow(393, 253, 51, color, 0.27, 0.27);
+    }
   });
-  const fx = layer(null, 62, () => {
-    const t = state.reduceMotion ? 0 : performance.now() / 1000;
-    if (state.channel === 'game') gameLights(t);
-    screenLights(state, t);
+  const fx = layer(null, 62, (_, t) => {
+    fx.plane.visible =
+      state.playing || (state.time === 'morning' && !state.empty);
     if (state.time === 'morning' && !state.empty)
       for (let j = 0; j < 2; j++)
         for (let i = 0; i < 6; i++) {
@@ -199,11 +209,6 @@ export function createRoom(parent, state) {
         rect(x + 2, y - 6, 1, 7, '#ffec90');
         rect(x + 3, y - 6, 2, 2, '#ffec90');
       }
-    for (let i = 0; i < 23; i++) {
-      let x = 46 + ((i * 139) % 398),
-        y = 117 + ((i * 71) % 159) + Math.sin(t * 0.59 + i) * 6;
-      if (Math.sin(t * 1.18 + i * 2.37) > 0.83) star(x, y, '#fff5b5', 1);
-    }
   });
   let aspect,
     viewHeight,
@@ -279,12 +284,12 @@ export function createRoom(parent, state) {
     ray.setFromCamera(pointer, camera);
     const hits = [];
     for (const { name, plane, ctx } of [...layers].reverse()) {
-      if (!name) continue;
+      if (!name || !plane.visible) continue;
       const uv = ray.intersectObject(plane)[0]?.uv;
       if (!uv) continue;
       plane.material.map.transformUv(uv);
-      const x = uv.x * W,
-        y = uv.y * H;
+      const x = uv.x * ctx.canvas.width,
+        y = uv.y * ctx.canvas.height;
       // Prefer exact hits over nearby objects, then expand small touch targets.
       if (ctx.getImageData(x, y, 1, 1).data[3] > 145) return name;
       hits.push({ name, ctx, x, y });
@@ -311,6 +316,7 @@ export function createRoom(parent, state) {
       )
         layer.paint();
     }
+    dust.plane.visible = state.lights && !state.reduceMotion;
     dirty = true;
   }
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
@@ -324,7 +330,8 @@ export function createRoom(parent, state) {
     ctx.resetTransform();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    for (const { plane, ctx: source } of layers) {
+    for (const { plane, ctx: source, left, top } of layers) {
+      if (!plane.visible) continue;
       plane.material.map.updateMatrix();
       const [x, y] = project(0, 0, plane.position.z);
       const scale = canvas.height / (camera.top * 2);
@@ -336,12 +343,13 @@ export function createRoom(parent, state) {
         (x * canvas.width) / innerWidth,
         (y * canvas.height) / innerHeight,
       );
-      ctx.drawImage(source.canvas, 0, 0);
+      ctx.drawImage(source.canvas, left, top);
     }
   }
-  let lastChairFrame = 0;
+  let lastChairFrame = 0,
+    lastWindowFrame = 0;
   function frame(t) {
-    if (!parent.hidden) {
+    if (!parent.hidden && !document.hidden) {
       if (state.reduceMotion && (panX || panY || targetX || targetY)) {
         panX = panY = targetX = targetY = 0;
         move(zoom);
@@ -360,8 +368,21 @@ export function createRoom(parent, state) {
         lastChairFrame = t;
         dirty = true;
       }
-      if (t - last > 100 && !state.reduceMotion) {
-        fx.paint();
+      // Stepped animation on the native pixel grid. Wake only the visible
+      // programs, with a slower cadence for the distant scenery.
+      if (t - last >= 1000 / 12 && !state.reduceMotion) {
+        seconds = t / 1000;
+        if (t - lastWindowFrame >= 1000 / 6) {
+          windowLayer.paint();
+          lastWindowFrame = t;
+        }
+        if (state.channel !== 'off') tvLayer.paint();
+        if (!state.sleeping) {
+          monitorLayer.paint();
+          if (state.portraitOn) portraitLayer.paint();
+        }
+        if (state.lights) dust.paint();
+        if (fx.plane.visible) fx.paint();
         last = t;
         dirty = true;
       }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added depth to the office furniture and chair swivel. Lamp dust, moving clouds and foliage, evening fireflies and animated TV and monitor programs follow the room’s lighting, power and motion settings.
 - Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.
 - The dual monitors, TV and lighting follow local time. The wall clock has distinct hour, minute and second hands. Select the clock, calendar or a pin for a temporary close-up. Other objects respond directly in the room.
 - Double-click or double-tap the main monitor to start. The desk screens sleep after 30 seconds of inactivity and wake together. The portrait monitor has an independent power switch.
