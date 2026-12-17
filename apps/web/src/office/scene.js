@@ -1,9 +1,10 @@
 import plushURL from './dedenne.webp';
 import * as T from 'three';
+import { createDiorama } from './solid/scene';
 import { W, H, start, glow, tint, rect, oval } from './pixel';
 import { shell, windowView, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
-import { board, shelf, clockFace, pegboard } from './decor';
+import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
 import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
 import {
   desk,
@@ -24,15 +25,13 @@ import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose } from './chair';
 
 export function createRoom(parent, state) {
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
-  const renderer = gl
-    ? new T.WebGLRenderer({ canvas, context: gl, alpha: true })
-    : null;
-  const fallback = gl ? null : canvas.getContext('2d');
   parent.append(canvas);
+  if (gl) return createDiorama(parent, state, canvas, gl);
+  const fallback = canvas.getContext('2d');
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const layers = [];
@@ -236,16 +235,8 @@ export function createRoom(parent, state) {
       (W / aspect) * 1.02,
     );
     // Match the art grid at rest, even on high-density displays.
-    if (renderer)
-      renderer.setSize(
-        Math.round(viewHeight * aspect),
-        Math.round(viewHeight),
-        false,
-      );
-    else {
-      canvas.width = Math.round(viewHeight * aspect);
-      canvas.height = Math.round(viewHeight);
-    }
+    canvas.width = Math.round(viewHeight * aspect);
+    canvas.height = Math.round(viewHeight);
     move(zoom);
   }
   function move(value) {
@@ -275,9 +266,21 @@ export function createRoom(parent, state) {
     camera.updateMatrixWorld();
     dirty = true;
   }
-  function project(x, y, z = 0) {
+  function projectLayer(x, y, z) {
     const v = new T.Vector3(x - W / 2, H / 2 - y, z).project(camera);
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
+  }
+  function project(name, x, y) {
+    const z =
+      name === 'tvNotice'
+        ? 14
+        : (layers.find((layer) => layer.name === name)?.plane.position.z ?? 0);
+    return projectLayer(x, y, z);
+  }
+  function boardPoint(x, y) {
+    const [cx, cy] = project('board', ...corkCenter);
+    const scale = innerHeight / (camera.top * 2);
+    return [(x - cx) / scale, (y - cy - (x - cx) / 2) / scale];
   }
   function hit(x, y) {
     pointer.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
@@ -321,10 +324,6 @@ export function createRoom(parent, state) {
   }
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
   function render() {
-    if (renderer) {
-      renderer.render(scene, camera);
-      return;
-    }
     scene.updateMatrixWorld();
     const ctx = fallback;
     ctx.resetTransform();
@@ -333,7 +332,7 @@ export function createRoom(parent, state) {
     for (const { plane, ctx: source, left, top } of layers) {
       if (!plane.visible) continue;
       plane.material.map.updateMatrix();
-      const [x, y] = project(0, 0, plane.position.z);
+      const [x, y] = projectLayer(0, 0, plane.position.z);
       const scale = canvas.height / (camera.top * 2);
       ctx.setTransform(
         scale,
@@ -397,5 +396,14 @@ export function createRoom(parent, state) {
   refresh();
   frame(0);
   window.addEventListener('resize', resize);
-  return { move, refresh, refreshClock, hit, project, canvas, restChair };
+  return {
+    move,
+    refresh,
+    refreshClock,
+    hit,
+    project,
+    boardPoint,
+    canvas,
+    restChair,
+  };
 }

@@ -331,7 +331,7 @@ function article(laptop, t) {
   rect(34, 6 + scroll * 2, 1, 15, '#cd847d');
   titlebar(36, laptop);
 }
-const programs = {
+export const programs = {
   work: [website, editor],
   meeting: [meeting, teamChat],
   evening: [video, article],

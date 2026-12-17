@@ -245,121 +245,123 @@ function palm(x, y, size, color, wind) {
     }
   }
 }
-export function windowView(time, t, pan) {
+export function landscapeView(time, t, pan) {
   const [sky, haze, horizon, hills, deep, shade, green, light] = skies[time];
   const night = time === 'night',
     morning = time === 'morning';
+  rect(20, 55, 150, 185, gradient(0, 70, 0, 148, [sky, haze, horizon]));
+  if (night) {
+    for (let i = 0; i < 44; i++) {
+      let x = rand() * 148,
+        y = 71 + rand() * 66;
+      if (i % 7 === 2 && Math.sin(t * 1.5 + i) > 0.25) star(x, y, '#f9d3c8', 1);
+      else dot([x, y], '#b1b6db');
+    }
+    oval(106, 105, 7, 7, '#fff0bc');
+    oval(103, 103, 6, 6, '#242858');
+    glow(106, 105, 20, '#c7b8ff', 0.32);
+  } else {
+    for (let i = 0; i < 11; i++) {
+      const x = -6 + ((rand() * 170 + t * (i % 2 ? 2.5 : 5)) % 170),
+        y = 78 + rand() * 49;
+      rect(x, y, 8 + rand() * 23, 1, '#fff6d997');
+      rect(x + 2, y - 2, rand() * 14, 2, '#ffefcca1');
+    }
+    if (time !== 'day') {
+      oval(105, 106, 10, 10, '#fffdd1');
+      glow(105, 106, 44, '#ffe077', 0.93);
+    }
+  }
+  for (let x = 20; x < 160; x++) {
+    let h = 130 + Math.cos(x * 0.07) * 6 + Math.sin(x * 0.15) * 3 + rand() * 2;
+    rect(x, h, 1, 110, hills);
+  }
+  const wind = (x) =>
+    Math.sin(t * 1.45 + x * 0.063) * 1.8 + Math.sin(t * 2.1 + x * 0.09) * 0.7;
+  palm(86, 123, 0.88, shade, wind(86));
+  palm(137, 99, 1.05, deep, wind(137));
+  palm(61, 133, 0.6, deep, wind(61));
+  const canopy = (x, y, r) => {
+    const breeze = wind(x) * 0.8;
+    x -= Math.round(6 * pan);
+    oval(x, y, r, r * 0.68, deep);
+    for (let i = 0; i < 25; i++) {
+      const u = x + (rand() - 0.5) * r * 1.7 + breeze * (1 + (i % 3)) * 0.48,
+        v = y + rand() * r * 0.85 - r * 0.6;
+      oval(u, v, r * 0.35, r * 0.23, shade);
+      oval(u - 1, v - 2, r * 0.28, r * 0.17, green);
+      for (let j = 0; j < 7; j++)
+        rect(
+          u + rand() * r * 0.5 - r * 0.3,
+          v - 2 - r * 0.18 + rand() * 4,
+          rand() * 3 + 1,
+          2,
+          pick([green, light, green]),
+        );
+    }
+  };
+  for (let x = 19; x < 168; x += 17) canopy(x, 146 + rand() * 12, 17);
+  path(
+    [
+      [44, 190],
+      [51, 143],
+      [42, 122],
+      [35, 83],
+    ],
+    deep,
+    6,
+  );
+  path(
+    [
+      [48, 141],
+      [57, 119],
+      [72, 99],
+      [91, 90],
+    ],
+    deep,
+    3,
+  );
+  for (const [x, y, r] of [
+    [29, 117, 20],
+    [50, 110, 16],
+    [66, 105, 13],
+    [78, 92, 16],
+    [95, 82, 12],
+    [127, 72, 13],
+    [151, 70, 18],
+  ])
+    canopy(x, y, r);
+  if (time === 'day') {
+    for (let x = 70; x < 155; x += 18) canopy(x, 82 + rand() * 10, 18);
+  }
+  for (let x = 24; x < 142; x += 16) canopy(x, 186 + rand() * 9, 20);
+  for (const [x, y] of [
+    [41, 177],
+    [77, 173],
+    [101, 164],
+    [39, 205],
+    [70, 202],
+  ])
+    canopy(x, y, 12);
+  if (night || time === 'sunset') {
+    for (let i = 0; i < 14; i++) {
+      const phase = t * (0.6 + rand() * 0.6) + i * 5;
+      const x = 48 + rand() * 84 + 7 * Math.cos(phase);
+      const y = 98 + rand() * 81 + 6 * Math.sin(phase * 1.3);
+      const intensity = (1 + Math.cos(phase * 1.8)) / 2;
+      if (intensity < 0.25) continue;
+      glow(x, y, 5, '#aeff6a', intensity * 0.65);
+      dot([x, y], intensity > 0.7 ? '#ffffa8' : '#c4f9ae');
+    }
+  }
+  if (morning) glow(97, 103, 48, '#ffd954', 0.63);
+}
+export function windowView(time, t, pan) {
+  const morning = time === 'morning';
   const f = (z, h) => P(1, h, z);
   const corners = [f(197, 43), f(73, 43), f(73, 139), f(197, 139)];
   clip(corners, () => {
-    rect(20, 55, 150, 185, gradient(0, 70, 0, 148, [sky, haze, horizon]));
-    if (night) {
-      for (let i = 0; i < 44; i++) {
-        let x = rand() * 148,
-          y = 71 + rand() * 66;
-        if (i % 7 === 2 && Math.sin(t * 1.5 + i) > 0.25)
-          star(x, y, '#f9d3c8', 1);
-        else dot([x, y], '#b1b6db');
-      }
-      oval(106, 105, 7, 7, '#fff0bc');
-      oval(103, 103, 6, 6, '#242858');
-      glow(106, 105, 20, '#c7b8ff', 0.32);
-    } else {
-      for (let i = 0; i < 11; i++) {
-        const x = -6 + ((rand() * 170 + t * (i % 2 ? 2.5 : 5)) % 170),
-          y = 78 + rand() * 49;
-        rect(x, y, 8 + rand() * 23, 1, '#fff6d997');
-        rect(x + 2, y - 2, rand() * 14, 2, '#ffefcca1');
-      }
-      if (time !== 'day') {
-        oval(105, 106, 10, 10, '#fffdd1');
-        glow(105, 106, 44, '#ffe077', 0.93);
-      }
-    }
-    for (let x = 20; x < 160; x++) {
-      let h =
-        130 + Math.cos(x * 0.07) * 6 + Math.sin(x * 0.15) * 3 + rand() * 2;
-      rect(x, h, 1, 110, hills);
-    }
-    const wind = (x) =>
-      Math.sin(t * 1.45 + x * 0.063) * 1.8 + Math.sin(t * 2.1 + x * 0.09) * 0.7;
-    palm(86, 123, 0.88, shade, wind(86));
-    palm(137, 99, 1.05, deep, wind(137));
-    palm(61, 133, 0.6, deep, wind(61));
-    const canopy = (x, y, r) => {
-      const breeze = wind(x) * 0.8;
-      x -= Math.round(6 * pan);
-      oval(x, y, r, r * 0.68, deep);
-      for (let i = 0; i < 25; i++) {
-        const u = x + (rand() - 0.5) * r * 1.7 + breeze * (1 + (i % 3)) * 0.48,
-          v = y + rand() * r * 0.85 - r * 0.6;
-        oval(u, v, r * 0.35, r * 0.23, shade);
-        oval(u - 1, v - 2, r * 0.28, r * 0.17, green);
-        for (let j = 0; j < 7; j++)
-          rect(
-            u + rand() * r * 0.5 - r * 0.3,
-            v - 2 - r * 0.18 + rand() * 4,
-            rand() * 3 + 1,
-            2,
-            pick([green, light, green]),
-          );
-      }
-    };
-    for (let x = 19; x < 168; x += 17) canopy(x, 146 + rand() * 12, 17);
-    path(
-      [
-        [44, 190],
-        [51, 143],
-        [42, 122],
-        [35, 83],
-      ],
-      deep,
-      6,
-    );
-    path(
-      [
-        [48, 141],
-        [57, 119],
-        [72, 99],
-        [91, 90],
-      ],
-      deep,
-      3,
-    );
-    for (const [x, y, r] of [
-      [29, 117, 20],
-      [50, 110, 16],
-      [66, 105, 13],
-      [78, 92, 16],
-      [95, 82, 12],
-      [127, 72, 13],
-      [151, 70, 18],
-    ])
-      canopy(x, y, r);
-    if (time === 'day') {
-      for (let x = 70; x < 155; x += 18) canopy(x, 82 + rand() * 10, 18);
-    }
-    for (let x = 24; x < 142; x += 16) canopy(x, 186 + rand() * 9, 20);
-    for (const [x, y] of [
-      [41, 177],
-      [77, 173],
-      [101, 164],
-      [39, 205],
-      [70, 202],
-    ])
-      canopy(x, y, 12);
-    if (night || time === 'sunset') {
-      for (let i = 0; i < 14; i++) {
-        const phase = t * (0.6 + rand() * 0.6) + i * 5;
-        const x = 48 + rand() * 84 + 7 * Math.cos(phase);
-        const y = 98 + rand() * 81 + 6 * Math.sin(phase * 1.3);
-        const intensity = (1 + Math.cos(phase * 1.8)) / 2;
-        if (intensity < 0.25) continue;
-        glow(x, y, 5, '#aeff6a', intensity * 0.65);
-        dot([x, y], intensity > 0.7 ? '#ffffa8' : '#c4f9ae');
-      }
-    }
-    if (morning) glow(97, 103, 48, '#ffd954', 0.63);
+    landscapeView(time, t, pan);
   });
 
   for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);

@@ -489,7 +489,7 @@ function sciFi(t) {
   rect(4, 7, 13, 1, '#fe5c93');
   for (let i = 0; i < 3; i++) rect(72 + i * 4, 4, 3, 2, '#ffd46d');
 }
-const channels = { news: newscast, reality, series, movie, game: sciFi };
+export const channels = { news: newscast, reality, series, movie, game: sciFi };
 export function tv(mode, t) {
   for (let x of [155, 221]) {
     line(P(x, 47, 19), P(x - 6, 37, 26), ink, 3);

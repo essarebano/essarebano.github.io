@@ -40,6 +40,8 @@ It is an opportunity to explore:
 
 The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
 
+In browsers with WebGL 2, the room is a low-poly 3D diorama. Drag the floor or the sky to see the sides of the furniture, then release to return to the isometric view. **Reduce motion** locks the camera. Browsers without WebGL 2 use the interactive Canvas version.
+
 The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
 
 The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room lighting** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.

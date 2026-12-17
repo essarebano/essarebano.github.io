@@ -14,7 +14,8 @@ export function createDetail(element, scene, state) {
   }
   function place() {
     if (element.hidden) return;
-    const [x, y] = scene.project(...anchor);
+    const key = element.className === 'note' ? 'board' : element.className;
+    const [x, y] = scene.project(key, ...anchor);
     const clamp = (v, size, limit) =>
       Math.max(8, Math.min(v - size / 2, limit - size - 8));
     element.style.left = clamp(x, element.offsetWidth, innerWidth) + 'px';
