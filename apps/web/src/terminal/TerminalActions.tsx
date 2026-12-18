@@ -102,7 +102,9 @@ export function TerminalActions({
           {enabled && (
             <>
               {speech.failed && (
-                <p>Sound is unavailable. You can keep reading replies here.</p>
+                <p role="status">
+                  Sound is unavailable. You can keep reading replies here.
+                </p>
               )}
               {speech.partial && (
                 <button type="button" onClick={speech.stop}>

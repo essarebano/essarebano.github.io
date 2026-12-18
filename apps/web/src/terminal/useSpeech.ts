@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { resumeAudio } from '../resumeAudio';
 import type { Playback } from './voice.worker';
 import type { Mood } from './dialogue';
 
@@ -51,7 +52,7 @@ export function useSpeech(active: boolean, reduced: boolean) {
       context.current = audio;
       setSound(true);
       setFailed(false);
-      void audio.resume().catch(() => {
+      void resumeAudio(audio).catch(() => {
         if (context.current === audio) {
           mute();
           setFailed(true);
@@ -104,7 +105,7 @@ export function useSpeech(active: boolean, reduced: boolean) {
           cue,
         ]);
       });
-      const [score] = await Promise.all([synthesis, audio.resume()]);
+      const [score] = await Promise.all([synthesis, resumeAudio(audio)]);
       if (job.signal.aborted) return;
       cooldown.current =
         score.delivery === 'clear' ? Math.max(0, cooldown.current - 1) : 2;
