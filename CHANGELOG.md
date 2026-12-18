@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kept the office muted when selecting the headphones. If audio cannot start, the player resets and Terminal restores the full text of a voiced reply.
+
 - Rebuilt the office as a low-poly 3D room with pixel-art surfaces, cast shadows and a swivel chair. Drag the floor or sky to look around. The interactive Canvas version remains available without WebGL 2.
 - Lamp dust, moving clouds and foliage, evening fireflies and animated TV and monitor programs follow the room’s lighting, power and motion settings.
 - Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.

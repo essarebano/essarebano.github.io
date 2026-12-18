@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { outputMeter } from './output-meter';
 
 const key = 'portfolio.terminal.discovery.v1';
 const button = (page: Page, name: string) =>
@@ -287,4 +288,32 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await expect(button(page, 'Show full reply')).toHaveCount(0);
   await expect(last(page)).toContainText('Storybook for documentation.');
   await expect(page.locator('html')).toHaveAttribute('data-stops', '1');
+});
+
+test('a stalled audio device restores the full reply and permits another attempt', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page);
+  await discover(page);
+  const restore = await page.evaluateHandle(() => {
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = () => new Promise<void>(() => {});
+    return () => {
+      AudioContext.prototype.resume = resume;
+    };
+  });
+  await button(page, 'Sound off').click();
+  await run(page, 'What is this built with?');
+  await expect(page.getByText(/Sound is unavailable/)).toBeVisible();
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await expect(last(page)).toContainText('Storybook for documentation.');
+  await expect(button(page, 'Show full reply')).toHaveCount(0);
+  await restore.evaluate((reset) => reset());
+  const peak = await outputMeter(page);
+  await button(page, 'Sound off').click();
+  await run(page, 'How are you feeling?');
+  await expect(page.getByText(/Sound is unavailable/)).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-starts', '1');
+  await expect.poll(peak).toBeGreaterThan(0.001);
 });

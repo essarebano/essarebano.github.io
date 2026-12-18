@@ -1,6 +1,10 @@
+import { resumeAudio } from '../resumeAudio';
+
 // Original synth patches. Audio starts only on a user gesture.
-let context, master, bus, timer, step;
+let context, master, bus, timer, step, resuming, musicFailed;
+export let muted = false;
 export function startAudio() {
+  if (muted) return false;
   try {
     if (!context) {
       context = new AudioContext();
@@ -8,7 +12,19 @@ export function startAudio() {
       master.gain.value = 0.58;
       master.connect(context.destination);
     }
-    if (context.state === 'suspended') context.resume().catch(() => {});
+    if (context.state !== 'running' && !resuming) {
+      resuming = resumeAudio(context)
+        .catch(() => {
+          const notify = musicFailed;
+          music(false);
+          void context.close().catch(() => {});
+          context = null;
+          notify?.();
+        })
+        .finally(() => {
+          resuming = null;
+        });
+    }
     return true;
   } catch {
     // Sound may be unavailable in a browser with restricted media access.
@@ -17,7 +33,8 @@ export function startAudio() {
   }
 }
 export function mute(off) {
-  if (!startAudio()) return false;
+  muted = off;
+  if (!context) return;
   master.gain.setTargetAtTime(off ? 0 : 0.58, context.currentTime, 0.035);
 }
 function tone(
@@ -73,16 +90,18 @@ function bar() {
     tone(f * 2, [0.44, 1.04, 1.63, 2.45][i], 1.3, 0.01, 'sine', bus);
   });
 }
-export function music(play) {
+export function music(play, onFailure) {
   if (timer) {
     clearInterval(timer);
     const old = bus;
     old.gain.setTargetAtTime(0, context.currentTime, 0.07);
     setTimeout(() => old.disconnect(), 500);
     timer = null;
+    musicFailed = null;
   }
   if (play) {
     if (!startAudio()) return false;
+    musicFailed = onFailure;
     bus = context.createGain();
     bus.connect(master);
     step = 0;

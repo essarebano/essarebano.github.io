@@ -29,7 +29,8 @@ test.describe('direct Pages entry points', () => {
     await page.getByRole('link', { name: 'Projects' }).click();
     await page.getByRole('link', { name: 'View project notes' }).click();
     await expect(page).toHaveURL('/projects/portfolio-os/');
-    expect((await page.reload())?.status()).toBe(200);
+    // Firefox exposes the 304 when Pages revalidates the cached document.
+    expect([200, 304]).toContain((await page.reload())?.status());
     await expect(
       page.getByRole('link', { name: 'Projects', exact: true }),
     ).toHaveAttribute('aria-current', 'location');

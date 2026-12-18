@@ -136,7 +136,8 @@ test('keeps preferences and history across reload while starting a fresh session
   await expect(page.getByText('Welcome to my terminal.')).toBeVisible();
   await input.press('ArrowUp');
   await expect(input).toHaveValue('WhoAmI');
-  await expect(input).toHaveCSS('caret-animation', 'manual');
+  if (await page.evaluate(() => CSS.supports('caret-animation', 'manual')))
+    await expect(input).toHaveCSS('caret-animation', 'manual');
 });
 
 test('supports insertion and selection in the native command input', async ({
@@ -151,7 +152,8 @@ test('supports insertion and selection in the native command input', async ({
   await input.press('ArrowRight');
   await input.press('e');
   await expect(input).toHaveValue('help');
-  await expect(input).toHaveCSS('caret-animation', 'auto');
+  if (await page.evaluate(() => CSS.supports('caret-animation', 'manual')))
+    await expect(input).toHaveCSS('caret-animation', 'auto');
   await input.press('Shift+ArrowRight');
   expect(
     await input.evaluate((el: HTMLInputElement) =>
