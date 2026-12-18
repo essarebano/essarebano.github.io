@@ -39,7 +39,6 @@ const state = {
   laptop: false,
   bagOpen: false,
   empty: false,
-  muted: false,
 };
 const scene = createRoom($('#scene'), state);
 const detail = createDetail($('#detail'), scene, state);
@@ -146,15 +145,14 @@ for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
   $('#sky').append(s);
 }
 function sound() {
-  state.muted = !state.muted;
-  audio.mute(state.muted);
-  if (!state.muted) audio.chirp();
+  audio.mute(!audio.muted);
+  audio.chirp();
   updateSound();
 }
 function updateSound() {
   const b = $('#sound');
-  b.innerHTML = icon(state.muted ? 'mute' : 'speaker');
-  b.title = state.muted ? 'Unmute sound' : 'Mute sound';
+  b.innerHTML = icon(audio.muted ? 'mute' : 'speaker');
+  b.title = audio.muted ? 'Unmute sound' : 'Mute sound';
   b.setAttribute('aria-label', b.title);
 }
 updateSound();
@@ -229,12 +227,19 @@ function pin(index = nextPin) {
   detail.pin(index, corkCenter);
   audio.chirp(550, 660);
 }
-function play() {
-  if (!state.playing && state.muted) sound();
-  if (!audio.music(!state.playing)) return toast('Audio unavailable');
-  state.playing = !state.playing;
+function setPlaying(playing) {
+  state.playing = playing;
   refreshLabel('music');
   scene.refresh('music');
+}
+function play() {
+  if (!state.playing && audio.muted) return toast('Unmute sound to play music');
+  function unavailable() {
+    setPlaying(false);
+    toast('Audio unavailable');
+  }
+  if (!audio.music(!state.playing, unavailable)) return unavailable();
+  setPlaying(!state.playing);
   toast(state.playing ? '♫  After Hours' : 'Music paused');
 }
 let sips = 0;
@@ -408,7 +413,7 @@ function spinChair(event) {
   const kind = ['nudge', 'spin', 'flight'][chairStep - 1];
   state.motion = beginMotion(state.motion, kind);
   document.body.dataset.chair = kind;
-  if (!state.muted) audio.chairSound(kind);
+  audio.chairSound(kind);
   if (state.reduceMotion)
     toast(
       {
@@ -419,8 +424,7 @@ function spinChair(event) {
     );
   clearTimeout(chairTimer);
   chairTimer = setTimeout(() => {
-    if (kind === 'flight' && !state.muted && phase === 'room')
-      audio.chairSound('land');
+    if (kind === 'flight' && phase === 'room') audio.chairSound('land');
     state.motion = null;
     document.body.dataset.chair = 'still';
     scene.restChair();
@@ -648,16 +652,16 @@ function enter() {
     if (state.reduceMotion) scene.refresh();
   }
   // Unlock audio on the user gesture, then sound the chord when the display powers up.
-  if (!state.muted) audio.startAudio();
+  audio.startAudio();
   if (state.reduceMotion) {
-    if (!state.muted) audio.boot();
+    audio.boot();
     return login();
   }
   $('#skip').hidden = false;
   $('#skip').focus({ focusVisible: false });
   zoom(true, () => {
     $('#boot').hidden = false;
-    if (!state.muted) audio.boot();
+    audio.boot();
     bootTimer = setTimeout(login, 950);
   });
 }

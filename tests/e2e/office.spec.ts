@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { outputMeter } from './output-meter';
 
 function point(page: Page, x: number, y: number) {
   const { width, height } = page.viewportSize()!;
@@ -18,6 +19,13 @@ async function interact(page: Page, x: number, y: number) {
   else await page.mouse.click(...position);
 }
 
+// Keep taps and the Skip key within the startup window even when software
+// rendering is slow. Once login appears, Enter would follow its focused link.
+async function freezeStartup(page: Page) {
+  await page.clock.install({ time: new Date(2026, 5, 1, 9) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+}
+
 for (const [device, x, y] of [
   ['monitor', 132, 130],
   ['button', 0, 0],
@@ -31,12 +39,7 @@ for (const [device, x, y] of [
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    // Keep the delay between taps independent of shader compilation and
-    // accessibility assertions on slower software renderers.
-    if (device === 'monitor') {
-      await page.clock.install({ time: new Date(2026, 5, 1, 9) });
-      await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
-    }
+    await freezeStartup(page);
     await page.goto('/');
     await expect(page.locator('#scene canvas')).toBeVisible();
     if (device === 'monitor') {
@@ -48,8 +51,10 @@ for (const [device, x, y] of [
       await page.clock.resume();
     } else await page.locator('#enter').click();
     const skip = page.getByRole('button', { name: 'Skip startup' });
-    if (device === 'button') await skip.press('Enter');
-    else
+    if (device === 'button') {
+      await skip.press('Enter');
+      await page.clock.resume();
+    } else
       await expect(
         page.getByRole('img', { name: 'Steaming sweet potato' }),
       ).toBeVisible();
@@ -184,9 +189,11 @@ test('login still skips the second boot with storage disabled', async ({
     });
   });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await freezeStartup(page);
   await page.goto('/');
   await page.locator('#enter').click();
   await page.locator('#skip').press('Enter');
+  await page.clock.resume();
   await page.getByRole('link', { name: 'Log In' }).click();
   await expect(page).toHaveURL('/desktop.html#office');
   await expect(page.getByRole('button', { name: 'Skip startup' })).toHaveCount(
@@ -660,4 +667,50 @@ test('the 3D television animates its program and holds the picture with reduced 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('body')).toHaveClass(/reduce-motion/);
   expect(await moving()).toBe(false);
+});
+
+test('muting the office keeps the headphones silent until explicit unmute', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mute sound', exact: true }).click();
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Play music');
+  await expect(page.locator('#sound')).toHaveAccessibleName('Unmute sound');
+  await expect(page.locator('#toast')).toContainText('Unmute');
+  await page.locator('#sound').click();
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+});
+
+test('a suspended audio device cannot leave music playing or block a retry', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      constructor() {
+        super();
+        window.AudioContext = Original;
+      }
+      get state(): AudioContextState {
+        return 'suspended';
+      }
+      resume() {
+        return new Promise<void>(() => {});
+      }
+    };
+  });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect(page.locator('#toast')).toHaveText('Audio unavailable');
+  await expect(music).toHaveAccessibleName('Play music');
+  const peak = await outputMeter(page);
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.locator('#sound').click();
+  await expect.poll(peak).toBeLessThan(0.0001);
 });
