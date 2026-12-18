@@ -18,8 +18,8 @@
     "vite": "8.4.1",
     "tailwindcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
-    "storybook": "11.0.4",
+    "storybook": "11.0.5",
     "@storybook/react-vite": "11.0.5",
-    "@storybook/addon-docs": "11.0.4"
+    "@storybook/addon-docs": "11.0.5"
   }
 }
