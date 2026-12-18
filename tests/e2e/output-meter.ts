@@ -15,13 +15,19 @@ export async function outputMeter(page: Page) {
         return Reflect.apply(connect, node, args);
       },
     });
-    return () => {
-      if (!analyser) return 0;
+    // A short reply may finish between two round trips to the browser.
+    let peak = 0;
+    function sample() {
+      if (!analyser) return;
       analyser.getFloatTimeDomainData(samples);
-      return samples.reduce(
-        (peak, value) => Math.max(peak, Math.abs(value)),
-        0,
-      );
+      for (const value of samples) peak = Math.max(peak, Math.abs(value));
+    }
+    window.setInterval(sample, 40);
+    return () => {
+      sample();
+      const result = peak;
+      peak = 0;
+      return result;
     };
   });
   return () => meter.evaluate((read) => read());
