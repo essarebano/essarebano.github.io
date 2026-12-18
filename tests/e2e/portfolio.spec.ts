@@ -30,7 +30,12 @@ test.describe('direct Pages entry points', () => {
     await page.getByRole('link', { name: 'View project notes' }).click();
     await expect(page).toHaveURL('/projects/portfolio-os/');
     expect((await page.reload())?.status()).toBe(200);
-    await expect(page.getByText('cat hello.txt')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Projects', exact: true }),
+    ).toHaveAttribute('aria-current', 'location');
+    await expect(
+      page.getByText('cat /portfolio/Projects/PortfolioOS.txt'),
+    ).toBeVisible();
     await expect(page.locator('main')).toHaveCSS('border-top-width', '2px');
   });
 });
@@ -39,7 +44,7 @@ test('opens both portfolio apps with usable profile and source links', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page
     .getByRole('button', { name: 'Profile & CV', exact: true })
     .press('Enter');
@@ -52,11 +57,16 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('link', { name: /Open profile/ }),
   ).toHaveAttribute('href', '/about/');
+  await expect(
+    page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
+  ).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Close Profile & CV' }).click();
   await page
     .getByRole('button', { name: 'Project explorer', exact: true })
     .click();
-  await expect(page.getByText('cat hello.txt')).toBeVisible();
+  await expect(
+    page.getByText('cat /portfolio/Projects/PortfolioOS.txt'),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: /View source/ })).toHaveAttribute(
     'href',
     'https://github.com/essarebano/essarebano.github.io',

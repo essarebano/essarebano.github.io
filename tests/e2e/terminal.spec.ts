@@ -19,7 +19,7 @@ test('offers working recovery links when the startup script fails', async ({
 }) => {
   const bundle = '**/assets/*.js';
   await page.route(bundle, (route) => route.abort('failed'));
-  await page.goto('/terminal.html');
+  await page.goto('/terminal.html?demo=project');
 
   const progress = page.getByRole('status').getByText('Opening session…');
   await expect(progress).toBeHidden({ timeout: 8_000 });
@@ -30,7 +30,13 @@ test('offers working recovery links when the startup script fails', async ({
 
   await page.unroute(bundle);
   await page.getByRole('link', { name: 'Reload terminal' }).click();
-  await expect(terminal(page).input).toBeVisible();
+  await expect(terminal(page).input).toHaveValue(
+    'cat /portfolio/Projects/PortfolioOS.txt',
+  );
+  await expect(terminal(page).log).toBeEmpty();
+  await expect(
+    page.getByRole('link', { name: 'Back to project' }),
+  ).toBeVisible();
 });
 
 for (const entry of ['standalone', 'desktop']) {
@@ -40,7 +46,7 @@ for (const entry of ['standalone', 'desktop']) {
       if (entry === 'standalone') {
         await page.goto('/terminal.html');
       } else {
-        await page.goto('/');
+        await page.goto('/desktop.html');
         await page
           .getByRole('button', { name: 'Terminal', exact: true })
           .click();
@@ -84,6 +90,7 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'WHOAMI');
       await expect(log).toContainText('Essa Rebano · Front-end engineer');
       await run(page, 'github');
+      await expect(log.getByRole('link')).toHaveAttribute('target', '_blank');
       await expect(log.getByRole('link')).toHaveAttribute(
         'href',
         'https://github.com/essarebano',

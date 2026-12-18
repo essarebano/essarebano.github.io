@@ -11,7 +11,17 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
   return (
     <button
       type="button"
-      className={`group flex cursor-pointer items-center border-0 text-ink font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
+      data-state={
+        action &&
+        (action === 'Open'
+          ? 'closed'
+          : action === 'Restore'
+            ? 'minimized'
+            : props['aria-current']
+              ? 'active'
+              : 'running')
+      }
+      className={`group flex cursor-pointer items-center border-0 text-ink font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
       {...props}
     >
       <span
@@ -19,6 +29,11 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
         className={action ? 'size-6 shrink-0' : 'size-14'}
       >
         {icon}
+        {action && action !== 'Open' && (
+          <span
+            className={`absolute bottom-0.5 left-2 box-border h-1.5 w-6 border border-solid border-current ${action === 'Focus' ? 'bg-current' : ''}`}
+          />
+        )}
       </span>
       <span
         className={

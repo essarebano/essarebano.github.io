@@ -11,7 +11,7 @@ async function run(page: Page, text: string) {
   await input(page).press('Enter');
 }
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await button(page, 'Terminal').click();
   await expect(input(page)).toBeVisible();
 }
@@ -73,7 +73,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
   await run(page, 'answer');
   await expect(last(page)).toContainText('Command not found');
   await run(page, 'cat /portfolio/Projects/.reply');
-  await expect(last(page)).toContainText('NOT_FOUND');
+  await expect(last(page)).toContainText('Couldn’t find');
   await expect(button(page, 'Open Dedenne')).toHaveCount(0);
   await discover(page);
   await run(page, 'Can I change your voice?');
@@ -118,7 +118,7 @@ test('case-sensitive navigation, protected unlock and persistent friendship', as
   await run(page, 'ls -a');
   await expect(last(page)).toContainText('.postcard');
   await run(page, 'cat .Postcard');
-  await expect(last(page)).toContainText('NOT_FOUND');
+  await expect(last(page)).toContainText('Couldn’t find');
   await expect(button(page, 'Open Dedenne')).toHaveCount(0);
   await run(page, 'cat .postcard');
   await button(page, 'Open Dedenne').click();

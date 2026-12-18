@@ -9,7 +9,7 @@ test('migrates legacy preferences and round-trips two windows without saving til
       JSON.stringify({ theme: 'dark', reduceMotion: true }),
     ),
   );
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const layout = page.getByLabel('Window layout');
   await expect(layout).toHaveValue('floating');
@@ -71,7 +71,7 @@ test('rejects invalid layout records and warns without deleting the record', asy
       '{"layout":"broken","theme":"dark","reduceMotion":true}',
     ),
   );
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Window layout')).toHaveValue('floating');
   await expect(page.getByLabel('Theme')).toHaveValue('light');
@@ -84,7 +84,7 @@ test('rejects invalid layout records and warns without deleting the record', asy
 test('falls back to the active app when minimum sizes cannot fit, then tiles again', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Window layout').selectOption('tiled');
   for (const name of ['Terminal', 'Profile & CV', 'Architecture']) {

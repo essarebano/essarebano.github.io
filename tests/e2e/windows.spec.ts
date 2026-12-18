@@ -96,6 +96,14 @@ test('keeps window controls usable if the Terminal chunk fails', async ({
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Terminal couldn’t open');
   expect(paths.length).toBeGreaterThan(0);
+  const recovery = page.getByRole('link', {
+    name: 'Standalone Terminal (new tab)',
+  });
+  await expect(recovery).toHaveAttribute('href', '/terminal.html');
+  await expect(recovery).toHaveCSS('color', 'rgb(18, 78, 179)');
+  await expect(page.getByRole('alert')).toContainText(
+    'Reloading closes all windows',
+  );
   await page.getByRole('button', { name: 'Close Terminal' }).click();
   await expect(
     page.getByRole('region', { name: 'Terminal window' }),
@@ -306,7 +314,7 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 360 });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const shortcut = page.getByRole('button', {
     name: 'Architecture',
     exact: true,
@@ -315,4 +323,49 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
   await page.getByRole('button', { name: 'Close Architecture' }).press('Enter');
   await expect(shortcut).toBeFocused();
   await expect(shortcut).toBeInViewport({ ratio: 1 });
+});
+
+test('retries a failed app while preserving another window and exposes its title', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.fill('preserve this draft');
+  await page.route('**/assets/Architecture-*.js', (route) => route.abort());
+  await page.getByRole('button', { name: 'Open Architecture' }).click();
+  const guide = page.getByRole('link', {
+    name: 'Architecture guide (new tab)',
+  });
+  await expect(guide).toHaveAttribute('href', /ARCHITECTURE\.md$/);
+  await page.unroute('**/assets/Architecture-*.js');
+  const terminal = page.getByRole('button', { name: 'Move Terminal' });
+  const arch = page.getByRole('button', { name: 'Move Architecture' });
+  expect(
+    (await arch.boundingBox())!.y - (await terminal.boundingBox())!.y,
+  ).toBeGreaterThanOrEqual(44);
+  await page
+    .getByRole('button', { name: 'Try again', exact: true })
+    .press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'How this desktop works' }),
+  ).toBeVisible();
+  await expect(input).toHaveValue('preserve this draft');
+  await expect(
+    page.getByRole('region', { name: 'Architecture window' }),
+  ).toBeFocused();
+  await page.getByRole('button', { name: 'Minimize Architecture' }).click();
+  await expect(page.locator('#switch-architecture')).toHaveAttribute(
+    'data-state',
+    'minimized',
+  );
+  await expect(page.locator('#switch-terminal')).toHaveAttribute(
+    'data-state',
+    'active',
+  );
+  await expect(page.locator('#switch-settings')).toHaveAttribute(
+    'data-state',
+    'closed',
+  );
 });

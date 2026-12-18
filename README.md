@@ -38,11 +38,33 @@ It is an opportunity to explore:
 
 ### Current experience
 
-The launcher shows Profile & CV, Project explorer, Terminal, Settings and Architecture. The menu shows the local date and time. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
+
+In browsers with WebGL 2, the room is a low-poly 3D diorama. Drag the floor or the sky to see the sides of the furniture, then release to return to the isometric view. **Reduce motion** locks the camera. Browsers without WebGL 2 use the interactive Canvas version.
+
+The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
+
+The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room lighting** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.
+
+| Local time | Main monitor | Portrait monitor | TV |
+| --- | --- | --- | --- |
+| 5 am to noon | Website and developer tools | Code editor | News |
+| Noon to 5 pm | Video meeting | Team chat | Off until the first tap |
+| 5 pm to 5 am | Video player | Illustrated articles | Game with the Steam Deck on |
+
+Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illuminates drifting dust. Turn the lamp off to extinguish the beam and particles. The TV and both desk monitors run short pixel animations, from the scrolling news ticker to a sailboat crossing the bay. Sleeping and powered-off displays stay still. Enable **Reduce motion** in Settings or your system preferences for a still scene with a live clock.
+
+Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
+
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
+
+The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
 Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
 On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
+
+In **Project explorer**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
 
 Open **Terminal** and ask “What are you capable of?” or “What is this built with?” For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) covers the optional discovery, keyboard controls and local storage.
 
@@ -108,7 +130,7 @@ Portfolio OS builds one static site from a React host and four private workspace
 
 ### Portfolio OS specification
 
-The live site opens the Portfolio OS desktop. The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
+Open the Portfolio OS desktop directly at [`/desktop.html`](https://essarebano.github.io/desktop.html). The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
 
 [📐 Read the original architecture proposal](https://github.com/essarebano/essarebano.github.io/pull/5)
 
@@ -162,9 +184,9 @@ pnpm hooks:install
 pnpm start
 ```
 
-Open `/` on the local server for the desktop launcher. Skip startup or let it finish, then open Terminal or Settings. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop and Terminal and works without JavaScript.
+Open `/` on the local server to explore the interactive Three.js office. Double-click or double-tap the main monitor or select Start computer, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
 
-Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
+Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. When a parent PR merges, [update the follow-up PR](docs/PR-QUALITY-SPIKE.md#after-a-parent-pr-merges) and verify it against the new base. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
 
 Live verification for [the deployed `a6763f1` build](https://github.com/essarebano/essarebano.github.io/actions/runs/47499590625) passed 116 end-to-end tests with two expected skips in desktop Chromium and iPad Mini emulation. Physical iPad keyboard and IME verification is tracked in [issue #17](https://github.com/essarebano/essarebano.github.io/issues/17).
 

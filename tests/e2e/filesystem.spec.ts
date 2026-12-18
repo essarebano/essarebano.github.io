@@ -13,13 +13,24 @@ test('lists mounts and reads case-sensitive virtual files in Terminal', async ({
       'cat /portfolio/README.txt',
       'Portfolio OS\nhttps://github.com/essarebano/essarebano.github.io',
     ],
-    ['cat /portfolio/readme.txt', 'NOT_FOUND: /portfolio/readme.txt'],
+    [
+      'cat /portfolio/readme.txt',
+      'Couldn’t find /portfolio/readme.txt. Check spelling and capitalization.',
+    ],
     ['ls', '(empty directory)'],
     ['cat', 'Usage: cat path'],
   ]) {
     await input.fill(command);
     await run.click();
     await expect(output.locator('.output').last()).toHaveText(expected);
+    if (command === 'cat /portfolio/readme.txt') {
+      await page
+        .getByRole('button', { name: 'List files in /portfolio' })
+        .click();
+      await expect(output.locator('.output').last()).toContainText(
+        'README.txt',
+      );
+    }
   }
 });
 
@@ -102,7 +113,7 @@ test('a guest Projects folder takes precedence and its postcard cannot unlock De
   page,
 }) => {
   await seedGuestFiles(page);
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   const output = page.getByRole('log').locator('.output').last();
@@ -123,9 +134,9 @@ test('reads a saved guest file across sessions and clears it only after confirma
   await seedGuestFiles(page);
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   const run = page.getByRole('button', { name: /^Run/ });
-  for (const path of ['/terminal.html', '/']) {
+  for (const path of ['/terminal.html', '/desktop.html']) {
     await page.goto(path);
-    if (path === '/')
+    if (path === '/desktop.html')
       await page.getByRole('button', { name: 'Terminal', exact: true }).click();
     await input.fill('cat ~/Project Notes.txt ');
     await run.click();

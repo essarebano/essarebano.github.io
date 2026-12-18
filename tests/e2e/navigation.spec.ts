@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('opens a clean desktop at the homepage and its existing address', async ({
+test('opens a clean desktop through the office or directly', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const path of ['/', '/desktop.html']) {
     expect((await page.goto(path))?.status()).toBe(200);
+    if (path === '/') {
+      await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
+      await expect(page.locator('#boot')).toBeHidden();
+      await page.getByRole('link', { name: 'Log In' }).click();
+      await expect(page).toHaveURL('/desktop.html');
+    }
     await expect(page.getByText('No open windows')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Terminal', exact: true }),
@@ -54,7 +60,7 @@ test('offers visible keyboard recovery and a working standalone Terminal', async
   await expect(home).toBeFocused();
   await expect(home).toHaveCSS('outline-style', 'solid');
   await home.press('Enter');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/desktop.html');
   await expect(page.getByText('No open windows')).toBeVisible();
   await page.goBack();
   await page.getByRole('link', { name: 'Open standalone Terminal' }).click();
@@ -76,7 +82,13 @@ test.describe('with JavaScript disabled', () => {
       page.getByRole('heading', { name: 'Page not found' }),
     ).toBeVisible();
     const desktop = page.getByRole('link', { name: 'Open desktop' });
-    await expect(desktop).toHaveAttribute('href', '/');
+    await expect(desktop).toHaveAttribute('href', '/desktop.html');
+    await expect(
+      page.getByRole('link', { name: 'Browse projects' }),
+    ).toHaveAttribute('href', '/projects/');
+    await expect(
+      page.getByRole('link', { name: 'About Essa' }),
+    ).toHaveAttribute('href', '/about/');
     await expect(
       page.getByRole('link', { name: 'Open standalone Terminal' }),
     ).toHaveAttribute('href', '/terminal.html');

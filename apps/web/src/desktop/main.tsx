@@ -1,7 +1,10 @@
-import { apps, launcherApps } from './apps';
-import { Icon, Shortcut } from '@portfolio/ui';
+import { apps, launcherApps, recoveryLink } from './apps';
+import { version } from '../../../../package.json';
+import { Icon, Shortcut, Menu, AppLoading } from '@portfolio/ui';
 import {
+  type ComponentType,
   lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -31,9 +34,23 @@ import {
 import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
-const Portfolio = lazy(() => import('../portfolio/Portfolio'));
-const Terminal = lazy(() => import('../App'));
-const Architecture = lazy(() => import('./Architecture'));
+// A rejected React.lazy promise is cached. Remounting this wrapper on retry
+// creates a fresh loader while the rest of the desktop stays mounted.
+function lazyWindow<P extends object>(
+  load: () => Promise<{ default: ComponentType<P> }>,
+) {
+  return function PendingWindow({ title, ...props }: P & { title: string }) {
+    const [View] = useState(() => lazy(load));
+    return (
+      <Suspense fallback={<AppLoading title={title} />}>
+        <View {...(props as P)} />
+      </Suspense>
+    );
+  };
+}
+const Portfolio = lazyWindow(() => import('../portfolio/Portfolio'));
+const Terminal = lazyWindow(() => import('../App'));
+const Architecture = lazyWindow(() => import('./Architecture'));
 const runtime = createWindowRuntime(apps);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function subscribeToMotion(listener: () => void) {
@@ -42,7 +59,7 @@ function subscribeToMotion(listener: () => void) {
 }
 const touchPointer = matchMedia('(pointer: coarse)');
 const compactLayout = matchMedia(
-  '(max-width: 600px), (pointer: coarse) and (max-width: 820px)',
+  '(max-width: 600px), (pointer: coarse) and (max-width: 820px), (max-height: 400px) and (max-width: 920px), (pointer: coarse) and (max-height: 480px) and (max-width: 899px)',
 );
 const bootKey = 'portfolio.boot.v1';
 
@@ -51,6 +68,7 @@ function activeWindow(windows = runtime.getState()) {
 }
 
 function hasBooted() {
+  if (location.hash === '#office') return true;
   try {
     return sessionStorage.getItem(bootKey) === 'done';
   } catch {
@@ -65,7 +83,33 @@ function setMobileHistory(id: string) {
   else history.pushState({ portfolioApp: id }, '');
 }
 
+const destinations = [
+  ['About', '/about/'],
+  ['Projects', '/projects/'],
+  ['GitHub', 'https://github.com/essarebano'],
+];
+
+function PortfolioLinks({ menu = false }: { menu?: boolean }) {
+  return (
+    <nav aria-label={menu ? 'Portfolio links' : 'Quick links'}>
+      {destinations.map(([label, href]) =>
+        menu ? (
+          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+            {label} (new tab)
+          </a>
+        ) : (
+          <a key={href} href={href}>
+            {label}
+          </a>
+        ),
+      )}
+    </nav>
+  );
+}
+
 function Desktop() {
+  const [demoRequest, setDemoRequest] = useState(0);
+  const [traceRequest, setTraceRequest] = useState(0);
   const windows = useSyncExternalStore(runtime.subscribe, runtime.getState);
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
@@ -240,7 +284,21 @@ function Desktop() {
     staleAppEntry.current = false;
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
-    runtime.launch(id, readGeometry(id));
+    const initial = apps.find((app) => app.id === id)?.initial;
+    let bounds = readGeometry(id);
+    if (
+      !bounds &&
+      initial &&
+      active &&
+      !fullScreen &&
+      !tiled &&
+      !active.maximized
+    ) {
+      // Leave the previous title bar exposed when the new window fits below it.
+      const y = Math.max(initial.y, active.bounds.y + 48);
+      if (y + initial.height <= area.height) bounds = { ...initial, y };
+    }
+    runtime.launch(id, bounds);
     focusElement('window-' + id, source);
   }
 
@@ -300,6 +358,8 @@ function Desktop() {
       editorDirty.current = false;
       setEditor(undefined);
     }
+    if (close && id === 'terminal') setDemoRequest(0);
+    if (close && id === 'architecture') setTraceRequest(0);
     if (close) runtime.close(id);
     else runtime.minimize(id);
     const next = activeWindow();
@@ -349,12 +409,50 @@ function Desktop() {
       ref={desktop}
     >
       <header className="desk-menu">
-        <h1>
-          <span className="desk-mark">
-            <Icon name="desktop" />
-          </span>
-          Essa’s desktop
-        </h1>
+        <Menu
+          label="About PortfolioOS"
+          icon={
+            <span className="desk-mark">
+              <Icon name="desktop" />
+            </span>
+          }
+        >
+          <p>
+            <strong>PortfolioOS · v{version}</strong>
+          </p>
+          <p>
+            Essa’s interactive portfolio runs in your browser. Refresh to start
+            with an empty desktop.
+          </p>
+          <button onClick={() => launch('architecture')}>
+            Explore architecture
+          </button>
+          <a href="/storybook/" target="_blank" rel="noopener">
+            Storybook (new tab)
+          </a>
+        </Menu>
+        <h1>Essa’s desktop</h1>
+        <Menu label="Portfolio">
+          <PortfolioLinks menu />
+        </Menu>
+        {!fullScreen && (
+          <Menu label="Window">
+            {windows.map((win) => (
+              <button
+                key={win.id}
+                aria-current={win.id === active?.id || undefined}
+                onClick={() => launch(win.id)}
+              >
+                {win.minimized ? 'Restore ' : ''}
+                {apps.find((app) => app.id === win.id)?.title}
+              </button>
+            ))}
+            <button disabled={!active} onClick={showLauncher}>
+              Show desktop
+            </button>
+            <button onClick={() => launch('settings')}>Window layout…</button>
+          </Menu>
+        )}
         <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
@@ -386,12 +484,28 @@ function Desktop() {
           switch (app.id) {
             case 'profile':
             case 'projects':
-              content = <Portfolio view={app.id} />;
+              content = (
+                <Portfolio
+                  title={app.title}
+                  view={app.id}
+                  onDemo={() => {
+                    setDemoRequest((value) => value + 1);
+                    launch('terminal');
+                  }}
+                />
+              );
               break;
             case 'terminal':
               content = (
                 <Terminal
+                  title={app.title}
                   embedded
+                  demoRequest={demoRequest}
+                  onProject={() => launch('projects')}
+                  onTrace={() => {
+                    setTraceRequest((value) => value + 1);
+                    launch('architecture');
+                  }}
                   historyStore={desktopHistory}
                   active={!win.minimized && active?.id === win.id}
                   reduced={reduceMotion}
@@ -399,7 +513,9 @@ function Desktop() {
               );
               break;
             case 'architecture':
-              content = <Architecture />;
+              content = (
+                <Architecture title={app.title} traceRequest={traceRequest} />
+              );
               break;
             case 'files':
               content = <FileExplorer open={openFile} reset={resetFiles} />;
@@ -434,9 +550,12 @@ function Desktop() {
               key={win.id}
               win={win}
               manifest={app}
+              recovery={recoveryLink(app.id, demoRequest > 0)}
               area={area}
               layer={layer + 1}
               compact={singleWindow}
+              hasHome={compact}
+              active={active?.id === win.id}
               tile={tiles?.get(win.id)}
               obscured={singleWindow && active?.id !== win.id && !win.minimized}
               reduced={reduceMotion}
@@ -466,13 +585,7 @@ function Desktop() {
                   : windows.length +
                     (windows.length === 1 ? ' window' : ' windows')}
               </span>
-              {!windows.length && (
-                <nav aria-label="Portfolio links">
-                  <a href="/about/">About</a>
-                  <a href="/projects/">Projects</a>
-                  <a href="https://github.com/essarebano">GitHub</a>
-                </nav>
-              )}
+              {!windows.length && <PortfolioLinks />}
               {launcherApps.map((app) => {
                 const win = windows.find((window) => window.id === app.id);
                 if (!win && (fullScreen || !windows.length)) return null;

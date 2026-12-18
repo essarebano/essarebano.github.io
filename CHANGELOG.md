@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Rebuilt the office as a low-poly 3D room with pixel-art surfaces, cast shadows and a swivel chair. Drag the floor or sky to look around. The interactive Canvas version remains available without WebGL 2.
+- Lamp dust, moving clouds and foliage, evening fireflies and animated TV and monitor programs follow the room’s lighting, power and motion settings.
+- Added The Office at `/`, a pixel-art room with a skippable startup and Guest login to the existing portfolio at `/desktop.html`.
+- The dual monitors, TV and lighting follow local time. The wall clock has distinct hour, minute and second hands. Select the clock, calendar or a pin for a temporary close-up. Other objects respond directly in the room.
+- Double-click or double-tap the main monitor to start. The desk screens sleep after 30 seconds of inactivity and wake together. The portrait monitor has an independent power switch.
+- Added four TV programs, a Steam Deck power indicator and evening game mode. Morning coffee has pixelated steam. The bag opens to reveal its contents, and repeated taps on the chair or plush trigger a nudge, spin and flight with sound.
+- Added persistent desktop navigation, distinct taskbar states, compact landscape controls and a night palette for the coastal wallpaper.
+- Connected the project demo to a bundled file, preserved command drafts across shortcuts and added plain-language recovery for missing files.
+- Added source walkthroughs, diagram zoom and keyboard-accessible document controls to Architecture. Expanded the shared UI catalog and decision notes.
+
 - Added silent natural-language answers, directory navigation and a discoverable [Terminal companion](docs/portfolio-os/TERMINAL.md) with optional synthesized sound.
 - Removed the desktop countdown and hid File explorer and Text editor from the launcher and taskbar.
 - Documented the current workspace boundaries, package examples, scalability review and remaining release checks.

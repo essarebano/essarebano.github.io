@@ -1,0 +1,409 @@
+import plushURL from './dedenne.webp';
+import * as T from 'three';
+import { createDiorama } from './solid/scene';
+import { W, H, start, glow, tint, rect, oval } from './pixel';
+import { shell, windowView, carpet, sunbeams } from './room';
+import { calendarSheet } from './calendar';
+import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
+import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
+import {
+  desk,
+  mount,
+  keyboard,
+  macMini,
+  kvm,
+  laptop,
+  lamp,
+  lampDust,
+  coffee,
+  headphones,
+  mug,
+  cans,
+  laptopBag,
+} from './desk';
+import { monitor, mainScreen, sideScreen } from './screens';
+import { chair, chairPose } from './chair';
+
+export function createRoom(parent, state) {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
+  parent.append(canvas);
+  if (gl) return createDiorama(parent, state, canvas, gl);
+  const fallback = canvas.getContext('2d');
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
+  const ray = new T.Raycaster(),
+    pointer = new T.Vector2();
+  const layers = [];
+  let seconds = 0;
+  // Pixel sprites sit on parallel planes. Z separates the walls, props and foreground.
+  function layer(name, z, draw) {
+    const source = document.createElement('canvas');
+    source.width = W;
+    source.height = H;
+    const ctx = source.getContext('2d', { willReadFrequently: true });
+    const map = new T.CanvasTexture(source);
+    map.colorSpace = T.SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.magFilter = map.minFilter = T.NearestFilter;
+    const plane = new T.Mesh(
+      new T.PlaneGeometry(W, H),
+      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    );
+    plane.position.z = z;
+    scene.add(plane);
+    const item = { name, plane, ctx, paint, left: 0, top: 0 };
+    let cropped = false;
+    function paint() {
+      ctx.clearRect(0, 0, W, H);
+      start(ctx, 58 + z * 21);
+      draw(ctx, state.reduceMotion ? 0 : seconds);
+      const shade = {
+        morning: '#ffc76616',
+        day: '#38496a2c',
+        sunset: '#e94e4711',
+        night: '#25164a47',
+      }[state.time];
+      if (z < 60 && ![4, 14, 22, 22.5, 24, 25].includes(z)) tint(shade);
+      if (!state.lights && z < 60 && ![4, 14, 24, 25].includes(z))
+        tint(state.time === 'night' ? '#23195391' : '#45265344');
+      // Crop the plane to opaque artwork once, avoiding full-screen overdraw per prop.
+      if (!cropped && z < 60) {
+        const rgba = ctx.getImageData(0, 0, W, H).data;
+        let l = W,
+          r = 0,
+          t = H,
+          b = 0;
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            if (!rgba[4 * (y * W + x) + 3]) continue;
+            l = Math.min(l, x);
+            r = Math.max(r, x);
+            t = Math.min(t, y);
+            b = Math.max(b, y);
+          }
+        // A morning-only object has no bounds until its first visible frame.
+        if (r < l) {
+          plane.visible = false;
+          return;
+        }
+        const pad = 10;
+        l = Math.max(l - pad, 0);
+        r = Math.min(r + pad, W - 1);
+        t = Math.max(t - (name === 'chair' ? 145 : pad), 0);
+        b = Math.min(b + pad, H - 1);
+        const w = r - l + 1,
+          h = b - t + 1;
+        plane.scale.set(w / W, h / H, 1);
+        plane.position.set((r + l + 1 - W) / 2, (H - t - b - 1) / 2, z);
+        // Upload only the sprite pixels on subsequent frames. Keep the drawing
+        // functions in room coordinates, including the raised chair's full arc.
+        const sprite = ctx.getImageData(l, t, w, h);
+        source.width = w;
+        source.height = h;
+        ctx.putImageData(sprite, 0, 0);
+        ctx.translate(-l, -t);
+        item.left = l;
+        item.top = t;
+        plane.visible = true;
+        cropped = true;
+      }
+      map.needsUpdate = true;
+    }
+    layers.push(item);
+    return item;
+  }
+  layer(null, 0, () => shell(state.time));
+  const windowLayer = layer('window', 4, (_, t) =>
+    windowView(state.time, t, state.reduceMotion ? 0 : panX),
+  );
+  layer('board', 6, board);
+  const calendar = layer('calendar', 6.5, () => calendarSheet(state.now));
+  layer('robot', 7, shelf);
+  layer('pegboard', 8, pegboard);
+  const wallClock = layer('clock', 9, () => clockFace(state.now));
+  layer(null, 10, carpet);
+  layer(null, 11, () => sunbeams(state.time));
+  layer(null, 12, mediaUnit);
+  layer('ps4', 13, () => ps4(state.ps4));
+  const tvLayer = layer('tv', 14, (_, t) => tv(state.channel, t));
+  layer('handheld', 15, () => steamDeck(state.deckOn));
+  layer('gamepad', 16, gamepad);
+  layer(null, 20, desk);
+  layer('lights', 22, () => lamp(state.lights));
+  const dust = layer(null, 22.5, (_, t) => lampDust(t));
+  layer(null, 23, mount);
+  const portraitLayer = layer('portrait', 24, (_, t) => sideScreen(state, t));
+  const monitorLayer = layer('computer', 25, (_, t) => mainScreen(state, t));
+  layer('laptop', 26, () => laptop(state.laptop, state.sleeping));
+  layer('mini', 27, () => macMini(!state.laptop));
+  layer('kvm', 28, () => kvm(state.laptop));
+  layer('keyboard', 29, keyboard);
+  layer('coffee', 30, () => state.time === 'morning' && coffee(state.empty));
+  layer('music', 31, headphones);
+  layer('bag', 34, () => laptopBag(state.bagOpen));
+  const toy = new Image();
+  const chairLayer = layer('chair', 45, (ctx) => {
+    const pose =
+      state.motion && !state.reduceMotion
+        ? chairPose(state.motion, performance.now())
+        : undefined;
+    chair(ctx, toy, pose);
+  });
+  function restChair() {
+    chairLayer.paint();
+    dirty = true;
+  }
+  toy.onload = restChair;
+  toy.src = plushURL;
+  const lightLayer = layer(null, 60, () => {
+    if (state.time === 'morning') {
+      glow(84, 110, 76, '#ffdd69', 0.41);
+      glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
+    } else if (state.time === 'day') {
+      glow(85, 133, 81, '#b6e4d4', 0.18);
+    } else if (state.time === 'sunset') {
+      glow(92, 138, 92, '#ff7d38', 0.46);
+    } else glow(95, 132, 90, '#525ad9', 0.26);
+    if (state.lights) {
+      glow(245, 112, 96, '#ff9027', 0.42);
+      glow(218, 186, 111, '#ff8733', 0.14);
+      glow(253, 245, 91, '#ff9941', 0.18);
+      glow(245, 121, 38, '#ffc544', 0.26);
+    }
+    if (
+      !state.sleeping &&
+      (state.time === 'night' || state.time === 'sunset' || !state.lights)
+    ) {
+      glow(146, 178, 61, '#559fff', 0.26, 0.5);
+      if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
+    }
+    if (state.channel !== 'off') {
+      const color = channelColor[state.channel];
+      glow(397, 207, 83, color, 0.18);
+      glow(393, 253, 51, color, 0.27, 0.27);
+    }
+  });
+  const fx = layer(null, 62, (_, t) => {
+    fx.plane.visible =
+      state.playing || (state.time === 'morning' && !state.empty);
+    if (state.time === 'morning' && !state.empty)
+      for (let j = 0; j < 2; j++)
+        for (let i = 0; i < 6; i++) {
+          const a = Math.floor((i * 3 + t * 8 + j * 7) % 18);
+          rect(
+            mug[0] - 3 + j * 5 + Math.sin(a * 0.51 + t * 2) * 1.7,
+            mug[1] - 18 - a,
+            a > 13 ? 1 : 2,
+            2,
+            a > 12 ? '#fff4dc77' : '#fff9e3df',
+          );
+        }
+    if (state.playing)
+      for (let i = 0; i < 2; i++) {
+        const v = (t * 14 + i * 14) % 28;
+        const x = cans[0] + Math.sin(v * 0.2) * 6 + i * 7,
+          y = cans[1] - 16 - v;
+        oval(x, y, 2, 1, '#ffec90', '#61243a');
+        rect(x + 2, y - 6, 1, 7, '#ffec90');
+        rect(x + 3, y - 6, 2, 2, '#ffec90');
+      }
+  });
+  let aspect,
+    viewHeight,
+    zoom = 0,
+    dirty = true,
+    last = 0;
+  let panX = 0,
+    panY = 0,
+    targetX = 0,
+    targetY = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && !state.reduceMotion) {
+      targetX = e.clientX / innerWidth - 0.5;
+      targetY = 0.5 - e.clientY / innerHeight;
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    targetX = targetY = 0;
+  });
+  function resize() {
+    aspect = innerWidth / innerHeight;
+    const pad = innerHeight > 640 ? 112 : 60;
+    viewHeight = Math.max(
+      ((H - 8) * innerHeight) / (innerHeight - pad),
+      (W / aspect) * 1.02,
+    );
+    // Match the art grid at rest, even on high-density displays.
+    canvas.width = Math.round(viewHeight * aspect);
+    canvas.height = Math.round(viewHeight);
+    move(zoom);
+  }
+  function move(value) {
+    const screen = monitor;
+    zoom = value;
+    let height =
+      viewHeight * (1 - zoom) + Math.min(screen.h, screen.w / aspect) * zoom;
+    camera.top = height / 2;
+    camera.bottom = -height / 2;
+    camera.left = (-height * aspect) / 2;
+    camera.right = -camera.left;
+    camera.position.set(
+      (screen.x - W / 2) * zoom,
+      4 + (H / 2 - screen.y - 4) * zoom,
+      600,
+    );
+    camera.updateProjectionMatrix();
+    // Straighten the monitor as the camera settles directly in front of it.
+    camera.projectionMatrix.elements[1] = -(zoom * zoom) / height;
+    // Project a subtle parallax around the desk depth as the pointer moves.
+    const m = camera.projectionMatrix.elements;
+    m[8] = (0.24 * panX * (1 - zoom)) / height / aspect;
+    m[9] = (0.18 * panY * (1 - zoom)) / height;
+    m[12] += 580 * m[8];
+    m[13] += 580 * m[9];
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+    dirty = true;
+  }
+  function projectLayer(x, y, z) {
+    const v = new T.Vector3(x - W / 2, H / 2 - y, z).project(camera);
+    return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
+  }
+  function project(name, x, y) {
+    const z =
+      name === 'tvNotice'
+        ? 14
+        : (layers.find((layer) => layer.name === name)?.plane.position.z ?? 0);
+    return projectLayer(x, y, z);
+  }
+  function boardPoint(x, y) {
+    const [cx, cy] = project('board', ...corkCenter);
+    const scale = innerHeight / (camera.top * 2);
+    return [(x - cx) / scale, (y - cy - (x - cx) / 2) / scale];
+  }
+  function hit(x, y) {
+    pointer.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+    ray.setFromCamera(pointer, camera);
+    const hits = [];
+    for (const { name, plane, ctx } of [...layers].reverse()) {
+      if (!name || !plane.visible) continue;
+      const uv = ray.intersectObject(plane)[0]?.uv;
+      if (!uv) continue;
+      plane.material.map.transformUv(uv);
+      const x = uv.x * ctx.canvas.width,
+        y = uv.y * ctx.canvas.height;
+      // Prefer exact hits over nearby objects, then expand small touch targets.
+      if (ctx.getImageData(x, y, 1, 1).data[3] > 145) return name;
+      hits.push({ name, ctx, x, y });
+    }
+    const r = innerWidth < 680 ? 8 : 2;
+    for (const { name, ctx, x, y } of hits) {
+      const data = ctx.getImageData(x - r, y - r, 2 * r + 1, 2 * r + 1).data;
+      if (data.some((a, i) => i % 4 === 3 && a > 145)) return name;
+    }
+  }
+  function refreshClock(dateChanged) {
+    if (dateChanged) calendar.paint();
+    wallClock.paint();
+    dirty = true;
+  }
+  // Keep rapid taps responsive by redrawing just the changed props and their lighting.
+  function refresh(...objects) {
+    for (const layer of layers) {
+      if (
+        !objects.length ||
+        objects.includes(layer.name) ||
+        layer === fx ||
+        layer === lightLayer
+      )
+        layer.paint();
+    }
+    dust.plane.visible = state.lights && !state.reduceMotion;
+    dirty = true;
+  }
+  // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
+  function render() {
+    scene.updateMatrixWorld();
+    const ctx = fallback;
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    for (const { plane, ctx: source, left, top } of layers) {
+      if (!plane.visible) continue;
+      plane.material.map.updateMatrix();
+      const [x, y] = projectLayer(0, 0, plane.position.z);
+      const scale = canvas.height / (camera.top * 2);
+      ctx.setTransform(
+        scale,
+        zoom * zoom * scale * 0.5,
+        0,
+        scale,
+        (x * canvas.width) / innerWidth,
+        (y * canvas.height) / innerHeight,
+      );
+      ctx.drawImage(source.canvas, left, top);
+    }
+  }
+  let lastChairFrame = 0,
+    lastWindowFrame = 0;
+  function frame(t) {
+    if (!parent.hidden && !document.hidden) {
+      if (state.reduceMotion && (panX || panY || targetX || targetY)) {
+        panX = panY = targetX = targetY = 0;
+        move(zoom);
+      }
+      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > 0.005) {
+        panX += (targetX - panX) * 0.13;
+        panY += (targetY - panY) * 0.13;
+        move(zoom);
+      }
+      if (
+        state.motion &&
+        !state.reduceMotion &&
+        t - lastChairFrame >= 1000 / 36
+      ) {
+        chairLayer.paint();
+        lastChairFrame = t;
+        dirty = true;
+      }
+      // Stepped animation on the native pixel grid. Wake only the visible
+      // programs, with a slower cadence for the distant scenery.
+      if (t - last >= 1000 / 12 && !state.reduceMotion) {
+        seconds = t / 1000;
+        if (t - lastWindowFrame >= 1000 / 6) {
+          windowLayer.paint();
+          lastWindowFrame = t;
+        }
+        if (state.channel !== 'off') tvLayer.paint();
+        if (!state.sleeping) {
+          monitorLayer.paint();
+          if (state.portraitOn) portraitLayer.paint();
+        }
+        if (state.lights) dust.paint();
+        if (fx.plane.visible) fx.paint();
+        last = t;
+        dirty = true;
+      }
+      if (dirty) {
+        render();
+        dirty = false;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  refresh();
+  frame(0);
+  window.addEventListener('resize', resize);
+  return {
+    move,
+    refresh,
+    refreshClock,
+    hit,
+    project,
+    boardPoint,
+    canvas,
+    restChair,
+  };
+}

@@ -13,7 +13,7 @@ test('can skip the boot from its first frame without waiting on fonts', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
   await page.route('**/*.woff2', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const skip = page.getByRole('button', { name: 'Skip startup' });
   await expect(skip).toBeVisible();
   await skip.press('Enter');
@@ -25,7 +25,7 @@ test('can skip the boot from its first frame without waiting on fonts', async ({
 test('completes startup in under one second', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await expect(
     page.getByRole('button', { name: 'Skip startup' }),
   ).toBeVisible();
@@ -37,7 +37,7 @@ test('completes startup in under one second', async ({ page }) => {
 test('reduced motion goes straight to a clean launcher', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await expect(launcher(page, 'Terminal')).toBeVisible();
   await expect(launcher(page, 'Settings')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Skip startup' })).toHaveCount(
@@ -52,7 +52,7 @@ test('switches working apps by keyboard and restores focus on close', async ({
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Settings').press('Enter');
   await expect(frame(page, 'Settings')).toBeFocused();
   const openTerminal = page.getByRole('button', {
@@ -81,7 +81,7 @@ test('keeps every app shortcut reachable near the compact breakpoint', async ({
   const width = info.project.name === 'touch' ? 821 : 601;
   await page.setViewportSize({ width, height: 500 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const terminal = launcher(page, 'Terminal');
   await expect(terminal).toBeVisible();
   const availableApps = await page
@@ -108,7 +108,7 @@ test('keeps preferences and history across reload while starting a fresh session
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await page.getByLabel('Theme').selectOption('dark');
   await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
@@ -143,7 +143,7 @@ test('supports insertion and selection in the native command input', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').click();
   const input = command(page);
   await input.fill('hlp');
@@ -167,7 +167,7 @@ test('uses a full-screen touch app and returns Home without losing its session',
 }, info) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const terminal = launcher(page, 'Terminal');
   if (info.project.name === 'touch') await terminal.tap();
   else await terminal.click();
@@ -207,7 +207,7 @@ test('keeps history and preferences in memory when storage writes fail', async (
       throw new DOMException('Storage is full', 'QuotaExceededError');
     };
   });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await page.getByLabel('Theme').selectOption('dark');
   await expect(
@@ -258,14 +258,14 @@ test('browser Back returns to the launcher after resizing a running app to mobil
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await page.setViewportSize({ width: 390, height: 700 });
   await expect(
     page.getByRole('button', { name: 'Home', exact: true }),
   ).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL('/desktop.html');
   await expect(launcher(page, 'Settings')).toBeFocused();
   await page.goForward();
   await expect(frame(page, 'Settings')).toBeFocused();
@@ -276,7 +276,7 @@ test('does not add mobile history entries after repeated clean reloads', async (
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').click();
   const length = await page.evaluate(() => history.length);
   for (let i = 0; i < 2; i++) {
@@ -296,7 +296,7 @@ test('keeps the already-focused command inside a shrunken visual viewport', asyn
     await page.setViewportSize({ width: 390, height: 700 });
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').click();
   const input = command(page);
   if (info.project.name === 'touch') await input.tap();
@@ -341,7 +341,7 @@ test('starts with defaults for invalid storage and retains only recent commands'
     );
     localStorage.setItem('portfolio.geometry.v1.terminal', '{broken');
   });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await expect(page.getByLabel('Theme')).toHaveValue('light');
   await expect(
@@ -376,7 +376,7 @@ test('offers a way to reach the terminal if the desktop cannot start', async ({
   page,
 }) => {
   await page.route('**/assets/*.js', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/desktop.html');
   const fallback = page.getByRole('link', {
     name: 'Open the standalone Terminal',
   });
@@ -393,7 +393,7 @@ test('keeps an iPad landscape prompt reachable when its touch keyboard reduces t
   test.skip(info.project.name !== 'touch', 'Requires the iPad touch profile.');
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').tap();
   const input = command(page);
   await input.tap();
@@ -425,7 +425,7 @@ test('keeps the compact prompt and Run reachable while reporting failed storage'
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('Storage is full', 'QuotaExceededError');
@@ -470,7 +470,7 @@ test('keeps keyboard focus and a visible Back action when returning to desktop w
   await page.setViewportSize({ width: 390, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').press('Enter');
   const terminal = frame(page, 'Terminal');
   await expect(terminal).toBeFocused();
@@ -493,7 +493,7 @@ test('browser Back leaves a clean launcher after reloading a mobile app', async 
   await page.setViewportSize({ width: 390, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await launcher(page, 'Terminal').click();
   await expect(command(page)).toBeVisible();
   await page.reload();

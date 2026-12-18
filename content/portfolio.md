@@ -22,7 +22,7 @@ Portfolio OS
 
 ## Overview
 
-A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or try the shared guest filesystem in Terminal and Text editor.
+A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal.
 
 ## Case study
 

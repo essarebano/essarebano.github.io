@@ -40,6 +40,8 @@ pnpm start
 
 ## Shipping workflow
 
+When asked to check a PR, fix conflicts and update its branch and description as part of the check. If its parent has merged, [retarget the follow-up PR](docs/PR-QUALITY-SPIKE.md#after-a-parent-pr-merges) to the branch that received the parent. Rerun checks and verify mergeability on the latest commit. Merge and deployment approvals remain separate.
+
 1. Identify the requirement, issue and observable acceptance case. Implement the smallest coherent change. Add a failing example for a regression and a story for each shared control. Keep guest text inert, preserve CSP, exclude secrets and private material. Never invent career facts.
 2. Let deterministic checks enforce repeatable rules. The opt-in [pre-push hook](.githooks/pre-push) verifies a clean checked-out branch and runs `pnpm verify`. CI independently checks the pushed SHA with a frozen install and audit. See [hook setup and recovery](docs/PR-QUALITY-SPIKE.md). Never bypass failing gates.
 3. Ask an independent critic to inspect the actual diff and evidence for correctness, UX, accessibility, security, maintainability and boundaries. Fix and retest. If no separate reviewer is available, disclose self-review. Turn repeatable findings into regression checks.

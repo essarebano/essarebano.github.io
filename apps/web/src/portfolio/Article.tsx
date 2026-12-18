@@ -1,3 +1,5 @@
+import { projectDemoUrl } from './demo.ts';
+import { DemoCommand } from './DemoCommand.tsx';
 import type { Content } from '../../build/content';
 
 export const routes = {
@@ -13,10 +15,12 @@ export function Article({
   content,
   route,
   embedded = false,
+  onDemo,
 }: {
   content: Content;
   route: Route;
   embedded?: boolean;
+  onDemo?: () => void;
 }) {
   const Heading = embedded ? 'h2' : 'h1';
   const Subheading = embedded ? 'h3' : 'h2';
@@ -30,7 +34,13 @@ export function Article({
       {about && (
         <>
           <p className="role">{content.Role}</p>
-          <a href="https://github.com/essarebano">github.com/essarebano</a>
+          <a
+            href="https://github.com/essarebano"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            github.com/essarebano (new tab)
+          </a>
           <Subheading>Skills</Subheading>
           <p>{content.Skills}</p>
         </>
@@ -58,11 +68,36 @@ export function Article({
               <p>{content['Case study']}</p>
               <Subheading>Try it</Subheading>
               <p>
-                Save a file named <code>hello.txt</code> in Text editor. Open
-                Terminal and enter <code>cat hello.txt</code> to read it.
+                Read the bundled file in Terminal. Press Run on the example
+                {onDemo
+                  ? ' or choose Read project file if you have a draft'
+                  : ''}
+                .
               </p>
-              <a href="https://github.com/essarebano/essarebano.github.io">
-                View source on GitHub
+              <code className="demo-command">
+                <DemoCommand />
+              </code>
+              <p>
+                {onDemo ? (
+                  <button
+                    type="button"
+                    className="demo-action"
+                    onClick={onDemo}
+                  >
+                    Try in Terminal
+                  </button>
+                ) : (
+                  <a className="demo-action" href={projectDemoUrl}>
+                    Try in Terminal
+                  </a>
+                )}
+              </p>
+              <a
+                href="https://github.com/essarebano/essarebano.github.io"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View source on GitHub (new tab)
               </a>
             </>
           )}
