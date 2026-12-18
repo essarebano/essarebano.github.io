@@ -314,5 +314,6 @@ test('a stalled audio device restores the full reply and permits another attempt
   await button(page, 'Sound off').click();
   await run(page, 'How are you feeling?');
   await expect(page.getByText(/Sound is unavailable/)).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-starts', '1');
   await expect.poll(peak).toBeGreaterThan(0.001);
 });
