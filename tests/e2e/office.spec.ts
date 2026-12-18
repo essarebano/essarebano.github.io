@@ -19,9 +19,9 @@ async function interact(page: Page, x: number, y: number) {
   else await page.mouse.click(...position);
 }
 
-// Keep taps and the Skip key within the startup window even when software
-// rendering is slow. Once login appears, Enter would follow its focused link.
-async function freezeStartup(page: Page) {
+// Keep startup and toast deadlines independent of slow software rendering.
+// Once login appears, Enter would follow its focused link instead of Skip.
+async function pauseOfficeClock(page: Page) {
   await page.clock.install({ time: new Date(2026, 5, 1, 9) });
   await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
 }
@@ -39,7 +39,7 @@ for (const [device, x, y] of [
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await freezeStartup(page);
+    await pauseOfficeClock(page);
     await page.goto('/');
     await expect(page.locator('#scene canvas')).toBeVisible();
     if (device === 'monitor') {
@@ -189,7 +189,7 @@ test('login still skips the second boot with storage disabled', async ({
     });
   });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await freezeStartup(page);
+  await pauseOfficeClock(page);
   await page.goto('/');
   await page.locator('#enter').click();
   await page.locator('#skip').press('Enter');
@@ -672,6 +672,8 @@ test('the 3D television animates its program and holds the picture with reduced 
 test('muting the office keeps the headphones silent until explicit unmute', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await pauseOfficeClock(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Mute sound', exact: true }).click();
   const music = page.locator('[data-object=music]');
@@ -702,11 +704,15 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
       }
     };
   });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await pauseOfficeClock(page);
   await page.goto('/');
   const music = page.locator('[data-object=music]');
   await music.press('Enter');
+  await page.clock.fastForward(3000);
   await expect(page.locator('#toast')).toHaveText('Audio unavailable');
   await expect(music).toHaveAccessibleName('Play music');
+  await page.clock.resume();
   const peak = await outputMeter(page);
   await music.press('Enter');
   await expect(music).toHaveAccessibleName('Pause music');
