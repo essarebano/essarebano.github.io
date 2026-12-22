@@ -38,17 +38,19 @@ It is an opportunity to explore:
 
 ### The Office
 
-The homepage is a small room you can look around in 3D or 2D. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Log In** to reach the desktop. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
+The homepage is a small room you can look around in 3D or 2D. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Continue as guest** to reach the desktop. No account is needed and sound starts off. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
 
 ### The desktop
 
-The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS, which also leads back to the office. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+The launcher opens Profile, Projects, Terminal, Architecture, File explorer, Text editor and Settings. On an empty desktop, **Start here** leads to the profile or the projects in one click. The monitor in the menu bar opens About PortfolioOS, which also leads back to the office.
 
-Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+Windows can be moved, resized, snapped to an edge or tiled. The taskbar brings an app forward or puts it away. On small screens, apps open full screen, and **Home** or browser Back returns to the launcher. **View** changes the theme and window layout. Settings adds reduced motion and **Reset this desktop…**.
 
-On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
+Press Ctrl or Cmd+K, or choose **Commands**, to reach any app, window, setting or decision record. The address follows the app in front, so you can share a link such as [`/desktop.html#app=architecture&doc=0004`](https://essarebano.github.io/desktop.html#app=architecture&doc=0004).
 
-In **Project explorer**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
+Profile and Projects share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+
+In **Projects**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. **Look under the hood** links the source, the architecture, the decisions and Storybook. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
 
 ### The Terminal
 
