@@ -48,10 +48,13 @@ A new window cascades from the active one. [`placeWindow`](../../packages/runtim
 | Input on a title | Result |
 | --- | --- |
 | Mouse click | Selects the window and returns the keyboard to the control last used in it. No panel. |
+| Double-click | Maximizes, and again restores the earlier size and position |
 | Tap, Enter or Space | Opens the move panel. **Move window…** and **Resize window…** in the Window menu open the same panels. |
 | Arrow keys | Move the window by 16 pixels |
 
 [`windowFocus.ts`](../../apps/web/src/desktop/windowFocus.ts) decides where focus goes when a window opens or comes forward: the control last used in it, then the control marked `data-initial-focus`, then the window itself. Terminal marks its prompt. An app that loads late takes focus only while its window still holds it. With a coarse pointer text fields are skipped, so the on-screen keyboard opens only on a tap. While the window itself has focus, Page Up, Page Down, Home, End, Space and the vertical arrows scroll its content.
+
+A floating window resizes from every edge and corner. The mouse targets cover the 2-pixel border and 8 pixels outside it, so they stay clear of the title buttons and scrollbars. They are hidden from assistive technology and add no tab stops. The visible **Resize** button serves touch and the keyboard. The opposite side stays fixed, and [`resizeBounds`](../../packages/runtime/src/geometry.ts) holds the window within its minimum size and the stage.
 
 ## Window motion
 
@@ -60,7 +63,7 @@ The [window runtime](../../packages/runtime/src/windows.ts) owns focus order, bo
 | Interaction | Feedback |
 | --- | --- |
 | Open | The launcher fades as the frame settles from 95% scale in 205 ms. A pending lazy import shows AppLoading. Content appears as soon as it is ready, with a 140 ms fade. |
-| Move or resize | After 4 CSS pixels of travel, a raised shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
+| Move or resize | After 4 CSS pixels of travel, a raised shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Escape or a cancelled pointer puts the window back and saves nothing. [`useWindowGesture`](../../apps/web/src/desktop/useWindowGesture.ts) owns this. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
 | Minimize | The frame becomes inert immediately. It shrinks toward the taskbar over 190 ms, then hides. Drafts and app instances stay mounted. |
 | Restore | A floating window returns from the chosen shortcut over 235 ms. Compact screens use the shorter opening motion. |
 | Maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. |

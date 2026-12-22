@@ -23,6 +23,38 @@ export function clampBounds(bounds: Bounds, minimum: Size, area: Size): Bounds {
   };
 }
 
+export const edges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
+export type Edge = (typeof edges)[number];
+
+/** Resize from one edge or corner. The opposite side stays where it is. */
+export function resizeBounds(
+  start: Bounds,
+  edge: Edge,
+  dx: number,
+  dy: number,
+  minimum: Size,
+  area: Size,
+): Bounds {
+  const right = start.x + start.width;
+  const bottom = start.y + start.height;
+  const within = (size: number, least: number, room: number) =>
+    Math.min(room, Math.max(least, size));
+  let { x, y, width, height } = start;
+  if (edge.includes('e'))
+    width = within(width + dx, minimum.width, area.width - x);
+  if (edge.includes('s'))
+    height = within(height + dy, minimum.height, area.height - y);
+  if (edge.includes('w')) {
+    width = within(width - dx, minimum.width, right);
+    x = right - width;
+  }
+  if (edge.includes('n')) {
+    height = within(height - dy, minimum.height, bottom);
+    y = bottom - height;
+  }
+  return { x, y, width, height };
+}
+
 function titleOverlap(bounds: Bounds, behind: Bounds) {
   const across =
     Math.min(bounds.x + bounds.width, behind.x + behind.width) -

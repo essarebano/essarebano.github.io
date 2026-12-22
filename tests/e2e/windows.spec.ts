@@ -573,3 +573,212 @@ test('scroll keys work in a window opened by keyboard', async ({ page }) => {
     await expect.poll(top).toBeGreaterThan(0.99);
   }
 });
+
+const cursors = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+};
+
+test('every edge and corner resizes with a mouse, within limits', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  // Leave space on every side.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'portfolio.geometry.v1.architecture',
+      '{"x":300,"y":150,"width":500,"height":400}',
+    ),
+  );
+  await page.goto('/desktop.html');
+  await control(page, 'Architecture').click();
+  const frame = appWindow(page, 'Architecture');
+  await expect(frame.getByRole('article')).toBeVisible();
+  if (info.project.name === 'touch') {
+    // Touch keeps the visible handle and gains no invisible targets.
+    await expect(frame.locator('.desk-edge').first()).toBeHidden();
+    await expect(control(page, 'Resize Architecture')).toBeVisible();
+    return;
+  }
+  const box = async () => (await frame.boundingBox())!;
+  const start = await box();
+  const reader = page.getByRole('region', { name: 'Document content' });
+  for (const [edge, cursor] of Object.entries(cursors)) {
+    const x = edge.includes('w') ? 0 : edge.includes('e') ? 1 : 0.5;
+    const y = edge.includes('n') ? 0 : edge.includes('s') ? 1 : 0.5;
+    const point = (b: typeof start) => ({
+      x: b.x + b.width * x,
+      y: b.y + b.height * y,
+    });
+    // Eight pixels outside the frame and the border itself catch the pointer.
+    const hit = (outside: number) =>
+      page.evaluate(
+        ([px, py]) =>
+          document
+            .elementFromPoint(px, py)
+            ?.closest('[data-edge]')
+            ?.getAttribute('data-edge'),
+        [
+          point(start).x + (x === 0.5 ? 0 : (2 * x - 1) * outside),
+          point(start).y + (y === 0.5 ? 0 : (2 * y - 1) * outside),
+        ],
+      );
+    expect(await hit(7)).toBe(edge);
+    expect(await hit(-1)).toBe(edge);
+    expect(await hit(-3)).toBeUndefined();
+
+    const drag = async (dx: number, dy: number) => {
+      const from = point(await box());
+      const outside = (at: number) => (at === 0.5 ? 0 : (2 * at - 1) * 3);
+      await page.mouse.move(from.x + outside(x), from.y + outside(y));
+      await page.mouse.down();
+      await page.mouse.move(
+        from.x + outside(x) + dx,
+        from.y + outside(y) + dy,
+        {
+          steps: 4,
+        },
+      );
+    };
+    const across = x === 0 ? -24 : x === 1 ? 24 : 0;
+    const down = y === 0 ? -16 : y === 1 ? 16 : 0;
+    await drag(across || 9, down || 9);
+    await expect(frame).toHaveAttribute('data-phase', 'resizing');
+    await expect(frame.locator(`[data-edge=${edge}]`)).toHaveCSS(
+      'cursor',
+      cursor,
+    );
+    const grown = {
+      x: start.x + (x === 0 ? across : 0),
+      y: start.y + (y === 0 ? down : 0),
+      width: start.width + Math.abs(across),
+      height: start.height + Math.abs(down),
+    };
+    expect(await box()).toEqual(grown);
+    await page.mouse.up();
+    await expect(frame).toHaveAttribute('data-phase', 'idle');
+    expect(await box()).toEqual(grown);
+
+    // Pull far past the opposite side: the minimum holds and nothing moves.
+    await drag(across * -100, down * -100);
+    await page.mouse.up();
+    const least = await box();
+    expect(least.width).toBe(across ? 290 : grown.width);
+    expect(least.height).toBe(down ? 220 : grown.height);
+    expect(least.x).toBe(x ? grown.x : grown.x + grown.width - 290);
+    expect(least.y).toBe(y ? grown.y : grown.y + grown.height - 220);
+
+    // Push far past the screen, then give up with Escape.
+    const stage = (await page.locator('.desk-area').boundingBox())!;
+    await drag(across * 100, down * 100);
+    const most = await box();
+    expect(most.x).toBeGreaterThanOrEqual(0);
+    expect(most.y).toBeGreaterThanOrEqual(stage.y);
+    expect(most.x + most.width).toBeLessThanOrEqual(stage.width);
+    // The stage measures itself in whole pixels.
+    expect(most.y + most.height).toBeLessThanOrEqual(
+      stage.y + Math.ceil(stage.height),
+    );
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await box()).toEqual(least);
+
+    await page.reload();
+    await control(page, 'Architecture').click();
+    await expect(reader).toBeVisible();
+    expect(await box()).toEqual(start);
+  }
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+
+  // The targets stay off the title buttons and scrollbars, and out of the tab order.
+  const covered = await frame.evaluate((element) => {
+    const close = element
+      .querySelector('.desk-title button:last-child')!
+      .getBoundingClientRect();
+    const pane = element
+      .querySelector('.desk-content')!
+      .getBoundingClientRect();
+    return [
+      [close.right - 1, close.top + 1],
+      [close.right - 1, close.bottom - 1],
+      [pane.right - 1, pane.top + 1],
+      [pane.right - 1, pane.top + pane.height / 2],
+      [pane.right - 1, pane.bottom - 1],
+    ].map(([x, y]) => document.elementFromPoint(x, y)!.className);
+  });
+  expect(covered).not.toContain('desk-edge');
+  await expect(frame.locator('.desk-edge[tabindex]')).toHaveCount(0);
+  await expect(frame.locator('.desk-edge:not([aria-hidden=true])')).toHaveCount(
+    0,
+  );
+});
+
+test('a cancelled drag puts the window back and saves nothing', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Drives a mouse pointer.');
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await control(page, 'Terminal').click();
+  const frame = appWindow(page, 'Terminal');
+  await expect(prompt(page)).toBeFocused();
+  await prompt(page).fill('draft');
+  const start = await frame.boundingBox();
+  const handles = [
+    control(page, 'Move Terminal'),
+    control(page, 'Resize Terminal'),
+    frame.locator('[data-edge=w]'),
+  ];
+  for (const handle of handles)
+    for (const how of ['Escape', 'pointercancel']) {
+      const at = (await handle.boundingBox())!;
+      const x = at.x + Math.min(30, at.width / 2);
+      const y = at.y + Math.min(20, at.height / 2);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 40, y + 30, { steps: 3 });
+      expect(await frame.boundingBox()).not.toEqual(start);
+      if (how === 'Escape') await page.keyboard.press('Escape');
+      else
+        await handle.dispatchEvent('pointercancel', {
+          pointerId: 1,
+          bubbles: true,
+        });
+      expect(await frame.boundingBox()).toEqual(start);
+      await page.mouse.move(x + 80, y + 60);
+      await page.mouse.up();
+      expect(await frame.boundingBox()).toEqual(start);
+    }
+  await expect(page.locator('.geometry-panel')).toHaveCount(0);
+  await expect(prompt(page)).toHaveValue('draft');
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem('portfolio.geometry.v1.terminal'),
+    ),
+  ).toBeNull();
+});
+
+test('double-clicking a title maximizes, then restores the earlier bounds', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await control(page, 'Settings').click();
+  const title = control(page, 'Move Settings');
+  await title.press('ArrowRight');
+  const frame = appWindow(page, 'Settings');
+  const start = await frame.boundingBox();
+  // Playwright waits for an enabled target, and a maximized title cannot move.
+  const twice = { position: { x: 30, y: 20 }, force: true };
+  await title.dblclick(twice);
+  await expect.poll(async () => (await frame.boundingBox())?.width).toBe(1200);
+  await expect(page.locator('.geometry-panel')).toHaveCount(0);
+  await title.dblclick(twice);
+  await expect.poll(() => frame.boundingBox()).toEqual(start);
+});

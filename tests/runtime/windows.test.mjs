@@ -4,7 +4,9 @@ import { launcherApps } from '../../apps/web/src/desktop/apps.ts';
 import {
   createWindowRuntime,
   clampBounds,
+  edges,
   placeWindow,
+  resizeBounds,
   tileWindows,
 } from '../../packages/runtime/src/windows.ts';
 const area = { width: 600, height: 480 };
@@ -150,4 +152,36 @@ test('a window opened over a rearranged desktop covers as little as it can', () 
     height: 300,
   });
   assert.deepEqual(placeWindow(app, [], stage), app.initial);
+});
+
+test('each edge and corner resizes its own sides within the minimum and the stage', () => {
+  const start = { x: 100, y: 90, width: 300, height: 250 };
+  const sides = (b) => ({
+    w: b.x,
+    n: b.y,
+    e: b.x + b.width,
+    s: b.y + b.height,
+  });
+  for (const edge of edges) {
+    for (const [dx, dy] of [
+      [20, 30],
+      [-20, -30],
+      [5000, 5000],
+      [-5000, -5000],
+    ]) {
+      const next = resizeBounds(start, edge, dx, dy, app.minimum, area);
+      assert.deepEqual(clampBounds(next, app.minimum, area), next, edge);
+      const before = sides(start);
+      const after = sides(next);
+      for (const side of 'nesw')
+        if (!edge.includes(side))
+          assert.equal(after[side], before[side], `${edge} moved ${side}`);
+      if (Math.abs(dx) === 20)
+        for (const side of edge)
+          assert.equal(
+            after[side] - before[side],
+            'ew'.includes(side) ? dx : dy,
+          );
+    }
+  }
 });

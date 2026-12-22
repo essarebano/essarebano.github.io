@@ -55,7 +55,8 @@
 }
 .desk-area {
   position: relative;
-  overflow: hidden;
+  /* Unlike hidden, clip can never be scrolled to a window's outer edge. */
+  overflow: clip;
 }
 .desk-frame {
   position: absolute;
@@ -200,6 +201,85 @@
 }
 .desk-frame[data-phase='minimizing'] {
   pointer-events: none;
+}
+/* Mouse targets over the 2px border and 8px outside it, clear of the title
+   buttons and scrollbars. Touch uses the Resize button. */
+.desk-edge {
+  position: absolute;
+  inset: -10px;
+  touch-action: none;
+}
+.desk-edge[data-edge='n'] {
+  bottom: auto;
+  height: 10px;
+  cursor: ns-resize;
+}
+.desk-edge[data-edge='s'] {
+  top: auto;
+  height: 10px;
+  cursor: ns-resize;
+}
+.desk-edge[data-edge='w'] {
+  right: auto;
+  width: 10px;
+  cursor: ew-resize;
+}
+.desk-edge[data-edge='e'] {
+  left: auto;
+  width: 10px;
+  cursor: ew-resize;
+}
+.desk-edge:is([data-edge='nw'], [data-edge='se']) {
+  width: 26px;
+  height: 26px;
+  cursor: nwse-resize;
+}
+.desk-edge:is([data-edge='ne'], [data-edge='sw']) {
+  width: 26px;
+  height: 26px;
+  cursor: nesw-resize;
+}
+.desk-edge[data-edge='nw'] {
+  clip-path: polygon(0 0, 100% 0, 100% 10px, 10px 10px, 10px 100%, 0 100%);
+}
+.desk-edge[data-edge='ne'] {
+  left: auto;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(100% - 10px) 100%,
+    calc(100% - 10px) 10px,
+    0 10px
+  );
+}
+.desk-edge[data-edge='sw'] {
+  top: auto;
+  clip-path: polygon(
+    0 0,
+    10px 0,
+    10px calc(100% - 10px),
+    100% calc(100% - 10px),
+    100% 100%,
+    0 100%
+  );
+}
+.desk-edge[data-edge='se'] {
+  top: auto;
+  left: auto;
+  clip-path: polygon(
+    calc(100% - 10px) 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 calc(100% - 10px),
+    calc(100% - 10px) calc(100% - 10px)
+  );
+}
+@media not (any-pointer: fine) {
+  .desk-edge {
+    display: none;
+  }
 }
 .geometry-panel {
   margin: 0.25rem;
