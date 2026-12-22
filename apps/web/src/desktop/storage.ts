@@ -125,6 +125,12 @@ export const readOfficeGuest = () =>
   false;
 export const writeOfficeGuest = () => writeRecord('office.guest.v1', true);
 
+// Set once the office has pointed out what a visitor can touch.
+export const readOfficeMarked = () =>
+  readRecord('office.marked.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeMarked = () => writeRecord('office.marked.v1', true);
+
 export const historyLimit = 100;
 export const desktopHistory = {
   read() {

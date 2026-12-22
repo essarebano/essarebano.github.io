@@ -1,34 +1,54 @@
 import { drawDate } from './calendar';
 import { clockFace } from './decor';
+import { about } from './objects';
 import { start } from './pixel';
 import { pins } from './pins';
 import { landscape } from './scenery';
 
-// Temporary, pointer-transparent close-ups stay attached to their object.
-export function createDetail(element, project, state) {
-  const root = document.documentElement;
-  let timer, anchor;
-  function hide() {
-    clearTimeout(timer);
+function make(tag, props) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+// Notes stay beside their object until the visitor dismisses them.
+export function createDetail(element, placement, state, mark) {
+  let anchor, opener, size;
+  /** Returns whether a note was open, so Escape does one thing at a time. */
+  function hide(restore = false) {
+    if (element.hidden) return false;
+    const held = element.contains(document.activeElement);
     element.hidden = true;
     element.replaceChildren();
+    anchor = undefined;
+    if (restore && held) opener?.focus({ preventScroll: true });
+    mark();
+    return true;
   }
   function place() {
-    if (element.hidden) return;
-    const key = element.className === 'note' ? 'board' : element.className;
-    const [x, y] = project(key, ...anchor);
-    const clamp = (v, size, limit) =>
-      Math.max(8, Math.min(v - size / 2, limit - size - 8));
-    element.style.left = clamp(x, element.offsetWidth, root.clientWidth) + 'px';
-    element.style.top =
-      clamp(y, element.offsetHeight, root.clientHeight) + 'px';
+    if (!element.hidden) placement.put(element, anchor, size);
   }
-  function show(kind, point) {
+  // Keyboard and assistive visitors pass the object they came from. Focus
+  // moves into the note and returns there when it closes.
+  function show(key, kind, name, content, from) {
     hide();
-    anchor = point;
+    anchor = key;
+    mark();
+    opener = from;
     element.className = kind;
+    element.setAttribute('aria-label', name);
+    element.setAttribute('aria-describedby', 'detailText');
+    const close = make('button', {
+      className: 'close',
+      textContent: '✕',
+      onclick: () => hide(true),
+    });
+    close.setAttribute('aria-label', 'Close note');
+    element.append(...content, close);
     element.hidden = false;
-    timer = setTimeout(hide, 5500);
+    refresh();
+    size = { width: element.offsetWidth, height: element.offsetHeight };
+    place();
+    if (from)
+      (element.querySelector('a') ?? close).focus({ preventScroll: true });
   }
   function refresh() {
     if (element.hidden || element.className === 'note') return;
@@ -46,28 +66,36 @@ export function createDetail(element, project, state) {
         : state.now.toLocaleDateString('en-US', { dateStyle: 'full' }),
     );
   }
-  function magnify(kind, point) {
-    show(kind, point);
-    const canvas = document.createElement('canvas');
-    canvas.width = kind === 'clock' ? 42 : 24;
-    canvas.height = kind === 'clock' ? 46 : 30;
+  function magnify(key, from) {
+    const canvas = make('canvas', {
+      id: 'detailText',
+      width: key === 'clock' ? 42 : 24,
+      height: key === 'clock' ? 46 : 30,
+    });
     canvas.setAttribute('role', 'img');
-    element.append(canvas);
-    refresh();
-    place();
+    show(key, key, about(key), [canvas], from);
   }
-  function pin(index, point) {
+  function text(title, words) {
+    return [
+      make('strong', { textContent: title }),
+      make('p', { id: 'detailText', textContent: words }),
+    ];
+  }
+  function pin(index, from) {
     const post = pins[index];
-    show('note', point);
+    const content = text(post.title, post.text);
     if (post.picture) {
-      const photo = document.createElement('canvas');
+      const photo = make('canvas', {});
       landscape(photo, post.picture === 'moon');
-      element.append(photo);
+      content.push(photo);
     }
-    const title = document.createElement('strong');
-    title.textContent = post.title;
-    element.append(title, post.text);
-    place();
+    show('board', 'note', about('board', post.title), content, from);
   }
-  return { hide, place, magnify, refresh, pin };
+  // A door names its page and leaves only when the visitor follows the link.
+  function door(key, words, page, href, from) {
+    const link = make('a', { href, textContent: 'Open ' + page + ' →' });
+    const content = [...text(about(key), words), link];
+    show(key, 'note', about(key), content, from);
+  }
+  return { hide, place, magnify, refresh, pin, door, subject: () => anchor };
 }

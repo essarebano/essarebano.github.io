@@ -323,6 +323,18 @@ footer button {
   height: 28px;
   filter: drop-shadow(1px 2px #190f21);
 }
+.hint :is(span, small) {
+  display: block;
+}
+.hint small {
+  margin-top: 4px;
+  font-size: 20px;
+}
+@media (pointer: coarse) {
+  .hint small {
+    display: none;
+  }
+}
 .primary {
   --bg: var(--yellow);
   --top: #fff1b9;
@@ -335,6 +347,15 @@ footer button {
 .primary svg {
   width: 24px;
 }
+/* Ways to look around without dragging. */
+#look {
+  display: flex;
+  gap: 12px;
+  margin: 0 auto 0 28px;
+}
+#look rect {
+  fill: #fff2d6;
+}
 #hotspots button {
   position: fixed;
   pointer-events: none;
@@ -342,27 +363,28 @@ footer button {
   width: 30px;
   height: 30px;
 }
+/* Scripts place labels and messages beside their object. */
 #tooltip,
 #toast:not(:empty) {
   position: fixed;
+  top: 0;
+  left: 0;
   pointer-events: none;
-  transform: translate(-50%, -100%);
   padding: 7px 12px 10px;
   font-size: 22px;
   z-index: 2;
+  width: max-content;
+  max-width: min(300px, 100vw - 16px);
+  white-space: normal;
+  text-align: center;
 }
 #toast:not(:empty) {
+  color: var(--yellow);
+}
+#toast:not(.beside, :empty) {
   top: 10%;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--yellow);
-}
-#tooltip,
-#toast:not(:empty) {
-  max-width: calc(100vw - 20px);
-  white-space: normal;
-  width: max-content;
-  text-align: center;
 }
 #lighting {
   position: fixed;
@@ -399,20 +421,41 @@ footer button {
 #lighting button:focus-visible,
 body:is([data-time='morning'], [data-time='day'])
   :is(#hotspots, header, footer)
-  button:focus-visible {
+  button:focus-visible,
+#detail :focus-visible {
   outline-color: #462042;
   box-shadow: 0 0 0 5px #fff1cf;
 }
 #lighting button:focus-visible {
   outline-offset: -3px;
 }
-#detail,
-#tvNotice {
+#markers span {
   position: fixed;
+  translate: -50% -50%;
   pointer-events: none;
-  z-index: 1;
+  animation: glint 0.9s steps(6) 2 backwards;
+}
+#markers svg {
+  width: 33px;
+  height: 33px;
+}
+@keyframes glint {
+  from {
+    scale: 0;
+  }
+  40% {
+    scale: 1.4;
+  }
+  70% {
+    scale: 0.7;
+  }
 }
 #detail {
+  position: fixed;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   filter: drop-shadow(0 4px 0 #25132c80);
 }
 #detail canvas {
@@ -424,29 +467,65 @@ body:is([data-time='morning'], [data-time='day'])
 .calendar canvas {
   width: 120px;
 }
-.note {
-  max-width: min(246px, 85vw);
+#detail .close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: #fff0cf;
+  background: var(--plum);
+  border: 3px solid var(--edge);
+}
+#detail :focus-visible {
+  outline-offset: -1px;
+}
+#detail.note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  max-width: min(290px, 100vw - 16px);
   padding: 12px;
   background: #fff0c8;
   border: 3px solid var(--edge);
   color: #38223c;
-  white-space: pre-line;
   font:
     15px/1.3 'Pixelify Sans',
     monospace;
 }
+.note :is(p, a, canvas) {
+  grid-column: 1 / -1;
+}
 .note strong {
-  display: block;
+  align-self: center;
   font:
     26px/1 'Jersey 10',
     monospace;
-  margin-bottom: 5px;
+}
+.note p {
+  margin: 0;
+  white-space: pre-line;
+}
+.note .close {
+  grid-area: 1 / 2;
+  font:
+    24px/1 'Jersey 10',
+    monospace;
+}
+.note a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: #302035;
+  background: var(--yellow);
+  border: 3px solid var(--edge);
+  font:
+    24px/1 'Jersey 10',
+    monospace;
 }
 .note canvas {
   width: 100%;
   max-height: 24vh;
   object-fit: cover;
-  margin-bottom: 8px;
 }
 /* The TV up close, for playing the race. */
 #race {
@@ -508,27 +587,6 @@ body:is([data-time='morning'], [data-time='day'])
     margin: 4px 0;
   }
 }
-#tvNotice:not(:empty) {
-  transform-origin: top right;
-  transform: skewY(26.565deg);
-  background: #10162c;
-  border-left: 3px solid #f08a6f;
-  padding: 2px 5px;
-  color: #fff5df;
-  font-size: clamp(14px, 1.95vh, 24px);
-  white-space: pre;
-  text-align: right;
-}
-body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
-  border-color: #79ffca;
-}
-@media (max-width: 650px), (max-height: 620px) {
-  #tvNotice:not(:empty) {
-    transform: translateY(-100%);
-    font-size: 15px;
-    box-shadow: 0 2px #291e41;
-  }
-}
 @media (max-width: 760px), (max-height: 560px) {
   header,
   footer {
@@ -580,8 +638,29 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
     gap: 5px;
     letter-spacing: 0;
   }
-  #toast:not(:empty) {
+  #toast:not(.beside, :empty) {
     top: max(72px, 14%);
+  }
+  #look {
+    gap: 10px;
+    margin-left: 16px;
+  }
+  /* These stand in for a drag, so keep them easy to tap. */
+  #look .panel {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  #look {
+    position: absolute;
+    bottom: calc(100% + 16px);
+    left: 50%;
+    margin: 0;
+    translate: -50%;
+  }
+  .hint small {
+    display: none;
   }
 }
 @media (max-width: 370px) {
