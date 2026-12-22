@@ -1,19 +1,19 @@
 .desk-palette {
   width: min(34rem, 100% - 1.5rem);
   margin-top: 5dvh;
-  padding: 0.75rem;
+  padding: var(--space-3);
 }
 .palette-search {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 .palette-search input {
   flex: 1;
   min-width: 0;
   min-height: 44px;
   box-sizing: border-box;
-  padding-inline: 0.6rem;
-  border: 1px solid var(--ink);
+  padding-inline: var(--space-2);
+  border: var(--border);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -27,26 +27,24 @@
   outline-offset: -3px;
 }
 .desk-palette p {
-  margin: 0.5rem 0 0.2rem;
-  font-size: 0.875rem;
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--type-s);
 }
 .desk-palette [role='listbox'] {
   /* Leaves room for the on-screen keyboard of a phone. */
   max-height: min(26rem, 45dvh);
   overflow: auto;
 }
-.desk-palette [role='group'] p {
-  font-weight: 600;
-}
 .desk-palette [role='option'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   box-sizing: border-box;
   min-height: 44px;
-  padding: 0.3rem 0.6rem;
+  padding: var(--space-1) var(--space-2);
   color: inherit;
+  font: var(--lettering-s);
   text-decoration: none;
   cursor: pointer;
 }
@@ -60,19 +58,15 @@
 }
 .desk-palette [role='option'] span {
   flex: none;
-  font-size: 0.875rem;
+  font: var(--type-s) var(--font-text);
 }
 
-.palette-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font: inherit;
+.palette-icon {
+  width: 2rem;
+  height: 2rem;
 }
 .palette-button kbd {
-  font: inherit;
-  font-size: 0.8125rem;
+  font: var(--type-s) var(--font-text);
 }
 @media not (any-pointer: fine) {
   .palette-button kbd {
@@ -80,14 +74,11 @@
   }
 }
 @media (max-width: 860px) {
-  .palette-button :is(span, kbd) {
-    position: absolute;
-    clip-path: inset(50%);
+  .desk-menu > .palette-button {
+    width: 44px;
+    padding: 0;
   }
-}
-/* The title gives way to Home on a phone. Screen readers keep it. */
-@media (max-width: 525px) {
-  .desk-menu:has(> button:last-child) h1 {
+  .palette-button :is(.palette-label, kbd) {
     position: absolute;
     clip-path: inset(50%);
   }

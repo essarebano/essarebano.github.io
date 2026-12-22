@@ -1,4 +1,4 @@
-import { Button } from '@portfolio/ui';
+import { Button, Icon } from '@portfolio/ui';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import './palette.css';
 
@@ -34,20 +34,15 @@ export function PaletteButton({ open }: { open: () => void }) {
   return (
     <button
       type="button"
-      className="palette-button"
+      className="action palette-button"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
       onClick={open}
     >
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
-        <path
-          d="M11 7A4 4 0 1 1 3 7a4 4 0 0 1 8 0Zm-1 3 4 4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-      </svg>
-      <span>Commands</span>
+      <span className="palette-icon">
+        <Icon name="search" />
+      </span>
+      <span className="palette-label">Commands</span>
       <kbd aria-hidden="true">{mac ? '⌘K' : 'Ctrl K'}</kbd>
     </button>
   );

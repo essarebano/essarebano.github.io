@@ -1098,7 +1098,7 @@ test('the corner grip fits its pointer and leaves Terminal usable', async ({
   });
   expect(under).toBe(0);
 
-  await page.reload();
+  await page.goto('/desktop.html');
   await control(page, 'Text editor').click();
   const editor = appWindow(page, 'Text editor');
   const text = (await editor
