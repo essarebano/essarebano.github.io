@@ -24,7 +24,7 @@ for (const direct of [true, false]) {
       await expect(page.getByRole('log')).toBeEmpty();
       await button(page, 'Run').click();
       await expect(page.getByRole('log')).toContainText('Portfolio OS');
-      await expect(page.getByRole('log')).toContainText('browser desktop');
+      await expect(page.getByRole('log')).toContainText('Next step:');
       const trace = direct
         ? page.getByRole('link', {
             name: 'How this file is read (new tab)',

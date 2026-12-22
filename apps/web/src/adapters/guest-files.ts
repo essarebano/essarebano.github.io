@@ -79,9 +79,16 @@ export const guestFiles = createFilesystem({
   trusted: {
     [projectFile]:
       demoProject.title +
-      '\n' +
-      demoProject.summary +
-      '\n/projects/portfolio-os/',
+      `: engineering notes
+
+- This browser desktop is a static site on GitHub Pages. It has no server code.
+- One Zustand store holds the position, size and order of every window.
+- The window, file and shell packages never import React. Lint rules check this.
+- You are reading text that came with the page. Files you save go to IndexedDB, or last for the session without it.
+- A browser test keeps the first desktop scripts within 200 KiB after gzip.
+
+Next step: in Terminal, choose How this file is read. It follows this command from the prompt to the text you see here.
+`,
     '/portfolio/Projects/.postcard':
       'I left a little light on in the last window.\nIf you ever get lost, follow the blinking cursor home.\nOpen in Terminal with cat /portfolio/Projects/.postcard',
     '/system/version.txt': version + '\n',

@@ -144,6 +144,44 @@
   background: var(--selected, #c4e3fe);
 }
 
+.portfolio .text-link {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--focus, #124eb3);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.portfolio .evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio .evidence li {
+  margin: 0;
+}
+.portfolio .evidence :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid currentColor;
+  font: inherit;
+  font-weight: 600;
+  color: var(--focus, #124eb3);
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+.portfolio .evidence :is(a, button):hover {
+  background: var(--hover, #e0e9e6);
+}
+
 /* Links on their own line get a full-height tap target. */
 .portfolio .standalone {
   display: inline-flex;

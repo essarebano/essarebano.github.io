@@ -2,6 +2,7 @@ import { apps, launcherApps, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
 import { Icon, Shortcut, Menu, AppLoading } from '@portfolio/ui';
 import {
+  type ComponentProps,
   type ComponentType,
   lazy,
   Suspense,
@@ -109,7 +110,8 @@ function PortfolioLinks({ menu = false }: { menu?: boolean }) {
 
 function Desktop() {
   const [demoRequest, setDemoRequest] = useState(0);
-  const [traceRequest, setTraceRequest] = useState(0);
+  const [architectureRequest, setArchitectureRequest] =
+    useState<ComponentProps<typeof Architecture>['request']>();
   const windows = useSyncExternalStore(runtime.subscribe, runtime.getState);
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
@@ -256,6 +258,8 @@ function Desktop() {
 
   useEffect(() => {
     function navigate(event: PopStateEvent) {
+      // Nothing behind an open dialog can take focus.
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
       // History can bring forward an app from this session. Reload starts empty.
       const id: unknown = event.state?.portfolioApp;
       const skipEmptyEntry = staleAppEntry.current && !id && !activeWindow();
@@ -300,6 +304,11 @@ function Desktop() {
     }
     runtime.launch(id, bounds);
     focusElement('window-' + id, source);
+  }
+
+  function openArchitecture(view: 'overview' | 'decisions' | 'file') {
+    setArchitectureRequest((last) => ({ id: (last?.id ?? 0) + 1, view }));
+    launch('architecture');
   }
 
   function home() {
@@ -359,7 +368,7 @@ function Desktop() {
       setEditor(undefined);
     }
     if (close && id === 'terminal') setDemoRequest(0);
-    if (close && id === 'architecture') setTraceRequest(0);
+    if (close && id === 'architecture') setArchitectureRequest(undefined);
     if (close) runtime.close(id);
     else runtime.minimize(id);
     const next = activeWindow();
@@ -493,6 +502,7 @@ function Desktop() {
                     setDemoRequest((value) => value + 1);
                     launch('terminal');
                   }}
+                  onArchitecture={openArchitecture}
                 />
               );
               break;
@@ -503,10 +513,7 @@ function Desktop() {
                   embedded
                   demoRequest={demoRequest}
                   onProject={() => launch('projects')}
-                  onTrace={() => {
-                    setTraceRequest((value) => value + 1);
-                    launch('architecture');
-                  }}
+                  onTrace={() => openArchitecture('file')}
                   historyStore={desktopHistory}
                   active={!win.minimized && active?.id === win.id}
                   reduced={reduceMotion}
@@ -515,7 +522,7 @@ function Desktop() {
               break;
             case 'architecture':
               content = (
-                <Architecture title={app.title} traceRequest={traceRequest} />
+                <Architecture title={app.title} request={architectureRequest} />
               );
               break;
             case 'files':

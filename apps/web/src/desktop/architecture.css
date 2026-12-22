@@ -123,12 +123,16 @@
   max-width: 75rem;
 }
 .architecture [data-diagram='build-and-release'] {
-  max-width: 44rem;
+  max-width: 32rem;
 }
-.zoom-actions {
+.diagram-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
-.zoom-actions button {
+.diagram-bar button {
   min-width: 44px;
 }
 .zoom-actions output {
@@ -136,13 +140,59 @@
   text-align: center;
 }
 .diagram-viewport {
+  position: relative;
   max-height: max(140px, 100cqh - 9rem);
   overflow: auto;
   border: 1px solid var(--ink);
 }
 .diagram-viewport img {
   display: block;
+  max-width: none;
   height: auto;
+}
+.architecture article .diagram-viewport img {
+  cursor: zoom-in;
+}
+.architecture .diagram-dialog {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: max(0.5rem, env(safe-area-inset-top))
+    max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom))
+    max(0.5rem, env(safe-area-inset-left));
+  background: var(--paper);
+  color: var(--ink);
+}
+.diagram-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.diagram-dialog .diagram-viewport {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+  /* One finger moves the diagram. Two fingers zoom it, not the page. */
+  touch-action: pan-x pan-y;
+}
+.architecture .diagram-dialog img {
+  margin-inline: auto;
+  cursor: auto;
+}
+.decision-list {
+  list-style: none;
+  padding: 0;
+}
+.decision-list li {
+  margin: 0.4rem 0;
+}
+.decision-list button {
+  width: 100%;
+  text-align: left;
 }
 .architecture details {
   border-top: 1px solid var(--ink);
