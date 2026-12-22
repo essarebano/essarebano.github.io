@@ -1,14 +1,6 @@
 /* The shared look of every surface. docs/portfolio-os/DESIGN.md explains it.
    Static pages and the missing page load this file as /tokens.css. */
 
-@font-face {
-  font-family: 'Jersey 10';
-  src: url('/fonts/jersey-10-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
 /* One pixel of the design is 75 of 1400 units. This makes it one CSS pixel at
    16px, so multiples of 16px stay sharp and the system font fits meanwhile. */
 @font-face {
@@ -30,7 +22,6 @@
 
 :root {
   /* Lettering */
-  --font-pixel: 'Jersey 10', monospace;
   --font-text: system-ui, sans-serif;
   --font-code: 'Fira Code', monospace;
 
@@ -99,6 +90,7 @@
   --wallpaper: #aeced6;
   --pattern: #7497a6;
   --shade: #19263366;
+  color-scheme: light;
 }
 [data-theme='dark'] {
   --icon-edge: #b5dded;

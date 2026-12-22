@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const pages = ['/about/', '/projects/', '/projects/portfolio-os/', '/resume/'];
 
@@ -79,6 +79,154 @@ test('the desktop uses it for titles, menus, icons and buttons', async ({
   }
 });
 
+test('the office, login and Terminal use it at sharp sizes too', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [320, 568],
+    [740, 360],
+  ]) {
+    const at = ` at ${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('#enter')).toBeVisible();
+    await expectSharp(page, 'office' + at);
+    await page.locator('#time').click();
+    await expectSharp(page, 'room settings' + at);
+    await page.locator('#time').click();
+    // Keyboard visitors reach the same note a click opens.
+    await page.locator('[data-object=board]').first().press('Enter');
+    await expect(page.locator('#detail strong')).toBeVisible();
+    await expectSharp(page, 'note' + at);
+    // Reading text is not lettering.
+    expect(
+      await page
+        .locator('#detail p')
+        .evaluate((el) => getComputedStyle(el).fontFamily),
+    ).toContain('system-ui');
+    await page.keyboard.press('Escape');
+    await page.locator('#enter').click();
+    await expect(page.locator('#loginButton')).toBeVisible();
+    await expectSharp(page, 'login' + at);
+    const words = (await lettering(page)).map(({ text }) => text);
+    expect(words).toEqual(
+      expect.arrayContaining(['Essa’s desktop', 'Guest', 'Back to office']),
+    );
+    await page.goto('/terminal.html');
+    await expect(page.locator('.masthead')).toBeVisible();
+    await expectSharp(page, 'Terminal' + at);
+    await page.goto('about:blank');
+  }
+});
+
+test('lettering drawn over the scenery keeps its contrast', async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A page without a policy that forbids reading the pictures back.
+  const lab = await context.newPage();
+  const contrast = async (target: Locator) => {
+    const color = await target.evaluate((el) => {
+      const { color } = getComputedStyle(el);
+      el.style.visibility = 'hidden';
+      return color.match(/\d+/g)!.slice(0, 3).map(Number);
+    });
+    const shot = await page.screenshot({ clip: (await target.boundingBox())! });
+    await target.evaluate((el) => (el.style.visibility = ''));
+    return lab.evaluate(
+      async ([png, color]) => {
+        const reply = await fetch('data:image/png;base64,' + png);
+        const image = await createImageBitmap(await reply.blob());
+        const pen = new OffscreenCanvas(image.width, image.height).getContext(
+          '2d',
+        )!;
+        pen.drawImage(image, 0, 0);
+        const { data } = pen.getImageData(0, 0, image.width, image.height);
+        const luminance = (rgb: number[]) => {
+          const [r, g, b] = rgb.map((c) =>
+            c / 255 <= 0.04045
+              ? c / 255 / 12.92
+              : ((c / 255 + 0.055) / 1.055) ** 2.4,
+          );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const text = luminance(color);
+        const ratios = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const ground = luminance([data[i], data[i + 1], data[i + 2]]);
+          ratios.push(
+            (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05),
+          );
+        }
+        // Stars and birds are a few pixels each, so skip the lowest 2%.
+        return ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.02)];
+      },
+      [shot.toString('base64'), color] as const,
+    );
+  };
+  for (const hour of [9, 14, 18, 22]) {
+    await page.clock.setFixedTime(new Date(2026, 5, 1, hour));
+    await page.goto('/');
+    await expect(page.locator('#enter')).toBeVisible();
+    for (const part of ['.brand', '.hint > div'])
+      expect(
+        await contrast(page.locator(part)),
+        `${part} at ${hour}:00`,
+      ).toBeGreaterThanOrEqual(4.5);
+    await page.locator('#enter').click();
+    await expect(page.locator('#loginButton')).toBeVisible();
+    // Let the login screen fade in.
+    await page.waitForFunction(
+      () => !document.getAnimations().some((a) => a.playState === 'running'),
+    );
+    for (const part of ['#date', '#login time'])
+      expect(
+        await contrast(page.locator(part)),
+        `${part} at ${hour}:00`,
+      ).toBeGreaterThanOrEqual(4.5);
+    await page.goto('about:blank');
+  }
+});
+
+test('Terminal keeps its colors inside its frame, under the site header', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const color = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const [colorScheme, paper] of [
+    ['light', 'rgb(255, 253, 244)'],
+    ['dark', 'rgb(33, 47, 60)'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/terminal.html');
+    await expect(page.locator('.masthead')).toHaveCSS(
+      'background-color',
+      paper,
+    );
+    expect(await color('.window')).toBe('rgb(40, 42, 54)');
+    await expect(page.locator('.masthead img')).toHaveAttribute(
+      'src',
+      '/favicon.svg',
+    );
+  }
+  // Every link stays on screen on the narrowest phone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const link of await page.locator('.masthead a').all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('late lettering moves nothing on the page', async ({ page }) => {
   let deliver = () => {};
   await page.route('**/jersey-10-latin.woff2', async (route) => {
@@ -93,19 +241,29 @@ test('late lettering moves nothing on the page', async ({ page }) => {
     );
   const boxes = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll('main, h1, h2, p, nav a')].map((el) => {
+      [
+        ...document.querySelectorAll(
+          'main, header, footer, h1, h2, p, nav a, button',
+        ),
+      ].map((el) => {
         const box = el.getBoundingClientRect();
         return [box.top, box.height];
       }),
     );
   for (const width of [1440, 412, 390, 360])
-    for (const path of pages) {
+    for (const path of [...pages, '/', '/desktop.html', '/terminal.html']) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path, { waitUntil: 'commit' });
       await expect.poll(font).toBe('loading');
       // Text already shows in the system font.
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(
+        path === '/'
+          ? page.locator('#enter')
+          : page.getByRole('heading', { level: 1 }).first(),
+      ).toBeVisible();
       await page.waitForFunction(() => document.readyState !== 'loading');
+      if (path === '/desktop.html')
+        await expect(page.locator('.desk-launcher')).toBeVisible();
       const before = await boxes();
       deliver();
       await expect.poll(font).toBe('loaded');

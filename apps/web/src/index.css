@@ -21,9 +21,8 @@
 :root {
   font-family:
     'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  color: var(--text);
-  background: #191a21;
-  color-scheme: dark;
+  color: var(--ink);
+  background: var(--wallpaper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -57,18 +56,13 @@ a {
 }
 
 a {
-  color: var(--accent);
+  color: var(--focus);
   text-underline-offset: 0.28em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
-}
-
-::selection {
-  background: var(--accent);
-  color: var(--panel);
 }
 
 .sr-only {
@@ -86,37 +80,18 @@ a {
   min-height: 100svh;
   place-items: center;
   padding: 1.5rem;
-  background: var(--terminal);
 }
 
 .boot-session {
   display: grid;
   justify-items: start;
   gap: 0.55rem;
-  font-size: var(--type-m);
-  color: var(--muted);
+  font: var(--type-m) / 1.5 var(--font-text);
 }
 
 .boot-session :is(strong, h1) {
   margin: 0;
-  font-size: clamp(1.6rem, 5vw, 2.5rem);
-  color: var(--text);
-  letter-spacing: -0.04em;
-}
-
-.boot-mark {
-  color: var(--pink);
-  font-size: 2rem;
-  line-height: 1;
-  margin-bottom: 0.75rem;
-}
-
-.boot-mark i {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.12em;
-  margin-left: 0.18em;
-  background: var(--cyan);
+  font: var(--lettering-m);
 }
 
 .boot-message {
@@ -153,48 +128,22 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .boot-mark i {
-    animation: blink 0.8s steps(1, end) 5;
-  }
-  @keyframes blink {
-    60% {
-      opacity: 0;
-    }
-  }
-}
-
 @media (scripting: none) {
   .splash {
     display: none;
   }
 }
 
-/* first-paint.ts sets the theme before anything is drawn. */
-:root[data-theme] {
-  background: var(--wallpaper);
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
 /* Match the desktop while its script loads. Links appear only if it is late. */
 .desktop-fallback {
+  background: var(--wallpaper);
   display: grid;
   min-height: 100dvh;
   place-items: center;
   padding: 1.5rem;
-  background: var(--wallpaper);
-  color: var(--ink);
-  font-family: var(--font-text);
 }
-.desktop-fallback :is(h1, a) {
+.desktop-fallback a {
   color: var(--ink);
-}
-.desktop-fallback h1 {
-  font: var(--lettering-m);
-  letter-spacing: 0;
 }
 @media (scripting: enabled) {
   .desktop-fallback a {

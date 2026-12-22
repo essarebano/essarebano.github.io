@@ -35,14 +35,57 @@ test('every surface loads the shared tokens', () => {
     assert.ok(read(file).includes(line), file);
 });
 
+// Drawings keep colors of their own: the office sky, the landscape behind login,
+// Dedenne and Terminal's themes. The login clock is the one larger size.
+const drawn = /#sky|#scene|\[data-time=.*#login|data-terminal-theme|\.dedenne/;
+test('surfaces take their colors and type sizes from the tokens', () => {
+  const strays = [];
+  for (const file of [
+    'apps/web/src/index.css',
+    'apps/web/src/office/style.css',
+    'apps/web/src/terminal/terminal.css',
+    'apps/web/src/terminal/facts.css',
+    'apps/web/src/desktop/desktop.css',
+    'apps/web/src/desktop/architecture.css',
+    'apps/web/public/portfolio.css',
+    'apps/web/public/404.css',
+    'packages/ui/src/styles.css',
+  ])
+    for (const [, selector, rules] of read(file)
+      .replace(/\/\*[^]*?\*\//g, '')
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const name = selector.trim();
+      const literal =
+        !drawn.test(name) && /#[\da-f]{3,8}\b|\brgba?\(/i.exec(rules)?.[0];
+      const size =
+        name !== '#login time' &&
+        /font(?:-size)?: (?:\w+ )?(?:clamp\()?[\d.]+(?:rem|px|em)[^;]*/.exec(
+          rules,
+        )?.[0];
+      if (literal || size) strays.push([file, name, literal || size]);
+    }
+  assert.deepEqual(strays, []);
+});
+
 test('browser bars use the token colors', () => {
-  const page = read('apps/web/public/404.html');
-  const bar = (scheme) =>
-    new RegExp(
-      `content="(#\\w+)"\\s+media="\\(prefers-color-scheme: ${scheme}\\)"`,
-    ).exec(page)[1];
-  assert.equal(bar('light'), light['--wallpaper']);
-  assert.equal(bar('dark'), dark['--wallpaper']);
+  // Browsers take the first one that applies.
+  const bars = (file) =>
+    [...read(file).matchAll(/name="theme-color"\s+content="(#\w+)"/g)].map(
+      ([, color]) => color,
+    );
+  assert.deepEqual(bars('apps/web/public/404.html').sort(), [
+    dark['--wallpaper'],
+    light['--wallpaper'],
+  ]);
+  assert.deepEqual(bars('apps/web/terminal.html'), [
+    dark['--paper'],
+    light['--paper'],
+  ]);
+  assert.ok(
+    read('apps/web/index.html').includes(
+      `name="theme-color" content="${values(':root')['--plum-shade']}"`,
+    ),
+  );
   assert.ok(
     read('apps/web/build/pages.tsx').includes(
       `name="theme-color" content="${light['--wallpaper']}"`,

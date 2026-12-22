@@ -310,6 +310,30 @@ test('every theme keeps text readable', () => {
     ),
   ].map(([, name, css]) => [name, roles(css)]);
   assert.equal(themes.length, 4);
+  const terminal = read('apps/web/src/terminal/terminal.css');
+  const dims = [...terminal.matchAll(/--dim: (\d+)%/g)].map(([, n]) => n / 100);
+  assert.equal(dims.length, 5);
+  const fade = (color, ground, share) =>
+    '#' +
+    [1, 3, 5]
+      .map((i) => {
+        const [a, b] = [color, ground].map((c) =>
+          parseInt(c.slice(i, i + 2), 16),
+        );
+        return Math.round(a * share + b * (1 - share))
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('');
+  [['dracula', base], ...themes].forEach(([name, theme], i) => {
+    for (const role of ['muted', 'cyan', 'green']) {
+      const dim = contrast(
+        fade(theme[role], theme.terminal, dims[i]),
+        theme.terminal,
+      );
+      assert.ok(dim >= 4.5, `${name} dim ${role} is ${dim.toFixed(2)}`);
+    }
+  });
   for (const [name, theme] of [['dracula', base], ...themes]) {
     for (const role of [
       'text',

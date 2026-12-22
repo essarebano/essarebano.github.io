@@ -133,7 +133,7 @@
 .portfolio .demo-command {
   display: block;
   padding: 0.65rem;
-  font-size: clamp(0.8125rem, 3.5vw, 0.94rem);
+  font-size: var(--type-s);
   user-select: all;
 }
 .portfolio .text-link {

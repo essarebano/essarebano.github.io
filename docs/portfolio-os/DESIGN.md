@@ -4,16 +4,16 @@ One site with four settings. The office is a warm pixel-art room. Login and the 
 
 ## Foundation
 
-[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages and the missing page. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it.
+[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages and the missing page. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it, and that no other stylesheet sets its own. Drawings are the exception: the office sky, the landscape, Dedenne and Terminal’s themes.
 
 | Palette | Used by | Character |
 | --- | --- | --- |
 | Paper and ink | Login, desktop, static pages, missing page | Cream paper and navy ink. The dark theme swaps to slate paper and cream ink. The static pages are always light. |
 | Brand | Main actions and the logo | The office monitor’s yellow |
-| Plum | The controls around the office | Dark plum panels and cream lettering |
-| Terminal | Terminal | Dracula by default. The other four themes are in `terminal.css`. |
+| Plum | The office | Dark plum controls with stepped corners. Notes and room settings are cream paper with plum ink. |
+| Terminal | Inside the Terminal’s frame | Dracula by default. The other four themes are in `terminal.css`. |
 
-Set a theme with `data-theme` on an element: `light`, `dark`, or `system` for a page without a script. Borders and shadows are rebuilt in each theme.
+Set a theme with `data-theme` on an element: `light`, `dark`, or `system` to follow the device. Standalone Terminal and the missing page use `system`. Borders and shadows are rebuilt in each theme.
 
 ### Lettering
 
@@ -25,13 +25,24 @@ Pixel lettering is for titles and labels. Everything people read at length uses 
 | `--lettering-m` | 32px | Section titles |
 | `--lettering-l` | 48px | Page titles |
 
-The font face scales Jersey 10 so that one design pixel is one CSS pixel at 16px. Only multiples of 16px keep its edges sharp, so use these tokens and nothing between. `tests/e2e/lettering.spec.ts` checks every visible label. A resized system font of about the same width shows first, so late lettering moves nothing on common screen widths.
+The clock on login is the one larger size, at 128, 96 or 64px. The font face scales Jersey 10 so that one design pixel is one CSS pixel at 16px. Only multiples of 16px keep its edges sharp, so use these tokens and nothing between. `tests/e2e/lettering.spec.ts` checks every visible label on each surface, and the contrast of lettering over the scenery. A resized system font of about the same width shows first, so late lettering moves nothing on common screen widths.
+
+The subset was made from the Latin file of `@fontsource/jersey-10` 5.3.1 with fonttools. Run this again to add a character:
+
+```sh
+pyftsubset jersey-10-latin-400-normal.woff2 --flavor=woff2 --layout-features=mark --no-hinting --desubroutinize \
+  --unicodes="U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039,U+203A,U+2212"
+```
 
 The missing page’s policy allows no font file. Its logo, name and “404” are drawn as inline shapes, and its heading and button use the system font.
 
 ### Frames and buttons
 
 A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divide the inside of a frame. Two button classes come with the tokens. `.action` is a plain ink outline. `.action-main` is the logo’s yellow with open pixel corners, and each screen has at most one.
+
+### One logo
+
+The yellow monitor from the office is the only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
 
 ## Principles
 
@@ -41,9 +52,9 @@ The desktop’s startup lasts at most a second, can be skipped at once and is sk
 
 ## Terminal and motion
 
-The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. Keep the editable prompt and touch command shortcuts usable inside a desktop window.
+The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. On its own page Terminal sits in a frame under the site header, which keeps the paper colors. It draws no window buttons there, because they would do nothing. Keep the editable prompt and touch command shortcuts usable inside a desktop window.
 
-The requested cursor blinks at the focused insertion point. Preserve selection, editing in the middle of a line, IME composition and iPad input. Prefer the native caret when it supplies that behavior. Stop any authored blink on blur and show a steady indicator when reduced motion is enabled. The splash cursor alone does not satisfy the terminal requirement. D02 tests the boot bypass and direct-route bypass separately. Any decorative boot must be skippable from its first frame even while fonts load.
+The requested cursor blinks at the focused insertion point. Preserve selection, editing in the middle of a line, IME composition and iPad input. Prefer the native caret when it supplies that behavior. Stop any authored blink on blur and show a steady indicator when reduced motion is enabled. D02 tests the boot bypass and direct-route bypass separately. Any decorative boot must be skippable from its first frame even while fonts load.
 
 ## Desktop
 

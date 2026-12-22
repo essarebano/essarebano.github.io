@@ -1,4 +1,3 @@
-import '@fontsource/pixelify-sans/latin-400.css';
 import './style.css';
 import { createRoom } from './scene';
 import {
