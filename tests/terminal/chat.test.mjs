@@ -12,14 +12,20 @@ import {
 } from '../../apps/web/src/terminal/chat.ts';
 import { intent } from '../../apps/web/src/terminal/dialogue.ts';
 import {
-  columns,
-  duration,
-  floors,
+  blend,
+  dedenne,
+  lips,
+  pose,
+  telling,
+  width as faceWidth,
+} from '../../apps/web/src/terminal/dedenne-art.ts';
+import {
+  cursorTurn,
+  globe,
   height,
-  inName,
-  skyline,
+  isLand,
   width,
-} from '../../apps/web/src/terminal/skyline.ts';
+} from '../../apps/web/src/terminal/globe.ts';
 
 const now = new Date(2026, 11, 22, 14);
 
@@ -164,39 +170,107 @@ test('games keep their place, accept an answer and can be left', () => {
   assert.equal(playGame(game, 'I give up').game, null);
 });
 
-const plain = (moment) =>
-  skyline(moment).map((runs) => runs.map(({ text }) => text).join(''));
-const lit = (moment, role = 'lit') =>
-  skyline(moment)
+const rows = (moment) =>
+  globe(moment).map((runs) => runs.map(({ text }) => text).join(''));
+const count = (moment, role) =>
+  globe(moment)
     .flat()
     .filter((run) => run.role === role)
     .map((run) => run.text.replaceAll(' ', ''))
     .join('').length;
 
-test('every frame of the skyline fills the same grid', () => {
-  for (const goodnight of [false, true])
-    for (let hour = 0; hour < 24; hour += 1.5)
-      for (let time = 0; time <= duration; time += 190) {
-        const rows = plain({ time, hour, goodnight, friend: true, typed: 160 });
-        assert.equal(rows.length, height);
-        for (const row of rows) assert.equal([...row].length, width);
+test('every frame of the globe fills the same grid', () => {
+  for (const goodnight of [0, 0.5, 1])
+    for (let hour = 0; hour < 24; hour += 3)
+      for (let turn = 0; turn < 1; turn += 0.07) {
+        const frame = rows({ turn, hour, goodnight, typed: 160 });
+        assert.equal(frame.length, height);
+        for (const row of frame) assert.equal([...row].length, width);
       }
 });
 
-test('the windows settle into the name before the scene ends', () => {
-  assert.ok(duration <= 5000);
-  let name = 0;
-  for (let floor = 0; floor < floors; floor++)
-    for (let column = 0; column < columns; column++)
-      if (inName(column, floor)) name++;
-  const night = { hour: 22, time: duration };
-  assert.equal(lit(night), name);
-  assert.notEqual(lit({ hour: 22, time: 1200 }), name);
-  assert.equal(lit(night, 'last'), 1);
-  assert.equal(lit({ ...night, typed: 3 }), name + 3);
-  const asleep = { ...night, goodnight: true };
-  assert.equal(lit(asleep), 0);
-  assert.equal(lit(asleep, 'last'), 1);
+test('the globe is the Earth, and one turn comes back to the start', () => {
+  for (const [place, latitude, longitude, land] of [
+    ['the Sahara', 23, 10, true],
+    ['Brazil', -10, -52, true],
+    ['Australia', -25, 134, true],
+    ['Siberia', 62, 100, true],
+    ['the mid Pacific', 0, -150, false],
+    ['the North Atlantic', 40, -40, false],
+  ])
+    assert.equal(isLand(latitude, longitude), land, place);
+  const still = { hour: 12 };
+  assert.deepEqual(rows({ ...still, turn: 0 }), rows({ ...still, turn: 1 }));
+  assert.notDeepEqual(
+    rows({ ...still, turn: 0 }),
+    rows({ ...still, turn: 0.1 }),
+  );
+});
+
+test('Dedenne keeps one frame size and shows a different face for each mood', () => {
+  const draw = (mood, t = telling[mood]) => dedenne(pose(mood, t), t);
+  const text = (frame) =>
+    frame.map((runs) => runs.map((run) => run.text).join('')).join('\n');
+  const moods = Object.keys(telling);
+  for (const mood of moods)
+    for (let t = 0; t < 6000; t += 370)
+      for (const row of text(draw(mood, t)).split('\n'))
+        assert.equal([...row].length, faceWidth, mood);
+  assert.equal(new Set(moods.map((mood) => text(draw(mood)))).size, 6);
+  for (const mood of moods)
+    assert.notEqual(text(draw(mood, 400)), text(draw(mood, 900)), mood);
+});
+
+test('Dedenne blinks, melts between moods and shapes its mouth to a letter', () => {
+  const blinks = [];
+  for (let t = 0; t < 5200; t += 50) blinks.push(pose('calm', t).lids);
+  assert.ok(blinks.includes(0) && blinks.filter(Boolean).length > 90);
+  const [from, to] = [pose('sleepy', 4000), pose('delighted', 260)];
+  assert.deepEqual(blend(from, to, 0), from);
+  assert.deepEqual(blend(from, to, 1), to);
+  const half = blend(from, to, 0.5).mouth;
+  assert.ok(half > from.mouth && half < to.mouth);
+  assert.ok(lips('Hello') > lips('Hell') && lips('Hell') > lips('Hell '));
+  assert.equal(lips(''), 0);
+});
+
+test('some of the name faces the visitor at every point of the turn', () => {
+  for (let turn = 0; turn < 1; turn += 0.02)
+    for (const hour of [0, 12])
+      assert.ok(count({ turn, hour }, 'name') >= 30, `${turn} at ${hour}`);
+});
+
+test('red letters never touch green land', () => {
+  for (let turn = 0; turn < 1; turn += 0.05) {
+    // Spaces join the run before them, so only drawn characters count.
+    const cells = globe({ turn, hour: 12 }).map((runs) =>
+      runs.flatMap(({ role, text }) =>
+        [...text].map((glyph) => (glyph === ' ' ? null : role)),
+      ),
+    );
+    cells.forEach((row, y) =>
+      row.forEach((role, x) => {
+        // At the rim one character covers many degrees, so the edge is lost.
+        if (role !== 'name' || Math.abs(x - width / 2) > 22) return;
+        for (const near of [
+          row[x - 1],
+          row[x + 1],
+          cells[y - 1][x],
+          cells[y + 1][x],
+        ])
+          assert.notEqual(near, 'land', `turn ${turn}, row ${y}, column ${x}`);
+      }),
+    );
+  }
+});
+
+test('cities light up after dark and with each key, and exit leaves the cursor', () => {
+  const at = { turn: 0.1, hour: 12 };
+  assert.ok(count({ ...at, hour: 0 }, 'city') > count(at, 'city'));
+  assert.ok(count({ ...at, typed: 12 }, 'city') > count(at, 'city'));
+  const asleep = { turn: cursorTurn, hour: 12, goodnight: 1 };
+  assert.equal(count(asleep, 'name') + count(asleep, 'city'), 0);
+  assert.ok(count(asleep, 'cursor') > 0);
 });
 
 test('art fits a phone and long words wrap inside the bubble', () => {
@@ -246,6 +320,8 @@ test('every theme keeps text readable', () => {
       'green',
       'pink',
       'amber',
+      'red',
+      'gold',
     ])
       for (const ground of ['terminal', 'panel'])
         assert.ok(

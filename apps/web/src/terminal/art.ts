@@ -1,24 +1,3 @@
-import type { Mood } from './dialogue';
-
-const eyes: Record<Mood, string> = {
-  calm: 'o   o',
-  bright: '^   ^',
-  sleepy: '-   -',
-  cozy: 'u   u',
-  curious: 'o   O',
-  delighted: '>   <',
-};
-export function portrait(mood: Mood) {
-  return [
-    '   (o)___(o)',
-    `  /  ${eyes[mood]}  \\        _/|`,
-    '=-| (o)w(o) |-=   /_  |',
-    '   \\_______/       /_/',
-    '   /  | |  \\______/',
-    '   (__) (__)',
-  ].join('\n');
-}
-
 // Drawn for this terminal. Keep each piece within 34 columns so it fits a phone.
 export const gallery = {
   computer: [

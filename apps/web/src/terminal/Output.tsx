@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
-import { artNames, gallery, isArt, portrait, say } from './art';
+import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
-import type { Drawing, Mood } from './dialogue';
+import type { Mood } from './dialogue';
 import { home, type FileResult } from './files';
 import { Scene } from './Scene';
-import { faces } from './TerminalActions';
 import { themeNames, themes, type Theme } from './themes';
 
 export const github = 'https://github.com/essarebano';
@@ -20,7 +19,7 @@ export interface Entry {
   output?: string;
   error?: boolean;
   mood?: Mood;
-  art?: Drawing;
+  art?: ArtName;
   links?: string[];
   next?: Choice[];
   discovery?: FileResult['discovery'];
@@ -73,20 +72,28 @@ export function Highlight({ line, known }: { line: string; known: boolean }) {
   );
 }
 
+// Read when a line is printed, so the globe keeps the light it was drawn in.
+function useHour() {
+  return useState(() => {
+    const now = new Date();
+    return now.getHours() + now.getMinutes() / 60;
+  })[0];
+}
+
 export function Banner({
   play,
+  controls,
   typed,
-  friend,
   children,
 }: {
   play: boolean;
+  controls: boolean;
   typed?: number;
-  friend?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="session-banner">
-      <Scene play={play} typed={typed} friend={friend} />
+      <Scene play={play} hour={useHour()} controls={controls} typed={typed} />
       <div>
         <div className="banner-caption">
           <strong>Welcome to my terminal.</strong>
@@ -198,7 +205,7 @@ export interface OutputProps {
   entry: Entry;
   partial?: string;
   play: boolean;
-  friend: boolean;
+  controls: boolean;
   theme: Theme;
 }
 
@@ -206,7 +213,7 @@ export function CommandOutput({
   entry,
   partial,
   play,
-  friend,
+  controls,
   theme,
 }: OutputProps) {
   switch (entry.command) {
@@ -219,21 +226,8 @@ export function CommandOutput({
             entry.mood ? 'terminal-answer from-companion' : 'terminal-answer'
           }
         >
-          {entry.art && (
-            <Art
-              text={
-                entry.art === 'portrait'
-                  ? portrait(entry.mood ?? 'calm')
-                  : gallery[entry.art].join('\n')
-              }
-            />
-          )}
-          {entry.mood && (
-            <strong>
-              <span aria-hidden="true">(o){faces[entry.mood]}(o) </span>
-              Dedenne · {entry.mood}{' '}
-            </strong>
-          )}
+          {entry.art && <Art text={gallery[entry.art].join('\n')} />}
+          {entry.mood && <strong>Dedenne · {entry.mood} </strong>}
           <span>
             {partial === undefined ? (
               entry.output
@@ -340,11 +334,11 @@ export function CommandOutput({
         </p>
       );
     case 'banner':
-      return <Banner play={play} friend={friend} />;
+      return <Banner play={play} controls={controls} />;
     case 'exit':
       return (
         <>
-          <Scene play={play} goodnight />
+          <Scene play={play} hour={0} goodnight />
           <p>
             Good night. One light stays on. You can close the window, or keep
             typing.

@@ -344,43 +344,77 @@ for (const entry of ['standalone', 'desktop']) {
   });
 }
 
-const lights = (page: Page) =>
-  page.locator('.welcome .skyline [data-role="lit"]').allTextContents();
+const cities = async (page: Page) =>
+  (
+    await page.locator('.welcome .globe [data-role="city"]').allTextContents()
+  ).join('').length;
 
-test('the welcome scene settles within five seconds and answers typing', async ({
+test('the globe keeps turning, can be paused and answers typing', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/terminal.html');
-  const scene = page.locator('.welcome .skyline');
-  await expect(scene).toHaveAttribute('aria-hidden', 'true');
-  const first = await scene.innerHTML();
-  await expect.poll(() => scene.innerHTML()).not.toBe(first);
-  await page.waitForTimeout(4500);
-  const settled = await scene.innerHTML();
+  const globe = page.locator('.welcome .globe');
+  await expect(globe).toHaveAttribute('aria-hidden', 'true');
+  // It is still moving after the five seconds a one-off animation may take.
+  await page.waitForTimeout(5200);
+  const later = await globe.innerHTML();
+  await expect.poll(() => globe.innerHTML()).not.toBe(later);
+
+  await page.getByRole('button', { name: 'Pause the globe' }).click();
+  const paused = await globe.innerHTML();
+  await page.waitForTimeout(500);
+  expect(await globe.innerHTML()).toBe(paused);
+  const before = await cities(page);
+  await terminal(page).input.fill('hello there, globe');
+  await expect.poll(() => cities(page)).toBeGreaterThan(before);
+
+  await page.getByRole('button', { name: 'Spin the globe' }).click();
+  const resumed = await globe.innerHTML();
+  await expect.poll(() => globe.innerHTML()).not.toBe(resumed);
+
+  // Only the newest globe turns, so there is one pause button to find.
+  await run(page, 'banner');
+  await expect(
+    page.getByRole('button', { name: 'Pause the globe' }),
+  ).toHaveCount(1);
+
+  // Changing the system setting stops it at once, without any other input.
+  const newest = terminal(page).log.locator('.globe');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('button', { name: /the globe/ })).toHaveCount(0);
+  const stopped = await newest.innerHTML();
   await page.waitForTimeout(400);
-  expect(await scene.innerHTML()).toBe(settled);
-  await expect(scene.locator('[data-role="last"]')).toHaveCount(1);
-  const before = (await lights(page)).join('').length;
-  await terminal(page).input.fill('hey');
-  await expect
-    .poll(async () => (await lights(page)).join('').length)
-    .toBeGreaterThan(before);
+  expect(await newest.innerHTML()).toBe(stopped);
 });
 
-test('reduced motion shows the finished scene at once, and exit leaves one light on', async ({
+test('the globe rests while it is scrolled out of view', async ({ page }) => {
+  await page.goto('/terminal.html');
+  const globe = page.locator('.welcome .globe');
+  await run(page, 'help');
+  await run(page, 'help');
+  await expect(globe).not.toBeInViewport();
+  await page.waitForTimeout(300);
+  const resting = await globe.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await globe.innerHTML()).toBe(resting);
+});
+
+test('reduced motion holds the globe still, and exit leaves one light on', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
-  const scene = page.locator('.welcome .skyline');
-  const still = await scene.innerHTML();
-  await page.waitForTimeout(300);
-  expect(await scene.innerHTML()).toBe(still);
+  const globe = page.locator('.welcome .globe');
+  const still = await globe.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await globe.innerHTML()).toBe(still);
+  await expect(globe.locator('[data-role="name"]').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /the globe/ })).toHaveCount(0);
   await run(page, 'exit');
-  const night = terminal(page).log.locator('.skyline');
-  await expect(night.locator('[data-role="lit"]')).toHaveCount(0);
-  await expect(night.locator('[data-role="last"]')).toHaveCount(1);
+  const night = terminal(page).log.locator('.globe');
+  await expect(night.locator('[data-role="name"]')).toHaveCount(0);
+  await expect(night.locator('[data-role="cursor"]').first()).toBeVisible();
   await expect(terminal(page).log).toContainText('One light stays on');
 });
 
@@ -399,12 +433,12 @@ test('the welcome and the prompt fit a short screen, with direct links', async (
   );
   await page.setViewportSize({ width: 1280, height: 560 });
   await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('.welcome .skyline')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
   if (info.project.name === 'touch') return;
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
-  await expect(page.locator('.welcome .skyline')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
   await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
 });
 

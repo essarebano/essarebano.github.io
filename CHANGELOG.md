@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- Replaced the Terminal’s block-letter banner with an animated apartment block. Its windows light up and settle into Essa’s name, the sky follows the visitor’s clock, and one light next door stays on after `exit`.
+- Replaced the Terminal’s block-letter banner with a turning globe. Green continents, ESSA in red around the equator and gold city lights follow the visitor’s clock. It can be paused, and `exit` leaves one light on.
+- Dedenne has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
 - Terminal now fills its window, with a powerline prompt, live command coloring, a shortcut strip and five themes.
 - Added path completion, gray suggestions from history, typo hints, Ctrl+C, Ctrl+L, Ctrl+U and `!!`, plus `tree`, `man`, `history`, `echo`, `date`, `neofetch`, `theme`, `art`, `say`, `resume`, `contact` and `exit`. [#80](https://github.com/essarebano/essarebano.github.io/issues/80)
-- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. Dedenne gained new replies and drawings. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
+- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. Dedenne gained new replies. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
 
 - Rebuilt Dedenne with a rounder body, dark-rimmed ears, barbed whiskers and a long tail. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. Dedenne now turns with the chair in both views.
 - Dedenne sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.

@@ -1,16 +1,8 @@
+import { Dedenne } from './Dedenne';
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
-import type { Mood } from './dialogue';
 import { demoCommand } from '../portfolio/demo';
 
-export const faces: Record<Mood, string> = {
-  calm: 'o.o',
-  bright: '^.^',
-  sleepy: '-.-',
-  cozy: 'u.u',
-  curious: 'o.O',
-  delighted: '>w<',
-};
 interface Props {
   companion: ReturnType<typeof useCompanion>;
   runShortcut: (command: string) => void;
@@ -19,6 +11,10 @@ interface Props {
   forget: () => void;
   focusPrompt: () => void;
   discovery: FileResult['discovery'];
+  play: boolean;
+  controls: boolean;
+  /** Letters in the prompt, which Dedenne watches. */
+  typed: number;
 }
 export function TerminalActions({
   companion,
@@ -28,6 +24,9 @@ export function TerminalActions({
   forget,
   focusPrompt,
   discovery,
+  play,
+  controls,
+  typed,
 }: Props) {
   const { progress, enabled, speech, mood } = companion;
   return (
@@ -76,138 +75,141 @@ export function TerminalActions({
       </div>
       {progress && (
         <section className="companion-panel" aria-label="Terminal companion">
-          <div className="terminal-choices">
-            {!enabled ? (
-              <button type="button" onClick={openCompanion}>
-                Open Dedenne
-              </button>
-            ) : (
-              <>
-                <span
-                  className="companion-face"
-                  data-mood={mood}
-                  data-talking={speech.partial ? '' : undefined}
-                  aria-hidden="true"
-                >
-                  (o){faces[mood]}(o)
-                </span>
-                <span>
-                  {progress.count === 7
-                    ? 'Close friend'
-                    : progress.count >= 3
-                      ? 'Familiar'
-                      : 'Getting acquainted'}{' '}
-                  · {progress.count}/7
-                </span>
-                <button type="button" onClick={toggleSound}>
-                  {speech.sound ? 'Mute Dedenne' : 'Turn sound on'}
+          {enabled && (
+            <Dedenne
+              mood={mood}
+              play={play}
+              controls={controls}
+              typed={typed}
+              spoken={speech.partial?.text}
+            />
+          )}
+          <div>
+            <div className="terminal-choices">
+              {!enabled ? (
+                <button type="button" onClick={openCompanion}>
+                  Open Dedenne
                 </button>
-                {progress.count === 7 && (
+              ) : (
+                <>
+                  <span>
+                    {progress.count === 7
+                      ? 'Close friend'
+                      : progress.count >= 3
+                        ? 'Familiar'
+                        : 'Getting acquainted'}{' '}
+                    · {progress.count}/7
+                  </span>
+                  <button type="button" onClick={toggleSound}>
+                    {speech.sound ? 'Mute Dedenne' : 'Turn sound on'}
+                  </button>
+                  {progress.count === 7 && (
+                    <button
+                      type="button"
+                      onClick={() => runShortcut('Pet Dedenne')}
+                    >
+                      Pet Dedenne
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => runShortcut('Pet Dedenne')}
+                    onClick={() => {
+                      companion.leave();
+                      focusPrompt();
+                    }}
                   >
-                    Pet Dedenne
+                    Close Dedenne
                   </button>
-                )}
+                </>
+              )}
+              <button type="button" onClick={forget}>
+                Forget discovery
+              </button>
+              {enabled && speech.partial && (
                 <button
                   type="button"
                   onClick={() => {
-                    companion.leave();
+                    speech.stop();
                     focusPrompt();
                   }}
                 >
-                  Close Dedenne
+                  Show full reply
                 </button>
+              )}
+            </div>
+            {enabled && (
+              <>
+                {speech.failed && (
+                  <p role="status">
+                    Sound is unavailable. You can keep reading replies here.
+                  </p>
+                )}
+                {progress.pending && (
+                  <div className="terminal-choices">
+                    <button
+                      type="button"
+                      onClick={() => runShortcut('Yes, please')}
+                    >
+                      Yes, please
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runShortcut('No thanks')}
+                    >
+                      No thanks
+                    </button>
+                  </div>
+                )}
+                {progress.count === 7 && !progress.reply && (
+                  <div className="terminal-choices">
+                    {progress.hint ? (
+                      <>
+                        <span>Deh-neh? A clue in Projects.</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runShortcut(
+                              progress.hint === 1
+                                ? 'What’s wrong?'
+                                : 'Another hint?',
+                            )
+                          }
+                        >
+                          {progress.hint === 1
+                            ? 'What’s wrong?'
+                            : 'Another hint?'}
+                        </button>
+                      </>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runShortcut(
+                          progress.hint >= 4
+                            ? 'Read the reply'
+                            : progress.hint >= 3
+                              ? 'Show hidden files'
+                              : 'Browse projects',
+                        )
+                      }
+                    >
+                      {progress.hint >= 4
+                        ? 'Read the letter'
+                        : progress.hint >= 3
+                          ? 'Reveal files'
+                          : 'Revisit Projects'}
+                    </button>
+                  </div>
+                )}
               </>
             )}
-            <button type="button" onClick={forget}>
-              Forget discovery
-            </button>
-            {enabled && speech.partial && (
-              <button
-                type="button"
-                onClick={() => {
-                  speech.stop();
-                  focusPrompt();
-                }}
-              >
-                Show full reply
-              </button>
+            {companion.temporary && (
+              <p>
+                Discovery storage is unavailable. Progress lasts for this page
+                only.
+              </p>
             )}
           </div>
-          {enabled && (
-            <>
-              {speech.failed && (
-                <p role="status">
-                  Sound is unavailable. You can keep reading replies here.
-                </p>
-              )}
-              {progress.pending && (
-                <div className="terminal-choices">
-                  <button
-                    type="button"
-                    onClick={() => runShortcut('Yes, please')}
-                  >
-                    Yes, please
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => runShortcut('No thanks')}
-                  >
-                    No thanks
-                  </button>
-                </div>
-              )}
-              {progress.count === 7 && !progress.reply && (
-                <div className="terminal-choices">
-                  {progress.hint ? (
-                    <>
-                      <span>Deh-neh? A clue in Projects.</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          runShortcut(
-                            progress.hint === 1
-                              ? 'What’s wrong?'
-                              : 'Another hint?',
-                          )
-                        }
-                      >
-                        {progress.hint === 1
-                          ? 'What’s wrong?'
-                          : 'Another hint?'}
-                      </button>
-                    </>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      runShortcut(
-                        progress.hint >= 4
-                          ? 'Read the reply'
-                          : progress.hint >= 3
-                            ? 'Show hidden files'
-                            : 'Browse projects',
-                      )
-                    }
-                  >
-                    {progress.hint >= 4
-                      ? 'Read the letter'
-                      : progress.hint >= 3
-                        ? 'Reveal files'
-                        : 'Revisit Projects'}
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-          {companion.temporary && (
-            <p>
-              Discovery storage is unavailable. Progress lasts for this page
-              only.
-            </p>
-          )}
         </section>
       )}
     </>

@@ -47,6 +47,7 @@ import {
   Prompt,
   type Entry,
 } from './Output';
+import { useReducedMotion } from './Motion';
 import {
   correction,
   durable,
@@ -160,8 +161,8 @@ export default function Terminal({
   const known =
     parse(input.trimStart()) !== null ||
     Boolean(progress && /^\s*dedenne\s*$/i.test(input));
-  const still =
-    reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const systemStill = useReducedMotion();
+  const still = reduced || systemStill;
   const [cwd, setCwd] = useState(home);
   const directory = useRef(home);
   const files = useRef(Promise.resolve());
@@ -219,7 +220,6 @@ export default function Terminal({
         command: 'answer',
         output: hello.text,
         mood: hello.mood,
-        art: 'portrait',
         ...stamp(),
       });
     inputRef.current?.focus();
@@ -787,9 +787,9 @@ export default function Terminal({
           {welcome && (
             <div className="welcome">
               <Banner
-                play={active && !still}
+                play={active && !still && last?.command !== 'banner'}
+                controls={!still && last?.command !== 'banner'}
                 typed={still ? 0 : input.length}
-                friend={progress !== null}
               >
                 <p className="hint">
                   Type{' '}
@@ -854,7 +854,7 @@ export default function Terminal({
                   <CommandOutput
                     entry={entry}
                     play={active && !still && entry === last}
-                    friend={progress !== null}
+                    controls={!still && entry === last}
                     theme={theme}
                     partial={
                       speech.partial?.id === entry.id
@@ -882,6 +882,9 @@ export default function Terminal({
           )}
           <TerminalActions
             companion={companion}
+            play={active && !still}
+            controls={!still}
+            typed={input.length}
             discovery={last?.discovery}
             runShortcut={runShortcut}
             openCompanion={openCompanion}

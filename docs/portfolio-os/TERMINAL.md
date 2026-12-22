@@ -6,14 +6,18 @@ Replies come from local rules and public portfolio content. There is no AI servi
 
 ## The welcome banner
 
-The banner is a small apartment block drawn in text. Neighbours come home, their windows light up at random, then the lights settle into Essa’s name. [Watch it](evidence/terminal/banner.gif).
+The banner is the Earth drawn in text, with ESSA around its equator. It turns west to east once every 24 seconds. [Watch it](evidence/terminal/banner.gif).
 
-- The sky follows the visitor’s local clock. The sun and the moon each cross it once in twelve hours.
-- The house next door keeps one window in the cursor’s color. It is the light the [postcard](#navigation) mentions. Its neighbours respond to typing.
-- `banner` replays the scene. `exit` turns every light off except that one.
-- It plays once for 3.8 seconds and holds still, so it needs no pause control under [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide). Reduced motion, a hidden page or a minimized window goes straight to the last frame. Screen readers skip it and read the welcome text.
+- Land is green, the name is red, and gold marks city lights and the cursor after the name. The name appears twice around the equator, so part of it always faces the visitor. A clear edge keeps red letters off green land.
+- The sun follows the visitor’s local clock. The night side dims and its cities light up. Each letter typed lights a few more.
+- `banner` prints another globe and the earlier one stops. `exit` switches everything off except the gold cursor, the light the [postcard](#navigation) mentions.
+- Motion that lasts needs a pause control under [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), so the globe has **Pause** and **Spin**. It also rests when it is scrolled away, the page is hidden or its window is not active. Reduced motion shows a still globe with the name in front. Screen readers skip it and read the welcome text.
 
-The idea comes from [Project Blinkenlights](https://en.wikipedia.org/wiki/Project_Blinkenlights), which turned the windows of a Berlin office building into a display in 2001. `skyline.ts` returns each frame as rows of text with a role such as `lit` or `wall`, and the theme supplies the colors. [Ghostty’s animated ghost](https://github.com/ghostty-org/ghostty/blob/main/src/cli/boo.zig) separates characters from colors in the same way.
+`globe.ts` returns each frame as rows of text with a role such as `land` or `name`, and the theme supplies the colors. `world.ts` holds the coastlines on a 3° grid, made from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
+
+## Dedenne’s face
+
+Dedenne is drawn the same way and sits above the prompt while open. [Watch it](evidence/terminal/dedenne.gif). The six moods are calm, bright, sleepy, cozy, curious and delighted. Each has its own eyes, ears, mouth and movement, and one melts into the next. Dedenne blinks, breathes, looks down at what you type and shapes its mouth to each letter of a reply. **Pause Dedenne** holds it still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
 
 ## Shell habits that work
 
@@ -37,7 +41,7 @@ Known commands turn green as you type. A failed command shows its status beside 
 | --- | --- | --- |
 | “Can I see your CV?”, “Are you open to work?” | Runs the matching command with a link. If something isn’t published, it says so. | Same answer |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | Dedenne’s own explanation. “Tell me more” asks for a clue. |
-| “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, voice and sometimes a drawing |
+| “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice |
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
@@ -58,12 +62,12 @@ Commands always win over conversation, so `clear` works in the middle of a riddl
 
 1. Choose **Browse projects**. **Read PortfolioOS.txt** opens the project file. To find the companion, choose **Show hidden files**, then **Read .postcard**. The keyboard equivalent is `ls -a /portfolio/Projects` followed by `cat /portfolio/Projects/.postcard`. Only reading the trusted postcard in Terminal unlocks the companion. A guest file with the same name has no effect.
 2. Choose **Open Dedenne**, or type `dedenne` once the postcard is found. The greeting is voiced unless you muted Dedenne before. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
-3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** for a small ASCII surprise, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
+3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** and watch its face, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
 4. Use **Mute Dedenne** to mute. The choice is remembered. Turning sound back on answers with a chirp. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
 6. **Close Dedenne** or `exit` mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
-See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png) and [companion](evidence/terminal/companion.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png), the previous [phone discovery](evidence/terminal/phone-companion.png) and [typewriter motion](evidence/terminal/reply.mp4).
+See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png), [companion](evidence/terminal/companion.png) and [other themes](evidence/terminal/themes.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png), the previous [phone discovery](evidence/terminal/phone-companion.png) and [typewriter motion](evidence/terminal/reply.mp4).
 
 </details>
 
@@ -87,7 +91,9 @@ Approved content for `projects`, `skills` and `experience` is tracked in [#8](ht
 | --- | --- |
 | `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
 | `Output.tsx` | Render the prompt, banner and the output of each command. |
-| `skyline.ts` and `Scene.tsx` | Compute a frame of the banner, and play it once. |
+| `globe.ts`, `world.ts` and `Scene.tsx` | Compute a frame of the globe from the coastlines, and show it. |
+| `dedenne-art.ts` and `Dedenne.tsx` | Compute a face for a mood, and show it. |
+| `canvas.ts` and `Motion.tsx` | Hold the character grid, clock and pause button that both drawings share. |
 | `chat.ts` | Hold the standard prompt’s conversation, follow-ups and the shared games. |
 | `dialogue.ts` | Match phrases to fixed commands for both modes and choose Dedenne’s replies. Future intents should return an explicit known action or plain text. |
 | `request.ts` | Tell commands from sentences, correct typos and decide which lines may be remembered. |

@@ -196,8 +196,7 @@ const jokes = [
 ];
 const hands = ['rock', 'paper', 'scissors'];
 type Line = string | string[];
-export type Drawing = ArtName | 'portrait';
-const chat: [RegExp, Mood | null, Line, Drawing?][] = [
+const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [
     /^(what('s| is) your name|who are you|what are you)$/,
     'bright',
@@ -242,12 +241,7 @@ const chat: [RegExp, Mood | null, Line, Drawing?][] = [
     'delighted',
     'Deh-neh, deh-deh, neh! That’s my whole album.',
   ],
-  [
-    /^(dance|do a dance)$/,
-    'delighted',
-    'Left ear, right ear, spin! Ta-da!',
-    'portrait',
-  ],
+  [/^(dance|do a dance)$/, 'delighted', 'Left ear, right ear, spin! Ta-da!'],
   [
     /^(tell me a (bedtime )?story|story|read me a story)$/,
     'cozy',
@@ -260,13 +254,11 @@ const chat: [RegExp, Mood | null, Line, Drawing?][] = [
     /^(can i (get|have) a hug|hug( me)?|i need a hug|hugs?|boop|cuddle)$/,
     'cozy',
     'Come here. Careful, I’m a little static.',
-    'portrait',
   ],
   [
     /^(show me your face|let me see you|what do you look like|selfie|smile)$/,
     'bright',
     'This is my good side!',
-    'portrait',
   ],
   [
     /\b(my code|a bug|debugging|bugs|it('s| is) broken|does(n't| not) work|compile|deadline)\b/,
@@ -306,7 +298,7 @@ const chat: [RegExp, Mood | null, Line, Drawing?][] = [
   [
     /^(tell me a secret|do you have (a )?secrets?)$/,
     'curious',
-    'Some windows stay lit all night. Watch the house next door in the banner.',
+    'The gold cursor on the globe stays lit all night. Type exit and see.',
   ],
   [
     /^(((this|it|that) is|that's|it's|how) )?((so |very |really )?(cool|awesome|amazing|wow|nice|great|neat|beautiful))$/,
@@ -331,7 +323,6 @@ const chat: [RegExp, Mood | null, Line, Drawing?][] = [
     /^(happy birthday|merry christmas|happy (new year|holidays|halloween|easter))( dedenne)?$/,
     'delighted',
     'And to you! I’m wearing an invisible hat for this.',
-    'portrait',
   ],
   [
     /^(you('re| are) (so |very )?(annoying|stupid|dumb|ugly|boring|bad)|i hate you|shut up|go away)$/,
@@ -429,7 +420,7 @@ export function converse(
   const say = (
     text: string,
     mood: Mood = base,
-    art?: Drawing,
+    art?: ArtName,
     known = true,
   ) => ({ text, mood, progress: p, art, known });
   const describe = (id: Topic) => {
@@ -495,7 +486,7 @@ export function converse(
       close ? 'cozy' : base,
     );
   if (close && /^(pet|scratch)( dedenne)?$/.test(q))
-    return say('Aww… right behind my ears. Thank you!', 'cozy', 'portrait');
+    return say('Aww… right behind my ears. Thank you!', 'cozy');
   if (
     /^((thank you|thanks|thx)( so much| a lot| very much)?|pet|scratch|i love you)( dedenne)?$/.test(
       q,

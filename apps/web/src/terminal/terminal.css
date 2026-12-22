@@ -15,6 +15,8 @@
   --green: #a3be8c;
   --pink: #d6a7cd;
   --amber: #ebcb8b;
+  --red: #ec9a9f;
+  --gold: #ebcb8b;
 }
 [data-terminal-theme='gruvbox'] {
   --text: #ebdbb2;
@@ -27,6 +29,8 @@
   --green: #b8bb26;
   --pink: #d3869b;
   --amber: #fe8019;
+  --red: #ff6a55;
+  --gold: #fabd2f;
 }
 [data-terminal-theme='phosphor'] {
   --text: #b8ffc6;
@@ -39,6 +43,8 @@
   --green: #35e065;
   --pink: #e6ff9c;
   --amber: #d2f55a;
+  --red: #ff7a6b;
+  --gold: #ffe66b;
 }
 [data-terminal-theme='paper'] {
   --text: #24272e;
@@ -51,6 +57,8 @@
   --green: #2c6430;
   --pink: #a82366;
   --amber: #8f4a05;
+  --red: #b3261e;
+  --gold: #805300;
   color-scheme: light;
 }
 
@@ -211,34 +219,114 @@
   font-variant-ligatures: none;
 }
 /* 62 columns of 0.6em each always fit the pane. */
-.skyline {
+.scene {
+  position: relative;
+  width: max-content;
   margin-bottom: 0.9rem;
-  color: var(--muted);
-  font-size: clamp(0.4rem, 2.62cqw, 0.9375rem);
+}
+.globe {
+  font-size: min(1.9cqw, 0.625rem);
   line-height: 1.2;
+  user-select: none;
 }
-.skyline [data-role='wall'] {
+.globe [data-role='star'] {
+  color: color-mix(in srgb, var(--muted) 55%, var(--terminal));
+}
+.globe [data-role='sea'] {
+  color: color-mix(in srgb, var(--cyan) 55%, var(--terminal));
+}
+.globe [data-role='rim'] {
   color: var(--muted);
 }
-.skyline [data-role='dark'] {
-  color: var(--rule);
+.globe [data-role='land'] {
+  color: var(--green);
 }
-.skyline [data-role='lit'],
-.skyline [data-role='sun'] {
+.globe [data-role='dusk'] {
+  color: color-mix(in srgb, var(--green) 60%, var(--terminal));
+}
+.globe [data-role='name'] {
+  color: var(--red);
+}
+.globe [data-role='city'],
+.globe [data-role='cursor'] {
+  color: var(--gold);
+}
+.dedenne {
+  --eye: color-mix(in srgb, var(--terminal) 45%, #000);
+  --cream: color-mix(in srgb, var(--gold) 40%, #fff);
+  --fur-shade: color-mix(in srgb, var(--amber) 45%, var(--terminal));
+  --cream-shade: color-mix(in srgb, var(--cream) 58%, var(--terminal));
+  --throat: color-mix(in srgb, var(--red) 40%, #2a0a18);
+  font-size: min(1.55cqw, 0.9vh, 0.4375rem);
+  line-height: 1.2;
+  user-select: none;
+}
+[data-terminal-theme='paper'] .dedenne {
+  --eye: var(--text);
+  --cream: #a8854a;
+  --cream-shade: #f3e2b6;
+}
+/* A tint behind the letters makes the body solid, so its face stands out. */
+.dedenne [data-role='fur'] {
   color: var(--amber);
+  background: var(--fur-shade);
 }
-.skyline [data-role='moon'],
-.skyline [data-role='guest'] {
-  color: var(--text);
+.dedenne [data-role='cream'] {
+  color: var(--cream);
+  background: var(--cream-shade);
 }
-.skyline [data-role='haze'] {
+.dedenne [data-role='cheek'] {
+  color: var(--red);
+  background: var(--fur-shade);
+}
+.dedenne [data-role='coal'] {
+  color: color-mix(in srgb, var(--muted) 75%, var(--terminal));
+}
+.dedenne [data-role='eye'] {
+  color: var(--eye);
+  background: var(--fur-shade);
+}
+.dedenne [data-role='shine'] {
+  color: #fff;
+  background: var(--eye);
+}
+.dedenne [data-role='mouth'] {
+  color: var(--throat);
+  background: var(--fur-shade);
+}
+.dedenne [data-role='tongue'] {
+  color: color-mix(in srgb, var(--red) 65%, #fff);
+  background: var(--throat);
+}
+.dedenne [data-role='spark'] {
+  color: var(--gold);
+}
+.dedenne [data-role='sleep'] {
   color: var(--cyan);
 }
-.skyline [data-role='last'] {
-  color: var(--pink);
+/* Both drawings mean little in a single forced color. */
+@media (forced-colors: active) {
+  .globe,
+  .dedenne {
+    forced-color-adjust: none;
+    background: var(--terminal);
+  }
 }
-.skyline [data-role='leaf'] {
-  color: var(--green);
+.scene-control {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  background: var(--terminal);
+  color: var(--muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.scene-control:hover {
+  color: var(--text);
 }
 .drawing {
   margin: 0.35rem 0 0.7rem;
@@ -253,8 +341,8 @@
     align-items: center;
     gap: 0 2rem;
   }
-  .session-banner .skyline {
-    font-size: clamp(0.4rem, 1.62cqw, 0.9375rem);
+  .session-banner .globe {
+    font-size: min(0.95cqw, 1.2vh, 0.6875rem);
   }
 }
 
@@ -551,6 +639,10 @@
 }
 
 @media (pointer: coarse) {
+  .scene-control {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
   .shortcuts button {
     min-width: 44px;
     min-height: 44px;
@@ -690,10 +782,29 @@
   padding-left: 0.8rem;
   border-left: 2px solid var(--amber);
 }
+/* Dedenne sits beside its controls, and shrinks so a phone keeps the reply. */
 .companion-panel {
+  padding-top: 0.6rem;
   border-top: 1px solid var(--rule);
   color: var(--muted);
   font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0 clamp(0.6rem, 2cqw, 1.25rem);
+}
+.companion-panel > .scene {
+  flex: none;
+}
+@container (width < 30rem) {
+  .companion-panel .dedenne {
+    font-size: min(1.25cqw, 0.9vh);
+  }
+  /* Below the drawing here, where it would cover Dedenne. */
+  .companion-panel .scene-control {
+    position: static;
+    display: block;
+    margin: 0.3rem auto 0;
+  }
 }
 .prompt-path,
 .status-path {
@@ -707,23 +818,5 @@
 @media (pointer: coarse) {
   .terminal-choices button {
     min-height: 44px;
-  }
-}
-
-.companion-face {
-  color: var(--accent);
-  white-space: pre;
-}
-.companion-face[data-talking] {
-  animation: companion-talk 0.28s steps(2) infinite;
-}
-@keyframes companion-talk {
-  50% {
-    transform: translateY(-2px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .companion-face[data-talking] {
-    animation: none;
   }
 }

@@ -154,7 +154,7 @@ test('case-sensitive navigation, protected unlock and persistent friendship', as
     await run(page, question);
   await button(page, 'Pet Dedenne').click();
   await expect(last(page)).toContainText('right behind my ears');
-  await expect(last(page).locator('pre')).toContainText('(o)___(o)');
+  await expect(page.locator('.dedenne')).toHaveAttribute('data-mood', 'cozy');
   await button(page, 'Revisit Projects').click();
   await button(page, 'What’s wrong?').click();
   await expect(last(page)).toContainText('wrote back');
@@ -389,3 +389,50 @@ test('Dedenne answers to its name, keeps the visitor’s and never leaves a dead
   await run(page, 'how is this tested?');
   await expect(last(page)).toContainText('unit tests');
 });
+
+test('Dedenne has a moving face that follows the mood, the prompt and a pause', async ({
+  page,
+}) => {
+  await silence(page);
+  await open(page);
+  await discover(page);
+  const panel = page.getByRole('region', { name: 'Terminal companion' });
+  const face = panel.locator('.dedenne');
+  await expect(face).toHaveAttribute('aria-hidden', 'true');
+  // Reduced motion shows one telling moment of the mood.
+  await expect(button(page, 'Pause Dedenne')).toHaveCount(0);
+  await run(page, 'I am sad today');
+  await expect(face).toHaveAttribute('data-mood', 'cozy');
+  const still = await face.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await face.innerHTML()).toBe(still);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await run(page, 'tell me a joke');
+  await expect(face).toHaveAttribute('data-mood', 'delighted');
+  const moving = await face.innerHTML();
+  await expect.poll(() => face.innerHTML()).not.toBe(moving);
+  await button(page, 'Pause Dedenne').click();
+  const paused = await face.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await face.innerHTML()).toBe(paused);
+  await expect(input(page)).toBeInViewport({ ratio: 1 });
+});
+
+for (const [name, viewport] of Object.entries({
+  portrait: { width: 390, height: 664 },
+  landscape: { width: 844, height: 390 },
+}))
+  test(`a phone in ${name} keeps Dedenne’s reply beside the prompt`, async ({
+    page,
+  }) => {
+    await silence(page);
+    await page.setViewportSize(viewport);
+    await page.goto('/terminal.html');
+    await run(page, 'cat /portfolio/Projects/.postcard');
+    await button(page, 'Open Dedenne').click();
+    await run(page, 'how are you?');
+    await expect(last(page).getByText('Dedenne ·')).toBeInViewport();
+    await expect(input(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.dedenne')).toBeInViewport();
+  });

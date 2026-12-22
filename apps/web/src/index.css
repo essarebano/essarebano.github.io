@@ -29,6 +29,8 @@
   --green: #50fa7b;
   --pink: #ff79c6;
   --amber: #ffb86c;
+  --red: #ff6e6e;
+  --gold: #ffd866;
   color: var(--text);
   background: #191a21;
   color-scheme: dark;
