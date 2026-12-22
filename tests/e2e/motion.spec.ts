@@ -29,17 +29,20 @@ async function pauseFrames(page: Page) {
 
 test('window motion is interruptible and never delays focus, input, or a restored session', async ({
   page,
-}) => {
+}, info) => {
+  const touch = info.project.name === 'touch';
   await pauseFrames(page);
   await desktop(page);
   await button(page, 'Terminal').press('Enter');
   const frame = page.locator('#window-terminal');
-  await expect(frame).toBeFocused();
+  const content = frame.getByRole('textbox', { name: 'Terminal command' });
+  // Focus returns to the prompt, or to the window where typing needs a tap.
+  const focused = touch ? frame : content;
+  await expect(focused).toBeFocused();
   await expect(frame).toHaveAttribute('data-phase', 'opening');
   const finish = () =>
     frame.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
   await finish();
-  const content = frame.getByRole('textbox', { name: 'Terminal command' });
   await content.fill('Retain this input');
   const controls = frame.locator('.desk-title button:last-child');
   const close = await controls.boundingBox();
@@ -61,7 +64,7 @@ test('window motion is interruptible and never delays focus, input, or a restore
   await expect(button(page, 'Terminal')).toBeFocused();
   await button(page, 'Restore Terminal').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'restoring');
-  await expect(frame).toBeFocused();
+  await expect(focused).toBeFocused();
   await expect(content).toHaveValue('Retain this input');
   await expect
     .poll(() => frame.evaluate((el) => el.getAnimations().length))
@@ -158,7 +161,7 @@ test('the local Reduce motion preference also bypasses lifecycle animations', as
   await button(page, 'Minimize Settings').click();
   await expect(frame).toBeHidden();
   await button(page, 'Restore Settings').click();
-  await expect(frame).toBeFocused();
+  await expect(page.getByLabel('Reduce motion')).toBeFocused();
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 

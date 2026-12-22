@@ -14,6 +14,8 @@ import {
 import { createRoot } from 'react-dom/client';
 import {
   createWindowRuntime,
+  placeWindow,
+  shownBounds,
   tileWindows,
   type Size,
 } from '@portfolio/runtime';
@@ -31,7 +33,8 @@ import {
   writePreferences,
   type Preferences,
 } from './storage';
-import { WindowFrame } from './WindowFrame';
+import { WindowFrame, type Operation } from './WindowFrame';
+import { focusLoadedApp, focusWindow } from './windowFocus';
 import './desktop.css';
 
 // A rejected React.lazy promise is cached. Remounting this wrapper on retry
@@ -44,9 +47,14 @@ function lazyWindow<P extends object>(
     return (
       <Suspense fallback={<AppLoading title={title} />}>
         <View {...(props as P)} />
+        <FocusOnLoad />
       </Suspense>
     );
   };
+}
+function FocusOnLoad() {
+  useLayoutEffect(focusLoadedApp, []);
+  return null;
 }
 const Portfolio = lazyWindow(() => import('../portfolio/Portfolio'));
 const Terminal = lazyWindow(() => import('../terminal/Terminal'));
@@ -129,6 +137,10 @@ function Desktop() {
     id: string;
     source?: DOMRect;
   }>();
+  const [adjusting, setAdjusting] = useState<{
+    id: string;
+    operation: Operation;
+  }>();
   const [booting, setBooting] = useState(() => !reduceMotion && !hasBooted());
   const [compact, setCompact] = useState(compactLayout.matches);
   const [keyboardViewport, setKeyboardViewport] = useState(false);
@@ -165,12 +177,12 @@ function Desktop() {
   }
 
   useLayoutEffect(() => {
-    if (focusRequest) {
-      const target = document.getElementById(focusRequest.id);
-      target?.focus({ preventScroll: true });
-      if (target?.closest('.desk-launcher'))
-        target.scrollIntoView({ block: 'nearest' });
-    }
+    if (!focusRequest) return;
+    const target = document.getElementById(focusRequest.id);
+    if (target?.matches('.desk-frame')) focusWindow(target);
+    else target?.focus({ preventScroll: true });
+    if (target?.closest('.desk-launcher'))
+      target.scrollIntoView({ block: 'nearest' });
   }, [focusRequest]);
 
   useEffect(() => {
@@ -284,22 +296,21 @@ function Desktop() {
     staleAppEntry.current = false;
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
-    const initial = apps.find((app) => app.id === id)?.initial;
-    let bounds = readGeometry(id);
-    if (
-      !bounds &&
-      initial &&
-      active &&
-      !fullScreen &&
-      !tiled &&
-      !active.maximized
-    ) {
-      // Leave the previous title bar exposed when the new window fits below it.
-      const y = Math.max(initial.y, active.bounds.y + 48);
-      if (y + initial.height <= area.height) bounds = { ...initial, y };
-    }
-    runtime.launch(id, bounds);
+    runtime.launch(id, readGeometry(id) ?? firstBounds(id));
     focusElement('window-' + id, source);
+  }
+
+  function firstBounds(id: string) {
+    const app = apps.find((app) => app.id === id);
+    if (!app || fullScreen) return;
+    const open = runtime
+      .getState()
+      .filter((win) => !win.minimized)
+      .map((win) => {
+        const { minimum } = apps.find((app) => app.id === win.id)!;
+        return shownBounds(win, minimum, area);
+      });
+    return placeWindow(app, open, area);
   }
 
   function home() {
@@ -451,6 +462,15 @@ function Desktop() {
             <button disabled={!active} onClick={showLauncher}>
               Show desktop
             </button>
+            {(['move', 'resize'] as const).map((operation) => (
+              <button
+                key={operation}
+                disabled={!active || active.maximized || tiled}
+                onClick={() => setAdjusting({ id: active!.id, operation })}
+              >
+                {operation === 'move' ? 'Move window…' : 'Resize window…'}
+              </button>
+            ))}
             <button onClick={() => launch('settings')}>Window layout…</button>
           </Menu>
         )}
@@ -560,6 +580,10 @@ function Desktop() {
               tile={tiles?.get(win.id)}
               obscured={singleWindow && active?.id !== win.id && !win.minimized}
               reduced={reduceMotion}
+              panel={adjusting?.id === win.id ? adjusting.operation : undefined}
+              setPanel={(operation) =>
+                setAdjusting(operation && { id: win.id, operation })
+              }
               source={
                 focusRequest?.id === 'window-' + win.id
                   ? focusRequest.source

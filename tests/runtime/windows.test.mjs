@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { launcherApps } from '../../apps/web/src/desktop/apps.ts';
 import {
   createWindowRuntime,
   clampBounds,
+  placeWindow,
   tileWindows,
 } from '../../packages/runtime/src/windows.ts';
 const area = { width: 600, height: 480 };
@@ -103,4 +105,49 @@ test('tiles partition odd viewports deterministically without overwriting floati
   }
   assert.equal(tileWindows(apps, { width: 400, height: 300 }), undefined);
   assert.deepEqual(app.initial, { x: 10, y: 20, width: 360, height: 300 });
+});
+
+function* permutations(items) {
+  if (!items.length) yield [];
+  for (const item of items)
+    for (const rest of permutations(items.filter((other) => other !== item)))
+      yield [item, ...rest];
+}
+
+test('a new window leaves the titles behind it clear in any launch order', () => {
+  // The stage left by the menu and taskbar at 1366×650 and 1280×720.
+  for (const stage of [
+    { width: 1366, height: 540 },
+    { width: 1280, height: 610 },
+  ]) {
+    for (const order of permutations(launcherApps)) {
+      const open = [];
+      for (const manifest of order) {
+        const bounds = placeWindow(manifest, open, stage);
+        assert.deepEqual(clampBounds(bounds, manifest.minimum, stage), bounds);
+        for (const behind of open)
+          assert.ok(
+            bounds.y >= behind.y + 47,
+            order.map(({ id }) => id).join(),
+          );
+        open.push(bounds);
+      }
+    }
+  }
+});
+
+test('a window opened over a rearranged desktop covers as little as it can', () => {
+  const stage = { width: 1000, height: 700 };
+  const at = (x, y) => ({ x, y, width: 360, height: 300 });
+  // The earliest window is active again, so its cascade slot is taken.
+  const open = [at(42, 68), at(74, 116), at(10, 20)];
+  assert.equal(placeWindow(app, open, stage).y, 164);
+  // Too little room is left under this window, so use the top.
+  assert.deepEqual(placeWindow(app, [at(10, 560)], stage), {
+    x: 42,
+    y: 20,
+    width: 360,
+    height: 300,
+  });
+  assert.deepEqual(placeWindow(app, [], stage), app.initial);
 });

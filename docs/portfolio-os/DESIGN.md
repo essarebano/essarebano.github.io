@@ -20,7 +20,7 @@ The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 wit
 
 The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
+The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens and opens the move and resize panels for the active one. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 ## Shared controls
 
@@ -40,6 +40,18 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP.
 
 Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.
+
+## Placing and focusing windows
+
+A new window cascades from the active one. [`placeWindow`](../../packages/runtime/src/geometry.ts) steps down one title bar and right 32 pixels, picks the position that hides the least of the other titles, and shortens the window when it would not fit. With five apps open at 1366×650, every title and Close button stays visible. A position the visitor saved always wins.
+
+| Input on a title | Result |
+| --- | --- |
+| Mouse click | Selects the window and returns the keyboard to the control last used in it. No panel. |
+| Tap, Enter or Space | Opens the move panel. **Move window…** and **Resize window…** in the Window menu open the same panels. |
+| Arrow keys | Move the window by 16 pixels |
+
+[`windowFocus.ts`](../../apps/web/src/desktop/windowFocus.ts) decides where focus goes when a window opens or comes forward: the control last used in it, then the control marked `data-initial-focus`, then the window itself. Terminal marks its prompt. An app that loads late takes focus only while its window still holds it. With a coarse pointer text fields are skipped, so the on-screen keyboard opens only on a tap. While the window itself has focus, Page Up, Page Down, Home, End, Space and the vertical arrows scroll its content.
 
 ## Window motion
 

@@ -1,13 +1,8 @@
 import { createStore } from 'zustand/vanilla';
+import { clampBounds, type Bounds, type Size } from './geometry.ts';
 
-export interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-export interface Bounds extends Size {
-  readonly x: number;
-  readonly y: number;
-}
+export * from './geometry.ts';
+
 export interface AppManifest {
   id: string;
   title: string;
@@ -21,15 +16,11 @@ export interface AppWindow {
   readonly maximized: boolean;
 }
 
-export function clampBounds(bounds: Bounds, minimum: Size, area: Size): Bounds {
-  const width = Math.min(area.width, Math.max(minimum.width, bounds.width));
-  const height = Math.min(area.height, Math.max(minimum.height, bounds.height));
-  return {
-    width,
-    height,
-    x: Math.max(0, Math.min(area.width - width, bounds.x)),
-    y: Math.max(0, Math.min(area.height - height, bounds.y)),
-  };
+/** Where a floating window appears. Its own bounds survive maximize. */
+export function shownBounds(win: AppWindow, minimum: Size, area: Size): Bounds {
+  return win.maximized
+    ? { ...area, x: 0, y: 0 }
+    : clampBounds(win.bounds, minimum, area);
 }
 
 // Back-to-front order is authoritative. Minimizing keeps the mounted instance alive.

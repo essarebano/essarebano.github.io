@@ -22,7 +22,13 @@ export function WindowTitle({
   return (
     <header className="desk-title" data-active={active || undefined}>
       {move ? (
-        <button aria-label={'Move ' + title} disabled={maximized} {...move}>
+        // Stay clickable when maximized so the title still selects its window.
+        <button
+          aria-label={'Move ' + title}
+          aria-disabled={maximized || undefined}
+          tabIndex={maximized ? -1 : undefined}
+          {...move}
+        >
           {title}
         </button>
       ) : (

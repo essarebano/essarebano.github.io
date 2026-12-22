@@ -146,14 +146,17 @@
 .desk-title strong {
   align-self: center;
 }
-.desk-title button:first-child:enabled {
+.desk-title button:first-child {
   cursor: move;
   touch-action: none;
 }
-.desk-title button:enabled:hover {
+.desk-title button[aria-disabled] {
+  cursor: default;
+}
+.desk-title button:not([aria-disabled]):hover {
   background: var(--hover);
 }
-.desk-title button:enabled:active {
+.desk-title button:not([aria-disabled]):active {
   background: var(--selected);
   box-shadow: inset 0 0 0 2px var(--ink);
 }

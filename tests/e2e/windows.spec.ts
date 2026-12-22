@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -120,7 +120,8 @@ test('offers single-tap adjustments and holds the upper-left corner when resizin
   const activate = async (name: string) => {
     const button = control(name);
     if (info.project.name === 'touch') await button.tap();
-    else await button.click();
+    // A mouse click on the title only selects the window.
+    else await button.press('Enter');
   };
   await activate('Terminal');
   const frame = page.getByRole('region', { name: 'Terminal window' });
@@ -174,10 +175,10 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
 }) => {
   await page.setViewportSize({ width: 1200, height: 850 });
   await page.goto('/desktop.html');
-  const launcher = page.getByRole('button', { name: 'Terminal', exact: true });
-  const frame = page.getByRole('region', { name: 'Terminal window' });
+  const launcher = page.getByRole('button', { name: 'Settings', exact: true });
+  const frame = page.getByRole('region', { name: 'Settings window' });
   await launcher.click();
-  await page.getByRole('button', { name: 'Move Terminal' }).press('ArrowRight');
+  await page.getByRole('button', { name: 'Move Settings' }).press('ArrowRight');
   const floating = await frame.boundingBox();
   expect(floating).not.toBeNull();
   await page.setViewportSize({ width: 390, height: 700 });
@@ -192,7 +193,7 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   ).toBeFocused();
   await page.setViewportSize({ width: 1200, height: 850 });
   await expect.poll(() => frame.boundingBox()).toEqual(floating);
-  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await page.getByRole('button', { name: 'Close Settings' }).click();
   await expect(launcher).toBeFocused();
 });
 
@@ -368,4 +369,207 @@ test('retries a failed app while preserving another window and exposes its title
     'data-state',
     'closed',
   );
+});
+
+const control = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+const appWindow = (page: Page, name: string) =>
+  page.getByRole('region', { name: name + ' window' });
+const prompt = (page: Page) =>
+  page.getByRole('textbox', { name: 'Terminal command' });
+
+test('a mouse click on a title only selects its window', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await control(page, 'Profile & CV').click();
+  await control(page, 'Open Settings').click();
+  await expect(page.locator('#switch-settings')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  const panel = page.getByRole('group', { name: 'Move window' });
+  const title = control(page, 'Move Profile & CV');
+  await title.click({ position: { x: 20, y: 20 } });
+  await expect(page.locator('#switch-profile')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(panel).toHaveCount(0);
+
+  // A maximized title cannot move, but it still selects its window.
+  await control(page, 'Maximize Settings').press('Enter');
+  await control(page, 'Focus Profile & CV').click();
+  await control(page, 'Move Settings').click({
+    position: { x: 20, y: 20 },
+    force: true,
+  });
+  await expect(page.locator('#switch-settings')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(panel).toHaveCount(0);
+
+  await control(page, 'Focus Profile & CV').click();
+  await title.press('Enter');
+  await expect(control(page, 'Left')).toBeFocused();
+  await control(page, 'Done').press('Enter');
+  await expect(title).toBeFocused();
+  if (info.project.name === 'touch') {
+    await title.tap();
+    await expect(panel).toBeVisible();
+    await control(page, 'Done').tap();
+  }
+
+  // The Window menu reaches both panels without the title or the handle.
+  const frame = appWindow(page, 'Profile & CV');
+  for (const [item, group, step, change] of [
+    ['Move window…', 'Move window', 'Right', { x: 16, width: 0 }],
+    ['Resize window…', 'Resize window', 'Narrower', { x: 0, width: -16 }],
+  ] as const) {
+    const before = (await frame.boundingBox())!;
+    await control(page, 'Window').press('Enter');
+    await control(page, item).press('Enter');
+    await expect(page.getByRole('group', { name: group })).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: group }).getByRole('button').first(),
+    ).toBeFocused();
+    await control(page, step).press('Enter');
+    await expect
+      .poll(async () => {
+        const after = (await frame.boundingBox())!;
+        return { x: after.x - before.x, width: after.width - before.width };
+      })
+      .toEqual(change);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('group', { name: group })).toHaveCount(0);
+    await expect(frame).toBeFocused();
+  }
+});
+
+for (const [width, height] of [
+  [1366, 650],
+  [1280, 720],
+])
+  test(`five open apps keep their titles and Close buttons in reach at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const names = [
+      'Terminal',
+      'Settings',
+      'Project explorer',
+      'Architecture',
+      'Profile & CV',
+    ];
+    for (const order of [names, [...names].reverse()]) {
+      await page.goto('/desktop.html');
+      await control(page, order[0]).click();
+      for (const name of order.slice(1))
+        await control(page, 'Open ' + name).click();
+      for (const name of names) {
+        for (const label of ['Move ', 'Close '])
+          expect(
+            await control(page, label + name).evaluate((element) => {
+              const { left, top, width, height } =
+                element.getBoundingClientRect();
+              // The label starts at the left of a wide title.
+              const x = left + Math.min(40, width / 2);
+              return element.contains(
+                document.elementFromPoint(x, top + height / 2),
+              );
+            }),
+            label + name,
+          ).toBe(true);
+      }
+      // Each Close works where it stands, without raising its window first.
+      for (const name of order) await control(page, 'Close ' + name).click();
+      await expect(page.getByText('No open windows')).toBeVisible();
+    }
+  });
+
+test('Terminal takes typing on open, and a touch keyboard stays closed', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  const touch = info.project.name === 'touch';
+  if (touch) await control(page, 'Terminal').tap();
+  else await control(page, 'Terminal').click();
+  await expect(prompt(page)).toBeVisible();
+  if (touch) {
+    await expect(appWindow(page, 'Terminal')).toBeFocused();
+    // Returning to the window must not open the keyboard either.
+    await prompt(page).tap();
+    await control(page, 'Open Settings').tap();
+    await control(page, 'Focus Terminal').tap();
+    await expect(appWindow(page, 'Terminal')).toBeFocused();
+    return;
+  }
+  await expect(prompt(page)).toBeFocused();
+  await page.keyboard.type('help');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('log')).toContainText('List available commands');
+});
+
+test('returning to a window returns to the control last used in it', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await control(page, 'Settings').click();
+  const theme = page.getByLabel('Theme');
+  await theme.focus();
+  await control(page, 'Open Terminal').press('Enter');
+  await control(page, 'Focus Settings').press('Enter');
+  await expect(theme).toBeFocused();
+  await control(page, 'Minimize Settings').press('Enter');
+  await control(page, 'Restore Settings').press('Enter');
+  await expect(theme).toBeFocused();
+  // The on-screen keyboard is covered by the touch test above.
+  if (info.project.name === 'touch') return;
+
+  await prompt(page).click();
+  await page.keyboard.type('he');
+  await control(page, 'Focus Settings').click();
+  await control(page, 'Focus Terminal').click();
+  await page.keyboard.type('l');
+  await control(page, 'Move Settings').click({ position: { x: 20, y: 20 } });
+  await expect(theme).toBeFocused();
+  await control(page, 'Close Settings').click();
+  await page.keyboard.type('p');
+  await expect(prompt(page)).toHaveValue('help');
+});
+
+test('scroll keys work in a window opened by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 500 });
+  await page.goto('/desktop.html');
+  for (const [name, pane] of [
+    ['Profile & CV', '#window-profile .desk-content'],
+    ['Architecture', '#window-architecture .document-reader'],
+  ]) {
+    const open = page.getByRole('button', {
+      name: new RegExp('^(Open )?' + name + '$'),
+    });
+    await open.press('Enter');
+    await expect(appWindow(page, name)).toBeFocused();
+    const top = () =>
+      page
+        .locator(pane)
+        .evaluate(
+          (element) =>
+            element.scrollTop / (element.scrollHeight - element.clientHeight),
+        );
+    await expect(page.locator(pane)).toBeVisible();
+    await expect.poll(top).toBe(0);
+    await page.keyboard.press('PageDown');
+    await expect.poll(top).toBeGreaterThan(0.1);
+    await page.keyboard.press('Home');
+    await expect.poll(top).toBe(0);
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(top).toBeGreaterThan(0);
+    await page.keyboard.press('End');
+    await expect.poll(top).toBeGreaterThan(0.99);
+  }
 });
