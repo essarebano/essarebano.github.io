@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 type ShortcutProps = Omit<ComponentProps<'button'>, 'children'> & {
   icon: ReactNode;
   label: string;
-  action?: 'Open' | 'Focus' | 'Restore';
+  action?: 'Open' | 'Focus' | 'Restore' | 'Minimize';
 };
 
 /** Use a text label for every app. Supply the action in the running app switcher. */
@@ -17,7 +17,7 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
           ? 'closed'
           : action === 'Restore'
             ? 'minimized'
-            : props['aria-current']
+            : action === 'Minimize' || props['aria-current']
               ? 'active'
               : 'running')
       }
@@ -31,7 +31,7 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
         {icon}
         {action && action !== 'Open' && (
           <span
-            className={`absolute bottom-0.5 left-2 box-border h-1.5 w-6 border border-solid border-current ${action === 'Focus' ? 'bg-current' : ''}`}
+            className={`absolute bottom-0.5 left-2 box-border h-1.5 w-6 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
           />
         )}
       </span>

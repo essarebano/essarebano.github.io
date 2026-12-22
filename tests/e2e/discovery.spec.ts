@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { outputMeter } from './output-meter';
 
+// The taskbar entry of the active app minimizes it too, under the same name.
+const minimizeButton = (page: Page, name: string) =>
+  page.locator('.desk-title').getByRole('button', { name: 'Minimize ' + name });
+
 const key = 'portfolio.terminal.discovery.v1';
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
@@ -239,13 +243,13 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await expect(button(page, 'Mute Dedenne')).toBeVisible();
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-starts', '1');
-  await button(page, 'Minimize Terminal').click();
+  await minimizeButton(page, 'Terminal').click();
   await expect(html).toHaveAttribute('data-stops', '1');
   await button(page, 'Restore Terminal').click();
   await holdNextRead(page);
   await run(page, 'ls /portfolio/Projects');
   await expect(html).toHaveAttribute('data-held', 'yes');
-  await button(page, 'Minimize Terminal').click();
+  await minimizeButton(page, 'Terminal').click();
   await page.evaluate(() => window.dispatchEvent(new Event('resume-read')));
   await expect(
     page.getByRole('log', { includeHidden: true }).locator('.output').last(),

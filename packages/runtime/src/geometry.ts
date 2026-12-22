@@ -55,6 +55,60 @@ export function resizeBounds(
   return { x, y, width, height };
 }
 
+export type SnapSide = 'left' | 'right';
+export type SnapTarget = SnapSide | 'full';
+
+export function snapBounds(
+  target: SnapTarget,
+  minimum: Size,
+  area: Size,
+): Bounds {
+  if (target === 'full') return { ...area, x: 0, y: 0 };
+  const half = Math.floor(area.width / 2);
+  return clampBounds(
+    {
+      x: target === 'left' ? 0 : area.width - Math.max(half, minimum.width),
+      y: 0,
+      width: half,
+      height: area.height,
+    },
+    minimum,
+    area,
+  );
+}
+
+/** The snap target for a pointer dragging a title, measured from the stage. */
+export function snapZone(
+  x: number,
+  y: number,
+  area: Size,
+): SnapTarget | undefined {
+  // A window can touch the top without its title reaching this zone.
+  if (y < 4) return 'full';
+  if (x < 12) return 'left';
+  if (x >= area.width - 12) return 'right';
+}
+
+/** Give a snapped window its floating size back under the pointer. */
+export function liftBounds(
+  shown: Bounds,
+  floating: Bounds,
+  pointerX: number,
+  minimum: Size,
+  area: Size,
+): Bounds {
+  const along = (pointerX - shown.x) / shown.width;
+  return clampBounds(
+    {
+      ...floating,
+      x: Math.round(pointerX - along * floating.width),
+      y: shown.y,
+    },
+    minimum,
+    area,
+  );
+}
+
 function titleOverlap(bounds: Bounds, behind: Bounds) {
   const across =
     Math.min(bounds.x + bounds.width, behind.x + behind.width) -
@@ -63,6 +117,27 @@ function titleOverlap(bounds: Bounds, behind: Bounds) {
     Math.min(bounds.y + bounds.height, behind.y + titleHeight) -
     Math.max(bounds.y, behind.y);
   return Math.max(0, across) * Math.max(0, down);
+}
+
+// Fill a portrait tablet and centre on a large screen. Elsewhere the app's
+// own first position leaves room for the cascade.
+function firstBounds(initial: Bounds, area: Size): Bounds {
+  const portrait = area.height > area.width;
+  if (portrait && area.width < 1200) {
+    const width = Math.round(area.width * 0.9);
+    return {
+      x: Math.round((area.width - width) / 2),
+      y: 24,
+      width,
+      height: Math.round(area.height * 0.75),
+    };
+  }
+  if (!portrait && area.width < 1800) return initial;
+  return {
+    ...initial,
+    x: Math.round((area.width - initial.width) / 2),
+    y: Math.max(0, Math.round((area.height - initial.height) / 2)),
+  };
 }
 
 /**
@@ -74,7 +149,8 @@ export function placeWindow(
   open: readonly Bounds[],
   area: Size,
 ): Bounds {
-  const { initial, minimum } = app;
+  const { minimum } = app;
+  const initial = firstBounds(app.initial, area);
   const fit = (x: number, y: number) =>
     clampBounds(
       {

@@ -202,6 +202,14 @@
 .desk-frame[data-phase='minimizing'] {
   pointer-events: none;
 }
+/* Painted under the dragged window, which shares its layer and comes later. */
+.snap-preview {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid var(--focus);
+  background: color-mix(in srgb, var(--selected) 55%, transparent);
+  pointer-events: none;
+}
 /* Mouse targets over the 2px border and 8px outside it, clear of the title
    buttons and scrollbars. Touch uses the Resize button. */
 .desk-edge {

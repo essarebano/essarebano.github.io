@@ -1,4 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+// The taskbar entry of the active app minimizes it too, under the same name.
+const minimizeButton = (page: Page, name: string) =>
+  page.locator('.desk-title').getByRole('button', { name: 'Minimize ' + name });
 test.use({ viewport: { width: 1320, height: 850 }, reducedMotion: 'reduce' });
 test('migrates legacy preferences and round-trips two windows without saving tile positions', async ({
   page,
@@ -100,7 +104,7 @@ test('falls back to the active app when minimum sizes cannot fit, then tiles aga
   ).toBeInViewport();
   await page.setViewportSize({ width: 1320, height: 850 });
   await expect(page.locator('.desk-frame:visible')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Minimize Terminal' }).click();
+  await minimizeButton(page, 'Terminal').click();
   await expect(page.locator('.desk-frame:visible')).toHaveCount(3);
   await page
     .getByRole('button', { name: 'Restore Terminal', exact: true })

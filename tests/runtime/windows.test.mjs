@@ -5,8 +5,12 @@ import {
   createWindowRuntime,
   clampBounds,
   edges,
+  liftBounds,
   placeWindow,
   resizeBounds,
+  shownBounds,
+  snapBounds,
+  snapZone,
   tileWindows,
 } from '../../packages/runtime/src/windows.ts';
 const area = { width: 600, height: 480 };
@@ -184,4 +188,101 @@ test('each edge and corner resizes its own sides within the minimum and the stag
           );
     }
   }
+});
+
+test('snap and maximize keep the floating bounds to return to', () => {
+  const runtime = createWindowRuntime([app, { ...app, id: 'other' }]);
+  runtime.launch('terminal');
+  runtime.launch('other');
+  const win = () => runtime.getState().find(({ id }) => id === 'terminal');
+  const shown = () => shownBounds(win(), app.minimum, area);
+  runtime.snap('terminal', 'left');
+  assert.equal(runtime.getState().at(-1).id, 'terminal');
+  assert.deepEqual(shown(), { x: 0, y: 0, width: 300, height: 480 });
+  runtime.maximize('terminal');
+  assert.deepEqual(shown(), { ...area, x: 0, y: 0 });
+  runtime.maximize('terminal');
+  assert.deepEqual(shown(), { x: 0, y: 0, width: 300, height: 480 });
+  runtime.snap('terminal', 'full');
+  runtime.snap('terminal', 'right');
+  assert.deepEqual(shown(), { x: 300, y: 0, width: 300, height: 480 });
+  assert.deepEqual(win().bounds, app.initial);
+  runtime.restore('terminal');
+  assert.deepEqual(shown(), app.initial);
+  // Moving or resizing a snapped window makes it float again.
+  runtime.snap('terminal', 'left');
+  const moved = { x: 40, y: 50, width: 360, height: 300 };
+  runtime.place('terminal', moved, area);
+  assert.deepEqual(shown(), moved);
+});
+
+test('halves cover the stage and give way to a wider minimum', () => {
+  const stage = { width: 1001, height: 700 };
+  const left = snapBounds('left', app.minimum, stage);
+  const right = snapBounds('right', app.minimum, stage);
+  assert.deepEqual(left, { x: 0, y: 0, width: 500, height: 700 });
+  assert.deepEqual(right, { x: 501, y: 0, width: 500, height: 700 });
+  const wide = { width: 330, height: 230 };
+  assert.deepEqual(snapBounds('right', wide, { width: 601, height: 400 }), {
+    x: 271,
+    y: 0,
+    width: 330,
+    height: 400,
+  });
+});
+
+test('only the stage edges are snap zones', () => {
+  const stage = { width: 1000, height: 700 };
+  for (const [x, y, zone] of [
+    [-30, 300, 'left'],
+    [11, 300, 'left'],
+    [12, 300, undefined],
+    [987, 300, undefined],
+    [988, 300, 'right'],
+    [500, -20, 'full'],
+    [500, 4, undefined],
+    [0, 0, 'full'],
+    [500, 900, undefined],
+  ])
+    assert.equal(snapZone(x, y, stage), zone, `${x},${y}`);
+});
+
+test('a lifted window keeps its size and stays under the pointer', () => {
+  const stage = { width: 1000, height: 700 };
+  const half = snapBounds('right', app.minimum, stage);
+  const next = liftBounds(half, app.initial, 625, app.minimum, stage);
+  // The press was a quarter of the way along the half.
+  assert.deepEqual(next, { x: 535, y: 0, width: 360, height: 300 });
+});
+
+test('first positions fill portrait tablets and centre on large screens', () => {
+  for (const stage of [
+    { width: 834, height: 1084 },
+    { width: 1024, height: 1256 },
+  ])
+    for (const order of permutations(launcherApps)) {
+      const open = [];
+      for (const manifest of order) {
+        const bounds = placeWindow(manifest, open, stage);
+        assert.deepEqual(clampBounds(bounds, manifest.minimum, stage), bounds);
+        assert.ok(
+          (bounds.width * bounds.height) / (stage.width * stage.height) >= 0.6,
+        );
+        for (const behind of open) assert.ok(bounds.y >= behind.y + 47);
+        open.push(bounds);
+      }
+    }
+  for (const stage of [
+    { width: 3440, height: 1330 },
+    { width: 1920, height: 970 },
+    { width: 1440, height: 2450 },
+  ])
+    for (const manifest of launcherApps) {
+      const { x, y, width, height } = placeWindow(manifest, [], stage);
+      assert.ok(Math.abs(x + width / 2 - stage.width / 2) <= 1);
+      assert.ok(Math.abs(y + height / 2 - stage.height / 2) <= 1);
+      assert.equal(width, manifest.initial.width);
+    }
+  const laptop = { width: 1440, height: 790 };
+  assert.deepEqual(placeWindow(app, [], laptop), app.initial);
 });

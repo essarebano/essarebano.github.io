@@ -7,29 +7,41 @@ import {
 } from 'react';
 import {
   clampBounds,
+  liftBounds,
   resizeBounds,
+  shownBounds,
+  snapZone,
+  type AppWindow,
   type Bounds,
   type Edge,
   type Size,
+  type SnapTarget,
 } from '@portfolio/runtime';
 
 interface Gesture {
   pointer: number;
   x: number;
   y: number;
+  stage: DOMRect;
+  origin: AppWindow;
   start: Bounds;
   edge?: Edge;
   next?: Bounds;
+  // The zone under the press counts only after the pointer has left it.
+  pressed?: SnapTarget;
+  target?: SnapTarget;
 }
 
 interface Options {
-  rect: Bounds;
+  win: AppWindow;
   minimum: Size;
   area: Size;
   enabled: boolean;
-  takeControl: () => void;
+  hold: () => void;
+  release: (from?: Bounds) => void;
   pickUp: () => void;
   place: (bounds: Bounds) => void;
+  snap: (target: SnapTarget) => void;
   save: () => void;
 }
 
@@ -37,21 +49,39 @@ interface Options {
 // Escape and a cancelled pointer put it back where it was.
 export function useWindowGesture(
   frame: RefObject<HTMLElement | null>,
-  { rect, minimum, area, enabled, takeControl, pickUp, place, save }: Options,
+  {
+    win,
+    minimum,
+    area,
+    enabled,
+    hold,
+    release,
+    pickUp,
+    place,
+    snap,
+    save,
+  }: Options,
 ) {
   const current = useRef<Gesture | null>(null);
   const dragged = useRef(false);
   const [phase, setPhase] = useState<'moving' | 'resizing'>();
+  const [target, setTarget] = useState<SnapTarget>();
 
-  function end() {
+  function end(from?: Bounds) {
     current.current = null;
+    release(from);
+    setTarget(undefined);
     if (frame.current) frame.current.style.translate = '';
     setPhase(undefined);
   }
+  function putBack({ bounds, snapped }: AppWindow) {
+    place(bounds);
+    if (snapped) snap(snapped);
+  }
   function cancel() {
     const gesture = current.current;
-    end();
-    if (gesture?.edge && gesture.next) place(gesture.start);
+    end(gesture?.next);
+    if (gesture?.next) putBack(gesture.origin);
   }
   useLayoutEffect(() => {
     if (!enabled) end();
@@ -77,20 +107,28 @@ export function useWindowGesture(
       onPointerDown(event: PointerEvent) {
         dragged.current = false;
         if (event.button !== 0 || current.current || !enabled) return;
-        takeControl();
+        hold();
         event.currentTarget.setPointerCapture(event.pointerId);
+        const stage = frame.current!.parentElement!.getBoundingClientRect();
         current.current = {
           pointer: event.pointerId,
           x: event.clientX,
           y: event.clientY,
-          start: rect,
+          stage,
+          origin: win,
+          start: shownBounds(win, minimum, area),
           edge,
+          pressed: snapZone(
+            event.clientX - stage.left,
+            event.clientY - stage.top,
+            area,
+          ),
         };
       },
       onPointerMove(event: PointerEvent) {
         const gesture = current.current;
         if (gesture?.pointer !== event.pointerId) return;
-        const { start } = gesture;
+        const { stage, origin } = gesture;
         const dx = event.clientX - gesture.x;
         const dy = event.clientY - gesture.y;
         if (!dragged.current) {
@@ -98,7 +136,18 @@ export function useWindowGesture(
           dragged.current = true;
           setPhase(edge ? 'resizing' : 'moving');
           pickUp();
+          if (!edge && origin.snapped) {
+            gesture.start = liftBounds(
+              gesture.start,
+              origin.bounds,
+              gesture.x - stage.left,
+              minimum,
+              area,
+            );
+            place(gesture.start);
+          }
         }
+        const { start } = gesture;
         if (edge) {
           gesture.next = resizeBounds(start, edge, dx, dy, minimum, area);
           place(gesture.next);
@@ -112,12 +161,30 @@ export function useWindowGesture(
         );
         gesture.next = next;
         frame.current!.style.translate = `${next.x - start.x}px ${next.y - start.y}px`;
+
+        const zone = snapZone(
+          event.clientX - stage.left,
+          event.clientY - stage.top,
+          area,
+        );
+        if (zone !== gesture.pressed) gesture.pressed = undefined;
+        const target = gesture.pressed ? undefined : zone;
+        if (target !== gesture.target) {
+          gesture.target = target;
+          setTarget(target);
+        }
       },
       onPointerUp(event: PointerEvent) {
         const gesture = current.current;
         if (gesture?.pointer !== event.pointerId) return;
-        end();
+        end(gesture.target && gesture.next);
         if (!gesture.next) return;
+        if (gesture.target) {
+          // A snapped window keeps its earlier size and position to return to.
+          putBack(gesture.origin);
+          snap(gesture.target);
+          return;
+        }
         place(gesture.next);
         save();
       },
@@ -125,5 +192,5 @@ export function useWindowGesture(
       onLostPointerCapture: abandon,
     };
   }
-  return { phase, dragged, end, handlers };
+  return { phase, target, dragged, end, handlers };
 }

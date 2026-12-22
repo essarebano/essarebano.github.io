@@ -20,7 +20,7 @@ The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 wit
 
 The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens and opens the move and resize panels for the active one. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
+The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 ## Shared controls
 
@@ -35,7 +35,7 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 | Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
 | FieldRow | One visible label wrapping one native control |
 | Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
-| Shortcut | Launcher or taskbar button. Open, Focus and Restore remain accessible at narrow widths. |
+| Shortcut | Launcher or taskbar button. Open, Focus, Restore and Minimize remain accessible at narrow widths. |
 
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP.
 
@@ -45,16 +45,23 @@ Tiled windows use registry order, so switching focus leaves their positions stab
 
 A new window cascades from the active one. [`placeWindow`](../../packages/runtime/src/geometry.ts) steps down one title bar and right 32 pixels, picks the position that hides the least of the other titles, and shortens the window when it would not fit. With five apps open at 1366×650, every title and Close button stays visible. A position the visitor saved always wins.
 
+The first window uses the app's own position on a laptop. On a portrait screen under 1200 pixels wide, windows take 90% of the width and 75% of the height. On taller portrait screens and from 1800 pixels wide, the first one opens in the centre.
+
 | Input on a title | Result |
 | --- | --- |
 | Mouse click | Selects the window and returns the keyboard to the control last used in it. No panel. |
 | Double-click | Maximizes, and again restores the earlier size and position |
+| Drag to the left or right edge, or above the desktop | Snaps to that half or fills the desktop. An outline shows where before release. Moving away or Escape calls it off. |
 | Tap, Enter or Space | Opens the move panel. **Move window…** and **Resize window…** in the Window menu open the same panels. |
 | Arrow keys | Move the window by 16 pixels |
 
 [`windowFocus.ts`](../../apps/web/src/desktop/windowFocus.ts) decides where focus goes when a window opens or comes forward: the control last used in it, then the control marked `data-initial-focus`, then the window itself. Terminal marks its prompt. An app that loads late takes focus only while its window still holds it. With a coarse pointer text fields are skipped, so the on-screen keyboard opens only on a tap. While the window itself has focus, Page Up, Page Down, Home, End, Space and the vertical arrows scroll its content.
 
 A floating window resizes from every edge and corner. The mouse targets cover the 2-pixel border and 8 pixels outside it, so they stay clear of the title buttons and scrollbars. They are hidden from assistive technology and add no tab stops. The visible **Resize** button serves touch and the keyboard. The opposite side stays fixed, and [`resizeBounds`](../../packages/runtime/src/geometry.ts) holds the window within its minimum size and the stage.
+
+Snap has keyboard and touch equivalents in the Window menu: **Snap to left half**, **Snap to right half**, **Maximize window** and **Restore size**. A snapped window remembers its floating size and position. Dragging the title away brings that size back under the pointer. Resizing or moving it by keyboard makes it float from where it stands. Snaps are not saved, so after a reload the app opens at its last floating position. Tiled and full-screen layouts have no edge resize or snap.
+
+The taskbar entry of the active app reads **Minimize** and does that. The second click of a double-click is ignored, so it cannot hide an app that the first click opened.
 
 ## Window motion
 
@@ -66,7 +73,7 @@ The [window runtime](../../packages/runtime/src/windows.ts) owns focus order, bo
 | Move or resize | After 4 CSS pixels of travel, a raised shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Escape or a cancelled pointer puts the window back and saves nothing. [`useWindowGesture`](../../apps/web/src/desktop/useWindowGesture.ts) owns this. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
 | Minimize | The frame becomes inert immediately. It shrinks toward the taskbar over 190 ms, then hides. Drafts and app instances stay mounted. |
 | Restore | A floating window returns from the chosen shortcut over 235 ms. Compact screens use the shorter opening motion. |
-| Maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. |
+| Snap, maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. A snap starts from where the pointer let go. Layout changes apply at once while the pointer holds the window, and the outline does not animate. |
 | Reduce motion | Either the system setting or the local preference cancels playback, including the loading loop. Focus, selection, the activity label and pressed states stay visible. |
 
 Run `pnpm build:web` and `pnpm exec playwright test tests/e2e/motion.spec.ts`. The tests pause native playback for interruption and geometry checks and use normal playback for drag, loading and tile recovery. For manual review, reverse maximize mid-flight, drag to the stage edge, minimize a draft, restore from the taskbar, then repeat with Reduce motion. Check Home on a phone and the keyboard shortcut path on a physical tablet. Emulation alone cannot establish display smoothness or touch latency.

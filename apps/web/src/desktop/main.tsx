@@ -17,7 +17,9 @@ import {
   placeWindow,
   shownBounds,
   tileWindows,
+  type AppWindow,
   type Size,
+  type SnapTarget,
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
@@ -112,6 +114,51 @@ function PortfolioLinks({ menu = false }: { menu?: boolean }) {
         ),
       )}
     </nav>
+  );
+}
+
+const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
+
+// Menu alternatives for dragging, snapping and double-clicking the title.
+function WindowActions({
+  win,
+  title,
+  adjust,
+  arranged,
+}: {
+  win: AppWindow;
+  title?: string;
+  adjust: (operation: Operation) => void;
+  arranged: () => void;
+}) {
+  function snap(target: SnapTarget) {
+    runtime.snap(win.id, target);
+    arranged();
+  }
+  return (
+    <div role="group" aria-label={title}>
+      {!win.maximized && (
+        <>
+          <button onClick={() => adjust('move')}>Move window…</button>
+          <button onClick={() => adjust('resize')}>Resize window…</button>
+        </>
+      )}
+      <button onClick={() => snap('left')}>Snap to left half</button>
+      <button onClick={() => snap('right')}>Snap to right half</button>
+      {!win.maximized && (
+        <button onClick={() => snap('full')}>Maximize window</button>
+      )}
+      {(win.maximized || win.snapped) && (
+        <button
+          onClick={() => {
+            runtime.restore(win.id);
+            arranged();
+          }}
+        >
+          Restore size
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -456,21 +503,22 @@ function Desktop() {
                 onClick={() => launch(win.id)}
               >
                 {win.minimized ? 'Restore ' : ''}
-                {apps.find((app) => app.id === win.id)?.title}
+                {titleOf(win.id)}
               </button>
             ))}
             <button disabled={!active} onClick={showLauncher}>
               Show desktop
             </button>
-            {(['move', 'resize'] as const).map((operation) => (
-              <button
-                key={operation}
-                disabled={!active || active.maximized || tiled}
-                onClick={() => setAdjusting({ id: active!.id, operation })}
-              >
-                {operation === 'move' ? 'Move window…' : 'Resize window…'}
-              </button>
-            ))}
+            {active && !tiled && (
+              <WindowActions
+                win={active}
+                title={titleOf(active.id)}
+                adjust={(operation) =>
+                  setAdjusting({ id: active.id, operation })
+                }
+                arranged={() => focusElement('window-' + active.id)}
+              />
+            )}
             <button onClick={() => launch('settings')}>Window layout…</button>
           </Menu>
         )}
@@ -592,6 +640,7 @@ function Desktop() {
               focus={() => runtime.focus(win.id)}
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
+              snap={(target) => runtime.snap(win.id, target)}
               place={(bounds) => runtime.place(win.id, bounds, area)}
               save={() => save(win.id)}
             >
@@ -614,11 +663,14 @@ function Desktop() {
               {launcherApps.map((app) => {
                 const win = windows.find((window) => window.id === app.id);
                 if (!win && (fullScreen || !windows.length)) return null;
-                const action = win
-                  ? win.minimized
+                const current = active?.id === app.id;
+                const action = !win
+                  ? 'Open'
+                  : win.minimized
                     ? 'Restore'
-                    : 'Focus'
-                  : 'Open';
+                    : current
+                      ? 'Minimize'
+                      : 'Focus';
                 return (
                   <Shortcut
                     key={app.id}
@@ -626,8 +678,12 @@ function Desktop() {
                     action={action}
                     label={app.title}
                     icon={<Icon name={app.id} />}
-                    aria-current={active?.id === app.id || undefined}
-                    onClick={(event) => launch(app.id, event.currentTarget)}
+                    aria-current={current || undefined}
+                    onClick={(event) => {
+                      if (!current) launch(app.id, event.currentTarget);
+                      // A double-click that opened the app must not hide it.
+                      else if (event.detail < 2) stop(app.id, false);
+                    }}
                   />
                 );
               })}

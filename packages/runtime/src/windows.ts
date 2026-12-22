@@ -1,5 +1,12 @@
 import { createStore } from 'zustand/vanilla';
-import { clampBounds, type Bounds, type Size } from './geometry.ts';
+import {
+  clampBounds,
+  snapBounds,
+  type Bounds,
+  type Size,
+  type SnapSide,
+  type SnapTarget,
+} from './geometry.ts';
 
 export * from './geometry.ts';
 
@@ -14,12 +21,14 @@ export interface AppWindow {
   readonly bounds: Bounds;
   readonly minimized: boolean;
   readonly maximized: boolean;
+  readonly snapped?: SnapSide;
 }
 
-/** Where a floating window appears. Its own bounds survive maximize. */
+/** Where a floating window appears. Its own bounds survive snap and maximize. */
 export function shownBounds(win: AppWindow, minimum: Size, area: Size): Bounds {
-  return win.maximized
-    ? { ...area, x: 0, y: 0 }
+  const target = win.maximized ? 'full' : win.snapped;
+  return target
+    ? snapBounds(target, minimum, area)
     : clampBounds(win.bounds, minimum, area);
 }
 
@@ -73,13 +82,32 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
       focus(id);
       replace(id, (w) => ({ ...w, maximized: !w.maximized }));
     },
+    snap(id: string, target: SnapTarget) {
+      focus(id);
+      replace(id, (w) =>
+        target === 'full'
+          ? { ...w, maximized: true }
+          : { ...w, maximized: false, snapped: target },
+      );
+    },
+    /** Undo maximize first, then snap. */
+    restore(id: string) {
+      focus(id);
+      replace(id, (w) =>
+        w.maximized ? { ...w, maximized: false } : { ...w, snapped: undefined },
+      );
+    },
     place(id: string, bounds: Bounds, area: Size) {
       const app = registry.get(id);
       if (app)
         replace(id, (w) =>
           w.maximized
             ? w
-            : { ...w, bounds: clampBounds(bounds, app.minimum, area) },
+            : {
+                ...w,
+                snapped: undefined,
+                bounds: clampBounds(bounds, app.minimum, area),
+              },
         );
     },
   };

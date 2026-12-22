@@ -93,6 +93,10 @@
   padding: 0.65rem;
   min-height: 44px;
 }
+/* Actions for the current item, below the list that shows which one it is. */
+.menu-panel [role='group'] {
+  border-top: 1px solid var(--ink);
+}
 .menu-panel button {
   cursor: pointer;
   border: 0;
