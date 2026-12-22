@@ -8,14 +8,30 @@ One site with four settings. The office is a warm pixel-art room. Login and the 
 
 | Palette | Used by | Character |
 | --- | --- | --- |
-| Paper and ink | Login, desktop, static pages, missing page | Cream paper and navy ink. The dark theme swaps to slate paper and cream ink. |
+| Paper and ink | Login, desktop, static pages, missing page | Cream paper and navy ink. The dark theme swaps to slate paper and cream ink. The static pages are always light. |
 | Brand | Main actions and the logo | The office monitor’s yellow |
 | Plum | The controls around the office | Dark plum panels and cream lettering |
 | Terminal | Terminal | Dracula by default. The other four themes are in `terminal.css`. |
 
 Set a theme with `data-theme` on an element: `light`, `dark`, or `system` for a page without a script. Borders and shadows are rebuilt in each theme.
 
-Two lettering styles work together. Jersey 10 is the pixel lettering, served from [`/fonts`](../../apps/web/public/fonts/) as a 4 KB Latin subset under its [Open Font License](../../apps/web/public/licenses/jersey-10.txt). Everything people read at length uses the visitor’s system font. Terminal uses Fira Code.
+### Lettering
+
+Pixel lettering is for titles and labels. Everything people read at length uses the visitor’s system font, and Terminal uses Fira Code. The pixel font is Jersey 10, served from [`/fonts`](../../apps/web/public/fonts/) as a 4 KB Latin subset under its [Open Font License](../../apps/web/public/licenses/jersey-10.txt).
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--lettering-s` | 16px | Labels, buttons and menus |
+| `--lettering-m` | 32px | Section titles |
+| `--lettering-l` | 48px | Page titles |
+
+The font face scales Jersey 10 so that one design pixel is one CSS pixel at 16px. Only multiples of 16px keep its edges sharp, so use these tokens and nothing between. `tests/e2e/lettering.spec.ts` checks every visible label. A resized system font of about the same width shows first, so late lettering moves nothing on common screen widths.
+
+The missing page’s policy allows no font file. Its logo, name and “404” are drawn as inline shapes, and its heading and button use the system font.
+
+### Frames and buttons
+
+A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divide the inside of a frame. Two button classes come with the tokens. `.action` is a plain ink outline. `.action-main` is the logo’s yellow with open pixel corners, and each screen has at most one.
 
 ## Principles
 

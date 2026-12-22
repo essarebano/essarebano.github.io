@@ -18,10 +18,33 @@ body {
 }
 
 header {
-  padding: 0.7rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding-inline: var(--space-3);
   border-bottom: var(--border);
   background: var(--paper);
-  font-weight: 700;
+}
+
+/* One pixel of the lettering is a sixteenth of an em, so it scales with text. */
+svg {
+  flex: none;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+.logo {
+  width: 2rem;
+  height: 2rem;
+}
+.name {
+  width: calc(95rem / 16);
+  height: calc(12rem / 16);
+}
+.code {
+  display: block;
+  width: calc(21rem / 4);
+  height: calc(10rem / 4);
 }
 
 main {
@@ -35,17 +58,16 @@ section {
   padding: clamp(1.15rem, 5vw, 2.5rem);
   border: var(--border);
   background: var(--paper);
+  box-shadow: var(--shadow);
 }
 
 h1 {
-  margin: 0;
-  font-size: clamp(1.65rem, 5vw, 2.35rem);
-  line-height: 1.14;
-  text-wrap: balance;
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-l);
 }
 
 p {
-  margin: 0.8rem 0 1.5rem;
+  margin: var(--space-2) 0 var(--space-6);
   line-height: 1.55;
 }
 
@@ -56,26 +78,17 @@ nav {
   gap: 0.6rem 1rem;
 }
 
-a {
+/* This page's policy allows no font file. */
+.action {
+  font: 700 var(--type-m) / 1.25 var(--font-text);
+}
+
+a:not(.action) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--ink);
   text-underline-offset: 0.18em;
-}
-
-.primary {
-  padding: 0.5rem 0.8rem;
-  border: var(--border);
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.primary:hover {
-  background: var(--hover);
-  color: var(--ink);
 }
 
 a:focus-visible {

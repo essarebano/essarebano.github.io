@@ -32,6 +32,15 @@ export const icons = [
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
 ];
 
+// Titles use this font, so fetch it beside the styles.
+export const lettering = {
+  rel: 'preload',
+  as: 'font',
+  type: 'font/woff2',
+  href: '/fonts/jersey-10-latin.woff2',
+  crossOrigin: 'anonymous',
+} as const;
+
 // One source for search results and shared links on every page.
 function describe({
   name,

@@ -9,11 +9,36 @@
   font-display: swap;
 }
 
+/* One pixel of the design is 75 of 1400 units. This makes it one CSS pixel at
+   16px, so multiples of 16px stay sharp and the system font fits meanwhile. */
+@font-face {
+  font-family: 'Jersey Grid';
+  src: url('/fonts/jersey-10-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 116.6667%;
+}
+/* Shown until it arrives. About as wide, so lines break in the same places. */
+@font-face {
+  font-family: 'Jersey Fallback';
+  src:
+    local('Arial'), local('Liberation Sans'), local('Roboto'),
+    local('Helvetica');
+  size-adjust: 94%;
+}
+
 :root {
   /* Lettering */
   --font-pixel: 'Jersey 10', monospace;
   --font-text: system-ui, sans-serif;
   --font-code: 'Fira Code', monospace;
+
+  /* Titles and labels. No other sizes, or the pixels blur. */
+  --font-title: 'Jersey Grid', 'Jersey Fallback', sans-serif;
+  --lettering-s: 400 1rem / 1.25 var(--font-title);
+  --lettering-m: 400 2rem / 1.125 var(--font-title);
+  --lettering-l: 400 3rem / 1.125 var(--font-title);
 
   /* Text sizes */
   --type-xs: 0.75rem;
@@ -69,6 +94,7 @@
   --danger: #9f2c1e;
   --wallpaper: #aeced6;
   --pattern: #7497a6;
+  --shade: #19263366;
 }
 [data-theme='dark'] {
   --icon-edge: #b5dded;
@@ -80,6 +106,7 @@
   --danger: #ffa697;
   --wallpaper: #203e55;
   --pattern: #365572;
+  --shade: #0b151fb3;
   color-scheme: dark;
 }
 /* Pages without a script follow the system. Keep this equal to dark above. */
@@ -94,6 +121,7 @@
     --danger: #ffa697;
     --wallpaper: #203e55;
     --pattern: #365572;
+    --shade: #0b151fb3;
     color-scheme: dark;
   }
 }
@@ -103,6 +131,57 @@
 [data-theme] {
   --border: 2px solid var(--ink);
   --hairline: 1px solid var(--ink);
-  --shade: #19263366;
   --shadow: 4px 4px 0 var(--shade);
+}
+
+/* Shared buttons. The main one leads each screen, in the logo's yellow. */
+.action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border);
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--lettering-s);
+  text-decoration: none;
+  cursor: pointer;
+}
+.action:not(:disabled, [aria-disabled='true']):hover {
+  background: var(--hover);
+}
+.action:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.action:is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* Four shadows draw the edge, which leaves the corners open like the office's. */
+.action-main {
+  margin: 2px;
+  padding-inline: var(--space-4);
+  min-height: 40px;
+  border: 0;
+  color: var(--brand-ink);
+  background: var(--brand);
+  box-shadow:
+    inset 0 2px var(--brand-light),
+    inset 0 -4px var(--brand-shade),
+    0 -2px var(--brand-ink),
+    0 2px var(--brand-ink),
+    2px 0 var(--brand-ink),
+    -2px 0 var(--brand-ink);
+}
+.action-main:not(:disabled, [aria-disabled='true']):hover {
+  background: var(--brand-light);
+}
+@media (forced-colors: active) {
+  .action-main {
+    border: 2px solid;
+  }
 }

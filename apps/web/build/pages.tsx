@@ -7,6 +7,7 @@ import { projectRoute } from '../src/portfolio/demo.ts';
 import { parsePortfolio } from './content.ts';
 import {
   icons,
+  lettering,
   pageMeta,
   personData,
   robots,
@@ -60,6 +61,7 @@ export function portfolioPages(file: string): Plugin {
           {icons.map((icon) => (
             <link key={icon.href} {...icon} />
           ))}
+          <link {...lettering} />
           <link rel="stylesheet" href="/tokens.css" />
           <link rel="stylesheet" href="/portfolio.css" />
           {person && (
@@ -72,6 +74,7 @@ export function portfolioPages(file: string): Plugin {
         <body className="portfolio-page">
           <header className="portfolio-header">
             <a className="site-name" href="/">
+              <img src="/favicon.svg" alt="" width="32" height="32" />
               {content.name}
             </a>
             <nav aria-label="Portfolio">
