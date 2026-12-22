@@ -2,6 +2,25 @@ import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
 
+// Pages that only say their content is on the way. They stay out of the sitemap
+// and search results until issue #8 fills them in.
+export const placeholderRoutes = ['/experience/', '/resume/'];
+
+// Drawn by scripts/render-share-art.mjs. Shared links name it; pages never load it.
+export const preview = {
+  url: origin + '/preview.jpg',
+  width: 1200,
+  height: 630,
+  type: 'image/jpeg',
+  alt: 'A pixel art office at sunset, with desks, monitors, a chair and a wall clock.',
+};
+
+export const icons = [
+  { rel: 'icon', href: '/favicon.ico', sizes: '16x16' },
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+];
+
 // One source for search results and shared links on every page.
 function describe({
   name,
@@ -38,7 +57,45 @@ export function pageMeta(content: Content, route: string, title: string) {
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:url', content: url },
-      { name: 'twitter:card', content: 'summary' },
+      { property: 'og:image', content: preview.url },
+      { property: 'og:image:type', content: preview.type },
+      { property: 'og:image:width', content: String(preview.width) },
+      { property: 'og:image:height', content: String(preview.height) },
+      { property: 'og:image:alt', content: preview.alt },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      ...(placeholderRoutes.includes(route)
+        ? [{ name: 'robots', content: 'noindex' }]
+        : []),
     ],
   };
 }
+
+// Published facts only. Escaping "<" keeps the text from closing its script.
+export function personData({ name, Role }: Content, route: string) {
+  if (route !== '/' && route !== '/about/') return;
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    jobTitle: Role,
+    url: origin + '/',
+    sameAs: ['https://github.com/essarebano'],
+  }).replaceAll('<', '\\u003c');
+}
+
+export function sitemap(content: Content) {
+  const urls = Object.keys(describe(content))
+    .filter((route) => !placeholderRoutes.includes(route))
+    .map((route) => `  <url><loc>${origin + route}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join('\n')}
+</urlset>
+`;
+}
+
+export const robots = `User-agent: *
+Allow: /
+
+Sitemap: ${origin}/sitemap.xml
+`;

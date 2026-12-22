@@ -13,7 +13,10 @@ test.describe('direct Pages entry points', () => {
     ]) {
       expect((await page.goto(route))?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-      await expect(page.locator('script,[download]')).toHaveCount(0);
+      // Structured data is inert; no page script runs here.
+      await expect(
+        page.locator('script:not([type="application/ld+json"]),[download]'),
+      ).toHaveCount(0);
       await expect(page.locator('main')).toHaveCSS('border-top-width', '2px');
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
         320,
