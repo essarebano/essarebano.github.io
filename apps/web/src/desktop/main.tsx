@@ -14,8 +14,12 @@ import {
 import { createRoot } from 'react-dom/client';
 import {
   createWindowRuntime,
+  placeWindow,
+  shownBounds,
   tileWindows,
+  type AppWindow,
   type Size,
+  type SnapTarget,
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
@@ -31,7 +35,8 @@ import {
   writePreferences,
   type Preferences,
 } from './storage';
-import { WindowFrame } from './WindowFrame';
+import { WindowFrame, type Operation } from './WindowFrame';
+import { focusLoadedApp, focusWindow } from './windowFocus';
 import './desktop.css';
 
 // A rejected React.lazy promise is cached. Remounting this wrapper on retry
@@ -44,9 +49,14 @@ function lazyWindow<P extends object>(
     return (
       <Suspense fallback={<AppLoading title={title} />}>
         <View {...(props as P)} />
+        <FocusOnLoad />
       </Suspense>
     );
   };
+}
+function FocusOnLoad() {
+  useLayoutEffect(focusLoadedApp, []);
+  return null;
 }
 const Portfolio = lazyWindow(() => import('../portfolio/Portfolio'));
 const Terminal = lazyWindow(() => import('../terminal/Terminal'));
@@ -107,6 +117,51 @@ function PortfolioLinks({ menu = false }: { menu?: boolean }) {
   );
 }
 
+const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
+
+// Menu alternatives for dragging, snapping and double-clicking the title.
+function WindowActions({
+  win,
+  title,
+  adjust,
+  arranged,
+}: {
+  win: AppWindow;
+  title?: string;
+  adjust: (operation: Operation) => void;
+  arranged: () => void;
+}) {
+  function snap(target: SnapTarget) {
+    runtime.snap(win.id, target);
+    arranged();
+  }
+  return (
+    <div role="group" aria-label={title}>
+      {!win.maximized && (
+        <>
+          <button onClick={() => adjust('move')}>Move window…</button>
+          <button onClick={() => adjust('resize')}>Resize window…</button>
+        </>
+      )}
+      <button onClick={() => snap('left')}>Snap to left half</button>
+      <button onClick={() => snap('right')}>Snap to right half</button>
+      {!win.maximized && (
+        <button onClick={() => snap('full')}>Maximize window</button>
+      )}
+      {(win.maximized || win.snapped) && (
+        <button
+          onClick={() => {
+            runtime.restore(win.id);
+            arranged();
+          }}
+        >
+          Restore size
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Desktop() {
   const [demoRequest, setDemoRequest] = useState(0);
   const [traceRequest, setTraceRequest] = useState(0);
@@ -128,6 +183,10 @@ function Desktop() {
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
+  }>();
+  const [adjusting, setAdjusting] = useState<{
+    id: string;
+    operation: Operation;
   }>();
   const [booting, setBooting] = useState(() => !reduceMotion && !hasBooted());
   const [compact, setCompact] = useState(compactLayout.matches);
@@ -165,12 +224,12 @@ function Desktop() {
   }
 
   useLayoutEffect(() => {
-    if (focusRequest) {
-      const target = document.getElementById(focusRequest.id);
-      target?.focus({ preventScroll: true });
-      if (target?.closest('.desk-launcher'))
-        target.scrollIntoView({ block: 'nearest' });
-    }
+    if (!focusRequest) return;
+    const target = document.getElementById(focusRequest.id);
+    if (target?.matches('.desk-frame')) focusWindow(target);
+    else target?.focus({ preventScroll: true });
+    if (target?.closest('.desk-launcher'))
+      target.scrollIntoView({ block: 'nearest' });
   }, [focusRequest]);
 
   useEffect(() => {
@@ -284,22 +343,21 @@ function Desktop() {
     staleAppEntry.current = false;
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
-    const initial = apps.find((app) => app.id === id)?.initial;
-    let bounds = readGeometry(id);
-    if (
-      !bounds &&
-      initial &&
-      active &&
-      !fullScreen &&
-      !tiled &&
-      !active.maximized
-    ) {
-      // Leave the previous title bar exposed when the new window fits below it.
-      const y = Math.max(initial.y, active.bounds.y + 48);
-      if (y + initial.height <= area.height) bounds = { ...initial, y };
-    }
-    runtime.launch(id, bounds);
+    runtime.launch(id, readGeometry(id) ?? firstBounds(id));
     focusElement('window-' + id, source);
+  }
+
+  function firstBounds(id: string) {
+    const app = apps.find((app) => app.id === id);
+    if (!app || fullScreen) return;
+    const open = runtime
+      .getState()
+      .filter((win) => !win.minimized)
+      .map((win) => {
+        const { minimum } = apps.find((app) => app.id === win.id)!;
+        return shownBounds(win, minimum, area);
+      });
+    return placeWindow(app, open, area);
   }
 
   function home() {
@@ -445,12 +503,22 @@ function Desktop() {
                 onClick={() => launch(win.id)}
               >
                 {win.minimized ? 'Restore ' : ''}
-                {apps.find((app) => app.id === win.id)?.title}
+                {titleOf(win.id)}
               </button>
             ))}
             <button disabled={!active} onClick={showLauncher}>
               Show desktop
             </button>
+            {active && !tiled && (
+              <WindowActions
+                win={active}
+                title={titleOf(active.id)}
+                adjust={(operation) =>
+                  setAdjusting({ id: active.id, operation })
+                }
+                arranged={() => focusElement('window-' + active.id)}
+              />
+            )}
             <button onClick={() => launch('settings')}>Window layout…</button>
           </Menu>
         )}
@@ -560,6 +628,10 @@ function Desktop() {
               tile={tiles?.get(win.id)}
               obscured={singleWindow && active?.id !== win.id && !win.minimized}
               reduced={reduceMotion}
+              panel={adjusting?.id === win.id ? adjusting.operation : undefined}
+              setPanel={(operation) =>
+                setAdjusting(operation && { id: win.id, operation })
+              }
               source={
                 focusRequest?.id === 'window-' + win.id
                   ? focusRequest.source
@@ -568,6 +640,7 @@ function Desktop() {
               focus={() => runtime.focus(win.id)}
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
+              snap={(target) => runtime.snap(win.id, target)}
               place={(bounds) => runtime.place(win.id, bounds, area)}
               save={() => save(win.id)}
             >
@@ -590,11 +663,14 @@ function Desktop() {
               {launcherApps.map((app) => {
                 const win = windows.find((window) => window.id === app.id);
                 if (!win && (fullScreen || !windows.length)) return null;
-                const action = win
-                  ? win.minimized
+                const current = active?.id === app.id;
+                const action = !win
+                  ? 'Open'
+                  : win.minimized
                     ? 'Restore'
-                    : 'Focus'
-                  : 'Open';
+                    : current
+                      ? 'Minimize'
+                      : 'Focus';
                 return (
                   <Shortcut
                     key={app.id}
@@ -602,8 +678,12 @@ function Desktop() {
                     action={action}
                     label={app.title}
                     icon={<Icon name={app.id} />}
-                    aria-current={active?.id === app.id || undefined}
-                    onClick={(event) => launch(app.id, event.currentTarget)}
+                    aria-current={current || undefined}
+                    onClick={(event) => {
+                      if (!current) launch(app.id, event.currentTarget);
+                      // A double-click that opened the app must not hide it.
+                      else if (event.detail < 2) stop(app.id, false);
+                    }}
                   />
                 );
               })}

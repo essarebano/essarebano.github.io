@@ -161,8 +161,8 @@ const launchSteps = [
   ],
   [
     'Keyboard focus',
-    'The host focuses the frame. Loading the app leaves any later keyboard choice in place.',
-    'apps/web/src/desktop/main.tsx',
+    'The host focuses the window. Once loaded, the prompt takes typing unless you moved on or use touch.',
+    'apps/web/src/desktop/windowFocus.ts',
   ],
 ];
 const fileSteps = [

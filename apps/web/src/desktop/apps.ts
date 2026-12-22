@@ -1,4 +1,4 @@
-import { projectDemoUrl } from '../portfolio/demo';
+import { projectDemoUrl } from '../portfolio/demo.ts';
 import type { AppManifest } from '@portfolio/runtime';
 import type { IconName } from '@portfolio/ui';
 

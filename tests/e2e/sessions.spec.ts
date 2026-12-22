@@ -49,7 +49,10 @@ test('reduced motion goes straight to a clean launcher', async ({ page }) => {
 
 test('switches working apps by keyboard and restores focus on close', async ({
   page,
-}) => {
+}, info) => {
+  // Terminal takes typing, except where that would open a touch keyboard.
+  const terminal =
+    info.project.name === 'touch' ? frame(page, 'Terminal') : command(page);
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
@@ -61,7 +64,7 @@ test('switches working apps by keyboard and restores focus on close', async ({
   });
   await expect(openTerminal.locator('.app-icon-terminal')).toBeInViewport();
   await openTerminal.press('Enter');
-  await expect(frame(page, 'Terminal')).toBeFocused();
+  await expect(terminal).toBeFocused();
   await expect(frame(page, 'Settings')).toBeVisible();
   const focusSettings = page.getByRole('button', {
     name: 'Focus Settings',
@@ -71,7 +74,7 @@ test('switches working apps by keyboard and restores focus on close', async ({
   await focusSettings.press('Enter');
   await expect(frame(page, 'Settings')).toBeFocused();
   await page.getByRole('button', { name: 'Close Settings' }).press('Enter');
-  await expect(frame(page, 'Terminal')).toBeFocused();
+  await expect(terminal).toBeFocused();
   await expect(frame(page, 'Settings')).toHaveCount(0);
 });
 
@@ -473,20 +476,20 @@ test('keeps keyboard focus and a visible Back action when returning to desktop w
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
   await page.goto('/desktop.html');
-  await launcher(page, 'Terminal').press('Enter');
-  const terminal = frame(page, 'Terminal');
-  await expect(terminal).toBeFocused();
+  await launcher(page, 'Settings').press('Enter');
+  const settings = frame(page, 'Settings');
+  await expect(settings).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(
     page.getByRole('button', { name: 'Home', exact: true }),
   ).toBeFocused();
   await page.setViewportSize({ width: 1200, height: 800 });
-  await expect(terminal).toBeFocused();
+  await expect(settings).toBeFocused();
   await page.goBack();
-  await expect(launcher(page, 'Terminal')).toBeFocused();
-  await expect(terminal).toHaveCount(0);
+  await expect(launcher(page, 'Settings')).toBeFocused();
+  await expect(settings).toHaveCount(0);
   await page.goForward();
-  await expect(terminal).toBeFocused();
+  await expect(settings).toBeFocused();
 });
 
 test('browser Back leaves a clean launcher after reloading a mobile app', async ({

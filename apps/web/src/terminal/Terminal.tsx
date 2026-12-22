@@ -1047,6 +1047,7 @@ export default function Terminal({
               <input
                 ref={inputRef}
                 id="command"
+                data-initial-focus={demoRequest ? undefined : ''}
                 name="command"
                 autoComplete="off"
                 autoCapitalize="off"

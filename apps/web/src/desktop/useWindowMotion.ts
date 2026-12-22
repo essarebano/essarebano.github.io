@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { Bounds } from '@portfolio/runtime';
+import type { Bounds, SnapSide } from '@portfolio/runtime';
 
 type Phase =
   | 'idle'
@@ -9,11 +9,13 @@ type Phase =
   | 'restoring'
   | 'maximizing'
   | 'unmaximizing'
+  | 'snapping'
   | 'tiling';
 interface Layout {
   rect: Bounds;
   minimized: boolean;
   maximized: boolean;
+  snapped?: SnapSide;
   tiled: boolean;
   compact: boolean;
   obscured: boolean;
@@ -34,6 +36,7 @@ function transition(
     return;
   if (before.maximized !== next.maximized)
     return next.maximized ? 'maximizing' : 'unmaximizing';
+  if (before.snapped !== next.snapped) return 'snapping';
   if (
     before.tiled !== next.tiled ||
     (next.tiled && !sameBounds(before.rect, next.rect))
@@ -94,14 +97,22 @@ export function useWindowMotion(
   const [phase, setPhase] = useState<Phase>('idle');
   const previous = useRef<Layout | undefined>(undefined);
   const running = useRef<Animation | null>(null);
+  const held = useRef(false);
 
   function cancel() {
     running.current?.cancel();
     running.current = null;
   }
-  function takeControl() {
+  // While a pointer holds the window, layout changes apply without animation.
+  function hold() {
+    held.current = true;
     cancel();
     setPhase('idle');
+  }
+  function release(from?: Bounds) {
+    held.current = false;
+    if (from && previous.current)
+      previous.current = { ...previous.current, rect: from };
   }
   useLayoutEffect(() => cancel, []);
   useLayoutEffect(() => {
@@ -113,6 +124,7 @@ export function useWindowMotion(
     const action = transition(before, layout);
     if (
       reduced ||
+      held.current ||
       !frame.animate ||
       !rect.width ||
       !rect.height ||
@@ -147,6 +159,7 @@ export function useWindowMotion(
       const resizing =
         phase === 'maximizing' ||
         phase === 'unmaximizing' ||
+        phase === 'snapping' ||
         phase === 'tiling';
       start = {
         x: start.x + matrix.e,
@@ -215,5 +228,5 @@ export function useWindowMotion(
       setPhase(resting);
     };
   });
-  return { phase, takeControl };
+  return { phase, hold, release };
 }

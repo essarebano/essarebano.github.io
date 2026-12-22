@@ -1,13 +1,15 @@
 import { createStore } from 'zustand/vanilla';
+import {
+  clampBounds,
+  snapBounds,
+  type Bounds,
+  type Size,
+  type SnapSide,
+  type SnapTarget,
+} from './geometry.ts';
 
-export interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-export interface Bounds extends Size {
-  readonly x: number;
-  readonly y: number;
-}
+export * from './geometry.ts';
+
 export interface AppManifest {
   id: string;
   title: string;
@@ -19,17 +21,15 @@ export interface AppWindow {
   readonly bounds: Bounds;
   readonly minimized: boolean;
   readonly maximized: boolean;
+  readonly snapped?: SnapSide;
 }
 
-export function clampBounds(bounds: Bounds, minimum: Size, area: Size): Bounds {
-  const width = Math.min(area.width, Math.max(minimum.width, bounds.width));
-  const height = Math.min(area.height, Math.max(minimum.height, bounds.height));
-  return {
-    width,
-    height,
-    x: Math.max(0, Math.min(area.width - width, bounds.x)),
-    y: Math.max(0, Math.min(area.height - height, bounds.y)),
-  };
+/** Where a floating window appears. Its own bounds survive snap and maximize. */
+export function shownBounds(win: AppWindow, minimum: Size, area: Size): Bounds {
+  const target = win.maximized ? 'full' : win.snapped;
+  return target
+    ? snapBounds(target, minimum, area)
+    : clampBounds(win.bounds, minimum, area);
 }
 
 // Back-to-front order is authoritative. Minimizing keeps the mounted instance alive.
@@ -82,13 +82,32 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
       focus(id);
       replace(id, (w) => ({ ...w, maximized: !w.maximized }));
     },
+    snap(id: string, target: SnapTarget) {
+      focus(id);
+      replace(id, (w) =>
+        target === 'full'
+          ? { ...w, maximized: true }
+          : { ...w, maximized: false, snapped: target },
+      );
+    },
+    /** Undo maximize first, then snap. */
+    restore(id: string) {
+      focus(id);
+      replace(id, (w) =>
+        w.maximized ? { ...w, maximized: false } : { ...w, snapped: undefined },
+      );
+    },
     place(id: string, bounds: Bounds, area: Size) {
       const app = registry.get(id);
       if (app)
         replace(id, (w) =>
           w.maximized
             ? w
-            : { ...w, bounds: clampBounds(bounds, app.minimum, area) },
+            : {
+                ...w,
+                snapped: undefined,
+                bounds: clampBounds(bounds, app.minimum, area),
+              },
         );
     },
   };
