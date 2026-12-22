@@ -46,6 +46,14 @@ Import from `@portfolio/ui`. Keep each component and its typed stories together.
 
 Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.
 
+## Command palette
+
+**Commands** in the menu bar, or Ctrl or Cmd+K, opens a modal dialog with one search field. It lists each open window with its state, the other apps, theme, window layout, links and Architecture documents. The window layout is left out on small screens. A result has every typed word in its group, name or note. The up and down arrows move the selection, Enter chooses it, and Escape, **Close** or a click outside closes the dialog. Focus returns to where it was, or moves to the window that was chosen.
+
+The [palette](../../apps/web/src/desktop/Palette.tsx) follows the ARIA combobox and listbox pattern. Focus stays in the field, `aria-activedescendant` names the selection and a polite status gives the number of results. Links are real links, and those that leave say **(new tab)**. The button shows its shortcut where there is a mouse or trackpad, and only its icon at 860 pixels or less.
+
+On a Mac, Ctrl+K in a text field keeps its usual meaning, so Cmd+K opens the palette there. Terminal does not use Ctrl+K. `?` is not a shortcut, because visitors type it in Terminal and in files, and single-key shortcuts can fire by accident with speech input. Nothing opens over another dialog.
+
 ## Theme
 
 Auto is the default. It follows the [same hours as the office](../../apps/web/src/daytime.ts): light in the morning and afternoon, dark at sunset and night, so from 5 PM to 5 AM local time. Light and Dark are explicit choices and always win, including those saved before Auto existed. A light chosen in the office’s Room settings is a preview and is not carried over. While the desktop is open, Auto waits for the next period with one timer and checks again when the visitor returns.

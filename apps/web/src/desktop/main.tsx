@@ -29,10 +29,11 @@ import {
   type SnapTarget,
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
-import type { DocumentId } from './documents';
+import { documentIds, documents, type DocumentId } from './documents';
 import { guestFiles } from '../adapters/guest-files';
 import type { FileRequest } from './FileApps';
 import { linkTo, readLink } from './links';
+import { isPaletteKey, Palette, PaletteButton, type Command } from './Palette';
 import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
@@ -302,6 +303,7 @@ function Desktop() {
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState('');
   const [discarding, setDiscarding] = useState<{ proceed: () => void }>();
+  const [palette, setPalette] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
@@ -613,6 +615,84 @@ function Desktop() {
     return () => window.removeEventListener('beforeunload', protectDraft);
   }, []);
 
+  useEffect(() => {
+    if (booting) return;
+    function openByKey(event: KeyboardEvent) {
+      if (!isPaletteKey(event)) return;
+      event.preventDefault();
+      // An open question or picture keeps the keyboard until it is answered.
+      if (!document.querySelector('dialog[open]')) openPalette();
+    }
+    window.addEventListener('keydown', openByKey);
+    return () => window.removeEventListener('keydown', openByKey);
+  }, [booting]);
+
+  function openPalette() {
+    // An open menu gives focus back first, so closing the palette can too.
+    document
+      .querySelector<HTMLElement>('.menu-panel:popover-open')
+      ?.hidePopover();
+    setPalette(true);
+  }
+
+  function commands(): Command[] {
+    const running = apps.flatMap(({ id, title }) => {
+      const win = windows.find((win) => win.id === id);
+      return win ? [{ id, title, minimized: win.minimized }] : [];
+    });
+    return [
+      ...running.map(({ id, title, minimized }) => ({
+        group: 'Open windows',
+        label: title,
+        note: minimized ? 'Minimized' : 'Open',
+        run: () => launch(id),
+      })),
+      ...(running.length
+        ? [{ group: 'Open windows', label: 'Close all windows', run: closeAll }]
+        : []),
+      ...apps
+        .filter(({ id }) => !running.some((win) => win.id === id))
+        .map(({ id, title }) => ({
+          group: 'Apps',
+          label: title,
+          run: () => launch(id),
+        })),
+      ...themes.map(([theme, text]) => ({
+        group: 'Theme',
+        label: text + ' theme',
+        note: theme === preferences.theme ? 'Current' : undefined,
+        run: () => changePreferences({ ...preferences, theme }),
+      })),
+      ...(fullScreen ? [] : layouts).map(([layout, text]) => ({
+        group: 'Window layout',
+        label: text + ' layout',
+        note: layout === preferences.layout ? 'Current' : undefined,
+        run: () => changePreferences({ ...preferences, layout }),
+      })),
+      ...[
+        {
+          label: 'Source on GitHub',
+          href: 'https://github.com/essarebano/essarebano.github.io',
+        },
+        { label: 'Storybook', href: '/storybook/' },
+        ...['profile', 'projects', 'terminal'].map((id) =>
+          recoveryLink(id, false)!,
+        ),
+      ].map(({ label, href }) => ({
+        group: 'Links',
+        label: label + ' (new tab)',
+        href,
+        newTab: true,
+      })),
+      { group: 'Links', label: 'Back to office', href: '/' },
+      ...documentIds.map((doc) => ({
+        group: 'Architecture documents',
+        label: documents[doc],
+        run: () => openArchitecture(doc),
+      })),
+    ];
+  }
+
   function stop(id: string, close: boolean) {
     if (close && id === 'editor') {
       if (editorBusy.current || resetInProgress.current) return;
@@ -746,6 +826,7 @@ function Desktop() {
             />
           )}
         </Menu>
+        <PaletteButton open={openPalette} />
         <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
@@ -937,6 +1018,9 @@ function Desktop() {
             </span>
           )}
         </footer>
+      )}
+      {palette && (
+        <Palette commands={commands()} closed={() => setPalette(false)} />
       )}
       {discarding && (
         <DiscardDialog

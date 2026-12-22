@@ -115,6 +115,18 @@ async function open(page: Page, id: string) {
   return app;
 }
 
+async function scanPalette(page: Page, where: string, theme: string) {
+  await page.getByRole('button', { name: 'Commands', exact: true }).click();
+  const field = page.getByRole('combobox', { name: 'Search commands' });
+  const results = page.getByRole('dialog').getByRole('option');
+  await expect(results.first()).toBeVisible();
+  await scan(page, `${where} palette ${theme}`);
+  await field.fill('nothing like this');
+  await expect(results).toHaveCount(0);
+  await scan(page, `${where} empty palette ${theme}`);
+  await page.keyboard.press('Escape');
+}
+
 async function run(page: Page, command: string) {
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill(command);
@@ -222,6 +234,8 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, `desktop menu ${name} ${theme}`);
       await page.keyboard.press('Escape');
     }
+
+    await scanPalette(page, 'desktop', theme);
 
     await page.goto('/desktop.html');
     const viewer = await open(page, 'architecture');
@@ -331,6 +345,7 @@ test.describe('phone', () => {
       await scan(page, `phone launcher ${theme}`);
       await open(page, 'profile');
       await scan(page, `phone profile ${theme}`);
+      await scanPalette(page, 'phone', theme);
     });
 });
 

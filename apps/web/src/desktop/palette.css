@@ -1,0 +1,94 @@
+.desk-palette {
+  width: min(34rem, 100% - 1.5rem);
+  margin-top: 5dvh;
+  padding: 0.75rem;
+}
+.palette-search {
+  display: flex;
+  gap: 0.5rem;
+}
+.palette-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding-inline: 0.6rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.palette-search input::placeholder {
+  color: inherit;
+  opacity: 0.8;
+}
+.palette-search input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.desk-palette p {
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.875rem;
+}
+.desk-palette [role='listbox'] {
+  /* Leaves room for the on-screen keyboard of a phone. */
+  max-height: min(26rem, 45dvh);
+  overflow: auto;
+}
+.desk-palette [role='group'] p {
+  font-weight: 600;
+}
+.desk-palette [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.desk-palette [role='option']:hover {
+  background: var(--hover);
+}
+.desk-palette [aria-selected='true'] {
+  background: var(--selected);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.desk-palette [role='option'] span {
+  flex: none;
+  font-size: 0.875rem;
+}
+
+.palette-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font: inherit;
+}
+.palette-button kbd {
+  font: inherit;
+  font-size: 0.8125rem;
+}
+@media not (any-pointer: fine) {
+  .palette-button kbd {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .palette-button :is(span, kbd) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+/* The title gives way to Home on a phone. Screen readers keep it. */
+@media (max-width: 525px) {
+  .desk-menu:has(> button:last-child) h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
