@@ -292,29 +292,31 @@ export function WindowFrame({
           height: compact ? '100%' : rect.height,
         }}
       >
-        <WindowTitle
-          title={title}
-          active={active}
-          maximized={win.maximized}
-          move={
-            fixed
-              ? undefined
-              : {
-                  'aria-describedby': win.id + '-geometry-help',
-                  ...handle('move'),
-                  onDoubleClick() {
-                    if (
-                      pressedWith.current === 'mouse' &&
-                      !gesture.dragged.current
-                    )
-                      toggleSize();
-                  },
-                }
-          }
-          minimize={hasHome ? undefined : () => dismiss(false)}
-          maximize={fixed ? undefined : toggleSize}
-          close={() => dismiss(true)}
-        />
+        {!hasHome && (
+          <WindowTitle
+            title={title}
+            active={active}
+            maximized={win.maximized}
+            move={
+              fixed
+                ? undefined
+                : {
+                    'aria-describedby': win.id + '-geometry-help',
+                    ...handle('move'),
+                    onDoubleClick() {
+                      if (
+                        pressedWith.current === 'mouse' &&
+                        !gesture.dragged.current
+                      )
+                        toggleSize();
+                    },
+                  }
+            }
+            minimize={() => dismiss(false)}
+            maximize={fixed ? undefined : toggleSize}
+            close={() => dismiss(true)}
+          />
+        )}
         {panel && !fixed && (
           <div
             className="geometry-panel"

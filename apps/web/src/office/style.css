@@ -577,8 +577,8 @@ body:is([data-time='morning'], [data-time='day'])
     gap: 8px;
   }
   .panel {
-    height: 40px;
-    min-width: 40px;
+    height: 44px;
+    min-width: 44px;
   }
   #time {
     padding: 0 8px;
@@ -618,8 +618,16 @@ body:is([data-time='morning'], [data-time='day'])
     display: none;
   }
 }
+@media (max-width: 400px) {
+  #time i {
+    display: none;
+  }
+}
 @media (max-width: 370px) {
-  #time i,
+  header {
+    left: 12px;
+    right: 12px;
+  }
   .hint i {
     display: none;
   }

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { closeControl } from './close-app';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -254,8 +255,8 @@ test('closing or replacing unsaved text asks in an in-page dialog', async ({
     prompts++;
     void dialog.dismiss();
   });
-  const close = button(page, 'Close Text editor');
   await newFile(page, 'draft');
+  const close = () => closeControl(page, 'Text editor');
   expect(
     await page.evaluate(
       () => !dispatchEvent(new Event('beforeunload', { cancelable: true })),
@@ -263,14 +264,19 @@ test('closing or replacing unsaved text asks in an in-page dialog', async ({
   ).toBe(true);
 
   for (const leave of ['Escape', 'Keep editing']) {
-    if (leave === 'Escape') await close.press('Enter');
-    else await press(info, close);
+    if (leave === 'Escape') await (await close()).press('Enter');
+    else await press(info, await close());
     const dialog = discard(page);
     await expect(dialog).toContainText('changes that aren’t saved');
     await expect(button(page, 'Keep editing')).toBeFocused();
     if (leave === 'Escape') {
       await page.keyboard.press('Escape');
-      await expect(close).toBeFocused();
+      // On a tablet this size, Close is in a menu, which has gone.
+      await expect(
+        info.project.name === 'touch'
+          ? button(page, 'Text editor menu')
+          : button(page, 'Close Text editor'),
+      ).toBeFocused();
     } else await press(info, button(page, 'Keep editing'));
     await expect(dialog).toHaveCount(0);
     await expect(content(page)).toHaveValue('draft');
@@ -308,10 +314,10 @@ test('closing or replacing unsaved text asks in an in-page dialog', async ({
   await expect(content(page)).toHaveValue(/engineering notes/);
 
   // Nothing is unsaved now, so closing does not ask.
-  await press(info, close);
+  await press(info, await close());
   await expect(page.locator('#window-editor')).toHaveCount(0);
   await newFile(page, 'gone');
-  await close.press('Enter');
+  await (await close()).press('Enter');
   await press(info, button(page, 'Discard changes'));
   await expect(page.locator('#window-editor')).toHaveCount(0);
   await show(page, 'editor');
@@ -330,7 +336,7 @@ test('phone Back keeps unsaved text and closes the dialog', async ({
   await page.locator('#launch-editor').click();
   await expect(content(page)).toHaveValue('draft');
 
-  await button(page, 'Close Text editor').click();
+  await (await closeControl(page, 'Text editor')).click();
   await expect(discard(page)).toBeVisible();
   await page.goBack();
   await expect(discard(page)).toHaveCount(0);

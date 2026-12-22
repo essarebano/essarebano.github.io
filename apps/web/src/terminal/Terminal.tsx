@@ -76,12 +76,12 @@ import './terminal.css';
 // The strip under the transcript. Everything else is listed by help.
 const shortcuts = {
   Portfolio: [
-    'whoami',
     'projects',
-    'skills',
     'experience',
     'resume',
     'contact',
+    'skills',
+    'whoami',
     'github',
   ],
   Files: ['ls', 'cat', 'cd', 'tree'],
@@ -154,6 +154,7 @@ export default function Terminal({
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ atEnd: false, height: 0 });
   const nextId = useRef(0);
   const companion = useCompanion(active, reduced);
   const { progress, enabled, speech } = companion;
@@ -262,8 +263,10 @@ export default function Terminal({
     const terminal = terminalRef.current;
     if (!terminal || !active) return;
     // Open at the first line of the welcome, then follow the prompt.
-    if (entries.length || demoRequest)
+    if (entries.length || demoRequest) {
+      view.current.atEnd = true;
       terminal.scrollTop = terminal.scrollHeight;
+    }
     // Narrow windows scroll the host pane instead of the transcript.
     if (
       embedded &&
@@ -273,6 +276,18 @@ export default function Terminal({
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }
   }, [entries, speech.partial, enabled, embedded, active, demoRequest, menu]);
+
+  // A phone keyboard changes the height. Stay at the end if the visitor is there.
+  useLayoutEffect(() => {
+    const terminal = terminalRef.current!;
+    const follow = () => {
+      view.current.height = terminal.clientHeight;
+      if (view.current.atEnd) terminal.scrollTop = terminal.scrollHeight;
+    };
+    const observer = new ResizeObserver(follow);
+    observer.observe(terminal);
+    return () => observer.disconnect();
+  }, []);
 
   // The colored copy sits behind the input, so drop it once the input scrolls.
   useLayoutEffect(() => {
@@ -859,7 +874,17 @@ export default function Terminal({
         data-terminal-theme={theme}
         aria-label="Essa’s portfolio terminal"
       >
-        <div className="terminal" ref={terminalRef} onClick={focusFromClick}>
+        <div
+          className="terminal"
+          ref={terminalRef}
+          onClick={focusFromClick}
+          onScroll={({ currentTarget: pane }) => {
+            // A new height can scroll it too. Only the visitor lets go of the end.
+            if (pane.clientHeight === view.current.height)
+              view.current.atEnd =
+                pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8;
+          }}
+        >
           {welcome && (
             <div className="welcome">
               <Banner

@@ -26,6 +26,7 @@ import {
   shownBounds,
   tileWindows,
   type AppWindow,
+  type Bounds,
   type Size,
   type SnapTarget,
 } from '@portfolio/runtime';
@@ -296,7 +297,7 @@ function Desktop() {
   const desktop = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
-  const homeButton = useRef<HTMLButtonElement>(null);
+  const unplaced = useRef(new Set<string>());
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
   function focusElement(id: string, source?: DOMRect) {
@@ -362,8 +363,8 @@ function Desktop() {
         if (current) {
           if (isCompact) setMobileHistory(current.id);
           if (
-            (isCompact && focused?.closest('.desk-status')) ||
-            (!isCompact && focused === homeButton.current)
+            focused?.closest('.desk-menu') ||
+            (isCompact && focused?.closest('.desk-status'))
           ) {
             focusElement('window-' + current.id);
           }
@@ -402,6 +403,21 @@ function Desktop() {
     };
   }, [booting]);
 
+  // Apps opened full screen get their place once there is room to float.
+  useLayoutEffect(() => {
+    if (fullScreen || !area.width || !unplaced.current.size) return;
+    const waiting = unplaced.current;
+    unplaced.current = new Set();
+    const placed: Bounds[] = [];
+    for (const { id } of runtime.getState()) {
+      const app = apps.find((app) => app.id === id);
+      if (!app || !waiting.has(id)) continue;
+      const bounds = placeWindow(app, placed, area);
+      runtime.place(id, bounds, area);
+      placed.push(bounds);
+    }
+  }, [fullScreen, area]);
+
   useEffect(() => {
     function navigate(event: PopStateEvent) {
       // Nothing behind an open dialog can take focus.
@@ -435,7 +451,10 @@ function Desktop() {
     setNotice('');
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
-    runtime.launch(id, readGeometry(id) ?? firstBounds(id));
+    const saved = readGeometry(id);
+    if (fullScreen && !saved && !runtime.getState().some((w) => w.id === id))
+      unplaced.current.add(id);
+    runtime.launch(id, saved ?? firstBounds(id));
     focusElement('window-' + id, source);
   }
 
@@ -561,6 +580,9 @@ function Desktop() {
     setPreferences(next);
   }
 
+  // On phones the menu bar is also the title bar of the open app.
+  const app = compact ? apps.find((app) => app.id === active?.id) : undefined;
+
   if (booting) {
     return (
       <main className="desk desk-boot" data-theme={theme}>
@@ -591,7 +613,19 @@ function Desktop() {
       data-keyboard-viewport={keyboardViewport || undefined}
       ref={desktop}
     >
-      <header className="desk-menu">
+      <header className="desk-menu" data-app={app ? '' : undefined}>
+        {app && (
+          <>
+            <button className="action" onClick={home}>
+              Home
+            </button>
+            <Menu label={app.title + ' menu'} icon={app.title}>
+              <button onClick={() => stop(app.id, true)}>
+                Close {app.title}
+              </button>
+            </Menu>
+          </>
+        )}
         <Menu
           label="About PortfolioOS"
           icon={
@@ -667,11 +701,6 @@ function Desktop() {
           )}
         </Menu>
         <DesktopClock />
-        {compact && active && (
-          <button className="action" ref={homeButton} onClick={home}>
-            Home
-          </button>
-        )}
       </header>
       <div className="desk-area" ref={stage}>
         <div className="desk-home" inert={Boolean(active)}>

@@ -58,7 +58,7 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 
 ## Desktop
 
-The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
+The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. An open app has one bar of at most 56px with **Home**, a menu named after the app, and **View**. The app’s menu holds **Close**, which clears the app’s session and asks first about unsaved text. About PortfolioOS and Portfolio are on the launcher. Bars, menus and content keep clear of `env(safe-area-inset-*)`. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. An app first opened full screen gets its floating position when the screen has room for windows. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
 The icons are drawn on the logo’s 16-pixel grid and shown at 64px on the launcher and 32px in the taskbar. When a floating window opens, the bottom taskbar shows the same icons with the app names. Terminal uses the self-hosted Fira Code font under its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
 
@@ -74,7 +74,7 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 
 | Component | Contract |
 | --- | --- |
-| WindowTitle | Active, inactive, maximized and compact frames, with pixel-drawn controls. Omit unavailable actions. |
+| WindowTitle | Active, inactive, maximized and compact frames, with pixel-drawn controls. Omit unavailable actions. Phones use the menu bar instead. |
 | Menu | Native popover disclosure for links and commands. Tab traverses items. Escape dismisses it. |
 | MenuOptions | One choice from a few inside a Menu. Toggle buttons in a labelled group. `aria-pressed` and a tick mark the current one. |
 | AppNotice | Local feedback and recovery actions. Reserve alert for disruptive failures. |

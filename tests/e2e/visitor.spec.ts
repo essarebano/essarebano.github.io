@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 test.use({ reducedMotion: 'reduce' });
@@ -51,7 +52,7 @@ for (const direct of [true, false]) {
         await expect(
           page.getByRole('heading', { name: 'Reading the project file' }),
         ).toBeVisible();
-        await button(page, 'Close Architecture').click();
+        await (await closeControl(page, 'Architecture')).click();
       }
       await page.getByText('Back to project', { exact: true }).click();
       await expect(
@@ -347,7 +348,7 @@ test('the empty desktop opens the profile or the projects in one click', async (
     await expect(page).toHaveURL('/desktop.html');
     // Windows cover the wallpaper, so nothing behind them takes focus.
     await expect(startCard(page)).toHaveCount(0);
-    await button(page, 'Close ' + title).click();
+    await (await closeControl(page, title)).click();
     await expect(launcher(page, title)).toBeFocused();
   }
   // Wallpaper is not a window and leaves nothing behind.

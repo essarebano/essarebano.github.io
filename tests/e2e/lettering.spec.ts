@@ -83,7 +83,9 @@ test('the desktop uses it for titles, menus, icons and buttons', async ({
       await page.getByRole('button', { name: 'View', exact: true }).click();
       await expectSharp(page, app + ' at ' + width);
       const names = (await lettering(page)).map(({ text }) => text);
-      expect(names).toEqual(expect.arrayContaining([app, 'Portfolio', 'Dark']));
+      // A phone puts Home in the menu bar while an app is open.
+      const bar = width < 600 ? 'Home' : 'Portfolio';
+      expect(names).toEqual(expect.arrayContaining([app, bar, 'Dark']));
       expect(names).toContain(await title.textContent());
     }
   }

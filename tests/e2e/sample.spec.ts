@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 import { sampleOrigin } from '../../playwright.config';
 
 // The site built from the fictional tests/sample content, next to the real one.
@@ -175,7 +176,7 @@ test('the desktop windows show the same facts', async ({ page }) => {
   await checkJobs(profile);
   await checkCv(page, profile);
   await checkFacts(page, profile);
-  await page.getByRole('button', { name: /^Close Profile/ }).click();
+  await (await closeControl(page, 'Profile')).click();
 
   await icons.getByRole('button').nth(1).click();
   const projects = page.locator('.portfolio');

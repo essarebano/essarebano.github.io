@@ -11,6 +11,7 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 - Land is green, the name is red, and gold marks city lights and the cursor after the name. The name appears twice around the equator, so part of it always faces the visitor. A clear edge keeps red letters off green land.
 - The sun follows the visitor’s local clock. The night side dims and its cities light up. Each letter typed lights a few more.
 - `banner` prints another globe and the earlier one stops. `exit` switches everything off except the gold cursor, the light the [postcard](#navigation) mentions.
+- The greeting stands beside the globe at every width. In a narrow window the globe takes two fifths of the width, **Pause** sits below the greeting and the rest follows underneath, so a phone shows the greeting and the prompt together.
 - Motion that lasts needs a pause control under [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), so the globe has **Pause** and **Spin**. It also rests when it is scrolled away, the page is hidden or its window is not active. Reduced motion shows a still globe with the name in front. Screen readers skip it and read the welcome text.
 
 `globe.ts` returns each frame as rows of text with a role such as `land` or `name`, and the theme supplies the colors. `world.ts` holds the coastlines on a 3° grid, made from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
@@ -44,7 +45,7 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed.
+Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When very little height is left, the strip, the choices and the prompt’s name step aside so the end of the last reply stays above the prompt. They return with the space. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed.
 
 The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
