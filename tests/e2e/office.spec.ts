@@ -621,6 +621,37 @@ async function press(page: Page, x: number, y: number) {
   else await page.mouse.click(x, y);
 }
 
+// Queue both taps at once. Waiting for a slow page between them would turn a
+// double tap into two separate taps.
+async function doubleTap(page: Page, x: number, y: number) {
+  const session = await page.context().newCDPSession(page);
+  const touch = test.info().project.name === 'touch';
+  const sent = [1, 2].flatMap((clickCount) =>
+    touch
+      ? [
+          session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x, y }],
+          }),
+          session.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: [],
+          }),
+        ]
+      : (['mousePressed', 'mouseReleased'] as const).map((type) =>
+          session.send('Input.dispatchMouseEvent', {
+            type,
+            x,
+            y,
+            button: 'left',
+            clickCount,
+          }),
+        ),
+  );
+  await Promise.all(sent);
+  await session.detach();
+}
+
 for (const view of ['3d', '2d'] as const) {
   test(`dragging the ${view} room holds the angle until a double tap recenters it`, async ({
     page,
@@ -655,14 +686,13 @@ for (const view of ['3d', '2d'] as const) {
     await press(page, held[0], held[1]);
     await expect(page.locator('#detail.clock')).toBeVisible();
     await page.keyboard.press('Escape');
-    const corner = [40, 1100] as const;
-    await press(page, ...corner);
-    await press(page, ...corner);
-    await page.waitForTimeout(1500);
-    const settled = await hotspot(page, 'clock');
-    expect(Math.hypot(settled[0] - rest[0], settled[1] - rest[1])).toBeLessThan(
-      view === '3d' ? 32 : 8,
-    );
+    await doubleTap(page, 40, 1100);
+    await expect
+      .poll(async () => {
+        const settled = await hotspot(page, 'clock');
+        return Math.hypot(settled[0] - rest[0], settled[1] - rest[1]);
+      })
+      .toBeLessThan(view === '3d' ? 32 : 8);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('body')).toHaveClass(/reduce-motion/);
     const locked = await hotspot(page, 'clock');
