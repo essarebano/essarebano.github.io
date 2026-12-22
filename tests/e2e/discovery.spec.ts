@@ -461,11 +461,22 @@ const contact = [
   'No email address or availability is published here yet.',
   github,
 ] as const;
-const cv = [content.CV, '/resume/'] as const;
+// A section is one sentence until its real entries are published.
+const { CV, Experience, Skills, Projects } = content;
+const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
 const about = [`${content.name} · ${content.Role}`, '/about/'] as const;
-const experience = [content.Experience, '/experience/'] as const;
-const skills = [content.Skills, '/about/'] as const;
-const project = [content['Case study'], '/projects/portfolio-os/'] as const;
+const experience = [
+  typeof Experience === 'string' ? Experience : Experience[0].role,
+  '/experience/',
+] as const;
+const skills = [
+  typeof Skills === 'string' ? Skills : Skills[0].title,
+  '/about/',
+] as const;
+const project = [
+  Projects[0].summary,
+  `/projects/${Projects[0].slug}/`,
+] as const;
 const source = ['github.com/essarebano', github] as const;
 const unpublished = ['That isn’t published here', '/about/'] as const;
 const questions: [string, readonly [string, string]][] = [
