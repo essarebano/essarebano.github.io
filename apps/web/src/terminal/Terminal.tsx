@@ -21,12 +21,18 @@ import {
   declines,
   facts,
   followUps,
+  gameChoices,
+  gameMenu,
+  gameNames,
+  gamePhrase,
   introduction,
   newContext,
   playGame,
   startGame,
   starters,
   unpublished,
+  wantsGame,
+  type Choice,
   type Game,
   type Reply,
 } from './chat';
@@ -37,12 +43,14 @@ import {
   type Completion,
 } from './completion';
 import { isQuestion, normalize } from './dialogue';
+import { chant } from './hands-art';
 import { fileCommand, home, isFileCommand, type FileCommand } from './files';
 import {
   Banner,
   CommandOutput,
   github,
   Highlight,
+  isCounting,
   listed,
   Prompt,
   type Entry,
@@ -75,12 +83,13 @@ const shortcuts = {
     'github',
   ],
   Files: ['ls', 'cat', 'cd', 'tree'],
-  Shell: ['help', 'theme', 'art', 'neofetch', 'clear'],
+  Shell: ['help', 'play', 'theme', 'art', 'neofetch', 'clear'],
 } satisfies Record<string, CommandName[]>;
 
 const argumentValues = {
   theme: themeNames,
   art: artNames,
+  play: gameNames,
   man: ['essa', ...listed],
 };
 
@@ -209,7 +218,7 @@ export default function Terminal({
     recall.current = null;
     inputRef.current?.focus();
   }
-  function openCompanion() {
+  function openCompanion(next?: Choice[]) {
     const id = nextId.current++;
     game.current = null;
     const hello = companion.open(id);
@@ -220,6 +229,7 @@ export default function Terminal({
         command: 'answer',
         output: hello.text,
         mood: hello.mood,
+        next,
         ...stamp(),
       });
     inputRef.current?.focus();
@@ -351,24 +361,61 @@ export default function Terminal({
     }
   }
 
+  /** Prints a reply, which Dedenne says aloud when it is open. */
+  function respond(reply: Reply, id: number): Partial<Entry> {
+    const { mood = 'calm', next, links, art, duel } = reply;
+    // Dedenne counts aloud, so its throw lands on the last word.
+    const text = enabled && duel?.mine ? chant + reply.text : reply.text;
+    context.current.invite = reply.invite ?? null;
+    if (enabled) companion.say(text, mood, id);
+    return {
+      command: 'answer',
+      output: text,
+      mood: enabled ? mood : undefined,
+      next,
+      links,
+      art,
+      duel,
+    };
+  }
+
+  function begin(q: string, id: number) {
+    const started = startGame(q, context.current.turn, Math.random);
+    if (!started) return null;
+    context.current.turn++;
+    game.current = started.game;
+    return respond(started.reply, id);
+  }
+
+  /** The games, plus Dedenne as an opponent once the visitor has found it. */
+  function offerGames(id: number) {
+    const menu = gameMenu();
+    if (progress && !enabled)
+      menu.next = [
+        ...gameChoices,
+        { label: 'Play with Dedenne', run: 'Play with Dedenne' },
+      ];
+    return respond(menu, id);
+  }
+
+  function play(arg: string, id: number): Partial<Entry> {
+    const name = normalize(arg);
+    if (!name) return offerGames(id);
+    return (
+      begin(gamePhrase(name), id) ?? {
+        output: `There’s no game called ${arg.trim()}. Pick one: ${gameNames.join(', ')}.`,
+        error: true,
+        next: gameChoices,
+      }
+    );
+  }
+
   /** Answers a line that isn’t a command. */
   function converse(submitted: string, id: number): Partial<Entry> {
     const q = normalize(submitted);
     const invite = context.current.invite;
     context.current.invite = null;
-    const answer = (reply: Reply): Partial<Entry> => {
-      const { text, mood = 'calm', next, links, art } = reply;
-      context.current.invite = reply.invite ?? null;
-      if (enabled) companion.say(text, mood, id);
-      return {
-        command: 'answer',
-        output: text,
-        mood: enabled ? mood : undefined,
-        next,
-        links,
-        art,
-      };
-    };
+    const answer = (reply: Reply) => respond(reply, id);
     const urgent = crisis(submitted);
     if (urgent) {
       game.current = null;
@@ -387,12 +434,9 @@ export default function Terminal({
         text: 'No problem. What would you like to do next?',
         next: starters,
       });
-    const started = startGame(q, context.current.turn, Math.random);
-    if (started) {
-      context.current.turn++;
-      game.current = started.game;
-      return answer(started.reply);
-    }
+    const started = begin(q, id);
+    if (started) return started;
+    if (wantsGame(q)) return offerGames(id);
     const local = habit(submitted);
     if (local) return { command: 'note', ...local };
     const personal = unpublished(submitted, enabled);
@@ -523,6 +567,14 @@ export default function Terminal({
       setInput('');
       recall.current = null;
     }
+    if (
+      progress &&
+      !enabled &&
+      /^play (?:with )?dedenne[!.?]*$/i.test(line.trimEnd())
+    ) {
+      openCompanion(gameChoices);
+      return;
+    }
     // Once discovered, calling Dedenne by name works like the button.
     if (
       progress &&
@@ -578,7 +630,11 @@ export default function Terminal({
     }
     add({
       ...entry,
-      ...(call ? print(call, retained) : converse(submitted, id)),
+      ...(!call
+        ? converse(submitted, id)
+        : call.command === 'play'
+          ? play(call.arg, id)
+          : print(call, retained)),
     });
   }
 
@@ -885,9 +941,11 @@ export default function Terminal({
             play={active && !still}
             controls={!still}
             typed={input.length}
+            duel={last?.duel}
+            counting={isCounting(last?.duel, speech.partial?.text)}
             discovery={last?.discovery}
             runShortcut={runShortcut}
-            openCompanion={openCompanion}
+            openCompanion={() => openCompanion()}
             toggleSound={() => companion.toggleSound(nextId.current++)}
             forget={forget}
             focusPrompt={() => {

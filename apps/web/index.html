@@ -64,6 +64,26 @@
         </button>
       </footer>
       <div id="detail" hidden aria-live="polite"></div>
+      <section id="race" aria-label="Racing game" hidden>
+        <div class="race-bar">
+          <span>Score <b data-race="score">0</b></span>
+          <span>Best <b data-race="best">0</b></span>
+          <button data-race="close" aria-label="Close game">✕</button>
+        </div>
+        <canvas
+          data-race="screen"
+          width="87"
+          height="48"
+          role="img"
+          aria-label="Your red car on a three-lane highway with traffic ahead"
+        ></canvas>
+        <p data-race="status" role="status"></p>
+        <div class="race-bar">
+          <button data-race="left" aria-label="Move left">◀</button>
+          <button data-race="start">Start</button>
+          <button data-race="right" aria-label="Move right">▶</button>
+        </div>
+      </section>
       <div id="tvNotice" role="status"></div>
       <div id="tooltip" hidden></div>
       <div id="toast" role="status"></div>

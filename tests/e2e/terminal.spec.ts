@@ -96,6 +96,7 @@ for (const entry of ['standalone', 'desktop']) {
         'theme',
         'art',
         'say',
+        'play',
         'banner',
       ];
       await expect(log.getByRole('term')).toHaveText(names);
@@ -483,6 +484,45 @@ test('keeps sentences and failed paths out of saved history', async ({
   );
   for (const line of lines.slice(0, 4)) expect(saved).not.toContain(line);
   for (const line of lines.slice(4)) expect(saved).toContain(line);
+});
+
+test('plays rock paper scissors with two animated hands', async ({ page }) => {
+  // The terminal always picks rock.
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.goto('/terminal.html');
+  const { input, log } = terminal(page);
+  const last = log.locator('.output').last();
+  const drawing = last.locator('.hands');
+  const choose = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click();
+  await input.fill('pla');
+  await input.press('Tab');
+  await expect(input).toHaveValue('play');
+  await run(page, 'play');
+  await choose('Rock paper scissors');
+  await expect(last).toContainText('Best of five');
+  await expect(drawing).toHaveAttribute('aria-hidden', 'true');
+  await choose('Paper');
+  // The hands shake first. The result is there for a screen reader at once.
+  await expect(last.locator('.sr-only')).toContainText('I picked rock');
+  const fist = await drawing.innerHTML();
+  await expect(last.locator('.sr-only')).toHaveCount(0);
+  await expect(last).toContainText('You 1, me 0.');
+  await expect.poll(() => drawing.innerHTML()).not.toBe(fist);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await choose('Rock');
+  await expect(last.locator('.sr-only')).toHaveCount(0);
+  await expect(last).toContainText('A tie!');
+  await choose('Scissors');
+  await expect(last).toContainText('You 1, me 1.');
+  await run(page, 'paper');
+  await run(page, 'paper');
+  await expect(last).toContainText('You win the match 3 to 1!');
+  await choose('Play again');
+  await expect(last).toContainText('Best of five');
+  await run(page, 'play chess');
+  await expect(last).toContainText('There’s no game called chess');
+  await expect(page.locator('body')).not.toContainText('Dedenne');
 });
 
 test('leaves a game by button, by question or with Ctrl+C', async ({

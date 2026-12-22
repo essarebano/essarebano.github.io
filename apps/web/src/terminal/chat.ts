@@ -1,4 +1,5 @@
 import type { ArtName } from './art.ts';
+import type { Duel, Hand } from './hands-art.ts';
 import { isQuestion, normalize, topics, type Mood } from './dialogue.ts';
 
 // Conversation for the standard prompt, plus short games both modes share.
@@ -13,6 +14,7 @@ export interface Reply {
   next?: Choice[];
   links?: string[];
   art?: ArtName;
+  duel?: Duel;
   mood?: Mood;
   /** What a plain “yes” or “another” asks for next. */
   invite?: string;
@@ -35,6 +37,9 @@ const go = {
   art: { label: 'Show the art', run: 'art' },
   theme: { label: 'Pick a theme', run: 'theme' },
   riddle: { label: 'Try a riddle', run: 'Give me a riddle' },
+  rps: { label: 'Rock paper scissors', run: 'Rock paper scissors' },
+  number: { label: 'Guess the number', run: 'Guess the number' },
+  knock: { label: 'Knock knock', run: 'Knock knock' },
 } satisfies Record<string, Choice>;
 export const starters = [go.projects, go.stack, go.help];
 
@@ -83,7 +88,7 @@ const depth: Record<Topic, { lines: string[]; next: Choice[] }> = {
     lines: [
       topics.terminal,
       'Tab completes commands and paths. The up arrow recalls history, the right arrow accepts a gray suggestion, and Ctrl+L clears the screen.',
-      'You can also change the theme, draw some art or play a word game.',
+      'You can also change the theme, draw some art or play a game.',
     ],
     next: [go.help, go.theme, go.art],
   },
@@ -129,7 +134,48 @@ const topicTests: [Topic, RegExp][] = [
 export type Game =
   | { kind: 'knock'; who?: string }
   | { kind: 'riddle'; index: number; hinted?: boolean }
-  | { kind: 'number'; secret: number; tries: number };
+  | { kind: 'number'; secret: number; tries: number }
+  | { kind: 'rps'; you: number; me: number };
+
+/** What `play` accepts, with the phrase that starts each game. */
+const games = {
+  rps: go.rps,
+  riddle: go.riddle,
+  number: go.number,
+  knock: go.knock,
+};
+export const gameNames = Object.keys(games);
+export const isGame = (name: string): name is keyof typeof games =>
+  Object.hasOwn(games, name);
+/** Turns a name from `play` into the phrase that starts it. */
+export const gamePhrase = (name: string) =>
+  isGame(name) ? normalize(games[name].run) : name;
+export const gameChoices: Choice[] = Object.values(games);
+/** Plain requests for a game that don’t say which one. */
+export const wantsGame = (q: string) =>
+  /^((let('s|s) |can we |i want to )?play( (a |some )?games?)?( with (me|you|dedenne))?|play dedenne|games?|(i('m| am) )?bored)$/.test(
+    q,
+  );
+export const gameMenu = (): Reply => ({
+  text: 'What shall we play? Rock paper scissors is best of five.',
+  mood: 'delighted',
+  next: gameChoices,
+});
+
+const hands: Hand[] = ['rock', 'paper', 'scissors'];
+/** Wins that take a match, best of five. */
+const target = 3;
+const handChoices: Choice[] = ['Rock', 'Paper', 'Scissors'].map((label) => ({
+  label,
+  run: label,
+}));
+function readHand(q: string) {
+  const word =
+    /^(?:(?:i|i'll) (?:pick|choose|play|go with|say) )?(rock|paper|scissors?|[rps])$/.exec(
+      q,
+    )?.[1];
+  return word ? hands.findIndex((hand) => hand[0] === word[0]) : -1;
+}
 
 const riddles: [
   question: string,
@@ -177,12 +223,30 @@ const line = (
 const again: Choice[] = [go.riddle, go.joke];
 const stop: Choice = { label: 'Stop playing', run: 'stop' };
 
+/** Begins a game, or returns null when the line doesn’t ask for one. */
 export function startGame(
   q: string,
   turn: number,
   random: () => number,
-): { reply: Reply; game: Game } | null {
-  if (/^knock knock$/.test(q))
+): { reply: Reply; game: Game | null } | null {
+  // Naming a hand is enough to begin, and it counts as the first throw.
+  if (readHand(q) >= 0 && q.length > 1) {
+    const { reply, game } = playGame({ kind: 'rps', you: 0, me: 0 }, q, random);
+    return { reply: { ...reply, text: 'Best of five! ' + reply.text }, game };
+  }
+  if (/\brock[ -]paper[ -](or |and )?scissors?\b|^(play )?rps$/.test(q))
+    return {
+      reply: {
+        ...line(
+          'Best of five, so the first to three wins. Ties don’t count. Rock, paper or scissors?',
+          'curious',
+          [...handChoices, stop],
+        ),
+        duel: {},
+      },
+      game: { kind: 'rps', you: 0, me: 0 },
+    };
+  if (/^(play )?knock knock$/.test(q))
     return {
       reply: line('Who’s there?', 'curious', [stop]),
       game: { kind: 'knock' },
@@ -212,6 +276,7 @@ export function startGame(
 export function playGame(
   game: Game,
   input: string,
+  random: () => number = Math.random,
 ): { reply: Reply; game: Game | null } {
   const q = normalize(input);
   const quit =
@@ -287,6 +352,79 @@ export function playGame(
       game,
     };
   }
+  if (game.kind === 'rps') {
+    const { you, me } = game;
+    const score = `You ${you}, me ${me}.`;
+    if (quit)
+      return {
+        reply: line(
+          (you + me ? `We stop at ${you} to ${me}. ` : '') + 'Another time!',
+          'calm',
+          again,
+        ),
+        game: null,
+      };
+    const yours = readHand(q);
+    if (yours < 0)
+      return {
+        reply: {
+          ...line(
+            `Rock, paper or scissors? ${score} Say “stop” to leave.`,
+            'curious',
+            [...handChoices, stop],
+          ),
+          duel: {},
+        },
+        game,
+      };
+    const mine = Math.floor(random() * 3);
+    const picked = `I picked ${hands[mine]}. `;
+    // Each hand beats the one before it.
+    const won = mine === yours ? null : (yours - mine + 3) % 3 === 1;
+    const duel: Duel = { yours: hands[yours], mine: hands[mine], won };
+    if (won === null)
+      return {
+        reply: {
+          ...line(picked + 'A tie! Throw again. ' + score, 'curious', [
+            ...handChoices,
+            stop,
+          ]),
+          duel,
+        },
+        game,
+      };
+    const next = { ...game, you: you + Number(won), me: me + Number(!won) };
+    const mood = won ? 'bright' : 'delighted';
+    if (next.you === target || next.me === target)
+      return {
+        reply: {
+          ...line(
+            picked +
+              (won
+                ? `You win the match ${next.you} to ${next.me}! Rematch?`
+                : `I win the match ${next.me} to ${next.you}! Rematch?`),
+            mood,
+            [{ label: 'Play again', run: go.rps.run }, go.riddle],
+            go.rps.run,
+          ),
+          duel,
+        },
+        game: null,
+      };
+    return {
+      reply: {
+        ...line(
+          picked +
+            (won ? 'Your point. ' : 'My point. ') +
+            `You ${next.you}, me ${next.me}.`,
+          mood,
+          [...handChoices, stop],
+        ),
+        duel,
+      },
+      game: next,
+    };
+  }
   if (quit)
     return {
       reply: line('It was ' + game.secret + '. Another time!', 'calm', again),
@@ -307,7 +445,7 @@ export function playGame(
       reply: line(
         `Yes, ${game.secret}! You got it in ${tries} ${tries === 1 ? 'try' : 'tries'}.`,
         'delighted',
-        [{ label: 'Play again', run: 'Guess the number' }, go.riddle],
+        [{ label: 'Play again', run: go.number.run }, go.riddle],
         'Guess the number',
       ),
       game: null,
@@ -336,7 +474,7 @@ export function changesSubject(game: Game, input: string) {
     (game.kind === 'riddle' && riddles[game.index][1].test(q))
   )
     return false;
-  if (startGame(q, 0, () => 0)) return true;
+  if (wantsGame(q) || startGame(q, 0, () => 0)) return true;
   const reply = chat(input, newContext(), new Date());
   return Boolean(reply && !reply.vague);
 }
@@ -450,16 +588,11 @@ const scenes: Scene[] = [
     'Another joke',
   ],
   [
-    /^(surprise me|show me something( cool| fun)?|i('m| am) bored|bored|entertain me|play( a game)?|let('s|s) play|games?|easter eggs?)$/,
+    /^(surprise me|show me something( cool| fun)?|entertain me|easter eggs?)$/,
     [
-      'Try a riddle, guess my number or say “knock knock”. There may also be a file that prefers not to be listed.',
+      'Try rock paper scissors, a riddle or a guessing game. There may also be a file that prefers not to be listed.',
     ],
-    [
-      go.riddle,
-      { label: 'Guess the number', run: 'Guess the number' },
-      { label: 'Knock knock', run: 'Knock knock' },
-      go.art,
-    ],
+    [...gameChoices, go.art],
   ],
   [
     /^(sing|sing( me)? a song|tell me a story|story)$/,

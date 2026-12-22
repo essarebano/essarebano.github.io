@@ -28,9 +28,22 @@ Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illu
 
 ## Objects and sound
 
-Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
+Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
 The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+
+### The racing game
+
+Select the PS4 or the gamepad to play on a close-up of the TV. [Watch it](evidence/office/race.gif). Traffic fills one or two of three lanes, so one always stays open. The longer you last, the higher the score and the faster the road. Hitting a car ends the game. **Best** lasts until the page closes.
+
+| Input | Steering |
+| --- | --- |
+| Keyboard | ← and →, or A and D. One press moves one lane. |
+| Touch or mouse | Tap the left or right half of the screen, or the arrow buttons |
+
+Nothing moves until you choose **Start**, including with reduced motion. The race pauses when the window loses focus. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+
+`race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
 
 ### Dedenne and the chair
 

@@ -1,6 +1,7 @@
 import { Dedenne } from './Dedenne';
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
+import type { Duel } from './hands-art';
 import { demoCommand } from '../portfolio/demo';
 
 interface Props {
@@ -15,6 +16,9 @@ interface Props {
   controls: boolean;
   /** Letters in the prompt, which Dedenne watches. */
   typed: number;
+  /** The latest throw, while a match with Dedenne is on. */
+  duel?: Duel;
+  counting: boolean;
 }
 export function TerminalActions({
   companion,
@@ -27,6 +31,8 @@ export function TerminalActions({
   play,
   controls,
   typed,
+  duel,
+  counting,
 }: Props) {
   const { progress, enabled, speech, mood } = companion;
   return (
@@ -82,6 +88,8 @@ export function TerminalActions({
               controls={controls}
               typed={typed}
               spoken={speech.partial?.text}
+              duel={duel}
+              counting={counting}
             />
           )}
           <div>

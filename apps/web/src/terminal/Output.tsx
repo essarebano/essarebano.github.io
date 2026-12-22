@@ -5,6 +5,8 @@ import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
 import type { Mood } from './dialogue';
 import { home, type FileResult } from './files';
+import { Hands } from './Hands';
+import { chant, type Duel } from './hands-art';
 import { Scene } from './Scene';
 import { themeNames, themes, type Theme } from './themes';
 
@@ -20,6 +22,8 @@ export interface Entry {
   error?: boolean;
   mood?: Mood;
   art?: ArtName;
+  /** A throw of rock paper scissors. */
+  duel?: Duel;
   links?: string[];
   next?: Choice[];
   discovery?: FileResult['discovery'];
@@ -144,7 +148,7 @@ const groups: Record<string, CommandName[]> = {
   ],
   Files: ['ls', 'cat', 'cd', 'tree', 'pwd'],
   Shell: ['help', 'man', 'history', 'echo', 'date', 'clear', 'exit'],
-  Fun: ['neofetch', 'theme', 'art', 'say', 'banner'],
+  Fun: ['neofetch', 'theme', 'art', 'say', 'play', 'banner'],
 };
 export const listed = Object.values(groups).flat();
 
@@ -201,6 +205,10 @@ function Neofetch({ entry }: { entry: Entry }) {
   );
 }
 
+/** Whether Dedenne is still saying the count before a throw. */
+export const isCounting = (duel?: Duel, partial?: string) =>
+  Boolean(duel?.mine && partial !== undefined && partial.length < chant.length);
+
 export interface OutputProps {
   entry: Entry;
   partial?: string;
@@ -220,6 +228,13 @@ export function CommandOutput({
     case 'cancelled':
       return null;
     case 'answer':
+      // Dedenne plays in its own drawing. Otherwise two hands do.
+      if (entry.duel && !entry.mood)
+        return (
+          <div className="terminal-answer">
+            <Hands duel={entry.duel} play={play} text={entry.output} />
+          </div>
+        );
       return (
         <div
           className={
@@ -227,7 +242,13 @@ export function CommandOutput({
           }
         >
           {entry.art && <Art text={gallery[entry.art].join('\n')} />}
-          {entry.mood && <strong>Dedenne · {entry.mood} </strong>}
+          {entry.mood && (
+            <strong>
+              Dedenne
+              {/* Its mood would give the throw away. */}
+              {!isCounting(entry.duel, partial) && ' · ' + entry.mood}{' '}
+            </strong>
+          )}
           <span>
             {partial === undefined ? (
               entry.output

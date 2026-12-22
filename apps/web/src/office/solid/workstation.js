@@ -10,7 +10,7 @@ import {
   glow,
 } from './parts';
 import { programs, activity } from '../screens';
-import { channels } from '../gaming';
+import { program } from '../gaming';
 import { controller } from './interior';
 import { rect, oval, gradient, ink, gold } from '../pixel';
 
@@ -115,7 +115,7 @@ export function media(root, state) {
   box(tv, 192, 70, 18, 94, 54, 2, black, 0.7);
   box(tv, 192, 44, 19, 10, 1, 1, silver);
   const broadcast = surface(tv, 192, 70, 19.1, 87, 48, (t) => {
-    if (state.channel !== 'off') channels[state.channel](t);
+    if (state.channel !== 'off') program(state, t);
     else {
       rect(0, 0, 87, 48, gradient(0, 0, 0, 48, ['#363245', '#141326']));
       for (let i = 0; i < 48; i++) {
