@@ -744,3 +744,21 @@ body.reduce-motion #sky::after {
   animation: none !important;
   transition: none !important;
 }
+
+/* Keep the name on one line beside the view switch. */
+.brand {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .brand i {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .brand {
+    font-size: 21px;
+  }
+  .controls {
+    gap: 7px;
+  }
+}
