@@ -33,7 +33,7 @@ Name, simulation concept, exact browser matrix, dependency versions and final vi
 
 Use [the roadmap](ROADMAP.md) for dependencies and acceptance evidence. The [review](REVIEW.md) records the differences from the live terminal. Each [decision record](../decisions/) tracks its own approval status. The [architecture](ARCHITECTURE.md), [design](DESIGN.md), [runtime](RUNTIME.md), [filesystem](FILESYSTEM.md), [shell](SHELL.md), [security](SECURITY.md), [testing](TESTING.md) and [deployment](DEPLOYMENT.md) documents define the contracts for each work item.
 
-The 0.3 foundation is an internal, reviewable build. The first planned public replacement is 0.4 after D05 approval. Keep publishing the current welcome text and package-derived version when the visitor opens Terminal or runs `banner`. The clean desktop policy applies to the OS entry, so a fresh visit opens the launcher and the visitor chooses Terminal. Direct professional URLs open their content immediately.
+The 0.3 foundation is an internal, reviewable build. The first planned public replacement is 0.4 after D05 approval. Keep publishing the current welcome text and package-derived version when the visitor opens Terminal or runs `banner`. The clean desktop policy applies to the OS entry, so a fresh visit opens the launcher and the visitor chooses Terminal. An [app link](ARCHITECTURE.md#links) opens its one app instead. Direct professional URLs open their content immediately.
 
 ### Public content
 

@@ -52,7 +52,10 @@ class AppBoundary extends Component<
             </a>
           </p>
         )}
-        <p>Reloading closes all windows and clears drafts and transcripts.</p>
+        <p>
+          Reloading closes all windows but this one and clears drafts and
+          transcripts.
+        </p>
         <Button onClick={() => location.reload()}>Reload desktop</Button>
       </AppNotice>
     ) : (

@@ -9,7 +9,6 @@ import {
   Shortcut,
 } from '@portfolio/ui';
 import {
-  type ComponentProps,
   type ComponentType,
   lazy,
   Suspense,
@@ -30,8 +29,10 @@ import {
   type SnapTarget,
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
+import type { DocumentId } from './documents';
 import { guestFiles } from '../adapters/guest-files';
 import type { FileRequest } from './FileApps';
+import { linkTo, readLink } from './links';
 import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
@@ -107,11 +108,38 @@ function hasBooted() {
   }
 }
 
+// Only an address that was typed or followed makes an entry without a state.
+// Marking it tells such a visit from a later return to it.
+function claimEntry() {
+  if (!history.state) history.replaceState({ portfolioApp: '' }, '');
+}
+
+const emptyTitle = document.title;
+function showAddress(address: string) {
+  // An address that opened nothing stays until there is something to show.
+  if (location.hash === address || (!address && !readLink(location.hash)))
+    return;
+  try {
+    history.replaceState(
+      history.state,
+      '',
+      location.pathname + location.search + address,
+    );
+  } catch {
+    // Browsers limit how often an address can change. The next change retries.
+  }
+}
+
 function setMobileHistory(id: string) {
   if (history.state?.portfolioApp === id) return;
   if (history.state?.portfolioApp)
     history.replaceState({ portfolioApp: id }, '');
-  else history.pushState({ portfolioApp: id }, '');
+  else {
+    // The launcher stays below the app, so its entry names no app.
+    const { href } = location;
+    showAddress('');
+    history.pushState({ portfolioApp: id }, '', href);
+  }
 }
 
 function PortfolioLinks({
@@ -247,8 +275,13 @@ function WindowActions({
 
 function Desktop() {
   const [demoRequest, setDemoRequest] = useState(0);
-  const [architectureRequest, setArchitectureRequest] =
-    useState<ComponentProps<typeof Architecture>['request']>();
+  const [architecture, setArchitecture] = useState<{
+    request: number;
+    doc: DocumentId;
+  }>({ request: 0, doc: 'overview' });
+  const [link, setLink] = useState(() => readLink(location.hash));
+  // Counts moves through history. Each entry can hold an older address.
+  const [entry, setEntry] = useState(0);
   const windows = useSyncExternalStore(runtime.subscribe, runtime.getState);
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
@@ -402,11 +435,40 @@ function Desktop() {
     };
   }, [booting]);
 
+  // A window needs the measured stage for its first position.
+  const measured = area.width > 0;
+  useLayoutEffect(() => {
+    if (!link || booting || !measured) return;
+    setLink(undefined);
+    if (link.doc) showDocument(link.doc);
+    openApp(link.app);
+  }, [link, booting, measured]);
+
+  const address = active ? linkTo(active.id, architecture.doc) : '';
   useEffect(() => {
+    if (link) return;
+    document.title = active
+      ? titleOf(active.id) + ' · Essa’s desktop'
+      : emptyTitle;
+    showAddress(address);
+  }, [link, address, entry]);
+
+  useEffect(() => {
+    claimEntry();
     function navigate(event: PopStateEvent) {
       // Nothing behind an open dialog can take focus.
       document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
-      // History can bring forward an app from this session. Reload starts empty.
+      setEntry((count) => count + 1);
+      if (!event.state) {
+        claimEntry();
+        staleAppEntry.current = false;
+      }
+      const next = readLink(location.hash);
+      if (next) {
+        setLink(next);
+        return;
+      }
+      // History can bring forward an app that is still running.
       const id: unknown = event.state?.portfolioApp;
       const skipEmptyEntry = staleAppEntry.current && !id && !activeWindow();
       staleAppEntry.current = false;
@@ -431,9 +493,13 @@ function Desktop() {
   }, []);
 
   function launch(id: string, button?: HTMLButtonElement) {
+    if (compact) setMobileHistory(id);
+    openApp(id, button);
+  }
+
+  function openApp(id: string, button?: HTMLButtonElement) {
     staleAppEntry.current = false;
     setNotice('');
-    if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
     runtime.launch(id, readGeometry(id) ?? firstBounds(id));
     focusElement('window-' + id, source);
@@ -452,8 +518,12 @@ function Desktop() {
     return placeWindow(app, open, area);
   }
 
-  function openArchitecture(view: 'overview' | 'decisions' | 'file') {
-    setArchitectureRequest((last) => ({ id: (last?.id ?? 0) + 1, view }));
+  function showDocument(doc: DocumentId) {
+    setArchitecture(({ request }) => ({ request: request + 1, doc }));
+  }
+
+  function openArchitecture(doc: DocumentId) {
+    showDocument(doc);
     launch('architecture');
   }
 
@@ -499,16 +569,30 @@ function Desktop() {
     }
   }
 
+  function closeWindows() {
+    for (const win of runtime.getState()) runtime.close(win.id);
+    setEditor(undefined);
+    setAdjusting(undefined);
+    setDemoRequest(0);
+    showDocument('overview');
+    if (compact && history.state?.portfolioApp) history.back();
+  }
+
+  function closeAll() {
+    if (editorBusy.current || resetInProgress.current) return;
+    const id = active?.id ?? windows.at(-1)?.id;
+    unlessUnsaved(() => {
+      closeWindows();
+      focusElement('launch-' + id);
+    });
+  }
+
   async function resetDesktop() {
     if (editorBusy.current || resetInProgress.current)
       return 'A file operation is running. Try again when it finishes.';
     const files = await clearFiles();
     if (!files) return 'Nothing was reset. Your files could not be cleared.';
-    for (const win of runtime.getState()) runtime.close(win.id);
-    setEditor(undefined);
-    setAdjusting(undefined);
-    setDemoRequest(0);
-    setArchitectureRequest(undefined);
+    closeWindows();
     const records = clearDesktopRecords();
     setPreferences(readPreferences());
     setNotice(
@@ -516,7 +600,6 @@ function Desktop() {
         ? 'Desktop reset.'
         : 'Some saved data could not be cleared. To remove it, clear this site’s data in your browser.',
     );
-    if (history.state?.portfolioApp) history.back();
     focusElement('launch-settings');
     return '';
   }
@@ -540,7 +623,7 @@ function Desktop() {
       setEditor(undefined);
     }
     if (close && id === 'terminal') setDemoRequest(0);
-    if (close && id === 'architecture') setArchitectureRequest(undefined);
+    if (close && id === 'architecture') showDocument('overview');
     if (close) runtime.close(id);
     else runtime.minimize(id);
     const next = activeWindow();
@@ -602,9 +685,12 @@ function Desktop() {
             <strong>PortfolioOS · v{version}</strong>
           </p>
           <p>
-            Essa’s interactive portfolio runs in your browser. Refresh to start
-            with an empty desktop.
+            Essa’s interactive portfolio runs in your browser. Refresh keeps the
+            app in front and closes the rest.
           </p>
+          <button disabled={!windows.length} onClick={closeAll}>
+            Close all windows
+          </button>
           <button onClick={() => launch('architecture')}>Architecture</button>
           <a href="/storybook/" target="_blank" rel="noopener">
             Storybook (new tab)
@@ -723,7 +809,14 @@ function Desktop() {
               break;
             case 'architecture':
               content = (
-                <Architecture title={app.title} request={architectureRequest} />
+                <Architecture
+                  title={app.title}
+                  selection={architecture.doc}
+                  request={architecture.request}
+                  select={(doc) =>
+                    setArchitecture((last) => ({ ...last, doc }))
+                  }
+                />
               );
               break;
             case 'files':

@@ -76,8 +76,6 @@ test('moves and sizes by keyboard and pointer, reopens within a smaller viewport
     .poll(async () => (await frame.boundingBox())?.x)
     .toBe(initial.x + 54);
   await page.reload();
-  await expect(frame).toHaveCount(0);
-  await launch.click();
   await expect
     .poll(async () => (await frame.boundingBox())?.x)
     .toBe(initial.x + 54);
@@ -188,7 +186,6 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   expect(floating).not.toBeNull();
   await page.setViewportSize({ width: 390, height: 700 });
   await page.reload();
-  await launcher.click();
   await expect.poll(async () => (await frame.boundingBox())?.width).toBe(390);
   await expect(launcher).toHaveCount(0);
   await expect(frame).toBeFocused();
@@ -700,7 +697,6 @@ test('every edge and corner resizes with a mouse, within limits', async ({
     expect(await box()).toEqual(least);
 
     await page.reload();
-    await control(page, 'Architecture').click();
     await expect(reader).toBeVisible();
     expect(await box()).toEqual(start);
   }
@@ -910,7 +906,6 @@ test('the Window menu snaps, maximizes and restores, and a reload forgets the sn
   await page.setViewportSize({ width: 1200, height: 850 });
   await expect.poll(shown).toEqual([600, 600]);
   await page.reload();
-  await control(page, 'Architecture').click();
   await expect.poll(() => frame.boundingBox()).toEqual(start);
   await choose('Snap to left half');
   await choose('Restore size');
@@ -981,6 +976,5 @@ test('the first window opens near the centre of an ultrawide screen, unless its 
     ),
   );
   await page.reload();
-  await launcher(page, 'Profile').click();
   await expect.poll(async () => (await frame.boundingBox())?.x).toBe(60);
 });

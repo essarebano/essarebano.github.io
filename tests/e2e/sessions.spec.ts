@@ -106,7 +106,7 @@ test('keeps every app shortcut reachable near the compact breakpoint', async ({
   await expect(frame(page, 'Terminal')).toBeVisible();
 });
 
-test('keeps preferences and history across reload while starting a fresh session', async ({
+test('a reload keeps preferences, history and the app in front in a fresh session', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -124,17 +124,15 @@ test('keeps preferences and history across reload while starting a fresh session
   await expect(page.getByRole('log')).toContainText('Front-end engineer');
   await input.fill('unsent draft');
   await page.reload();
-  await expect(page.getByText('No open windows')).toBeVisible();
-  await expect(input).toHaveCount(0);
-  await launcher(page, 'Settings').click();
+  await expect(input).toHaveValue('');
+  await expect(frame(page, 'Settings')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Open Settings', exact: true })
+    .click();
   await expect(page.getByLabel('Theme')).toHaveValue('dark');
   await expect(
     page.getByRole('checkbox', { name: 'Reduce motion' }),
   ).toBeChecked();
-  await page
-    .getByRole('button', { name: 'Open Terminal', exact: true })
-    .click();
-  await expect(input).toHaveValue('');
   await expect(page.getByRole('log')).toBeEmpty();
   await expect(page.getByText('Welcome to my terminal.')).toBeVisible();
   await input.press('ArrowUp');
@@ -276,7 +274,7 @@ test('browser Back returns to the launcher after resizing a running app to mobil
   await expect(frame(page, 'Settings')).toBeFocused();
 });
 
-test('does not add mobile history entries after repeated clean reloads', async ({
+test('does not add mobile history entries after repeated reloads', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -286,8 +284,7 @@ test('does not add mobile history entries after repeated clean reloads', async (
   const length = await page.evaluate(() => history.length);
   for (let i = 0; i < 2; i++) {
     await page.reload();
-    await expect(frame(page, 'Terminal')).toHaveCount(0);
-    await launcher(page, 'Terminal').click();
+    await expect(frame(page, 'Terminal')).toBeVisible();
     expect(await page.evaluate(() => history.length)).toBe(length);
   }
   await page.goBack();
@@ -492,7 +489,7 @@ test('keeps keyboard focus and a visible Back action when returning to desktop w
   await expect(settings).toBeFocused();
 });
 
-test('browser Back leaves a clean launcher after reloading a mobile app', async ({
+test('browser Back returns to the launcher, then leaves, after reloading a mobile app', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -502,8 +499,28 @@ test('browser Back leaves a clean launcher after reloading a mobile app', async 
   await launcher(page, 'Terminal').click();
   await expect(command(page)).toBeVisible();
   await page.reload();
-  await expect(launcher(page, 'Terminal')).toBeVisible();
+  await expect(command(page)).toBeVisible();
+  await page.goBack();
+  await expect(launcher(page, 'Terminal')).toBeFocused();
   await expect(frame(page, 'Terminal')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terminal\.html$/);
+});
+
+test('browser Back leaves an empty desktop reloaded on an entry an app made', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/terminal.html');
+  await page.goto('/desktop.html');
+  await launcher(page, 'Settings').click();
+  // A wide desktop closes windows without going back.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.getByRole('button', { name: 'Close Settings' }).click();
+  await expect(page).toHaveURL('/desktop.html');
+  await page.reload();
+  await expect(launcher(page, 'Terminal')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/terminal\.html$/);
 });
