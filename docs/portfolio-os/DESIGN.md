@@ -1,24 +1,39 @@
-# Design specification
-Classic Macintosh System 6/7 inspiration, original icons and branding. Grayscale, restrained accent, crisp borders, bitmap-inspired headings and legible body fonts. CSS tokens for colors, spacing, typography, focus, borders and window chrome; CSS Modules proposed. Avoid decorative fake controls.
+# Design
 
-Desktop: global contextual menu, launcher, visible running-app switcher, window title and controls. Floating default; optional tiling with deterministic layout and minimum sizes. Preserve floating bounds when switching modes. Keyboard alternatives for drag/resize and window switching; no focus traps outside modal dialogs. Mobile: launcher and fullscreen app, accessible home/back, safe-area and virtual keyboard handling. No horizontal page overflow.
+One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel landscape, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
 
-Boot: proposed maximum 1 second decorative animation, immediately skippable, reduced-motion bypass; never blocks direct professional routes. No sound by default. The office stays muted until the visitor selects the speaker button or the headphones, then remembers the choice. Settings: theme, motion, layout and local data reset with confirmation. WCAG 2.2 AA target; contrast, visible focus, semantic controls, touch targets, screen reader announcements and zoom tested. Original design assets and licensing documented. Final palette and icon set pending.
+## Foundation
+
+[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages and the missing page. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it.
+
+| Palette | Used by | Character |
+| --- | --- | --- |
+| Paper and ink | Login, desktop, static pages, missing page | Cream paper and navy ink. The dark theme swaps to slate paper and cream ink. |
+| Brand | Main actions and the logo | The office monitor’s yellow |
+| Plum | The controls around the office | Dark plum panels and cream lettering |
+| Terminal | Terminal | Dracula by default. The other four themes are in `terminal.css`. |
+
+Set a theme with `data-theme` on an element: `light`, `dark`, or `system` for a page without a script. Borders and shadows are rebuilt in each theme.
+
+Two lettering styles work together. Jersey 10 is the pixel lettering, served from [`/fonts`](../../apps/web/public/fonts/) as a 4 KB Latin subset under its [Open Font License](../../apps/web/public/licenses/jersey-10.txt). Everything people read at length uses the visitor’s system font. Terminal uses Fira Code.
+
+## Principles
+
+Every action has a keyboard path. Focus is always visible, and nothing traps it outside a modal dialog. The target is WCAG 2.2 AA: 4.5:1 text contrast in both themes, 44px touch targets and no sideways page scroll at 320px. Phones get a launcher and full-screen apps with Home and browser Back.
+
+The desktop’s startup lasts at most a second, can be skipped at once and is skipped with reduced motion. It never delays the professional pages. Nothing plays sound until the visitor asks. The office stays muted until the visitor selects the speaker button or the headphones, then remembers the choice.
 
 ## Terminal and motion
 
-The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. Avoid decorative window controls. The desktop’s System 6/7-inspired chrome has a separate, still-open visual decision. Keep the terminal’s editable prompt and touch command shortcuts usable within that chrome.
+The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. Keep the editable prompt and touch command shortcuts usable inside a desktop window.
 
 The requested cursor blinks at the focused insertion point. Preserve selection, editing in the middle of a line, IME composition and iPad input. Prefer the native caret when it supplies that behavior. Stop any authored blink on blur and show a steady indicator when reduced motion is enabled. The splash cursor alone does not satisfy the terminal requirement. D02 tests the boot bypass and direct-route bypass separately. Any decorative boot must be skippable from its first frame even while fonts load.
 
-## First window implementation
-
-The internal desktop at `/desktop.html` uses system UI type, grayscale window controls and a keyboard focus ring. The stippled workspace, terminal icon and window chrome are original CSS and text covered by the repository copyright. Terminal uses its bundled [Fira Code font license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt) and Dracula colors. Window opening motion follows the reduced-motion preference.
-
+## Desktop
 
 The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
-The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
+The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal uses the self-hosted Fira Code font under its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
 
 The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. View changes the theme and, on larger screens, the window layout in two clicks, with a tick on the current choice. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
@@ -26,7 +41,7 @@ Each destination has one name everywhere: Profile and Projects, on icons, window
 
 ## Shared controls
 
-Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. Start with Foundations → Colors and switch the toolbar theme. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps semantic colors to CSS custom properties. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions. The Terminal keeps its own Dracula accent. Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
+Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. Start with Foundations → Colors and switch the toolbar theme. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
 
 | Component | Contract |
 | --- | --- |

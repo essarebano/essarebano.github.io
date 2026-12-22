@@ -12,7 +12,7 @@
 .facts h3 {
   margin: 0;
   color: var(--amber);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .facts .entry-detail {
   color: var(--muted);

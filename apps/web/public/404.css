@@ -1,12 +1,5 @@
 :root {
-  color-scheme: light;
-  --paper: #fffdf4;
-  --ink: #192633;
-  --focus: #124eb3;
-  --wallpaper: #aeced6;
-  --pattern: #7497a6;
-  --hover: #e0e9e6;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-text);
   color: var(--ink);
   background: var(--wallpaper);
 }
@@ -26,7 +19,7 @@ body {
 
 header {
   padding: 0.7rem 1rem;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: var(--border);
   background: var(--paper);
   font-weight: 700;
 }
@@ -40,7 +33,7 @@ main {
 section {
   width: min(100%, 32rem);
   padding: clamp(1.15rem, 5vw, 2.5rem);
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--paper);
 }
 
@@ -73,7 +66,7 @@ a {
 
 .primary {
   padding: 0.5rem 0.8rem;
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--ink);
   color: var(--paper);
   font-weight: 650;
@@ -88,16 +81,4 @@ a {
 a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --paper: #212f3c;
-    --ink: #fffdf4;
-    --focus: #ffcb6a;
-    --wallpaper: #203e55;
-    --pattern: #365572;
-    --hover: #31475c;
-  }
 }

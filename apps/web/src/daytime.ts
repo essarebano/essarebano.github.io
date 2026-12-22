@@ -12,11 +12,11 @@ export function timeOfDay(now: Date): Period {
   return periods.filter(([start]) => hour >= start).at(-1)?.[1] ?? 'night';
 }
 
+export const isDarkPeriod = (period: Period) =>
+  period === 'sunset' || period === 'night';
+
 /** Dark after sunset, like the login screen. */
-export function isDark(now: Date) {
-  const period = timeOfDay(now);
-  return period === 'sunset' || period === 'night';
-}
+export const isDark = (now: Date) => isDarkPeriod(timeOfDay(now));
 
 /** The next time the period changes. */
 export function nextPeriod(now: Date) {

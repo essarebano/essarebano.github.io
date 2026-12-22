@@ -109,7 +109,7 @@
   align-items: center;
   min-height: 2.75rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   text-decoration: none;
 }
 /* “CV” is too narrow to tap, so widen its target without moving the others. */
@@ -450,7 +450,7 @@
 .help-output h3 {
   margin: 0;
   color: var(--amber);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .help-output > p {
   grid-column: 1 / -1;
@@ -631,7 +631,7 @@
   border: 0;
   background: transparent;
   color: var(--cyan);
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 .shortcuts button:hover {
@@ -730,7 +730,7 @@
   .command-preview {
     display: block;
     white-space: pre-wrap;
-    font-size: 0.875rem;
+    font-size: var(--type-s);
     overflow-wrap: anywhere;
     pointer-events: none;
   }
@@ -763,14 +763,14 @@
 }
 @media (max-width: 32rem) {
   .terminal {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
   .command-field input,
   .command-ink {
-    font-size: 1rem;
+    font-size: var(--type-m);
   }
   .command-field input::placeholder {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
 }
 

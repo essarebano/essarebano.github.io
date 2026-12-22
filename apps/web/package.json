@@ -8,7 +8,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "5.3.1",
     "@fontsource/pixelify-sans": "5.3.1",
     "@portfolio/filesystem": "workspace:*",
     "@portfolio/runtime": "workspace:*",

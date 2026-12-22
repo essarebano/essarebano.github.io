@@ -1,3 +1,5 @@
+@import '@portfolio/ui/tokens.css';
+
 @font-face {
   font-family: 'Fira Code';
   src: url('/fonts/fira-code-latin.woff2') format('woff2');
@@ -19,18 +21,6 @@
 :root {
   font-family:
     'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --text: #f8f8f2;
-  --terminal: #282a36;
-  --panel: #21222c;
-  --rule: #44475a;
-  --muted: #aeb6d3;
-  --accent: #bd93f9;
-  --cyan: #8be9fd;
-  --green: #50fa7b;
-  --pink: #ff79c6;
-  --amber: #ffb86c;
-  --red: #ff6e6e;
-  --gold: #ffd866;
   color: var(--text);
   background: #191a21;
   color-scheme: dark;
@@ -103,14 +93,14 @@ a {
   display: grid;
   justify-items: start;
   gap: 0.55rem;
-  font-size: 1rem;
+  font-size: var(--type-m);
   color: var(--muted);
 }
 
 .boot-session :is(strong, h1) {
   margin: 0;
   font-size: clamp(1.6rem, 5vw, 2.5rem);
-  color: #f8f8f2;
+  color: var(--text);
   letter-spacing: -0.04em;
 }
 
@@ -182,7 +172,7 @@ a {
 
 /* first-paint.ts sets the theme before anything is drawn. */
 :root[data-theme] {
-  background: var(--wallpaper, #aeced6);
+  background: var(--wallpaper);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
@@ -195,12 +185,12 @@ a {
   min-height: 100dvh;
   place-items: center;
   padding: 1.5rem;
-  background: var(--wallpaper, #aeced6);
-  color: var(--ink, #192633);
-  font-family: system-ui, sans-serif;
+  background: var(--wallpaper);
+  color: var(--ink);
+  font-family: var(--font-text);
 }
 .desktop-fallback :is(h1, a) {
-  color: var(--ink, #192633);
+  color: var(--ink);
 }
 @media (scripting: enabled) {
   .desktop-fallback a {

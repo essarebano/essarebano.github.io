@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-text);
 }
 .desk-menu,
 .desk-status,
@@ -22,7 +22,7 @@
   justify-content: space-between;
 }
 .desk-menu {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: var(--border);
   justify-content: flex-start;
   padding-inline: max(1rem, env(safe-area-inset-left))
     max(1rem, env(safe-area-inset-right));
@@ -31,7 +31,7 @@
 .desk-menu h1,
 .desk-boot-panel h1 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .desk-menu > button:last-child {
   margin-inline-start: auto;
@@ -54,7 +54,7 @@
 }
 .desk-date {
   margin-inline-start: auto;
-  font-size: 0.875rem;
+  font-size: var(--type-s);
 }
 .desk-area {
   position: relative;
@@ -66,7 +66,7 @@
   transform-origin: top left;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--paper);
   box-shadow: 3px 4px 6px #19263344;
   container-type: inline-size;
@@ -105,14 +105,14 @@
   height: 100%;
 }
 .desk-content-terminal {
-  color: #f8f8f2;
+  color: var(--text);
   background: var(--terminal);
   color-scheme: dark;
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-code);
 }
 .desk-grip {
   grid-row: 4;
-  border-top: 1px solid var(--ink);
+  border-top: var(--hairline);
   justify-content: space-between;
   padding-left: 0.6rem;
   font-size: 0.78rem;
@@ -141,8 +141,8 @@
   overflow: auto;
   row-gap: 0;
   padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--ink);
-  font-size: 0.875rem;
+  border-top: var(--hairline);
+  font-size: var(--type-s);
 }
 @media (prefers-reduced-motion: no-preference) {
   .desk-boot-panel {
@@ -298,7 +298,7 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   background: var(--paper);
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   padding: 0.3rem;
   color: var(--ink);
 }
@@ -307,7 +307,7 @@
   min-height: 44px;
   color: inherit;
   background: var(--paper);
-  border: 1px solid var(--ink);
+  border: var(--hairline);
 }
 
 .desk-content :is(button, a):focus-visible {
@@ -339,7 +339,7 @@
   justify-items: start;
   gap: 0.7rem;
   padding: 1.5rem;
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--paper);
 }
 
@@ -350,7 +350,7 @@
 .desk-boot button,
 .desk-menu > button:not(.menu-trigger) {
   padding-inline: 0.85rem;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
 }
 
 .desk-settings {
@@ -369,7 +369,7 @@
   min-height: 2.75rem;
   margin-block: 0.2rem;
   padding-inline: 0.45rem;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -378,12 +378,12 @@
 .desk-settings p {
   max-width: 48ch;
   margin-block: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--type-s);
 }
 
 .desk-settings h2 {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .desk-settings section + section {
@@ -394,10 +394,10 @@
   width: min(27rem, 100% - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
   padding: 1rem 1.25rem;
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 4px 4px 0 #19263366;
+  box-shadow: var(--shadow);
 }
 
 .desk-dialog::backdrop {
@@ -427,7 +427,7 @@
 }
 
 .desk[data-compact] .command-field input {
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 
 .desk[data-compact] .desk-content {
@@ -500,14 +500,14 @@
   flex: 0 1 23rem;
   margin: 1.5rem auto;
   padding: 0.9rem 1rem;
-  border: 2px solid var(--ink);
+  border: var(--border);
   background: var(--paper);
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   line-height: 1.4;
 }
 .desk-start h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .desk-start div {
   display: flex;
@@ -579,10 +579,10 @@
   }
   .desk-menu > button:not(.menu-trigger) {
     padding-inline: 0.4rem;
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
   .desk-menu h1 {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
     gap: 0.3rem;
   }
 }
@@ -600,7 +600,7 @@
 }
 @media (max-width: 480px) {
   .desk-menu .menu-trigger {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
     padding-inline: 0.3rem;
   }
   .desk-menu {

@@ -1,7 +1,14 @@
+import { resolve } from 'node:path';
 import { demoSlug, projectRoute } from '../src/portfolio/demo.ts';
 import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
+
+// The static pages load the shared tokens as a file of their own.
+export const tokens = resolve(
+  import.meta.dirname,
+  '../../../packages/ui/src/tokens.css',
+);
 
 /** Pages that only say their content is on the way. They stay out of the
  * sitemap and search results until portfolio.md holds the real entries. */

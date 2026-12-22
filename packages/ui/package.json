@@ -2,7 +2,10 @@
   "name": "@portfolio/ui",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
   "scripts": {
     "storybook": "storybook dev -p 6006 --disable-telemetry",
     "build": "storybook build --disable-telemetry --output-dir ../../apps/web/dist/storybook"

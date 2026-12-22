@@ -1,11 +1,8 @@
+@import '@portfolio/ui/tokens.css';
+
 :root {
-  font:
-    24px/1 'Jersey 10',
-    monospace;
-  color: #fff0cf;
-  --edge: #1c142d;
-  --yellow: #ffda86;
-  --plum: #3b2c51;
+  font: 24px/1 var(--font-pixel);
+  color: var(--cream);
   --step: polygon(
     0 6px,
     3px 6px,
@@ -271,8 +268,8 @@ footer button {
   isolation: isolate;
   white-space: nowrap;
   --bg: var(--plum);
-  --top: #716085;
-  --base: #291e41;
+  --top: var(--plum-light);
+  --base: var(--plum-shade);
   --line: #1d132e;
 }
 :is(.panel, .primary, #tooltip, #toast:not(:empty))::before,
@@ -336,10 +333,10 @@ footer button {
   }
 }
 .primary {
-  --bg: var(--yellow);
-  --top: #fff1b9;
-  --base: #e69958;
-  color: #302035;
+  --bg: var(--brand);
+  --top: var(--brand-light);
+  --base: var(--brand-shade);
+  color: var(--brand-ink);
   font-size: 31px;
   padding: 10px 22px 13px;
   gap: 18px;
@@ -379,7 +376,7 @@ footer button {
   text-align: center;
 }
 #toast:not(:empty) {
-  color: var(--yellow);
+  color: var(--brand);
 }
 #toast:not(.beside, :empty) {
   top: 10%;
@@ -398,7 +395,7 @@ footer button {
   padding: 6px;
   background: #ffedc6;
   color: #38223c;
-  border: 3px solid var(--edge);
+  border: 3px solid var(--plum-edge);
   box-shadow: 0 5px #1a122a88;
 }
 #lighting button {
@@ -471,9 +468,9 @@ body:is([data-time='morning'], [data-time='day'])
   flex: none;
   width: 44px;
   height: 44px;
-  color: #fff0cf;
+  color: var(--cream);
   background: var(--plum);
-  border: 3px solid var(--edge);
+  border: 3px solid var(--plum-edge);
 }
 #detail :focus-visible {
   outline-offset: -1px;
@@ -484,7 +481,7 @@ body:is([data-time='morning'], [data-time='day'])
   max-width: min(290px, 100vw - 16px);
   padding: 12px;
   background: #fff0c8;
-  border: 3px solid var(--edge);
+  border: 3px solid var(--plum-edge);
   color: #38223c;
   font:
     15px/1.3 'Pixelify Sans',
@@ -495,9 +492,7 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .note strong {
   align-self: center;
-  font:
-    26px/1 'Jersey 10',
-    monospace;
+  font: 26px/1 var(--font-pixel);
 }
 .note p {
   margin: 0;
@@ -505,9 +500,7 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .note .close {
   grid-area: 1 / 2;
-  font:
-    24px/1 'Jersey 10',
-    monospace;
+  font: 24px/1 var(--font-pixel);
 }
 .note a {
   display: flex;
@@ -515,12 +508,10 @@ body:is([data-time='morning'], [data-time='day'])
   justify-content: center;
   min-height: 44px;
   margin-top: 4px;
-  color: #302035;
-  background: var(--yellow);
-  border: 3px solid var(--edge);
-  font:
-    24px/1 'Jersey 10',
-    monospace;
+  color: var(--brand-ink);
+  background: var(--brand);
+  border: 3px solid var(--plum-edge);
+  font: 24px/1 var(--font-pixel);
 }
 .note canvas {
   width: 100%;
@@ -539,7 +530,7 @@ body:is([data-time='morning'], [data-time='day'])
   height: fit-content;
   padding: 10px;
   background: #1c1a30;
-  border: 3px solid var(--edge);
+  border: 3px solid var(--plum-edge);
   box-shadow:
     0 0 0 3px #8f8092,
     0 8px 0 3px #1a122a88;
@@ -555,7 +546,7 @@ body:is([data-time='morning'], [data-time='day'])
   min-height: 1em;
   margin: 10px 0;
   text-align: center;
-  color: var(--yellow);
+  color: var(--brand);
 }
 .race-bar {
   display: flex;
@@ -565,7 +556,7 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .race-bar b {
   font-weight: 400;
-  color: var(--yellow);
+  color: var(--brand);
 }
 .race-bar button {
   min-width: 44px;
@@ -576,8 +567,8 @@ body:is([data-time='morning'], [data-time='day'])
   flex: 1;
 }
 .race-bar [data-race='start'] {
-  background: var(--yellow);
-  color: #302035;
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 #race button:focus-visible {
   outline-offset: 2px;
@@ -790,15 +781,11 @@ body:is([data-time='morning'], [data-time='day'])
 }
 /* The desktop's own landscape and panel colors, lit for the room's time. */
 #login {
-  --paper: #fffdf4;
-  --ink: #192633;
-  --hover: #e0e9e6;
-  --focus: #124eb3;
   --landscape: url('../desktop/coast.svg?no-inline');
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-text);
   text-align: center;
   color: var(--ink);
-  background: #aeced6 var(--landscape) center / 100% 100% no-repeat;
+  background: var(--wallpaper) var(--landscape) center / 100% 100% no-repeat;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -808,12 +795,6 @@ body:is([data-time='morning'], [data-time='day'])
 }
 body[data-time='morning'] #login {
   --landscape: url('../desktop/coast.svg?no-inline#morning');
-}
-body:is([data-time='sunset'], [data-time='night']) #login {
-  --paper: #212f3c;
-  --ink: #fffdf4;
-  --hover: #31475c;
-  --focus: #ffcb6a;
 }
 body[data-time='sunset'] #login {
   --landscape: url('../desktop/coast.svg?no-inline#sunset');
@@ -842,7 +823,7 @@ body[data-time='night'] #login {
 .back {
   color: var(--ink);
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: var(--border);
 }
 .account {
   padding: 20px 28px 24px;

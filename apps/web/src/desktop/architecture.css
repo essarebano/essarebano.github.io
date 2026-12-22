@@ -24,7 +24,7 @@
 }
 .document-tools {
   padding: 0.5rem;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: var(--hairline);
   flex-shrink: 0;
 }
 .architecture :is(button, select, summary) {
@@ -35,14 +35,14 @@
   cursor: pointer;
 }
 .architecture :is(button, select) {
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   background: var(--paper);
   color: var(--ink);
   padding: 0.4rem 0.65rem;
 }
 .architecture select {
   /* iOS zooms the page when a focused control is smaller than 16px. */
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .architecture button:enabled:not([aria-disabled='true']):hover,
 .architecture summary:hover {
@@ -92,8 +92,8 @@
   margin: 0 0 0.65rem;
 }
 .architecture h3 {
-  font-size: 1rem;
-  border-bottom: 1px solid var(--ink);
+  font-size: var(--type-m);
+  border-bottom: var(--hairline);
   margin: 1.4rem 0 0.5rem;
   padding-bottom: 0.4rem;
 }
@@ -143,7 +143,7 @@
   position: relative;
   max-height: max(140px, 100cqh - 9rem);
   overflow: auto;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
 }
 .diagram-viewport img {
   display: block;
@@ -195,14 +195,14 @@
   text-align: left;
 }
 .architecture details {
-  border-top: 1px solid var(--ink);
+  border-top: var(--hairline);
 }
 .architecture summary {
   padding: 0.6rem 0.4rem;
 }
 .architecture details pre {
   padding: 0.5rem;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

@@ -29,9 +29,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource/jersey-10':
-        specifier: 5.3.1
-        version: 5.3.1
       '@fontsource/pixelify-sans':
         specifier: 5.3.1
         version: 5.3.1
@@ -324,9 +321,6 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-
-  '@fontsource/jersey-10@5.3.1':
-    resolution: {integrity: sha512-tJhUYIMt3QXXpifrnu30Vd3INe4Pp6ReY8oNITJeNDXlyyN+BXGclkRDnvBHpfaMonF1LDol3uWXaNuYxii2Uw==}
 
   '@fontsource/pixelify-sans@5.3.1':
     resolution: {integrity: sha512-K0LXKpITSpGAGUhmIDyfyKG0ooPwqeunFn871emxD98YwWGIPWBMmfPwjObnbShxSQeq56BNvYP/ZGgUXPWtKA==}
@@ -1653,8 +1647,6 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
-
-  '@fontsource/jersey-10@5.3.1': {}
 
   '@fontsource/pixelify-sans@5.3.1': {}
 

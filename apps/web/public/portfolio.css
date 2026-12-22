@@ -1,9 +1,9 @@
 .portfolio-page {
-  background: #aeced6;
-  background-image: radial-gradient(#7497a6 0.7px, transparent 0.8px);
+  background: var(--wallpaper);
+  background-image: radial-gradient(var(--pattern) 0.7px, transparent 0.8px);
   background-size: 4px 4px;
-  color: #192633;
-  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-text);
   margin: 0;
   padding: clamp(0.75rem, 6vw, 5rem);
 }
@@ -11,7 +11,7 @@
   margin: auto;
   max-width: 44rem;
   border: 2px solid currentColor;
-  background: #fffdf4;
+  background: var(--paper);
 }
 .portfolio-page .portfolio-header {
   display: flex;
@@ -40,8 +40,8 @@
   text-decoration: underline;
 }
 .portfolio-page [aria-current] {
-  color: #fffdf4;
-  background: #192633;
+  color: var(--paper);
+  background: var(--ink);
 }
 .portfolio {
   padding: clamp(1rem, 5%, 2.5rem);
@@ -55,7 +55,7 @@
   line-height: 1.1;
 }
 .portfolio .section-title {
-  font-size: 1rem;
+  font-size: var(--type-m);
   font-weight: 700;
   margin: 1.5rem 0 0.4rem;
   border-bottom: 1px solid currentColor;
@@ -106,7 +106,7 @@
   font-size: 1.15rem;
 }
 .portfolio a {
-  color: var(--focus, #124eb3);
+  color: var(--focus);
   text-underline-offset: 0.2em;
 }
 .portfolio a:focus-visible,
@@ -115,8 +115,8 @@
   outline-offset: -1px;
 }
 .portfolio code {
-  font-family: 'Fira Code', monospace;
-  background: var(--hover, #e0e9e6);
+  font-family: var(--font-code);
+  background: var(--hover);
 }
 
 .portfolio .demo-command {
@@ -133,22 +133,22 @@
   margin-block: 0.25rem;
   font: inherit;
   font-weight: 600;
-  border: 2px solid var(--ink, #192633);
-  background: var(--ink, #192633);
-  color: var(--paper, #fffdf4);
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   text-decoration: none;
   cursor: pointer;
 }
 .portfolio .demo-action:is(:hover, :focus-visible) {
-  color: var(--ink, #192633);
-  background: var(--selected, #c4e3fe);
+  color: var(--ink);
+  background: var(--selected);
 }
 
 .portfolio .text-link {
   border: 0;
   padding: 0;
   font: inherit;
-  color: var(--focus, #124eb3);
+  color: var(--focus);
   background: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -173,13 +173,13 @@
   border: 1px solid currentColor;
   font: inherit;
   font-weight: 600;
-  color: var(--focus, #124eb3);
+  color: var(--focus);
   background: none;
   text-decoration: none;
   cursor: pointer;
 }
 .portfolio .evidence :is(a, button):hover {
-  background: var(--hover, #e0e9e6);
+  background: var(--hover);
 }
 
 /* Links on their own line get a full-height tap target. */
@@ -201,7 +201,7 @@
   }
   .portfolio-header nav a {
     padding-inline: 0.6rem;
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
 }
 

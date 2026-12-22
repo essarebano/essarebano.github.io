@@ -1,3 +1,4 @@
+/* The host loads tokens.css, which sets the colors these controls use. */
 @layer theme, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
@@ -11,31 +12,8 @@
   --color-hover: var(--hover);
   --color-focus: var(--focus);
   --color-danger: var(--danger);
-}
-
-:root,
-[data-theme='light'] {
-  --icon-edge: #192633;
-  --paper: #fffdf4;
-  --ink: #192633;
-  --hover: #e0e9e6;
-  --focus: #124eb3;
-  --selected: #c4e3fe;
-  --danger: #9f2c1e;
-  --wallpaper: #aeced6;
-  --pattern: #7497a6;
-}
-[data-theme='dark'] {
-  --icon-edge: #b5dded;
-  --paper: #212f3c;
-  --ink: #fffdf4;
-  --hover: #31475c;
-  --selected: #284e70;
-  --focus: #ffcb6a;
-  --danger: #ffa697;
-  --wallpaper: #203e55;
-  --pattern: #365572;
-  color-scheme: dark;
+  --text-sm: var(--type-s);
+  --font-sans: var(--font-text);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -77,8 +55,8 @@
   left: clamp(4px, var(--trigger-left), 100vw - var(--menu-width) - 4px);
   max-height: calc(100dvh - 4.5rem);
   padding: 0.25rem;
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 #19263366;
+  border: var(--border);
+  box-shadow: 3px 3px 0 var(--shade);
   overflow: auto;
 }
 .menu-panel :is(a, button),
@@ -95,7 +73,7 @@
 }
 /* Actions for the current item, below the list that shows which one it is. */
 .menu-panel [role='group'] {
-  border-top: 1px solid var(--ink);
+  border-top: var(--hairline);
 }
 .menu-panel .menu-options:first-child {
   border-top: 0;
@@ -103,7 +81,7 @@
 .menu-panel .menu-options p {
   min-height: 0;
   padding-bottom: 0.2rem;
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   font-weight: 600;
 }
 .menu-panel [aria-pressed]::before {
@@ -164,7 +142,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   border-left: 0;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .desk-title strong {
   align-self: center;
@@ -188,9 +166,7 @@
   outline-offset: -3px;
 }
 .app-notice {
-  font:
-    1rem/1.5 system-ui,
-    sans-serif;
+  font: var(--type-m) / 1.5 var(--font-text);
   color-scheme: normal;
 }
 .app-notice a {

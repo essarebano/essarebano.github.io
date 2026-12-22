@@ -296,17 +296,16 @@ const contrast = (a, b) => {
 
 test('every theme keeps text readable', () => {
   const read = (path) =>
-    readFileSync(
-      new URL('../../apps/web/src/' + path, import.meta.url),
-      'utf8',
-    );
+    readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
   const roles = (css) =>
     Object.fromEntries(
       [...css.matchAll(/--([a-z]+): (#[0-9a-f]{6});/g)].map((m) => m.slice(1)),
     );
-  const base = roles(/:root \{[^}]*\}/.exec(read('index.css'))[0]);
+  const base = roles(
+    /:root \{[^}]*\}/.exec(read('packages/ui/src/tokens.css'))[0],
+  );
   const themes = [
-    ...read('terminal/terminal.css').matchAll(
+    ...read('apps/web/src/terminal/terminal.css').matchAll(
       /\[data-terminal-theme='(\w+)'\] \{([^}]*)\}/g,
     ),
   ].map(([, name, css]) => [name, roles(css)]);

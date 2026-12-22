@@ -5,7 +5,14 @@ import type { Plugin } from 'vite';
 import { Article, pageTitles } from '../src/portfolio/Article.tsx';
 import { projectRoute } from '../src/portfolio/demo.ts';
 import { parsePortfolio } from './content.ts';
-import { icons, pageMeta, personData, robots, sitemap } from './meta.ts';
+import {
+  icons,
+  pageMeta,
+  personData,
+  robots,
+  sitemap,
+  tokens,
+} from './meta.ts';
 
 export const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
@@ -53,6 +60,7 @@ export function portfolioPages(file: string): Plugin {
           {icons.map((icon) => (
             <link key={icon.href} {...icon} />
           ))}
+          <link rel="stylesheet" href="/tokens.css" />
           <link rel="stylesheet" href="/portfolio.css" />
           {person && (
             <script
@@ -138,6 +146,7 @@ export function portfolioPages(file: string): Plugin {
       for (const [fileName, source] of [
         ['sitemap.xml', sitemap(content)],
         ['robots.txt', robots],
+        ['tokens.css', readFileSync(tokens)],
         ...(cv ? [[cv, readFileSync(beside(cv))] as const] : []),
       ] as const)
         this.emitFile({ type: 'asset', fileName, source });
@@ -152,6 +161,11 @@ export function portfolioPages(file: string): Plugin {
         if (cv && path === '/' + cv) {
           res.setHeader('Content-Type', 'application/pdf');
           res.end(readFileSync(beside(cv)));
+          return;
+        }
+        if (path === '/tokens.css') {
+          res.setHeader('Content-Type', 'text/css');
+          res.end(readFileSync(tokens));
           return;
         }
         const page = pages.get(path.replace(/index\.html$/, ''));
