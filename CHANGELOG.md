@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added a remembered 2D/3D switch to the office. Both views turn when dragged from anywhere, hold their angle and recenter with a double tap.
+- Improved the office on tablets with finger-sized targets, positions that follow the visible scene, fewer animation layers and recovery from a lost graphics context. An Animations setting can override the system’s reduced motion in the room.
+- Fixed taps in the 2D office landing beside an object while the view was shifted.
+- Dedenne now greets with sound when opened, remembers a mute, shows its mood, types silent replies and answers small talk. Office music and Dedenne request audio playback so iPad and iPhone silent mode does not hide them.
+
 - Kept the office muted when selecting the headphones. If audio cannot start, the player resets and Terminal restores the full text of a voiced reply.
 
 - Rebuilt the office as a low-poly 3D room with pixel-art surfaces, cast shadows and a swivel chair. Drag the floor or sky to look around. The interactive Canvas version remains available without WebGL 2.

@@ -23,20 +23,24 @@
             id="time"
             aria-controls="lighting"
             aria-expanded="false"
-            aria-label="Room lighting"
-            title="Room lighting"
+            aria-label="Room settings"
+            title="Room settings"
             class="panel"
           >
             <i data-icon="moon"></i><span></span>
           </button>
-          <div id="lighting" hidden aria-label="Room lighting">
+          <div id="lighting" hidden aria-label="Room settings">
             <button data-mode="auto">Local time</button>
             <button data-mode="morning">Morning</button>
             <button data-mode="day">Afternoon</button>
             <button data-mode="sunset">Sunset</button>
             <button data-mode="night">Night</button>
             <button id="lamp">Desk lamp</button>
+            <button id="motion">Animations</button>
           </div>
+          <button id="view" class="panel" aria-label="Switch to 2D view">
+            2D
+          </button>
           <button
             id="sound"
             aria-label="Mute sound"

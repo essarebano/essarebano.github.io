@@ -17,9 +17,9 @@ Replies come from local rules and public portfolio content. There is no AI servi
 <summary>Discovery walkthrough for reviewers (spoilers)</summary>
 
 1. Choose **Browse projects**, **Show hidden files**, then **Read .postcard**. The keyboard equivalent is `ls -a /portfolio/Projects` followed by `cat /portfolio/Projects/.postcard`. Only reading the trusted postcard in Terminal unlocks the companion. A guest file with the same name has no effect.
-2. Choose **Open Dedenne**. Sound stays off. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
+2. Choose **Open Dedenne**, or type `dedenne` once the postcard is found. The greeting is voiced unless you muted Dedenne before. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
 3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** for a small ASCII surprise, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
-4. To hear a reply, toggle **Sound off** to **Sound on** and ask another question. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
+4. Use **Sound on** to mute. The choice is remembered. Turning sound back on answers with a chirp. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
 6. **Standard mode** mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
@@ -35,11 +35,11 @@ Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](e
 | `files.ts` | Resolve guest paths and report discoveries only after successful reads. |
 | `useCompanion.ts` and `progress.ts` | Keep activation scoped to the current Terminal and store validated discovery progress. |
 | `TerminalActions.tsx` | Offer contextual controls that work with a keyboard or touch. |
-| `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio after opt-in, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
+| `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio when the visitor opens the companion or turns sound on, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
 
 The desktop keeps up to 100 recognized commands, including literal file paths, in `portfolio.terminal.history.v1`. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.
 
-`portfolio.terminal.discovery.v1` contains a friendship count, last visit time, hint and letter state, pending topic and visited topic identifiers. Activation and sound choices reset on a fresh launch. If storage fails, the app reports temporary progress or a failed deletion. Storage is local to the site origin and user-editable. Discovery has no security privileges. There is no tracking of activity in other apps.
+`portfolio.terminal.discovery.v1` contains a friendship count, last visit time, hint and letter state, pending topic and visited topic identifiers. Activation resets on a fresh launch. `portfolio.terminal.voice.v1` stores only an explicit mute, and **Forget discovery** removes it. If storage fails, the app reports temporary progress or a failed deletion. Storage is local to the site origin and user-editable. Discovery has no security privileges. There is no tracking of activity in other apps.
 
 ## Verify
 

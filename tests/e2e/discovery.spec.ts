@@ -22,7 +22,12 @@ async function discover(page: Page) {
   await expect(button(page, 'Open Dedenne')).toHaveCount(0);
   await button(page, 'Read .postcard').click();
   await button(page, 'Open Dedenne').click();
-  await expect(button(page, 'Sound off')).toBeVisible();
+}
+// Most checks count sounds from a silent start.
+async function silence(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.terminal.voice.v1', 'off'),
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -62,6 +67,7 @@ test.beforeEach(async ({ page }) => {
 test('opens silently inside PortfolioOS and keeps discovery, activation and sound separate', async ({
   page,
 }) => {
+  await silence(page);
   await open(page);
   const html = page.locator('html');
   await expect(page.locator('body')).not.toContainText(
@@ -89,11 +95,14 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
       ),
     )
     .not.toContain('voice');
+  // Turning sound on answers with a chirp.
   await button(page, 'Sound off').click();
-  await run(page, 'How are you feeling?');
   await expect(html).toHaveAttribute('data-starts', '1');
+  await run(page, 'How are you feeling?');
+  await expect(html).toHaveAttribute('data-starts', '2');
+  const stops = Number((await html.getAttribute('data-stops')) ?? 0);
   await input(page).fill('draft');
-  await expect(html).toHaveAttribute('data-stops', '1');
+  await expect(html).toHaveAttribute('data-stops', String(stops + 1));
   await expect(input(page)).toHaveValue('draft');
   await button(page, 'Standard mode').click();
   await run(page, 'hello');
@@ -110,6 +119,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
 test('case-sensitive navigation, protected unlock and persistent friendship', async ({
   page,
 }) => {
+  await silence(page);
   await page.goto('/terminal.html');
   await run(page, 'cd Projects');
   await run(page, 'pwd');
@@ -224,10 +234,10 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
     key,
   );
   await open(page);
+  // The greeting is voiced from the opening tap.
   await button(page, 'Open Dedenne').click();
-  await button(page, 'Sound off').click();
+  await expect(button(page, 'Sound on')).toBeVisible();
   const html = page.locator('html');
-  await run(page, 'What is this built with?');
   await expect(html).toHaveAttribute('data-starts', '1');
   await button(page, 'Minimize Terminal').click();
   await expect(html).toHaveAttribute('data-stops', '1');
@@ -277,17 +287,26 @@ test('keeps the prompt in reach after long replies on a narrow phone', async ({
 test('voiced replies can be skipped without submitting an empty command', async ({
   page,
 }) => {
+  await silence(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   await discover(page);
-  await button(page, 'Sound off').click();
+  // Silent replies also appear letter by letter and can be skipped.
   await run(page, 'What is this built with?');
   await expect(button(page, 'Show full reply')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-starts', '1');
   await input(page).press('Escape');
   await expect(button(page, 'Show full reply')).toHaveCount(0);
   await expect(last(page)).toContainText('Storybook for documentation.');
-  await expect(page.locator('html')).toHaveAttribute('data-stops', '1');
+  const html = page.locator('html');
+  await expect(html).not.toHaveAttribute('data-contexts', /./);
+  await button(page, 'Sound off').click();
+  await expect(html).toHaveAttribute('data-starts', '1');
+  await run(page, 'What is this built with?');
+  await expect(html).toHaveAttribute('data-starts', '2');
+  await expect(button(page, 'Show full reply')).toBeVisible();
+  await input(page).press('Escape');
+  await expect(button(page, 'Show full reply')).toHaveCount(0);
+  await expect(last(page)).toContainText('Storybook for documentation.');
 });
 
 test('a stalled audio device restores the full reply and permits another attempt', async ({
@@ -295,7 +314,6 @@ test('a stalled audio device restores the full reply and permits another attempt
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
-  await discover(page);
   const restore = await page.evaluateHandle(() => {
     const resume = AudioContext.prototype.resume;
     AudioContext.prototype.resume = () => new Promise<void>(() => {});
@@ -303,17 +321,48 @@ test('a stalled audio device restores the full reply and permits another attempt
       AudioContext.prototype.resume = resume;
     };
   });
-  await button(page, 'Sound off').click();
-  await run(page, 'What is this built with?');
+  await discover(page);
   await expect(page.getByText(/Sound is unavailable/)).toBeVisible();
   await expect(button(page, 'Sound off')).toBeVisible();
-  await expect(last(page)).toContainText('Storybook for documentation.');
+  await expect(last(page)).toContainText('You found my postcard!');
   await expect(button(page, 'Show full reply')).toHaveCount(0);
   await restore.evaluate((reset) => reset());
   const peak = await outputMeter(page);
   await button(page, 'Sound off').click();
-  await run(page, 'How are you feeling?');
   await expect(page.getByText(/Sound is unavailable/)).toHaveCount(0);
-  await expect(page.locator('html')).toHaveAttribute('data-starts', '1');
   await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
+test('opening Dedenne is audible, survives silent mode and remembers a mute', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Safari exposes the audio route that decides whether silent mode applies.
+    Object.defineProperty(navigator, 'audioSession', {
+      value: { type: 'auto' },
+    });
+  });
+  const session = () =>
+    page.evaluate(
+      () =>
+        (navigator as unknown as { audioSession: { type: string } })
+          .audioSession.type,
+    );
+  await open(page);
+  const peak = await outputMeter(page);
+  await run(page, 'hello');
+  expect(await session()).toBe('auto');
+  await discover(page);
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  expect(await session()).toBe('playback');
+  await button(page, 'Sound on').click();
+  expect(await session()).toBe('auto');
+  await open(page);
+  // Calling Dedenne by name works once the postcard has been found.
+  await run(page, 'dedenne');
+  await expect(last(page)).toContainText('Hello again');
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /./);
+  await run(page, 'Tell me a joke');
+  await expect(last(page)).toContainText('delighted');
 });

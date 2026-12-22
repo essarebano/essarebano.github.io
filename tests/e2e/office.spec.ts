@@ -154,10 +154,10 @@ test('explores the office without leaving the room', async ({ page }) => {
   await expect(page.locator('[data-object=board]')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#detail')).toBeHidden();
-  await use('Room lighting');
+  await use('Room settings');
   await page.getByRole('button', { name: 'Morning', exact: true }).click();
   await use('Toggle lights');
-  await use('Room lighting');
+  await use('Room settings');
   const lamp = page.getByRole('button', { name: 'Desk lamp' });
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
   await lamp.click();
@@ -588,65 +588,213 @@ async function loadDiorama(page: Page) {
   );
 }
 
-test('dragging the 3D room moves the clock, its hit target and its close-up together', async ({
+async function swipe(page: Page, from: number[], dx: number, dy = 0) {
+  const [x, y] = from;
+  if (test.info().project.name === 'touch') {
+    const session = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd' ? [] : [{ x: x + dx * at, y: y + dy * at }],
+      });
+    await send('touchStart');
+    for (const at of [0.25, 0.5, 0.75, 1]) await send('touchMove', at);
+    await page.waitForTimeout(730);
+    await send('touchEnd');
+    await session.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.waitForTimeout(730);
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(730);
+}
+const hotspot = (page: Page, name: string) =>
+  page
+    .locator('[data-object=' + name + ']')
+    .evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+async function press(page: Page, x: number, y: number) {
+  if (test.info().project.name === 'touch') await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+for (const view of ['3d', '2d'] as const) {
+  test(`dragging the ${view} room holds the angle until a double tap recenters it`, async ({
+    page,
+  }) => {
+    if (view === '2d') await useCanvasFallback(page);
+    await page.setViewportSize({ width: 1024, height: 1279 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    // Real time throughout. Chromium can drop a tap's click under a paused clock.
+    const body = page.locator('body');
+    test.skip(
+      view === '3d' && (await body.getAttribute('data-view')) !== '3d',
+      'WebGL 2 is unavailable',
+    );
+    const rest = await hotspot(page, 'clock');
+    // Start on top of the chair. A drag there turns the room, not the chair.
+    await swipe(page, await hotspot(page, 'chair'), -260);
+    await expect(page.locator('body')).not.toHaveAttribute(
+      'data-chair',
+      'nudge',
+    );
+    const angled = await hotspot(page, 'clock');
+    expect(
+      Math.hypot(angled[0] - rest[0], angled[1] - rest[1]),
+    ).toBeGreaterThan(8);
+    await page.waitForTimeout(800);
+    // A mouse still adds a slight parallax as it hovers.
+    const held = await hotspot(page, 'clock');
+    expect(Math.hypot(held[0] - angled[0], held[1] - angled[1])).toBeLessThan(
+      12,
+    );
+    await press(page, held[0], held[1]);
+    await expect(page.locator('#detail.clock')).toBeVisible();
+    await page.keyboard.press('Escape');
+    const corner = [40, 1100] as const;
+    await press(page, ...corner);
+    await press(page, ...corner);
+    await page.waitForTimeout(1500);
+    const settled = await hotspot(page, 'clock');
+    expect(Math.hypot(settled[0] - rest[0], settled[1] - rest[1])).toBeLessThan(
+      view === '3d' ? 32 : 8,
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('body')).toHaveClass(/reduce-motion/);
+    const locked = await hotspot(page, 'clock');
+    await swipe(page, [512, 1100], -260);
+    expect(await hotspot(page, 'clock')).toEqual(locked);
+    await expect(page.locator('#login')).toBeHidden();
+  });
+}
+
+test('the view switch swaps rooms in place and is remembered', async ({
   page,
 }) => {
   await loadDiorama(page);
-  const [x, y] = point(page, 250, 360);
-  const endX = x + page.viewportSize()!.width * 0.3;
-  const swing = async () => {
-    if (test.info().project.name === 'touch') {
-      const session = await page.context().newCDPSession(page);
-      await session.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x, y }],
-      });
-      await session.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: endX, y }],
-      });
-      await page.clock.fastForward(730);
-      await session.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd',
-        touchPoints: [],
-      });
-      await session.detach();
-    } else {
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.clock.fastForward(29600);
-      await page.mouse.move(endX, y);
-      await page.clock.fastForward(730);
-      await page.mouse.up();
-      await expect(page.locator('body')).toHaveAttribute(
-        'data-screens',
-        'awake',
-      );
-    }
-  };
-  await swing();
-  // Before the camera settles, the dial is above and to the left of
-  // its resting position. A press there should open the live close-up.
-  await interact(page, 405, 115);
-  const detail = page.locator('#detail.clock');
-  await expect(detail).toBeVisible();
-  const centerY = async () => {
-    const box = (await detail.boundingBox())!;
-    return box.y + box.height / 2;
-  };
-  const angled = await centerY();
-  await page.clock.fastForward(730);
-  expect(await centerY()).toBeGreaterThan(angled + 20);
-  await page.keyboard.press('Escape');
-  await interact(page, 432, 151);
-  await expect(detail).toBeVisible();
-  await page.keyboard.press('Escape');
+  const body = page.locator('body');
+  await expect(body).toHaveAttribute('data-view', '3d');
+  await page.locator('[data-object=lights]').press('Enter');
+  await page.getByRole('button', { name: 'Switch to 2D view' }).click();
+  await expect(body).toHaveAttribute('data-view', '2d');
+  await expect(page.locator('#scene canvas')).toHaveCount(1);
+  await expect(page.locator('[data-object=lights]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await page.reload();
+  await expect(body).toHaveAttribute('data-view', '2d');
+  await page.getByRole('button', { name: 'Switch to 3D view' }).click();
+  await expect(body).toHaveAttribute('data-view', '3d');
+  await page.locator('[data-object=clock]').press('Enter');
+  await expect(page.locator('#detail.clock')).toBeVisible();
+});
+
+test('a lost graphics context recovers or falls back to the 2D room', async ({
+  page,
+}) => {
+  await loadDiorama(page);
+  const body = page.locator('body');
+  const lose = () =>
+    page.locator('#scene canvas').evaluateHandle((el: HTMLCanvasElement) => {
+      const loss = el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+      loss.loseContext();
+      return loss;
+    });
+  const lost = await lose();
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector<HTMLCanvasElement>('#scene canvas')!
+        .getContext('webgl2')!
+        .isContextLost(),
+    undefined,
+    { polling: 50 },
+  );
+  await lost.evaluate(
+    (loss) =>
+      new Promise<void>((done) => {
+        document
+          .querySelector('#scene canvas')!
+          .addEventListener('webglcontextrestored', () => done(), {
+            once: true,
+          });
+        loss.restoreContext();
+      }),
+  );
+  await page.clock.fastForward(3000);
+  await expect(body).toHaveAttribute('data-view', '3d');
+  await page.locator('#scene canvas').evaluate((el) => {
+    el.addEventListener('webglcontextlost', () => {
+      document.body.dataset.lost = 'yes';
+    });
+  });
+  await lose();
+  await expect(body).toHaveAttribute('data-lost', 'yes');
+  await page.clock.fastForward(2100);
+  await expect(body).toHaveAttribute('data-view', '2d');
+  await page.locator('[data-object=clock]').press('Enter');
+  await expect(page.locator('#detail.clock')).toBeVisible();
+});
+
+test('animations can be enabled in the room when the system reduces motion', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('body')).toHaveClass(/reduce-motion/);
-  await swing();
-  await interact(page, 405, 115);
-  await expect(detail).toBeHidden();
-  await expect(page.locator('#login')).toBeHidden();
+  await page.goto('/');
+  const body = page.locator('body');
+  await expect(body).toHaveClass(/reduce-motion/);
+  await expect(page.locator('.hint')).toContainText('Motion is off');
+  await page.getByRole('button', { name: 'Room settings' }).click();
+  const motion = page.getByRole('button', { name: 'Animations' });
+  await expect(motion).toHaveAttribute('aria-pressed', 'false');
+  await motion.click();
+  await expect(motion).toHaveAttribute('aria-pressed', 'true');
+  await expect(body).not.toHaveClass(/reduce-motion/);
+  await page.reload();
+  await expect(body).not.toHaveClass(/reduce-motion/);
+});
+
+test('a finger near a small object still selects it on a tablet', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'touch', 'Touch only');
+  await page.setViewportSize({ width: 1024, height: 1279 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  // Just past the upper right of the clock, on the bare wall.
+  const [x, y] = await hotspot(page, 'clock');
+  const edge = await page.evaluate(
+    ([x, y]) => {
+      // Walk outward until a mouse-sized target no longer counts as the clock.
+      const canvas =
+        document.querySelector<HTMLCanvasElement>('#scene canvas')!;
+      const at = (type: string, d: number, pointerType: string) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            clientX: x,
+            clientY: y - d,
+            pointerType,
+            isPrimary: true,
+            bubbles: true,
+          }),
+        );
+      for (let d = 20; d < 160; d++) {
+        at('pointerdown', d, 'mouse');
+        at('pointermove', d, 'mouse');
+        if (canvas.style.cursor === 'default') return d;
+      }
+      return 0;
+    },
+    [x, y],
+  );
+  expect(edge).toBeGreaterThan(0);
+  await page.touchscreen.tap(x, y - edge - 6);
+  await expect(page.locator('#detail.clock')).toBeVisible();
 });
 
 test('the 3D television animates its program and holds the picture with reduced motion', async ({

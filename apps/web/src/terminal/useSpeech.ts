@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { resumeAudio } from '../resumeAudio';
+import { claimPlayback, resumeAudio } from '../resumeAudio';
 import type { Playback } from './voice.worker';
 import type { Mood } from './dialogue';
+import { typing } from './typing';
 
 // Each reply owns its animation and source. Retiring it also invalidates a
 // pending module load or AudioContext.resume().
@@ -27,6 +28,7 @@ export function useSpeech(active: boolean, reduced: boolean) {
     const audio = context.current;
     context.current = null;
     if (audio) void audio.close().catch(() => {});
+    claimPlayback('voice', false);
     setSound(false);
   }
   useLayoutEffect(() => {
@@ -40,14 +42,16 @@ export function useSpeech(active: boolean, reduced: boolean) {
       const audio = context.current;
       context.current = null;
       if (audio) void audio.close().catch(() => {});
+      claimPlayback('voice', false);
     };
   }, []);
   useLayoutEffect(() => {
     if (!active) stop();
   }, [active]);
   function enable() {
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || context.current) return;
     try {
+      claimPlayback('voice', true);
       const audio = new AudioContext();
       context.current = audio;
       setSound(true);
@@ -59,8 +63,35 @@ export function useSpeech(active: boolean, reduced: boolean) {
         }
       });
     } catch {
+      claimPlayback('voice', false);
       setFailed(true);
     }
+  }
+  // Without sound, reveal the reply at a reading pace with the same controls.
+  function type(id: number, text: string, mood: Mood) {
+    const job = new AbortController();
+    playback.current = job;
+    const letters = typing(text, mood);
+    const start = performance.now();
+    let frame = 0,
+      index = 0,
+      shown = '';
+    job.signal.onabort = () => cancelAnimationFrame(frame);
+    setPartial({ id, text: '' });
+    function tick() {
+      const time = performance.now() - start;
+      const prior = index;
+      while (index < letters.length && letters[index].when <= time)
+        shown += letters[index++].g;
+      if (index === letters.length) {
+        playback.current = null;
+        setPartial(null);
+        return;
+      }
+      if (index !== prior) setPartial({ id, text: shown });
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
   }
   async function speak(
     id: number,
@@ -71,13 +102,17 @@ export function useSpeech(active: boolean, reduced: boolean) {
   ) {
     stop();
     const audio = context.current;
-    if (!active || !audio || document.hidden) return;
-    const job = new AbortController();
-    playback.current = job;
+    if (!active || document.hidden) return;
     const animate =
       !cue &&
       !reduced &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!audio) {
+      if (animate) type(id, text, mood);
+      return;
+    }
+    const job = new AbortController();
+    playback.current = job;
     if (animate) setPartial({ id, text: '' });
     try {
       const worker = new Worker(new URL('./voice.worker.ts', import.meta.url), {

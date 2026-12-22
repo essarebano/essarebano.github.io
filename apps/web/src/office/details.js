@@ -5,7 +5,8 @@ import { pins } from './pins';
 import { landscape } from './scenery';
 
 // Temporary, pointer-transparent close-ups stay attached to their object.
-export function createDetail(element, scene, state) {
+export function createDetail(element, project, state) {
+  const root = document.documentElement;
   let timer, anchor;
   function hide() {
     clearTimeout(timer);
@@ -15,11 +16,12 @@ export function createDetail(element, scene, state) {
   function place() {
     if (element.hidden) return;
     const key = element.className === 'note' ? 'board' : element.className;
-    const [x, y] = scene.project(key, ...anchor);
+    const [x, y] = project(key, ...anchor);
     const clamp = (v, size, limit) =>
       Math.max(8, Math.min(v - size / 2, limit - size - 8));
-    element.style.left = clamp(x, element.offsetWidth, innerWidth) + 'px';
-    element.style.top = clamp(y, element.offsetHeight, innerHeight) + 'px';
+    element.style.left = clamp(x, element.offsetWidth, root.clientWidth) + 'px';
+    element.style.top =
+      clamp(y, element.offsetHeight, root.clientHeight) + 'px';
   }
   function show(kind, point) {
     hide();

@@ -10,7 +10,13 @@ import {
   type Mood,
   type Progress,
 } from './dialogue';
-import { readProgress, saveProgress, key } from './progress';
+import {
+  readProgress,
+  saveProgress,
+  readMuted,
+  saveMuted,
+  key,
+} from './progress';
 import { useSpeech } from './useSpeech';
 import type { FileResult } from './files';
 
@@ -19,6 +25,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
   const saved = useRef(progress);
   const [enabled, setEnabled] = useState(false);
   const [temporary, setTemporary] = useState(false);
+  const [mood, setMood] = useState<Mood>('calm');
   const speech = useSpeech(active, reduced);
   const questions = useRef(new Set<string>());
   const turn = useRef(0);
@@ -59,16 +66,32 @@ export function useCompanion(active: boolean, reduced: boolean) {
     leave();
     questions.current.clear();
     turn.current = 0;
+    saveMuted(false);
     update(null);
     return true;
   }
-  function open() {
+  function toggleSound(id: number) {
+    if (speech.sound) {
+      saveMuted(true);
+      speech.mute();
+      return;
+    }
+    saveMuted(false);
+    speech.enable();
+    // Answer the tap with a chirp so it is clear that sound works.
+    void speech.speak(id, '', mood, saved.current?.count ?? 0, true);
+  }
+  function open(id: number) {
     if (!saved.current) return;
     session.current++;
     const now = new Date();
     const hello = greeting(saved.current, now);
     update({ ...saved.current, last: now.getTime() });
     setEnabled(true);
+    setMood(hello.mood);
+    // This runs inside the visitor's tap or key press, which unlocks audio.
+    if (!readMuted()) speech.enable();
+    void speech.speak(id, hello.text, hello.mood, saved.current.count);
     return hello;
   }
   // A read may complete after a reset in another tab or a switch to standard mode.
@@ -143,6 +166,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
     lingering.current =
       result.mood !== base ? { mood: result.mood, until: now + 120000 } : null;
     update(result.progress);
+    setMood(result.mood);
     void speech.speak(id, result.text, result.mood, count);
     return result;
   }
@@ -151,7 +175,9 @@ export function useCompanion(active: boolean, reduced: boolean) {
     getFriendshipCount: () => saved.current?.count ?? null,
     temporary,
     enabled,
+    mood,
     speech,
+    toggleSound,
     leave,
     forget,
     open,

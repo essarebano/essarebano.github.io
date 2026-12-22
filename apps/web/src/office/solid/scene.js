@@ -4,6 +4,7 @@ import { wall, pegboard, interior } from './interior';
 import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
 import { lighting, particles } from './lighting';
+import { dragToLook, every, nearby, watchSize } from '../view';
 
 // At 45 degrees azimuth and 30 degrees elevation this scale projects the
 // room onto the same 2:1 pixel grid used by the Canvas fallback.
@@ -12,7 +13,9 @@ const centre = new T.Vector3(130, 77 * heightScale, 106);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
 const halfPi = Math.PI / 2;
 
-export function createDiorama(parent, state, canvas, gl) {
+export function createDiorama(parent, state, canvas, gl, onLost) {
+  const disposal = new AbortController(),
+    { signal } = disposal;
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.BasicShadowMap;
@@ -25,11 +28,15 @@ export function createDiorama(parent, state, canvas, gl) {
     seconds = 0,
     zoom = 0,
     height,
-    aspect;
+    aspect,
+    width,
+    viewport;
   let yaw = 0,
     tilt = 0,
     targetYaw = 0,
-    targetTilt = 0;
+    targetTilt = 0,
+    homeYaw = 0,
+    homeTilt = 0;
   const outside = interior(root, state);
   const { date, dial } = wall(root, state);
   pegboard(root);
@@ -56,8 +63,8 @@ export function createDiorama(parent, state, canvas, gl) {
   }
   function refresh(...objects) {
     if (state.reduceMotion) {
-      reset();
-      seconds = yaw = tilt = targetYaw = targetTilt = 0;
+      recenter();
+      seconds = yaw = tilt = 0;
       move(zoom);
     }
     const all = !objects.length;
@@ -103,16 +110,17 @@ export function createDiorama(parent, state, canvas, gl) {
     if (!zoom) onViewChange?.();
     dirty = true;
   }
-  function resize() {
-    aspect = innerWidth / innerHeight;
-    const pad = innerHeight > 640 ? 112 : 60;
-    const pixels = Math.max(
-      (418 * innerHeight) / (innerHeight - pad),
-      510 / aspect,
-    );
+  function resize(w, h) {
+    width = w;
+    viewport = h;
+    aspect = w / h;
+    const pad = h > 640 ? 112 : 60;
+    const pixels = Math.max((418 * h) / (h - pad), 510 / aspect);
     height = pixels / Math.SQRT2;
     renderer.setSize(Math.round(pixels * aspect), Math.round(pixels), false);
     move(zoom);
+    // Resizing clears the canvas. Fill it before the browser paints.
+    draw();
   }
   // Keep accessible focus targets and close-ups attached to their objects.
   root.updateMatrixWorld(true);
@@ -127,12 +135,12 @@ export function createDiorama(parent, state, canvas, gl) {
   anchors.set('tvNotice', new T.Vector3(235, 60 * heightScale, 19));
   function project(name) {
     const v = anchors.get(name).clone().project(camera);
-    return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
+    return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
   function cast(x, y) {
-    pointer.set((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight);
+    pointer.set((2 * x) / width - 1, 1 - (2 * y) / viewport);
     ray.setFromCamera(pointer, camera);
   }
   // Intersect the front of the corkboard, in the same units as its pins.
@@ -157,77 +165,53 @@ export function createDiorama(parent, state, canvas, gl) {
       if (visible) return name;
     }
   }
-  function hit(x, y) {
-    const key = pick(x, y);
-    if (key) return key;
-    const r = innerWidth < 680 ? 5 : 2;
-    return pick(x - r, y) || pick(x + r, y) || pick(x, y + r) || pick(x, y - r);
-  }
+  const hit = (x, y, reach = 2) => nearby(x, y, reach, pick);
 
-  // Drag empty space to look around. Leave taps on room objects alone.
-  let drag,
-    swiped = false;
-  canvas.style.touchAction = 'pinch-zoom';
-  canvas.addEventListener('pointerdown', (e) => {
-    swiped = false;
-    if (
-      state.reduceMotion ||
-      zoom ||
-      e.button !== 0 ||
-      !e.isPrimary ||
-      hit(e.clientX, e.clientY)
-    )
-      return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, tilt };
-    canvas.setPointerCapture(e.pointerId);
+  const look = dragToLook(canvas, signal, {
+    locked: () => state.reduceMotion || zoom > 0,
+    grab: () => [homeYaw, homeTilt],
+    turn([fromYaw, fromTilt], dx, dy) {
+      homeYaw = T.MathUtils.clamp(fromYaw - dx * 2.2, -0.6, 0.6);
+      homeTilt = T.MathUtils.clamp(fromTilt + dy * 0.9, -0.2, 0.24);
+      aim(0, 0);
+    },
+    hover: (x, y) => aim(x * 0.105, y * 0.04),
   });
-  canvas.addEventListener('pointermove', (e) => {
-    if (state.reduceMotion || zoom) return;
-    if (drag && drag.id === e.pointerId) {
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      if (Math.hypot(dx, dy) > 5) swiped = true;
-      if (!swiped) return;
-      targetYaw = T.MathUtils.clamp(
-        drag.yaw - (dx / innerWidth) * 1.7,
-        -0.44,
-        0.44,
-      );
-      targetTilt = T.MathUtils.clamp(
-        drag.tilt + (dy / innerHeight) * 0.7,
-        -0.16,
-        0.14,
-      );
-      canvas.style.cursor = 'grabbing';
-      e.stopImmediatePropagation();
-    } else if (e.pointerType === 'mouse') {
-      targetYaw = (e.clientX / innerWidth - 0.5) * 0.105;
-      targetTilt = (0.5 - e.clientY / innerHeight) * 0.04;
-    }
-  });
-  function reset() {
-    drag = null;
-    targetYaw = targetTilt = 0;
-    canvas.style.cursor = 'default';
+  function aim(x, y) {
+    targetYaw = homeYaw + x;
+    targetTilt = homeTilt + y;
   }
-  canvas.addEventListener('lostpointercapture', reset);
-  canvas.addEventListener('pointerleave', () => {
-    if (!drag) reset();
-  });
-  canvas.addEventListener('click', (e) => {
-    if (swiped) {
-      e.stopImmediatePropagation();
-      swiped = false;
-    }
-  });
-  let last = 0,
-    lastChair = 0,
-    lastView = 0,
-    previous = 0;
+  function recenter() {
+    homeYaw = homeTilt = 0;
+    aim(0, 0);
+  }
+  // Safari can drop the graphics context of a page in the background.
+  let lossTimer;
+  canvas.addEventListener(
+    'webglcontextlost',
+    () => {
+      clearTimeout(lossTimer);
+      lossTimer = setTimeout(onLost, 2000);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      clearTimeout(lossTimer);
+      refresh();
+      relight();
+    },
+    { signal },
+  );
+  let previous = 0,
+    request;
+  const outsideDue = every(1000 / 6),
+    programsDue = every(1000 / 12);
   function frame(t) {
-    requestAnimationFrame(frame);
+    request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return;
-    const blend = 1 - Math.exp(-(t - previous) / 78);
+    const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 78));
     previous = t;
     if (!state.reduceMotion) {
       const difference =
@@ -237,16 +221,14 @@ export function createDiorama(parent, state, canvas, gl) {
         tilt += (targetTilt - tilt) * blend;
         move(zoom);
       }
-      if (state.motion && t - lastChair >= 1000 / 36) {
-        restChair();
-        lastChair = t;
+      if (state.motion) restChair();
+      seconds = t / 1000;
+      // Each render draws the whole room, so repaint its screens together.
+      if (outsideDue(t)) {
+        outside.paint(seconds, yaw * 2);
+        dirty = true;
       }
-      if (t - last >= 1000 / 12) {
-        seconds = t / 1000;
-        if (t - lastView >= 1000 / 6) {
-          outside.paint(seconds, yaw * 2);
-          lastView = t;
-        }
+      if (programsDue(t)) {
         if (!state.sleeping) {
           main.paint(seconds);
           if (state.portraitOn) side.paint(seconds);
@@ -254,18 +236,25 @@ export function createDiorama(parent, state, canvas, gl) {
         if (state.channel !== 'off') broadcast.paint(seconds);
         dust(seconds);
         dirty = true;
-        last = t;
       }
     }
-    if (dirty) {
-      renderer.render(scene, camera);
-      dirty = false;
-    }
+    if (dirty) draw();
   }
-  resize();
+  function draw() {
+    renderer.render(scene, camera);
+    dirty = false;
+  }
+  watchSize(parent, signal, resize);
   refresh();
   frame(0);
-  window.addEventListener('resize', resize);
+  function dispose() {
+    cancelAnimationFrame(request);
+    clearTimeout(lossTimer);
+    disposal.abort();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  }
   return {
     canvas,
     move,
@@ -278,6 +267,8 @@ export function createDiorama(parent, state, canvas, gl) {
     refresh,
     refreshClock,
     restChair,
-    orbit: true,
+    recenter,
+    dispose,
+    solid: true,
   };
 }

@@ -50,7 +50,7 @@ test('the wall clock follows real seconds and midnight during a lighting preview
   const wall = page.getByRole('button', { name: 'Wall clock', exact: true });
   const digital = page.locator('#time span');
   await expect(digital).toHaveText('11:59 PM');
-  await page.getByRole('button', { name: 'Room lighting' }).press('Enter');
+  await page.getByRole('button', { name: 'Room settings' }).press('Enter');
   await page
     .getByRole('button', { name: 'Morning', exact: true })
     .press('Enter');

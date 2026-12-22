@@ -23,17 +23,22 @@ import {
 } from './desk';
 import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose } from './chair';
+import { dragToLook, every, nearby, watchSize } from './view';
 
-export function createRoom(parent, state) {
+// The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
+export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
+  const gl =
+    view === '3d' &&
+    canvas.getContext('webgl2', { alpha: true, antialias: false });
   parent.append(canvas);
-  if (gl) return createDiorama(parent, state, canvas, gl);
+  if (gl) return createDiorama(parent, state, canvas, gl, onLost);
+  const disposal = new AbortController(),
+    { signal } = disposal;
   const fallback = canvas.getContext('2d');
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
-  const ray = new T.Raycaster(),
-    pointer = new T.Vector2();
+  const ray = new T.Raycaster();
   const layers = [];
   let seconds = 0;
   // Pixel sprites sit on parallel planes. Z separates the walls, props and foreground.
@@ -212,32 +217,48 @@ export function createRoom(parent, state) {
   let aspect,
     viewHeight,
     zoom = 0,
-    dirty = true,
-    last = 0;
+    dirty = true;
   let panX = 0,
     panY = 0,
     targetX = 0,
     targetY = 0;
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' && !state.reduceMotion) {
-      targetX = e.clientX / innerWidth - 0.5;
-      targetY = 0.5 - e.clientY / innerHeight;
-    }
+  let homeX = 0,
+    homeY = 0,
+    width,
+    viewport,
+    onViewChange;
+  function aim(x, y) {
+    targetX = homeX + x;
+    targetY = homeY + y;
+  }
+  const look = dragToLook(canvas, signal, {
+    locked: () => state.reduceMotion || zoom > 0,
+    grab: () => [homeX, homeY],
+    turn([fromX, fromY], dx, dy) {
+      homeX = T.MathUtils.clamp(fromX + dx * 4, -1.5, 1.5);
+      homeY = T.MathUtils.clamp(fromY - dy * 4, -1.5, 1.5);
+      aim(0, 0);
+    },
+    hover: aim,
   });
-  canvas.addEventListener('pointerleave', () => {
-    targetX = targetY = 0;
-  });
-  function resize() {
-    aspect = innerWidth / innerHeight;
-    const pad = innerHeight > 640 ? 112 : 60;
-    viewHeight = Math.max(
-      ((H - 8) * innerHeight) / (innerHeight - pad),
-      (W / aspect) * 1.02,
-    );
+  // Hovering only shifts the depth. A longer drag also slides the room along.
+  const slide = (pan) => Math.sign(pan) * Math.max(0, Math.abs(pan) - 0.5) * 30;
+  function recenter() {
+    homeX = homeY = 0;
+    aim(0, 0);
+  }
+  function resize(w, h) {
+    width = w;
+    viewport = h;
+    aspect = w / h;
+    const pad = h > 640 ? 112 : 60;
+    viewHeight = Math.max(((H - 8) * h) / (h - pad), (W / aspect) * 1.02);
     // Match the art grid at rest, even on high-density displays.
     canvas.width = Math.round(viewHeight * aspect);
     canvas.height = Math.round(viewHeight);
     move(zoom);
+    // Resizing clears the canvas. Fill it before the browser paints.
+    render();
   }
   function move(value) {
     const screen = monitor;
@@ -249,8 +270,8 @@ export function createRoom(parent, state) {
     camera.left = (-height * aspect) / 2;
     camera.right = -camera.left;
     camera.position.set(
-      (screen.x - W / 2) * zoom,
-      4 + (H / 2 - screen.y - 4) * zoom,
+      (screen.x - W / 2) * zoom - slide(panX) * (1 - zoom),
+      4 + (H / 2 - screen.y - 4) * zoom - slide(panY) * (1 - zoom),
       600,
     );
     camera.updateProjectionMatrix();
@@ -264,11 +285,12 @@ export function createRoom(parent, state) {
     m[13] += 580 * m[9];
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
+    if (!zoom) onViewChange?.();
     dirty = true;
   }
   function projectLayer(x, y, z) {
     const v = new T.Vector3(x - W / 2, H / 2 - y, z).project(camera);
-    return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
+    return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
   function project(name, x, y) {
     const z =
@@ -279,30 +301,30 @@ export function createRoom(parent, state) {
   }
   function boardPoint(x, y) {
     const [cx, cy] = project('board', ...corkCenter);
-    const scale = innerHeight / (camera.top * 2);
+    const scale = viewport / (camera.top * 2);
     return [(x - cx) / scale, (y - cy - (x - cx) / 2) / scale];
   }
-  function hit(x, y) {
-    pointer.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
-    ray.setFromCamera(pointer, camera);
-    const hits = [];
+  function pick(x, y) {
+    // Raycaster assumes a straight view. Follow the slant of the parallax instead.
+    const u = (x / width) * 2 - 1,
+      v = 1 - (y / viewport) * 2;
+    ray.ray.origin.set(u, v, -1).unproject(camera);
+    ray.ray.direction
+      .set(u, v, 1)
+      .unproject(camera)
+      .sub(ray.ray.origin)
+      .normalize();
     for (const { name, plane, ctx } of [...layers].reverse()) {
       if (!name || !plane.visible) continue;
       const uv = ray.intersectObject(plane)[0]?.uv;
       if (!uv) continue;
       plane.material.map.transformUv(uv);
-      const x = uv.x * ctx.canvas.width,
-        y = uv.y * ctx.canvas.height;
-      // Prefer exact hits over nearby objects, then expand small touch targets.
-      if (ctx.getImageData(x, y, 1, 1).data[3] > 145) return name;
-      hits.push({ name, ctx, x, y });
-    }
-    const r = innerWidth < 680 ? 8 : 2;
-    for (const { name, ctx, x, y } of hits) {
-      const data = ctx.getImageData(x - r, y - r, 2 * r + 1, 2 * r + 1).data;
-      if (data.some((a, i) => i % 4 === 3 && a > 145)) return name;
+      const column = uv.x * ctx.canvas.width,
+        row = uv.y * ctx.canvas.height;
+      if (ctx.getImageData(column, row, 1, 1).data[3] > 145) return name;
     }
   }
+  const hit = (x, y, reach = 2) => nearby(x, y, reach, pick);
   function refreshClock(dateChanged) {
     if (dateChanged) calendar.paint();
     wallClock.paint();
@@ -339,63 +361,82 @@ export function createRoom(parent, state) {
         zoom * zoom * scale * 0.5,
         0,
         scale,
-        (x * canvas.width) / innerWidth,
-        (y * canvas.height) / innerHeight,
+        (x * canvas.width) / width,
+        (y * canvas.height) / viewport,
       );
       ctx.drawImage(source.canvas, left, top);
     }
   }
-  let lastChairFrame = 0,
-    lastWindowFrame = 0;
-  function frame(t) {
-    if (!parent.hidden && !document.hidden) {
-      if (state.reduceMotion && (panX || panY || targetX || targetY)) {
-        panX = panY = targetX = targetY = 0;
-        move(zoom);
-      }
-      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > 0.005) {
-        panX += (targetX - panX) * 0.13;
-        panY += (targetY - panY) * 0.13;
-        move(zoom);
-      }
-      if (
-        state.motion &&
-        !state.reduceMotion &&
-        t - lastChairFrame >= 1000 / 36
-      ) {
-        chairLayer.paint();
-        lastChairFrame = t;
-        dirty = true;
-      }
-      // Stepped animation on the native pixel grid. Wake only the visible
-      // programs, with a slower cadence for the distant scenery.
-      if (t - last >= 1000 / 12 && !state.reduceMotion) {
-        seconds = t / 1000;
-        if (t - lastWindowFrame >= 1000 / 6) {
-          windowLayer.paint();
-          lastWindowFrame = t;
-        }
-        if (state.channel !== 'off') tvLayer.paint();
-        if (!state.sleeping) {
-          monitorLayer.paint();
-          if (state.portraitOn) portraitLayer.paint();
-        }
-        if (state.lights) dust.paint();
-        if (fx.plane.visible) fx.paint();
-        last = t;
-        dirty = true;
-      }
-      if (dirty) {
-        render();
-        dirty = false;
-      }
+  const chairDue = every(1000 / 36),
+    outsideDue = every(1000 / 6, 10),
+    mainDue = every(1000 / 12),
+    sideDue = every(1000 / 12, 21),
+    tvDue = every(1000 / 12, 42),
+    dustDue = every(1000 / 12, 63);
+  let request,
+    previous = 0;
+  function animate(t) {
+    seconds = t / 1000;
+    if (state.motion && chairDue(t)) {
+      chairLayer.paint();
+      dirty = true;
     }
-    requestAnimationFrame(frame);
+    // Stepped animation on the native pixel grid. Wake only the visible
+    // programs, with a slower cadence for the distant scenery.
+    if (outsideDue(t)) {
+      windowLayer.paint();
+      dirty = true;
+    }
+    if (mainDue(t) && !state.sleeping) {
+      monitorLayer.paint();
+      dirty = true;
+    }
+    if (sideDue(t) && !state.sleeping && state.portraitOn) {
+      portraitLayer.paint();
+      dirty = true;
+    }
+    if (tvDue(t) && state.channel !== 'off') {
+      tvLayer.paint();
+      dirty = true;
+    }
+    if (dustDue(t)) {
+      if (state.lights) dust.paint();
+      if (fx.plane.visible) fx.paint();
+      dirty = true;
+    }
   }
-  resize();
+  function frame(t) {
+    request = requestAnimationFrame(frame);
+    if (parent.hidden || document.hidden) return;
+    const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
+    previous = t;
+    if (state.reduceMotion) {
+      if (panX || panY || targetX || targetY) {
+        recenter();
+        panX = panY = 0;
+        move(zoom);
+      }
+    } else {
+      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > 0.005) {
+        panX += (targetX - panX) * blend;
+        panY += (targetY - panY) * blend;
+        move(zoom);
+      }
+      animate(t);
+    }
+    if (dirty) {
+      render();
+      dirty = false;
+    }
+  }
+  watchSize(parent, signal, resize);
   refresh();
   frame(0);
-  window.addEventListener('resize', resize);
+  function dispose() {
+    cancelAnimationFrame(request);
+    disposal.abort();
+    canvas.remove();
+  }
   return {
     move,
     refresh,
@@ -405,5 +446,11 @@ export function createRoom(parent, state) {
     boardPoint,
     canvas,
     restChair,
+    recenter,
+    dispose,
+    onOrbit(callback) {
+      onViewChange = callback;
+    },
+    solid: false,
   };
 }

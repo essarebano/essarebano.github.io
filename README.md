@@ -40,11 +40,11 @@ It is an opportunity to explore:
 
 The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
 
-In browsers with WebGL 2, the room is a low-poly 3D diorama. Drag the floor or the sky to see the sides of the furniture, then release to return to the isometric view. **Reduce motion** locks the camera. Browsers without WebGL 2 use the interactive Canvas version.
+The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag from anywhere to look around. The room holds its angle until you double-tap an empty area. **Reduce motion** locks the camera and stops the animations. To animate the room anyway, open **Room settings** and turn on **Animations**.
 
 The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
 
-The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room lighting** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.
+The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room settings** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.
 
 | Local time | Main monitor | Portrait monitor | TV |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Tap the TV or controller pegboard to cycle through News, Reality Show, Series an
 
 The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
 
-Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. Select **Unmute sound** before starting a track. Terminal speech has its own opt-in control. If your browser cannot start audio, you can retry and read the full reply.
+Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
 
 The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 

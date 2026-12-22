@@ -553,3 +553,21 @@
     min-height: 44px;
   }
 }
+
+.companion-face {
+  color: var(--accent);
+  white-space: pre;
+}
+.companion-face[data-talking] {
+  animation: companion-talk 0.28s steps(2) infinite;
+}
+@keyframes companion-talk {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-face[data-talking] {
+    animation: none;
+  }
+}

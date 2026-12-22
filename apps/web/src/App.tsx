@@ -239,10 +239,11 @@ export default function App({
     inputRef.current?.focus();
   }
   function openCompanion() {
-    const hello = companion.open();
+    const id = nextId.current++;
+    const hello = companion.open(id);
     if (hello)
       add({
-        id: nextId.current++,
+        id,
         submitted: 'Open Dedenne',
         command: 'answer',
         output: hello.text,
@@ -280,6 +281,17 @@ export default function App({
     if (!line) return;
 
     speech.stop();
+    // Once discovered, calling Dedenne by name works like the button.
+    if (
+      progress &&
+      !enabled &&
+      /^(?:(?:open|hi|hey|hello) )?dedenne[!.?]*$/i.test(line.trimEnd())
+    ) {
+      if (!keepInput) setInput('');
+      recall.current = null;
+      openCompanion();
+      return;
+    }
     const match = /^(ls|cat|cd)(?:\s|$)/i.exec(line);
     const submitted = match ? line : line.trimEnd();
     const mapped = match ? null : intent(submitted);
@@ -539,6 +551,7 @@ export default function App({
               discovery={last?.discovery}
               runShortcut={runShortcut}
               openCompanion={openCompanion}
+              toggleSound={() => companion.toggleSound(nextId.current++)}
               forget={forget}
             />
             {last?.listPath && (
