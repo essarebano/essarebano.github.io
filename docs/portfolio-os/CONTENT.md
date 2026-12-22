@@ -49,7 +49,8 @@ Demo: <optional https address>
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
 - The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
-- Links go in `Source` and `Demo`. Bold, italics, code marks, nested lists and links inside the text fail the build, because visitors would see the symbols.
+- Links go in `Source` and `Demo`. Bold, italics, strikethrough, code marks, tables, rules, footnotes, nested lists and links inside the text fail the build, because visitors would see the symbols.
+- A project title can’t repeat another project’s or a page name such as Terminal, Desktop or Profile, whatever the case.
 - A project page lives at `/projects/<slug>/`. Keep the slug of a published project. `portfolio-os` must stay, because Terminal and shared links use it.
 
 The build stops at the first mistake and names the section, the entry and the field, for example `portfolio.md: Experience › <role> › End › This field is missing`. React escapes the text on every surface. No guest Markdown or MDX is evaluated.
