@@ -72,7 +72,10 @@ const placement = createPlacement(
   (key) => scene.bounds(key),
 );
 const messages = createMessages($('#tooltip'), $('#toast'), placement);
-const detail = createDetail($('#detail'), placement, state, mark);
+const detail = createDetail($('#detail'), placement, state, () => {
+  mark();
+  followBag();
+});
 const arcade = createArcade($('#race'), state, () => scene.refresh('tv'));
 const touch = matchMedia('(pointer:coarse)').matches;
 const twice = touch ? 'Double-tap' : 'Double-click';
@@ -424,13 +427,17 @@ function startMonitor(event) {
   if (opener(event) || second) return enter();
   answer('computer', twice + ' to start');
 }
-function openBag(event) {
-  state.bagOpen = !state.bagOpen;
-  $('[data-object=bag]').setAttribute('aria-expanded', state.bagOpen);
+// The bag is open exactly while its note is, however that note closes.
+function followBag() {
+  const open = detail.subject() === 'bag';
+  if (open === state.bagOpen) return;
+  state.bagOpen = open;
+  $('[data-object=bag]').setAttribute('aria-expanded', open);
   refreshLabel('bag');
   scene.refresh('bag');
-  audio.chirp(280, state.bagOpen ? 420 : 210);
-  if (!state.bagOpen) return answer('bag', 'Closed');
+}
+function openBag(event) {
+  audio.chirp(280, 420);
   const inside = 'Notebook, cord & charger';
   detail.door('bag', inside, 'Profile', '/about/', opener(event));
 }
@@ -604,6 +611,7 @@ function objectAt(x, y) {
 }
 function activate(key, event) {
   if (phase !== 'room') return;
+  const closesBag = key === 'bag' && state.bagOpen;
   detail.hide();
   arcade.close();
   messages.clear();
@@ -612,6 +620,10 @@ function activate(key, event) {
   if (!key) return;
   if (state.sleeping && key !== 'computer' && deskDevices.includes(key))
     return wake(key);
+  if (closesBag) {
+    audio.chirp(280, 210);
+    return answer('bag', 'Closed');
+  }
   if (key === 'board' && !opener(event)) {
     const [column, row] = scene.boardPoint(event.clientX, event.clientY);
     if (column > 0) {

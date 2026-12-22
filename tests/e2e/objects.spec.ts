@@ -490,6 +490,80 @@ test('two objects say which page they lead to and leave only through a link', as
   }
 });
 
+test('the bag closes with its note, so one press always shows Profile', async ({
+  page,
+}) => {
+  await page.clock.install({ time: morning });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
+  await open(page, '2d');
+  const bag = object(page, 'bag');
+  const link = note(page).getByRole('link', { name: 'Open Profile' });
+  const shows = async (open: boolean) => {
+    await expect(bag).toHaveAttribute('aria-expanded', String(open));
+    await expect(bag).toHaveAccessibleName(
+      'Laptop bag · ' + (open ? 'Close' : 'See Profile'),
+    );
+    await expect(link).toHaveCount(open ? 1 : 0);
+  };
+  const [x, y] = await spot(page, 'bag');
+  const art = async () => {
+    // An outline is drawn with the next frame.
+    await page.clock.runFor(100);
+    return page.evaluate(
+      ([x, y]) => {
+        const canvas =
+          document.querySelector<HTMLCanvasElement>('#scene canvas')!;
+        const box = canvas.getBoundingClientRect();
+        const scale = canvas.width / box.width;
+        const size = 60 * scale;
+        return canvas
+          .getContext('2d')!
+          .getImageData(
+            (x - box.x) * scale - size / 2,
+            (y - box.y) * scale - size / 2,
+            size,
+            size,
+          )
+          .data.reduce((sum, value) => (sum * 31 + value) >>> 0, 0);
+      },
+      [x, y],
+    );
+  };
+  await restyle(page, '#tooltip { display: none !important }');
+  await shows(false);
+  await bag.focus();
+  await expect(bag).toBeFocused();
+  const closed = await art();
+  for (const dismiss of [
+    () => page.keyboard.press('Escape'),
+    () => note(page).getByRole('button', { name: 'Close note' }).click(),
+    () => page.locator('#view').dispatchEvent('pointerdown'),
+  ]) {
+    await bag.press('Enter');
+    await shows(true);
+    expect(await art()).not.toBe(closed);
+    await dismiss();
+    await shows(false);
+    // A resting pointer would outline what is under it.
+    await page.mouse.move(2, 2);
+    await bag.focus();
+    expect(await art()).toBe(closed);
+  }
+  // Pressing the open bag itself still closes it.
+  await bag.press('Enter');
+  await shows(true);
+  await bag.press('Enter');
+  await expect(message(page)).toHaveText('Laptop bag · Closed');
+  await shows(false);
+  // Another object takes over the note, and the bag closes for it.
+  await bag.press('Enter');
+  await object(page, 'robot').press('Enter');
+  await expect(
+    note(page).getByRole('link', { name: 'Open Projects' }),
+  ).toBeVisible();
+  await shows(false);
+});
+
 test('each object keeps one name in its label, message and accessible name', async ({
   page,
 }) => {
