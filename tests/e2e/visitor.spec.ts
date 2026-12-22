@@ -108,7 +108,7 @@ for (const width of [320, 390])
       await expect(button(page, 'Minimize Terminal')).toHaveCount(0);
       await button(page, 'Home').click();
       const apps = page.getByRole('navigation', { name: 'Applications' });
-      await expect(apps.getByRole('button')).toHaveCount(5);
+      await expect(apps.getByRole('button')).toHaveCount(7);
       for (const icon of await apps.getByRole('button').all())
         await expect(icon).toBeInViewport({ ratio: 1 });
       await button(page, 'Portfolio').press('Enter');
@@ -193,7 +193,7 @@ test('640px landscape keeps all shortcuts above the fold', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/desktop.html');
   const apps = page.getByRole('navigation', { name: 'Applications' });
-  await expect(apps.getByRole('button')).toHaveCount(5);
+  await expect(apps.getByRole('button')).toHaveCount(7);
   for (const icon of await apps.getByRole('button').all()) {
     await expect(icon).toBeInViewport({ ratio: 1 });
   }
@@ -417,7 +417,15 @@ test('the phone launcher keeps one footer row with quick links and no repeated a
   const links = page.getByRole('navigation', { name: 'Quick links' });
   const height = (await footer.boundingBox())!.height;
   expect(height).toBeLessThan(60);
-  const names = ['Profile', 'Projects', 'Terminal', 'Architecture', 'Settings'];
+  const names = [
+    'Profile',
+    'Projects',
+    'Terminal',
+    'Architecture',
+    'File explorer',
+    'Text editor',
+    'Settings',
+  ];
   for (const [index, name] of names.entries()) {
     await launcher(page, name).click();
     await button(page, 'Home').click();
@@ -455,6 +463,8 @@ test('desktop links open a window or say where they lead', async ({ page }) => {
   await page.locator('#switch-profile').click();
   await page.locator('#switch-terminal').click();
   await page.locator('#switch-architecture').click();
+  await page.locator('#switch-files').click();
+  await page.locator('#switch-editor').click();
   await page.locator('#switch-settings').click();
   const links = page.locator('.desk a[href]');
   await expect(
@@ -487,6 +497,9 @@ test('each destination has one name on the desktop, its pages and in the spec', 
     .getByRole('button')
     .allTextContents();
   expect(names.slice(0, 2)).toEqual(['Profile', 'Projects']);
+  expect(names).toEqual(
+    expect.arrayContaining(['File explorer', 'Text editor']),
+  );
   const spec = readFileSync(
     resolve(import.meta.dirname, '../../docs/portfolio-os/SPEC.md'),
     'utf8',

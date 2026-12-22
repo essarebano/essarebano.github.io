@@ -1,7 +1,6 @@
 import { Button, Icon } from '@portfolio/ui';
 import {
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -47,20 +46,15 @@ function sizeLabel(bytes: number) {
 }
 
 function FileRow({ entry, choose }: { entry: FileInfo; choose: () => void }) {
-  const id = useId();
   const folder = entry.kind === 'directory';
   return (
     <li>
-      <Button
-        aria-labelledby={id + 'name'}
-        aria-describedby={id + 'detail'}
-        onClick={choose}
-      >
+      <Button onClick={choose}>
         <span aria-hidden="true">
           <Icon name={folder ? 'files' : 'file'} />
         </span>
-        <span id={id + 'name'}>{entry.name}</span>
-        <span id={id + 'detail'}>
+        <span>{entry.name}</span>
+        <span>
           {folder
             ? 'Folder'
             : sizeLabel(entry.size) + (entry.writable ? '' : ', read-only')}

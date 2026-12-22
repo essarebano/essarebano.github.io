@@ -17,4 +17,6 @@ Terminal extends the V01 read interface with `pwd`, `cd [path]`, `tree [path]` a
 
 ## V02 integration
 
-File explorer and Text editor use the browser's shared VFS instance, so saving updates the explorer and Terminal immediately. The editor checks the opened file's revision before saving. A stale edit offers overwrite or save copy. Save copy requires an unused path. Closing a dirty editor and resetting guest files each require confirmation. The editor reports when a write remains in the current session, and protects trusted files in read-only mode.
+File explorer and Text editor use the browser's shared VFS instance, so saving updates the explorer and Terminal immediately. The editor checks the opened file's revision before saving. A stale edit offers overwrite or save copy. Save copy requires an unused path. A new file is saved at the path shown, `/home/guest/Untitled.txt` by default, and never replaces a file without asking. Closing a dirty editor, or opening another file over it, requires confirmation. **Reset this desktop…** in Settings is the one control that clears guest files. It also requires confirmation and does not run during a save.
+
+Both apps say when browser storage is unavailable or full and writes last only for the session, and the editor names the limit a refused write hit. Trusted files are read-only there, and the explorer hides their dotfiles as `ls` does.

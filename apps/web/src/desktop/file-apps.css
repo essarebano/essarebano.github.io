@@ -18,6 +18,14 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
+/* Contrast themes drop the fill and the shadow. */
+@media (forced-colors: active) {
+  .file-app-actions [aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
 .file-app-field {
   display: grid;
   gap: 0.3rem;
@@ -97,8 +105,13 @@
   align-self: center;
 }
 
+/* The copy path needs a row of its own on a narrow window. */
+.file-app-bar > button + label {
+  flex-basis: 16rem;
+}
+
 .file-editor textarea {
-  flex: 1 0 5rem;
+  flex: 1 0 3rem;
   resize: none;
   font-family: 'Fira Code', monospace;
 }

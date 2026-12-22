@@ -1,5 +1,5 @@
 # Portfolio OS — approved product specification v1.2
-Approved product direction. Seven of nine applications are registered. See the [implementation review](IMPLEMENTATION-REVIEW.md) for the current scope and [roadmap](ROADMAP.md) for remaining work. The package version remains 0.2.0. A version number alone does not identify the deployed build.
+Approved product direction. Seven of nine applications are registered, and all seven are in the launcher. See the [implementation review](IMPLEMENTATION-REVIEW.md) for the current scope and [roadmap](ROADMAP.md) for remaining work. The package version remains 0.2.0. A version number alone does not identify the deployed build.
 
 ## Purpose
 Equal emphasis on professional portfolio, engineering showcase and experimental playground. Minimal, polished Classic Macintosh-inspired desktop; original assets. Rebuild from scratch in existing repository, preserving terminal behavior and version history. Publish foundation when ready; complete nine-app scope by v1.0.
@@ -21,7 +21,7 @@ Equal emphasis on professional portfolio, engineering showcase and experimental 
 | P12 | Quality and stable release | 1.0 | All required acceptance scenarios pass; human approval |
 
 ## Application catalog
-Terminal; Profile (career timeline, skills and CV); Projects (case studies and embedded demos); File explorer; Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture (documentation viewer); Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
+Terminal; Profile (career timeline, skills and CV); Projects (case studies and embedded demos); File explorer (bundled project files and the visitor’s saved files); Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture (documentation viewer); Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
 
 ## Session policy
 Every fresh page load starts with no open windows or running jobs. Restore preferences, guest files, terminal history and saved per-app window geometry when reopening, clamped to viewport. No workspace snapshot or restore feature. Current directory and environment reset to defaults. Editor recovery drafts may be offered on reopening, not automatically opened.

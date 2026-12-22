@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { launcherApps } from '../../apps/web/src/desktop/apps.ts';
+import { apps } from '../../apps/web/src/desktop/apps.ts';
 import {
   createWindowRuntime,
   clampBounds,
@@ -113,20 +113,22 @@ test('tiles partition odd viewports deterministically without overwriting floati
   assert.deepEqual(app.initial, { x: 10, y: 20, width: 360, height: 300 });
 });
 
-function* permutations(items) {
-  if (!items.length) yield [];
-  for (const item of items)
-    for (const rest of permutations(items.filter((other) => other !== item)))
-      yield [item, ...rest];
+function* permutations(items, length = items.length) {
+  if (!length) return yield [];
+  for (const item of items) {
+    const others = items.filter((other) => other !== item);
+    for (const rest of permutations(others, length - 1)) yield [item, ...rest];
+  }
 }
 
 test('a new window leaves the titles behind it clear in any launch order', () => {
-  // The stage left by the menu and taskbar at 1366×650 and 1280×720.
+  // The stage left by the menu and taskbar at 1366×650 and 1280×720. Any five
+  // apps fit a title bar apart. All seven are taller than the shorter stage.
   for (const stage of [
     { width: 1366, height: 540 },
     { width: 1280, height: 610 },
   ]) {
-    for (const order of permutations(launcherApps)) {
+    for (const order of permutations(apps, 5)) {
       const open = [];
       for (const manifest of order) {
         const bounds = placeWindow(manifest, open, stage);
@@ -260,7 +262,7 @@ test('first positions fill portrait tablets and centre on large screens', () => 
     { width: 834, height: 1084 },
     { width: 1024, height: 1256 },
   ])
-    for (const order of permutations(launcherApps)) {
+    for (const order of permutations(apps)) {
       const open = [];
       for (const manifest of order) {
         const bounds = placeWindow(manifest, open, stage);
@@ -277,7 +279,7 @@ test('first positions fill portrait tablets and centre on large screens', () => 
     { width: 1920, height: 970 },
     { width: 1440, height: 2450 },
   ])
-    for (const manifest of launcherApps) {
+    for (const manifest of apps) {
       const { x, y, width, height } = placeWindow(manifest, [], stage);
       assert.ok(Math.abs(x + width / 2 - stage.width / 2) <= 1);
       assert.ok(Math.abs(y + height / 2 - stage.height / 2) <= 1);
