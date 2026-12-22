@@ -29,14 +29,11 @@ export const Hands = memo(function Hands({
         </div>
       </div>
       <span>
-        {counting ? (
-          <>
-            <span aria-hidden="true">{count[Math.floor(now / beat)]}</span>
-            <span className="sr-only">{text}</span>
-          </>
-        ) : (
-          text
+        {counting && (
+          <span aria-hidden="true">{count[Math.floor(now / beat)]}</span>
         )}
+        {/* Stays mounted, so the live log reads the result once. */}
+        <span className={counting ? 'sr-only' : undefined}>{text}</span>
       </span>
     </>
   );

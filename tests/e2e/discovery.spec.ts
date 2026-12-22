@@ -601,6 +601,84 @@ test('exit closes Dedenne, and its buttons say what they do', async ({
   await expect(button(page, 'Open Dedenne')).toBeVisible();
 });
 
+test('the live log reads each reply once, typed or thrown', async ({
+  page,
+}) => {
+  await silence(page);
+  await page.goto('/terminal.html');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const log = page.getByRole('log');
+  // What a screen reader would be told: added or changed text it can reach.
+  await log.evaluate((node) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const changed of record.type === 'characterData'
+          ? [record.target]
+          : record.addedNodes) {
+          const element =
+            changed instanceof Element ? changed : changed.parentElement;
+          if (element?.closest('[aria-hidden="true"]')) continue;
+          const copy = changed.cloneNode(true);
+          if (copy instanceof Element)
+            for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+              hidden.remove();
+          heard.push(copy.textContent ?? '');
+        }
+    }).observe(node, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  const times = (text: string) =>
+    page.evaluate(
+      (part) =>
+        (window as unknown as { heard: string[] }).heard.filter((line) =>
+          line.includes(part),
+        ).length,
+      text,
+    );
+
+  await run(page, 'rock');
+  await expect(last(page).locator('.sr-only')).toHaveCount(0);
+  expect(await times('I picked')).toBe(1);
+
+  await openDedenne(page);
+  await run(page, 'how are you?');
+  const reply = last(page).locator('.from-companion > span').last();
+  await expect(reply.locator('[aria-hidden]')).toHaveCount(0);
+  const text = await reply.innerText();
+  expect(await times(text)).toBe(1);
+});
+
+test('the drawings stop while the desktop window is minimized', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Phones have no minimize button.');
+  await silence(page);
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    let frames = 0;
+    window.requestAnimationFrame = (callback) => {
+      document.documentElement.dataset.frames = String(++frames);
+      return request(callback);
+    };
+  });
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openDedenne(page);
+  const frames = () => page.locator('html').getAttribute('data-frames');
+  const before = await frames();
+  await expect.poll(frames).not.toBe(before);
+  await page.getByRole('button', { name: /^Minimize/ }).click();
+  await page.waitForTimeout(500);
+  const resting = await frames();
+  await page.waitForTimeout(500);
+  expect(await frames()).toBe(resting);
+});
+
 for (const [name, viewport] of Object.entries({
   portrait: { width: 390, height: 664 },
   landscape: { width: 844, height: 390 },

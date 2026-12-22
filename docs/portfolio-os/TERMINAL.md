@@ -46,6 +46,8 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 
 Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed.
 
+The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
+
 `theme` lists Dracula, Nord, Gruvbox, Phosphor and Paper. A unit test keeps their text at a contrast of 4.5:1 or better.
 
 ## Conversation

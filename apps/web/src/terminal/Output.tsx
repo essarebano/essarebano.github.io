@@ -250,14 +250,11 @@ export function CommandOutput({
             </strong>
           )}
           <span>
-            {partial === undefined ? (
-              entry.output
-            ) : (
-              <>
-                <span aria-hidden="true">{partial}</span>
-                <span className="sr-only">{entry.output}</span>
-              </>
-            )}
+            {partial !== undefined && <span aria-hidden="true">{partial}</span>}
+            {/* Stays mounted, so the live log reads the reply once. */}
+            <span className={partial === undefined ? undefined : 'sr-only'}>
+              {entry.output}
+            </span>
           </span>
           {entry.links?.map((href) => (
             <span key={href}>
