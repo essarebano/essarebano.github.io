@@ -52,7 +52,7 @@ In **Project explorer**, select **Try in Terminal** and press **Run** on the exa
 
 ### The Terminal
 
-Open **Terminal** and ask “What are you capable of?” or “What is this built with?”, or run `help`. It has command history, autocomplete and touch shortcuts. For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) lists the commands and covers the optional discovery, keyboard controls and local storage.
+Open **Terminal** and run `help`, ask “What is this built with?” or just say hello. It has path completion, suggestions from history, five themes, ASCII art and keys for touch screens. For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) lists the commands and covers the optional discovery, keyboard controls and local storage.
 
 ## 🚀 Quick start
 
@@ -120,7 +120,7 @@ Portfolio OS builds one static site from a React host and four private workspace
 | --- | --- | --- |
 | [Runtime](packages/runtime/src/windows.ts) | Window state and deterministic tiling | Tile Settings and Terminal, then return to floating. |
 | [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Run `cat /portfolio/README.txt` in Terminal. |
-| [Shell](packages/shell/src/index.ts) | Command catalog and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
+| [Shell](packages/shell/src/index.ts) | Command catalog, typo matching and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
 | [UI](packages/ui/src/index.ts) | Tailwind tokens and React controls | Run `pnpm storybook` and switch the toolbar theme. |
 
 ### Portfolio OS specification

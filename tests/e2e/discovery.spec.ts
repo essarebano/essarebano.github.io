@@ -96,7 +96,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
     )
     .not.toContain('voice');
   // Turning sound on answers with a chirp.
-  await button(page, 'Sound off').click();
+  await button(page, 'Turn sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
   await run(page, 'How are you feeling?');
   await expect(html).toHaveAttribute('data-starts', '2');
@@ -104,7 +104,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
   await input(page).fill('draft');
   await expect(html).toHaveAttribute('data-stops', String(stops + 1));
   await expect(input(page)).toHaveValue('draft');
-  await button(page, 'Standard mode').click();
+  await button(page, 'Close Dedenne').click();
   await run(page, 'hello');
   await expect(last(page)).toContainText('explore projects');
   await open(page);
@@ -236,7 +236,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await open(page);
   // The greeting is voiced from the opening tap.
   await button(page, 'Open Dedenne').click();
-  await expect(button(page, 'Sound on')).toBeVisible();
+  await expect(button(page, 'Mute Dedenne')).toBeVisible();
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-starts', '1');
   await button(page, 'Minimize Terminal').click();
@@ -253,7 +253,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await button(page, 'Restore Terminal').click();
   await expect(page.getByText('Deh-neh? A clue in Projects.')).toBeVisible();
   await expect(html).toHaveAttribute('data-voice-workers', '1');
-  await button(page, 'Sound on').click();
+  await button(page, 'Mute Dedenne').click();
   await expect(html).toHaveAttribute('data-starts', '1');
 });
 
@@ -299,7 +299,7 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await expect(last(page)).toContainText('Storybook for documentation.');
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-contexts', /./);
-  await button(page, 'Sound off').click();
+  await button(page, 'Turn sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
   await run(page, 'What is this built with?');
   await expect(html).toHaveAttribute('data-starts', '2');
@@ -323,12 +323,12 @@ test('a stalled audio device restores the full reply and permits another attempt
   });
   await discover(page);
   await expect(page.getByText(/Sound is unavailable/)).toBeVisible();
-  await expect(button(page, 'Sound off')).toBeVisible();
+  await expect(button(page, 'Turn sound on')).toBeVisible();
   await expect(last(page)).toContainText('You found my postcard!');
   await expect(button(page, 'Show full reply')).toHaveCount(0);
   await restore.evaluate((reset) => reset());
   const peak = await outputMeter(page);
-  await button(page, 'Sound off').click();
+  await button(page, 'Turn sound on').click();
   await expect(page.getByText(/Sound is unavailable/)).toHaveCount(0);
   await expect.poll(peak).toBeGreaterThan(0.001);
 });
@@ -355,14 +355,37 @@ test('opening Dedenne is audible, survives silent mode and remembers a mute', as
   await discover(page);
   await expect.poll(peak).toBeGreaterThan(0.001);
   expect(await session()).toBe('playback');
-  await button(page, 'Sound on').click();
+  await button(page, 'Mute Dedenne').click();
   expect(await session()).toBe('auto');
   await open(page);
   // Calling Dedenne by name works once the postcard has been found.
   await run(page, 'dedenne');
   await expect(last(page)).toContainText('Hello again');
-  await expect(button(page, 'Sound off')).toBeVisible();
+  await expect(button(page, 'Turn sound on')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /./);
   await run(page, 'Tell me a joke');
   await expect(last(page)).toContainText('delighted');
+});
+
+test('Dedenne answers to its name, keeps the visitor’s and never leaves a dead end', async ({
+  page,
+}) => {
+  await silence(page);
+  await open(page);
+  await discover(page);
+  await run(page, 'Dedenne!');
+  await expect(last(page)).toContainText('listening');
+  await run(page, 'call me Sam');
+  await run(page, 'what’s my name?');
+  await expect(last(page)).toContainText('Sam');
+  await run(page, 'do you use cookies?');
+  await expect(last(page)).toContainText('no analytics');
+  await run(page, 'flibber gibbet');
+  await expect(button(page, 'See the projects')).toBeVisible();
+  await expect(button(page, 'See all commands')).toBeVisible();
+  await run(page, 'give me a riddle');
+  page.once('dialog', (dialog) => dialog.accept());
+  await button(page, 'Forget discovery').click();
+  await run(page, 'how is this tested?');
+  await expect(last(page)).toContainText('unit tests');
 });

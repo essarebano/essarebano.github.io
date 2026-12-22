@@ -4,181 +4,89 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
-import { commands } from '@portfolio/shell';
+import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
 import { demoCommand } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
-import { intent, professional, type Mood } from './dialogue';
-import { fileCommand, home, type FileResult } from './files';
+import { artNames, isArt } from './art';
+import {
+  accepts,
+  assurance,
+  changesSubject,
+  chat,
+  crisis,
+  declines,
+  facts,
+  followUps,
+  introduction,
+  newContext,
+  playGame,
+  startGame,
+  starters,
+  unpublished,
+  type Game,
+  type Reply,
+} from './chat';
+import {
+  completePath,
+  completeWord,
+  suggest,
+  type Completion,
+} from './completion';
+import { isQuestion, normalize } from './dialogue';
+import { fileCommand, home, isFileCommand, type FileCommand } from './files';
+import {
+  Banner,
+  CommandOutput,
+  github,
+  Highlight,
+  listed,
+  Prompt,
+  type Entry,
+} from './Output';
+import {
+  correction,
+  durable,
+  operators,
+  parse,
+  phrase,
+  unsupported,
+  type Call,
+} from './request';
+import { echo, habit, manual } from './system';
 import { TerminalActions } from './TerminalActions';
+import { isTheme, readTheme, saveTheme, themeNames } from './themes';
 import { useCompanion } from './useCompanion';
 import './terminal.css';
 
-const github = 'https://github.com/essarebano';
+// The strip under the transcript. Everything else is listed by help.
+const shortcuts = {
+  Portfolio: [
+    'whoami',
+    'projects',
+    'skills',
+    'experience',
+    'resume',
+    'contact',
+    'github',
+  ],
+  Files: ['ls', 'cat', 'cd', 'tree'],
+  Shell: ['help', 'theme', 'art', 'neofetch', 'clear'],
+} satisfies Record<string, CommandName[]>;
 
-const glyphs = [
-  ['#######', '##     ', '##     ', '###### ', '##     ', '##     ', '#######'],
-  ['       ', '       ', ' ##### ', '##     ', ' ##### ', '     ##', '###### '],
-  ['       ', '       ', ' ##### ', '##     ', ' ##### ', '     ##', '###### '],
-  ['       ', '       ', ' ##### ', '     ##', ' ######', '##   ##', ' ######'],
-];
-const banner = glyphs[0]
-  .map((_, row) => glyphs.map((glyph) => glyph[row]).join('  '))
-  .join('\n');
+const argumentValues = {
+  theme: themeNames,
+  art: artNames,
+  man: ['essa', ...listed],
+};
 
-const commandNames = Object.keys(commands) as Array<keyof typeof commands>;
-
-const commandGroups = {
-  Portfolio: ['whoami', 'projects', 'skills', 'experience', 'github'],
-  Files: ['ls', 'cat', 'cd', 'pwd'],
-  Session: ['help', 'banner', 'clear'],
-} satisfies Record<string, (keyof typeof commands)[]>;
-
-interface Entry {
-  id: number;
-  submitted: string;
-  command: string;
-  output?: string;
-  error?: boolean;
-  mood?: Mood;
-  portrait?: boolean;
-  discovery?: FileResult['discovery'];
-  cwd?: string;
-  project?: boolean;
-  listPath?: string;
-}
-
-function Prompt({ cwd = home }: { cwd?: string }) {
-  const label = cwd === home ? '~' : cwd.split('/').at(-1) || '/';
-  return (
-    <span className="prompt" aria-hidden="true">
-      <span className="prompt-name">guest@essa</span>{' '}
-      <span className="prompt-path" title={cwd}>
-        {label}
-      </span>{' '}
-      <span className="prompt-symbol">%</span>
-    </span>
-  );
-}
-
-function Banner() {
-  return (
-    <div className="session-banner">
-      <pre className="ascii" aria-hidden="true">
-        {banner}
-      </pre>
-      <div className="banner-caption">
-        <strong>Welcome to my terminal.</strong>
-        <span className="release">
-          <span className="sr-only">Portfolio version </span>v{version}
-        </span>
-      </div>
-      <p className="intro">I’m Essa Rebano, a front-end engineer.</p>
-    </div>
-  );
-}
-
-// Opens beside the Terminal so its transcript and draft stay in place.
-function PageLink({ href }: { href: string }) {
-  return (
-    <a href={href} target="_blank" rel="noopener">
-      {href}
-      <span className="sr-only"> (new tab)</span>
-    </a>
-  );
-}
-
-function CommandOutput({ entry, partial }: { entry: Entry; partial?: string }) {
-  switch (entry.command) {
-    case 'answer':
-      return (
-        <div className="terminal-answer">
-          {entry.portrait && (
-            <pre className="file-output" aria-hidden="true">
-              {[
-                '   (o)___(o)',
-                '  /  ^   ^  \\',
-                '=-| (o)w(o) |-=',
-                '   \\_______/',
-              ].join('\n')}
-            </pre>
-          )}
-          {entry.mood && <strong>Dedenne · {entry.mood} </strong>}
-          {partial === undefined ? (
-            entry.output
-          ) : (
-            <>
-              <span aria-hidden="true">{partial}</span>
-              <span className="sr-only">{entry.output}</span>
-            </>
-          )}
-        </div>
-      );
-    case 'cd':
-    case 'pwd':
-    case 'ls':
-    case 'cat':
-      return entry.error ? (
-        <p className="error">{entry.output}</p>
-      ) : (
-        <pre className="file-output">{entry.output ?? 'Reading…'}</pre>
-      );
-    case 'help':
-      return (
-        <dl className="help-output">
-          {commandNames.map((command) => (
-            <div key={command}>
-              <dt>{command}</dt>
-              <dd>{commands[command]}</dd>
-            </div>
-          ))}
-        </dl>
-      );
-    case 'whoami':
-      return (
-        <p>
-          {__PORTFOLIO__.name} · {__PORTFOLIO__.Role}
-        </p>
-      );
-    case 'projects':
-      return (
-        <p>
-          {__PORTFOLIO__.Project} · {__PORTFOLIO__['Case study']}{' '}
-          <PageLink href="/projects/portfolio-os/" />
-        </p>
-      );
-    case 'skills':
-      return (
-        <p>
-          {__PORTFOLIO__.Skills} <PageLink href="/about/" />
-        </p>
-      );
-    case 'experience':
-      return (
-        <p>
-          {__PORTFOLIO__.Experience} <PageLink href="/experience/" />
-        </p>
-      );
-    case 'github':
-      return (
-        <p>
-          <a href={github} target="_blank" rel="noopener noreferrer">
-            github.com/essarebano (new tab)
-          </a>
-        </p>
-      );
-    case 'banner':
-      return <Banner />;
-    default:
-      return (
-        <p className="error">
-          Command not found. Type <code>help</code> to see what’s available.
-        </p>
-      );
-  }
-}
+const clock = (now: Date) =>
+  String(now.getHours()).padStart(2, '0') +
+  ':' +
+  String(now.getMinutes()).padStart(2, '0');
 
 interface CommandHistory {
   read: () => string[];
@@ -231,6 +139,29 @@ export default function Terminal({
   const nextId = useRef(0);
   const companion = useCompanion(active, reduced);
   const { progress, enabled, speech } = companion;
+  const context = useRef(newContext());
+  const game = useRef<Game | null>(null);
+  const [user, setUser] = useState('guest');
+  const [theme, setTheme] = useState(readTheme);
+  const [menu, setMenu] = useState<(Completion & { index: number }) | null>(
+    null,
+  );
+  // Escape lets the next Tab leave the prompt, so nobody is trapped in it.
+  const releaseTab = useRef(false);
+  const runRef = useRef<HTMLButtonElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const names = progress ? [...listed, 'dedenne'] : listed;
+  // Offer a suggestion only where the visitor can see it.
+  const [clipped, setClipped] = useState(false);
+  const ghost =
+    menu || clipped || window.matchMedia('(forced-colors: active)').matches
+      ? ''
+      : suggest(input, history, names);
+  const known =
+    parse(input.trimStart()) !== null ||
+    Boolean(progress && /^\s*dedenne\s*$/i.test(input));
+  const still =
+    reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [cwd, setCwd] = useState(home);
   const directory = useRef(home);
   const files = useRef(Promise.resolve());
@@ -245,9 +176,30 @@ export default function Terminal({
   function add(entry: Entry) {
     setEntries((current) => [...current.slice(-99), entry]);
   }
+  function edit(value: string) {
+    speech.stop();
+    setInput(value);
+    setMenu(null);
+    releaseTab.current = false;
+  }
+  function clearScreen() {
+    generation.current++;
+    game.current = null;
+    setWelcome(false);
+    setEntries([]);
+  }
+  const stamp = () => ({
+    cwd,
+    user,
+    companion: enabled,
+    at: clock(new Date()),
+  });
   function forget() {
     if (!companion.forget()) return;
     generation.current++;
+    game.current = null;
+    context.current = newContext();
+    setUser('guest');
     setEntries([]);
     setWelcome(true);
     setInput('');
@@ -258,6 +210,7 @@ export default function Terminal({
   }
   function openCompanion() {
     const id = nextId.current++;
+    game.current = null;
     const hello = companion.open(id);
     if (hello)
       add({
@@ -266,6 +219,8 @@ export default function Terminal({
         command: 'answer',
         output: hello.text,
         mood: hello.mood,
+        art: 'portrait',
+        ...stamp(),
       });
     inputRef.current?.focus();
   }
@@ -283,7 +238,9 @@ export default function Terminal({
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
     if (!terminal || !active) return;
-    terminal.scrollTop = terminal.scrollHeight;
+    // Open at the first line of the welcome, then follow the prompt.
+    if (entries.length || demoRequest)
+      terminal.scrollTop = terminal.scrollHeight;
     // Narrow windows scroll the host pane instead of the transcript.
     if (
       embedded &&
@@ -292,109 +249,405 @@ export default function Terminal({
     ) {
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }
-  }, [entries, speech.partial, enabled, embedded, active, demoRequest]);
+  }, [entries, speech.partial, enabled, embedded, active, demoRequest, menu]);
+
+  // The colored copy sits behind the input, so drop it once the input scrolls.
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    const prompt = inputRef.current;
+    if (!field || !prompt) return;
+    const measure = () =>
+      field.toggleAttribute(
+        'data-overflow',
+        prompt.scrollWidth > prompt.clientWidth,
+      );
+    measure();
+    const observer = new ResizeObserver(() => setClipped(measure()));
+    observer.observe(prompt);
+    return () => observer.disconnect();
+  }, [input]);
+
+  function summary() {
+    const minutes = Math.floor(performance.now() / 60000);
+    return [
+      ['System', __PORTFOLIO__.Project + ' v' + version],
+      ['Owner', __PORTFOLIO__.name + ', ' + __PORTFOLIO__.Role],
+      ['Shell', 'zsh style, with a snail'],
+      ['Theme', theme],
+      ['Font', 'Fira Code'],
+      ['Window', innerWidth + ' × ' + innerHeight],
+      ['Session', minutes ? minutes + ' min' : 'just started'],
+      ['Built with', 'React, TypeScript, Vite'],
+    ]
+      .map((row) => row.join('\t'))
+      .join('\n');
+  }
+
+  /** What a catalog command prints, apart from the file commands. */
+  function print({ command, arg }: Call, recent: string[]): Partial<Entry> {
+    const value = arg.trim().toLowerCase();
+    switch (command) {
+      case 'echo':
+        return echo('echo ' + arg, {
+          HOME: home,
+          PWD: directory.current,
+          USER: user,
+          SHELL: 'zsh',
+          THEME: theme,
+        });
+      case 'man':
+        return manual(arg.trim(), __PORTFOLIO__.Role);
+      case 'date':
+        return { output: new Date().toString() };
+      case 'history':
+        return {
+          output: recent
+            .map((line, i) => String(i + 1).padStart(4) + '  ' + line)
+            .join('\n'),
+        };
+      case 'neofetch':
+        return { output: summary() };
+      case 'say':
+        return { arg: arg.trim() };
+      case 'art':
+        return !value || isArt(value)
+          ? {
+              arg: value,
+              next: artNames
+                .filter((name) => name !== value)
+                .slice(0, value ? 3 : undefined)
+                .map((name) => ({
+                  label: 'Draw a ' + name,
+                  run: 'art ' + name,
+                })),
+            }
+          : {
+              output: `There’s no drawing called ${arg.trim()}. Pick one: ${artNames.join(', ')}.`,
+              error: true,
+              next: [{ label: 'Show the art', run: 'art' }, ...starters],
+            };
+      case 'theme': {
+        if (!value)
+          return {
+            next: themeNames
+              .filter((name) => name !== theme)
+              .map((name) => ({ label: 'Use ' + name, run: 'theme ' + name })),
+          };
+        if (!isTheme(value))
+          return {
+            output: `There’s no theme called ${arg.trim()}. Pick one: ${themeNames.join(', ')}.`,
+            error: true,
+            next: [{ label: 'See the themes', run: 'theme' }, ...starters],
+          };
+        setTheme(value);
+        return {
+          output:
+            `Theme set to ${value}.` +
+            (saveTheme(value) ? '' : ' It lasts for this page only.'),
+        };
+      }
+      default:
+        return { next: followUps[command] };
+    }
+  }
+
+  /** Answers a line that isn’t a command. */
+  function converse(submitted: string, id: number): Partial<Entry> {
+    const q = normalize(submitted);
+    const invite = context.current.invite;
+    context.current.invite = null;
+    const answer = (reply: Reply): Partial<Entry> => {
+      const { text, mood = 'calm', next, links, art } = reply;
+      context.current.invite = reply.invite ?? null;
+      if (enabled) companion.say(text, mood, id);
+      return {
+        command: 'answer',
+        output: text,
+        mood: enabled ? mood : undefined,
+        next,
+        links,
+        art,
+      };
+    };
+    const urgent = crisis(submitted);
+    if (urgent) {
+      game.current = null;
+      return answer(urgent);
+    }
+    if (game.current && changesSubject(game.current, submitted))
+      game.current = null;
+    if (game.current) {
+      const turn = playGame(game.current, submitted);
+      game.current = turn.game;
+      return answer(turn.reply);
+    }
+    if (invite && accepts(q)) return converse(invite, id);
+    if (invite && declines(q))
+      return answer({
+        text: 'No problem. What would you like to do next?',
+        next: starters,
+      });
+    const started = startGame(q, context.current.turn, Math.random);
+    if (started) {
+      context.current.turn++;
+      game.current = started.game;
+      return answer(started.reply);
+    }
+    const local = habit(submitted);
+    if (local) return { command: 'note', ...local };
+    const personal = unpublished(submitted, enabled);
+    if (personal) return answer(personal);
+
+    const [first] = /^\S+/.exec(submitted)!;
+    const typo = isQuestion(submitted) ? null : correction(submitted, names);
+    const name = introduction(submitted);
+    if (name) setUser(name.split(' ')[0].toLowerCase());
+    if (enabled && name) {
+      context.current.name = name;
+      return answer({
+        text: name + '! That’s a good name. I’ll keep it until you leave.',
+        mood: 'delighted',
+      });
+    }
+    const known = companion.knows(submitted);
+    const plain =
+      enabled && !known
+        ? (facts(submitted, context.current.name, new Date()) ??
+          assurance(submitted))
+        : null;
+    if (plain) return answer(plain);
+    if (enabled && (!typo || known)) {
+      const reply = companion.talk(submitted, id);
+      if (reply) {
+        // Several of these lines offer a joke, so “yes” should tell one.
+        if (/\bjoke\b/.test(q + ' ' + reply.text))
+          context.current.invite = 'Tell me a joke';
+        return {
+          command: 'answer',
+          output: reply.text,
+          mood: reply.mood,
+          art: reply.art,
+          next: reply.known ? undefined : starters,
+        };
+      }
+    }
+    if (!enabled) {
+      const reply = chat(submitted, context.current, new Date());
+      if (reply && !(reply.vague && typo)) return answer(reply);
+    }
+    const command = first.toLowerCase();
+    if (Object.hasOwn(commands, command))
+      return {
+        command: 'unknown',
+        output: operators.test(submitted)
+          ? unsupported
+          : Object.hasOwn(usage, command)
+            ? `Usage: ${usage[command as CommandName]}`
+            : `${command} doesn’t take anything after it.`,
+        error: true,
+        next: [{ label: 'Use ' + command, run: command }, ...starters.slice(2)],
+      };
+    return {
+      command: 'unknown',
+      error: true,
+      output:
+        `Command not found: ${first}. ` +
+        (typo
+          ? `Did you mean ${typo}?`
+          : 'Type help to see what’s available, or ask in plain words.'),
+      next: typo
+        ? [
+            {
+              label: 'Use ' + typo,
+              run: Object.hasOwn(usage, typo)
+                ? typo + submitted.slice(first.length)
+                : typo,
+            },
+            ...starters.slice(2),
+          ]
+        : starters,
+    };
+  }
+
+  /** Adds a line to the history kept in this browser. */
+  function remember(line: string) {
+    if (historyStore && line.length <= 160)
+      historyStore.write(
+        [...historyStore.read(), line].slice(-historyStore.limit),
+      );
+  }
+
+  function runFile(
+    entry: Entry,
+    name: FileCommand,
+    arg: string,
+    typed: boolean,
+  ) {
+    add(entry);
+    const token = generation.current;
+    const onRead = companion.trackFile(entry.id);
+    // Resolve relative paths in submission order even during rapid input.
+    files.current = files.current.then(async () => {
+      if (token !== generation.current) return;
+      const from = directory.current;
+      const result = await fileCommand(
+        name,
+        arg,
+        from,
+        companion.getFriendshipCount(),
+      );
+      // “cat pictures make me happy” is not a path, so keep only what worked.
+      if (typed && !result.error) remember(entry.submitted);
+      if (token !== generation.current) return;
+      if (result.directory) {
+        directory.current = result.directory;
+        setCwd(result.directory);
+      }
+      onRead(result);
+      setEntries((items) =>
+        items.map((item) =>
+          item.id === entry.id ? { ...item, ...result, cwd: from } : item,
+        ),
+      );
+    });
+  }
 
   function runCommand(value: string, keepInput = false) {
-    const line = value.trimStart();
+    let line = value.trimStart();
     if (!line) return;
+    if (line.trim() === '!!') line = history.at(-1) ?? line;
 
     speech.stop();
+    setMenu(null);
+    if (!keepInput) {
+      setInput('');
+      recall.current = null;
+    }
     // Once discovered, calling Dedenne by name works like the button.
     if (
       progress &&
       !enabled &&
       /^(?:(?:open|hi|hey|hello) )?dedenne[!.?]*$/i.test(line.trimEnd())
     ) {
-      if (!keepInput) setInput('');
-      recall.current = null;
       openCompanion();
       return;
     }
-    const match = /^(ls|cat|cd)(?:\s|$)/i.exec(line);
-    const submitted = match ? line : line.trimEnd();
-    const mapped = match ? null : intent(submitted);
-    const request = mapped ?? submitted;
-    const name = request.split(/\s/, 1)[0].toLowerCase();
-    const file =
-      name === 'ls' ||
-      name === 'cat' ||
-      name === 'cd' ||
-      request.toLowerCase() === 'pwd';
-    const command = file ? name : request.toLowerCase();
-    companion.begin(submitted, Object.hasOwn(commands, command));
+    // Leaving a game takes priority over leaving the session.
+    const leaving = game.current && /^(quit|exit)$/i.test(line.trim());
+    const typed = leaving ? null : parse(line);
+    const call = typed ?? (leaving ? null : phrase(line));
+    const submitted =
+      typed && isFileCommand(typed.command) ? line : line.trimEnd();
+    companion.begin(submitted, call !== null);
     if (!keepInput || submitted === demoCommand) setOfferDemo(false);
-    if (!keepInput) {
-      setInput('');
-      recall.current = null;
-    }
+
     const limit = historyStore?.limit ?? 100;
     const retained = [...history, submitted].slice(-limit);
-    // Keep natural language out of durable shell history, including later writes.
-    if (
-      historyStore &&
-      !mapped &&
-      submitted.length <= 160 &&
-      Object.hasOwn(commands, command)
-    ) {
-      historyStore.write([...historyStore.read(), submitted].slice(-limit));
-    }
+    // Keep natural language out of durable shell history. File commands join it
+    // once they succeed.
+    if (typed && durable(typed) && !isFileCommand(typed.command))
+      remember(submitted);
     setHistory(retained);
-    if (command === 'clear') {
-      generation.current++;
-      setWelcome(false);
-      setEntries([]);
+    if (call?.command === 'clear') {
+      clearScreen();
       return;
     }
+    if (call) {
+      game.current = null;
+      context.current.invite = null;
+    }
     const id = nextId.current++;
-    const entry = { id, submitted, command, cwd };
-    if (file) {
-      add(entry);
-      const token = generation.current;
-      const onRead = companion.trackFile(id);
-      const arg = request.slice(name.length).trimStart();
-      // Resolve relative paths in submission order even during rapid input.
-      files.current = files.current.then(async () => {
-        if (token !== generation.current) return;
-        const from = directory.current;
-        const result = await fileCommand(
-          command,
-          arg,
-          from,
-          companion.getFriendshipCount(),
-        );
-        if (token !== generation.current) return;
-        if (result.directory) {
-          directory.current = result.directory;
-          setCwd(result.directory);
-        }
-        onRead(result);
-        setEntries((items) =>
-          items.map((item) =>
-            item.id === id ? { ...item, ...result, cwd: from } : item,
-          ),
-        );
+    const entry: Entry = {
+      id,
+      submitted,
+      command: call?.command ?? 'answer',
+      ...stamp(),
+    };
+    if (call && isFileCommand(call.command)) {
+      runFile(entry, call.command, call.arg, typed !== null);
+      return;
+    }
+    if (call?.command === 'exit' && enabled) {
+      companion.leave();
+      add({
+        ...entry,
+        command: 'note',
+        output: 'Dedenne waves and closes the door. You’re back at the prompt.',
       });
       return;
     }
-    if (!Object.hasOwn(commands, command)) {
-      const reply = companion.talk(submitted, id);
-      const output = reply?.text ?? professional(submitted);
-      if (output) {
-        add({
-          ...entry,
-          command: 'answer',
-          output,
-          mood: reply?.mood,
-          portrait: reply?.portrait,
-        });
-        return;
-      }
+    add({
+      ...entry,
+      ...(call ? print(call, retained) : converse(submitted, id)),
+    });
+  }
+
+  function acceptGhost() {
+    edit(input + ghost);
+  }
+  /** Returns false when there is nothing to complete, so Tab can move on. */
+  function offer(options: Completion) {
+    const { lines, shared } = options;
+    if (!lines.length || (lines.length === 1 && lines[0] === input))
+      return false;
+    edit(shared.length > input.length || lines.length === 1 ? shared : input);
+    if (lines.length > 1) setMenu({ ...options, index: -1 });
+    return true;
+  }
+  function complete(step = 1, fromKeyboard = true) {
+    if (menu) {
+      const count = menu.lines.length;
+      const index =
+        menu.index < 0 && step < 0
+          ? count - 1
+          : (menu.index + step + count) % count;
+      setMenu({ ...menu, index });
+      setInput(menu.lines[index]);
+      return true;
     }
-    add(
-      Object.hasOwn(commands, command)
-        ? entry
-        : { ...entry, command: 'unknown' },
-    );
+    if (!input.trim() || releaseTab.current) return false;
+    const word = completeWord(input, names, argumentValues);
+    if (word) return offer(word);
+    void completePath(input, directory.current).then((options) => {
+      const prompt = inputRef.current;
+      // Ignore a late answer for text the visitor has since changed.
+      if (prompt?.value !== input) return;
+      if (!offer(options) && fromKeyboard) runRef.current?.focus();
+    });
+    return true;
+  }
+  function browseHistory(step: -1 | 1) {
+    if (!history.length) return;
+    const { items, index, draft } = recall.current ?? {
+      items: history,
+      index: history.length,
+      draft: input,
+    };
+    const next = index + step;
+    if (next < 0 || next > items.length) return;
+    setMenu(null);
+    releaseTab.current = false;
+    if (next === items.length) {
+      recall.current = null;
+      setInput(draft);
+    } else {
+      recall.current = { items, index: next, draft };
+      setInput(items[next]);
+    }
+  }
+  function abandon() {
+    const playing = game.current !== null;
+    game.current = null;
+    companion.cancelOffer();
+    if (!input && !playing) return;
+    add({
+      id: nextId.current++,
+      submitted: input + '^C',
+      command: 'cancelled',
+      ...stamp(),
+    });
+    recall.current = null;
+    edit('');
   }
 
   function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
@@ -428,49 +681,80 @@ export default function Terminal({
         return;
       }
     }
-    if (event.key === 'Tab' && !event.shiftKey) {
-      const prefix = input.trim().toLowerCase();
-      if (!prefix || Object.hasOwn(commands, prefix)) return;
-
-      const matches = commandNames.filter((command) =>
-        command.startsWith(prefix),
-      );
-      if (matches.length === 1) {
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    if (event.ctrlKey && !event.altKey && !event.metaKey) {
+      const key = event.key.toLowerCase();
+      // Selected text still copies with Ctrl+C.
+      if (
+        key === 'c' &&
+        selectionStart === selectionEnd &&
+        !window.getSelection()?.toString()
+      ) {
         event.preventDefault();
-        setInput(matches[0]);
+        abandon();
+      } else if (key === 'l') {
+        event.preventDefault();
+        clearScreen();
+      } else if (key === 'u') {
+        event.preventDefault();
+        const prompt = event.currentTarget;
+        edit(input.slice(selectionEnd ?? input.length));
+        requestAnimationFrame(() => prompt.setSelectionRange(0, 0));
       }
+      return;
     }
-
+    if (event.key === 'Escape') {
+      releaseTab.current = true;
+      if (!menu) return;
+      event.preventDefault();
+      setMenu(null);
+      return;
+    }
+    if (event.key === 'Tab') {
+      if (event.shiftKey ? menu && complete(-1) : complete())
+        event.preventDefault();
+      return;
+    }
+    if (
+      ghost &&
+      (event.key === 'ArrowRight' || event.key === 'End') &&
+      !event.shiftKey &&
+      selectionStart === input.length
+    ) {
+      event.preventDefault();
+      acceptGhost();
+      return;
+    }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       if (!history.length) return;
-
       event.preventDefault();
-      const { items, index, draft } = recall.current ?? {
-        items: history,
-        index: history.length,
-        draft: input,
-      };
-      const next = index + (event.key === 'ArrowUp' ? -1 : 1);
-      if (next < 0 || next > items.length) return;
-      if (next === items.length) {
-        recall.current = null;
-        setInput(draft);
-      } else {
-        recall.current = { items, index: next, draft };
-        setInput(items[next]);
-      }
+      browseHistory(event.key === 'ArrowUp' ? -1 : 1);
     }
+  }
+
+  // A real terminal takes the keyboard wherever you click in it.
+  function focusFromClick(event: MouseEvent) {
+    if (
+      event.target instanceof Element &&
+      !event.target.closest('a, button, input') &&
+      !window.getSelection()?.toString() &&
+      window.matchMedia('(pointer: fine)').matches
+    )
+      inputRef.current?.focus({ preventScroll: true });
   }
 
   function runShortcut(command: string) {
     if (command === 'cat') {
-      if (!input) setInput('cat ');
+      if (!input) edit('cat ');
     } else runCommand(command, true);
     inputRef.current?.focus();
   }
 
   return (
-    <Container className={embedded ? 'embedded-terminal' : 'layout'}>
+    <Container
+      className={embedded ? 'embedded-terminal' : 'layout'}
+      data-terminal-theme={theme}
+    >
       {!embedded && (
         <header className="masthead">
           <h1 className="brand">
@@ -482,6 +766,12 @@ export default function Terminal({
             </span>
           </h1>
           <nav aria-label="Terminal links">
+            <a className="profile-link" href="/projects/">
+              Projects
+            </a>
+            <a className="profile-link" href="/resume/">
+              CV
+            </a>
             <a className="profile-link" href="/desktop.html">
               Desktop
             </a>
@@ -493,27 +783,14 @@ export default function Terminal({
       )}
 
       <section className="window" aria-label="Essa’s portfolio terminal">
-        {!embedded && (
-          <div className="window-bar">
-            <div className="window-dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <span className="window-title">
-              ~/portfolio <span>— zsh</span>
-            </span>
-          </div>
-        )}
-
-        <div className="workspace">
-          <div className="terminal" ref={terminalRef}>
-            {welcome && (
-              <div className="welcome">
-                <div className="echo" aria-hidden="true">
-                  <Prompt /> <span>banner</span>
-                </div>
-                <Banner />
+        <div className="terminal" ref={terminalRef} onClick={focusFromClick}>
+          {welcome && (
+            <div className="welcome">
+              <Banner
+                play={active && !still}
+                typed={still ? 0 : input.length}
+                friend={progress !== null}
+              >
                 <p className="hint">
                   Type{' '}
                   <button type="button" onClick={() => runShortcut('help')}>
@@ -535,167 +812,260 @@ export default function Terminal({
                     Show tech stack
                   </button>
                 </div>
-              </div>
-            )}
+              </Banner>
+            </div>
+          )}
 
-            {memoryOnly && (
-              <p role="status" className="error">
-                Guest file storage is unavailable. File changes last for this
-                session only.
-              </p>
-            )}
-            <div className="transcript" role="log" aria-label="Command output">
-              {entries.map((entry) => (
-                <div className="entry" key={entry.id}>
-                  <div className="echo">
-                    <Prompt cwd={entry.cwd} /> <span>{entry.submitted}</span>
-                  </div>
-                  <div className="output">
-                    <CommandOutput
-                      entry={entry}
-                      partial={
-                        speech.partial?.id === entry.id
-                          ? speech.partial.text
-                          : undefined
+          {memoryOnly && (
+            <p role="status" className="error">
+              Guest file storage is unavailable. File changes last for this
+              session only.
+            </p>
+          )}
+          <div className="transcript" role="log" aria-label="Command output">
+            {entries.map((entry) => (
+              <div className="entry" key={entry.id}>
+                <div className="echo">
+                  <Prompt
+                    cwd={entry.cwd}
+                    user={entry.user}
+                    companion={entry.companion}
+                  />{' '}
+                  <span className="echo-line">
+                    <Highlight
+                      line={entry.submitted}
+                      known={
+                        entry.command !== 'cancelled' &&
+                        parse(entry.submitted) !== null
                       }
                     />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <TerminalActions
-              companion={companion}
-              discovery={last?.discovery}
-              runShortcut={runShortcut}
-              openCompanion={openCompanion}
-              toggleSound={() => companion.toggleSound(nextId.current++)}
-              forget={forget}
-              focusPrompt={() => {
-                // On touch this would reopen the keyboard over the reply.
-                if (window.matchMedia('(pointer: fine)').matches)
-                  inputRef.current?.focus();
-              }}
-            />
-            {last?.listPath && (
-              <div className="terminal-choices">
-                <button
-                  type="button"
-                  onClick={() => runShortcut('ls ' + last.listPath)}
-                >
-                  List files in {last.listPath}
-                </button>
-              </div>
-            )}
-            {(demoRequest > 0 || last?.project) && (
-              <div className="terminal-choices">
-                {offerDemo && input !== demoCommand && (
-                  <>
-                    <span role="status">
-                      Your draft is still in the prompt. Choose Read project
-                      file to run the example separately.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => runShortcut(demoCommand)}
-                    >
-                      Read project file
-                    </button>
-                  </>
-                )}
-                {last?.project &&
-                  !offerDemo &&
-                  (onTrace ? (
-                    <button type="button" onClick={onTrace}>
-                      How this file is read
-                    </button>
-                  ) : (
-                    <a
-                      href="https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md#reading-the-project-file"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      How this file is read
-                      <span className="sr-only"> (new tab)</span>
-                    </a>
-                  ))}
-                {onProject ? (
-                  <button type="button" onClick={onProject}>
-                    Back to project
-                  </button>
-                ) : (
-                  <a href="/projects/portfolio-os/">Back to project</a>
-                )}
-              </div>
-            )}
-            <form
-              className="command-line"
-              onSubmit={(event) => {
-                event.preventDefault();
-                runCommand(input);
-              }}
-            >
-              <label htmlFor="command">
-                <Prompt cwd={cwd} />
-                <span className="sr-only">Terminal command</span>
-              </label>
-              <div className="command-field">
-                <input
-                  ref={inputRef}
-                  id="command"
-                  name="command"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  enterKeyHint="go"
-                  maxLength={160}
-                  placeholder="Ask or type a command"
-                  value={input}
-                  onChange={(event) => {
-                    speech.stop();
-                    setInput(event.target.value);
-                  }}
-                  onKeyDown={handleKeys}
-                />
-                {input === demoCommand && (
-                  <span className="command-preview" aria-hidden="true">
-                    <DemoCommand />
                   </span>
-                )}
-              </div>
-              <button type="submit" className="run-button">
-                Run<span aria-hidden="true"> ↵</span>
-              </button>
-            </form>
-          </div>
-
-          <aside className="sidebar" aria-labelledby="commands-heading">
-            <h2 id="commands-heading">Commands</h2>
-            {Object.entries(commandGroups).map(([group, names]) => (
-              <div key={group}>
-                <h3>{group}</h3>
-                <ul>
-                  {names.map((command) => (
-                    <li key={command}>
-                      <button
-                        type="button"
-                        onClick={() => runShortcut(command)}
-                      >
-                        <code>{command}</code>
-                        <span>{commands[command]}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                  <span
+                    className="echo-status"
+                    data-failed={entry.error ? '' : undefined}
+                    aria-hidden="true"
+                  >
+                    {entry.error &&
+                      (entry.command === 'unknown' ? '127 ' : '1 ')}
+                    {entry.at}
+                  </span>
+                </div>
+                <div className="output">
+                  <CommandOutput
+                    entry={entry}
+                    play={active && !still && entry === last}
+                    friend={progress !== null}
+                    theme={theme}
+                    partial={
+                      speech.partial?.id === entry.id
+                        ? speech.partial.text
+                        : undefined
+                    }
+                  />
+                </div>
               </div>
             ))}
-          </aside>
+          </div>
+
+          {last?.next && (
+            <div className="terminal-choices">
+              {last.next.map(({ label, run }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => runShortcut(run)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <TerminalActions
+            companion={companion}
+            discovery={last?.discovery}
+            runShortcut={runShortcut}
+            openCompanion={openCompanion}
+            toggleSound={() => companion.toggleSound(nextId.current++)}
+            forget={forget}
+            focusPrompt={() => {
+              // On touch this would reopen the keyboard over the reply.
+              if (window.matchMedia('(pointer: fine)').matches)
+                inputRef.current?.focus();
+            }}
+          />
+          {last?.listPath && (
+            <div className="terminal-choices">
+              <button
+                type="button"
+                onClick={() => runShortcut('ls ' + last.listPath)}
+              >
+                List files in {last.listPath}
+              </button>
+            </div>
+          )}
+          {(demoRequest > 0 || last?.project) && (
+            <div className="terminal-choices">
+              {offerDemo && input !== demoCommand && (
+                <>
+                  <span role="status">
+                    Your draft is still in the prompt. Choose Read project file
+                    to run the example separately.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => runShortcut(demoCommand)}
+                  >
+                    Read project file
+                  </button>
+                </>
+              )}
+              {last?.project &&
+                !offerDemo &&
+                (onTrace ? (
+                  <button type="button" onClick={onTrace}>
+                    How this file is read
+                  </button>
+                ) : (
+                  <a
+                    href="https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md#reading-the-project-file"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    How this file is read
+                    <span className="sr-only"> (new tab)</span>
+                  </a>
+                ))}
+              {onProject ? (
+                <button type="button" onClick={onProject}>
+                  Back to project
+                </button>
+              ) : (
+                <a href="/projects/portfolio-os/">Back to project</a>
+              )}
+            </div>
+          )}
+          <form
+            className="command-line"
+            onSubmit={(event) => {
+              event.preventDefault();
+              runCommand(input);
+            }}
+          >
+            <label htmlFor="command">
+              <Prompt cwd={cwd} user={user} companion={enabled} />
+              <span className="sr-only">Terminal command</span>
+            </label>
+            <div
+              className="command-field"
+              ref={fieldRef}
+              data-ink={input && input !== demoCommand ? '' : undefined}
+            >
+              {input && input !== demoCommand && (
+                <span className="command-ink" aria-hidden="true">
+                  <Highlight line={input} known={known} />
+                  <span className="ghost">{ghost}</span>
+                </span>
+              )}
+              <input
+                ref={inputRef}
+                id="command"
+                name="command"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                maxLength={160}
+                placeholder="Ask or type a command"
+                value={input}
+                onChange={(event) => edit(event.target.value)}
+                onKeyDown={handleKeys}
+              />
+              {input === demoCommand && (
+                <span className="command-preview" aria-hidden="true">
+                  <DemoCommand />
+                </span>
+              )}
+            </div>
+            <button type="submit" className="run-button" ref={runRef}>
+              Run<span aria-hidden="true"> ↵</span>
+            </button>
+          </form>
+          <div className="completions" aria-live="polite">
+            <span className="sr-only">
+              {menu
+                ? menu.index < 0
+                  ? `${menu.lines.length} options: ${menu.labels.join(', ')}. Tab moves through them. Press Escape, then Tab to leave.`
+                  : `${menu.labels[menu.index]}, option ${menu.index + 1} of ${menu.lines.length}`
+                : ghost && `Suggestion: ${input + ghost}. Press End to accept.`}
+            </span>
+            {menu?.labels.map((label, i) => (
+              <span
+                key={label}
+                className="completion"
+                aria-hidden="true"
+                data-selected={i === menu.index ? '' : undefined}
+              >
+                {label}{' '}
+              </span>
+            ))}
+          </div>
         </div>
 
+        <aside className="shortcuts" aria-labelledby="commands-heading">
+          <h2 id="commands-heading" className="sr-only">
+            Commands
+          </h2>
+          {/* Phone keyboards have no Tab, arrow or Control keys. */}
+          <div className="touch-keys" role="group" aria-label="Terminal keys">
+            <button
+              type="button"
+              aria-label="Complete"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => (ghost ? acceptGhost() : complete(1, false))}
+            >
+              Tab
+            </button>
+            <button
+              type="button"
+              aria-label="Previous command"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => browseHistory(-1)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label="Next command"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => browseHistory(1)}
+            >
+              ↓
+            </button>
+          </div>
+          {Object.entries(shortcuts).map(([group, names]) => (
+            <ul key={group} aria-label={group}>
+              {names.map((command) => (
+                <li key={command}>
+                  <button
+                    type="button"
+                    title={commands[command]}
+                    onClick={() => runShortcut(command)}
+                  >
+                    {command}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </aside>
+
         <footer className="status-bar">
-          <span className="status-path" title={cwd}>
-            {cwd === home ? '~' : cwd}
-          </span>
+          <div>
+            <span className="status-mode">{enabled ? 'dedenne' : 'zsh'}</span>
+            <span className="status-path" title={cwd}>
+              {cwd === home ? '~' : cwd}
+            </span>
+          </div>
           <div className="keyboard-hints">
             <span>
               <kbd>↑</kbd> <kbd>↓</kbd> history
@@ -704,7 +1074,7 @@ export default function Terminal({
               <kbd>Tab</kbd> complete
             </span>
             <span>
-              <kbd>Enter</kbd> run
+              <kbd>Ctrl L</kbd> clear
             </span>
           </div>
         </footer>

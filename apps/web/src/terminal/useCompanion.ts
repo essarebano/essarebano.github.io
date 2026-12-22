@@ -170,6 +170,16 @@ export function useCompanion(active: boolean, reduced: boolean) {
     void speech.speak(id, result.text, result.mood, count);
     return result;
   }
+  // Games answer outside the usual dialogue but keep the voice and mood.
+  function say(text: string, feeling: Mood, id: number) {
+    setMood(feeling);
+    void speech.speak(id, text, feeling, saved.current?.count ?? 0);
+  }
+  /** Whether a line means something to the companion, without replying to it. */
+  function knows(text: string) {
+    const p = saved.current;
+    return Boolean(enabled && p && converse(text, p, 'calm', 0).known);
+  }
   return {
     progress,
     getFriendshipCount: () => saved.current?.count ?? null,
@@ -183,6 +193,8 @@ export function useCompanion(active: boolean, reduced: boolean) {
     open,
     trackFile,
     talk,
+    say,
+    knows,
     begin,
     cancelOffer,
   };

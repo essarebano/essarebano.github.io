@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  accepts,
+  assurance,
+  changesSubject,
+  chat,
+  crisis,
+  facts,
+  introduction,
+  newContext,
+  playGame,
+  startGame,
+} from '../../apps/web/src/terminal/chat.ts';
+import {
+  converse,
+  intent,
+  newProgress,
+  normalize,
+} from '../../apps/web/src/terminal/dialogue.ts';
+import {
+  correction,
+  durable,
+  parse,
+  phrase,
+} from '../../apps/web/src/terminal/request.ts';
+import { echo, habit } from '../../apps/web/src/terminal/system.ts';
+import { commands } from '../../packages/shell/src/index.ts';
+
+const now = new Date(2026, 11, 22, 14);
+const names = Object.keys(commands);
+const say = (line) => chat(line, newContext(), now);
+
+test('sentences that start with a command name are conversation', () => {
+  for (const line of [
+    'man that is what i call a rough day',
+    'theme is too dark for me',
+    'art is hard',
+    'date night ideas',
+  ])
+    assert.equal(parse(line), null, line);
+  assert.deepEqual(parse('cat two words.txt'), {
+    command: 'cat',
+    arg: 'two words.txt',
+  });
+  assert.equal(parse('cd..').arg.trim(), '..');
+  assert.equal(phrase('cd!'), null);
+  assert.equal(phrase('Help!').command, 'help');
+});
+
+test('only recognized values may be remembered', () => {
+  for (const line of ['help', 'theme nord', 'man ls', 'man essa', 'art snail'])
+    assert.ok(durable(parse(line)), line);
+  for (const line of ['echo hi', 'say hi', 'theme secret', 'man secret'])
+    assert.ok(!durable(parse(line)), line);
+});
+
+test('typos are corrected and sentences are not', () => {
+  for (const [line, name] of [
+    ['hlep', 'help'],
+    ['projcts', 'projects'],
+    ['cta README.txt', 'cat'],
+    ['ehco hi there', 'echo'],
+    ['thme nord', 'theme'],
+  ])
+    assert.equal(correction(line, names), name, line);
+  for (const line of [
+    'may i ask you something',
+    'many thanks for this',
+    'hate this',
+    'data scientist role',
+    'cats are great',
+  ])
+    assert.equal(correction(line, names), null, line);
+});
+
+test('questions about me are not mistaken for skills', () => {
+  for (const [line, expected] of [
+    ['do you know what time it is?', /by your clock/],
+    ['do you know any jokes?', /./],
+    ['can you use dark mode', /themes/],
+    ['do you use cookies?', /no analytics/],
+    ['do you use ai?', /no AI/],
+    ['do you know my name?', /guest/],
+  ]) {
+    assert.equal(intent(line), null, line);
+    assert.match(say(line).text, expected, line);
+  }
+  for (const line of [
+    'do you know react?',
+    'can you use c++?',
+    'can you code?',
+  ])
+    assert.equal(intent(line), 'skills', line);
+});
+
+test('recruiter shorthand reaches a page before shell habits', () => {
+  for (const [line, command] of [
+    ['node js experience', 'experience'],
+    ['docker and kubernetes experience', 'experience'],
+    ['react and node experience', 'experience'],
+    ['node.js skills', 'skills'],
+    ['are you a full stack developer', 'skills'],
+    ['call me back', 'contact'],
+  ])
+    assert.equal(intent(line), command, line);
+  assert.equal(intent('this was a great experience'), null);
+  assert.equal(habit('head over to projects'), null);
+  assert.ok(habit('head notes.txt'));
+});
+
+test('sympathy needs a feeling, and danger gets a plain answer', () => {
+  for (const line of [
+    'is the site down',
+    'scroll down',
+    'slow down',
+    'break it down for me',
+    'i’m not sad',
+  ])
+    assert.doesNotMatch(say(line)?.text ?? '', /sorry/, line);
+  for (const line of ['i feel down', 'had a rough day', 'i’m not okay'])
+    assert.match(say(line).text, /sorry/, line);
+  assert.match(crisis('I want to die').text, /emergency number/);
+  assert.equal(crisis('kill the process'), null);
+});
+
+test('replies accept the answers they ask for', () => {
+  for (const line of ['yes', 'Yes, please!', 'another one', 'one more', 'sure'])
+    assert.ok(accepts(normalize(line)), line);
+  assert.ok(!accepts('yesterday'));
+  assert.equal(say('tell me a joke').invite, 'Another joke');
+  for (const line of ['good, thanks', 'not bad', 'I’m doing well, thanks'])
+    assert.match(say(line)?.text ?? '', /Good to hear/, line);
+});
+
+test('a game ends when the visitor asks to stop or changes the subject', () => {
+  const start = (line) => startGame(line, 0, () => 0).game;
+  for (const line of ['stop it', 'quit game', 'stop playing', 'how do i stop'])
+    for (const kind of ['knock knock', 'riddle', 'guess the number'])
+      assert.equal(playGame(start(kind), line).game, null, line);
+  for (const kind of ['knock knock', 'riddle', 'guess the number'])
+    assert.ok(changesSubject(start(kind), 'What is this built with?'), kind);
+  for (const line of [
+    'is it a keyboard?',
+    'could it be the terminal?',
+    'show me a clue',
+    'what am I?',
+  ])
+    assert.ok(!changesSubject(start('riddle'), line), line);
+  assert.ok(startGame('guess the number', 0, () => 0).reply.next.length);
+});
+
+test('names are not promises to call', () => {
+  for (const line of ['call me later', 'call me back', 'call me maybe'])
+    assert.equal(introduction(line), null, line);
+  assert.equal(introduction('my name is Mary Jane'), 'Mary Jane');
+  assert.equal(introduction('call me sam please'), 'Sam');
+  assert.match(facts('what’s my name?', 'Sam', now).text, /Sam/);
+});
+
+test('Dedenne understands ordinary greetings and real questions', () => {
+  const ask = (line) => converse(line, newProgress(), 'calm', 0);
+  for (const line of [
+    'hi there',
+    'hello there!',
+    'Dedenne!',
+    'thank you so much!',
+    'help me',
+    'are you ai',
+    'this is awesome!',
+    'good, thanks',
+  ])
+    assert.ok(ask(line).known, line);
+  assert.ok(!ask('flibber gibbet').known);
+  assert.match(assurance('do you use cookies?').text, /no analytics/);
+  assert.equal(assurance('what is rain?'), null);
+});
+
+test('echo refuses to chain commands but prints quoted operators', () => {
+  for (const line of ['echo hi; ls', 'echo hi&&ls', 'echo a || b'])
+    assert.match(echo(line, {}).output, /aren’t available/, line);
+  assert.equal(echo('echo "a; b && c"', {}).output, 'a; b && c');
+});

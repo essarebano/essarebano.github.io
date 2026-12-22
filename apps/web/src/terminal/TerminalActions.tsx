@@ -3,7 +3,7 @@ import type { FileResult } from './files';
 import type { Mood } from './dialogue';
 import { demoCommand } from '../portfolio/demo';
 
-const faces: Record<Mood, string> = {
+export const faces: Record<Mood, string> = {
   calm: 'o.o',
   bright: '^.^',
   sleepy: '-.-',
@@ -99,12 +99,8 @@ export function TerminalActions({
                       : 'Getting acquainted'}{' '}
                   · {progress.count}/7
                 </span>
-                <button
-                  type="button"
-                  aria-pressed={speech.sound}
-                  onClick={toggleSound}
-                >
-                  Sound {speech.sound ? 'on' : 'off'}
+                <button type="button" onClick={toggleSound}>
+                  {speech.sound ? 'Mute Dedenne' : 'Turn sound on'}
                 </button>
                 {progress.count === 7 && (
                   <button
@@ -121,7 +117,7 @@ export function TerminalActions({
                     focusPrompt();
                   }}
                 >
-                  Standard mode
+                  Close Dedenne
                 </button>
               </>
             )}

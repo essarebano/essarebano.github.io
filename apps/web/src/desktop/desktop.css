@@ -98,23 +98,13 @@
 }
 .embedded-terminal {
   --focus: var(--accent);
+  height: 100%;
 }
 .desk-content-terminal {
   color: #f8f8f2;
   background: var(--terminal);
   color-scheme: dark;
   font-family: 'Fira Code', monospace;
-}
-.embedded-terminal .window {
-  border: 0;
-  border-radius: 0;
-}
-.embedded-terminal .workspace {
-  min-height: 13rem;
-  height: auto;
-}
-.embedded-terminal .ascii {
-  font-size: clamp(0.47rem, 1.4cqw, 1.15rem);
 }
 .desk-grip {
   grid-row: 4;
@@ -149,29 +139,6 @@
   padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--ink);
   font-size: 0.875rem;
-}
-@container (width <= 46rem) {
-  .embedded-terminal .workspace {
-    display: block;
-  }
-  .embedded-terminal .terminal {
-    height: auto;
-    padding: 1rem;
-  }
-  .embedded-terminal .sidebar {
-    border-left: 0;
-    border-top: 1px solid var(--rule);
-  }
-  .embedded-terminal .sidebar ul {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .embedded-terminal .sidebar button span {
-    display: none;
-  }
-  .embedded-terminal .status-bar {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .desk-boot-panel {
@@ -267,20 +234,6 @@
   }
 }
 
-@container (width > 46rem) {
-  .embedded-terminal,
-  .embedded-terminal .window {
-    height: 100%;
-  }
-  .embedded-terminal .window {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  .embedded-terminal .workspace {
-    min-height: 0;
-  }
-}
-
 .desk[data-theme='dark'] {
   color-scheme: dark;
 }
@@ -350,7 +303,9 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.desk[data-keyboard-viewport] .embedded-terminal .status-bar {
+.desk[data-keyboard-viewport]
+  .embedded-terminal
+  :is(.status-bar, .shortcuts li) {
   display: none;
 }
 

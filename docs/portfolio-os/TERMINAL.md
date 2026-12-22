@@ -1,16 +1,56 @@
 # Terminal in PortfolioOS
 
-Open **Terminal** from the desktop or use `/terminal.html` for the standalone view. Both run [the same React app](../../apps/web/src/terminal/Terminal.tsx). Every fresh session starts with a silent, professional prompt. Ask “What are you capable of?”, “Who is Essa?” or “What is this built with?” You can also use the command list, keyboard or touch shortcuts.
+Open **Terminal** from the desktop or use `/terminal.html` for the standalone view. Both run [the same React app](../../apps/web/src/terminal/Terminal.tsx). Every fresh session starts with a silent, professional prompt. Type a command, ask a question or just talk. You can also use the shortcut strip under the transcript.
 
-Replies come from local rules and public portfolio content. There is no AI service, host shell, microphone access or network request for an answer. The prompt borrows conventions from zsh. For the planned interpreter and its separate parser, see [SHELL.md](SHELL.md) and [#13](https://github.com/essarebano/essarebano.github.io/issues/13).
+Replies come from local rules and public portfolio content. There is no AI service, host shell, microphone access or network request for an answer. The prompt borrows conventions from a customized zsh. For the planned interpreter and its separate parser, see [SHELL.md](SHELL.md) and [#13](https://github.com/essarebano/essarebano.github.io/issues/13).
+
+## The welcome banner
+
+The banner is a small apartment block drawn in text. Neighbours come home, their windows light up at random, then the lights settle into Essa’s name. [Watch it](evidence/terminal/banner.gif).
+
+- The sky follows the visitor’s local clock. The sun and the moon each cross it once in twelve hours.
+- The house next door keeps one window in the cursor’s color. It is the light the [postcard](#navigation) mentions. Its neighbours respond to typing.
+- `banner` replays the scene. `exit` turns every light off except that one.
+- It plays once for 3.8 seconds and holds still, so it needs no pause control under [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide). Reduced motion, a hidden page or a minimized window goes straight to the last frame. Screen readers skip it and read the welcome text.
+
+The idea comes from [Project Blinkenlights](https://en.wikipedia.org/wiki/Project_Blinkenlights), which turned the windows of a Berlin office building into a display in 2001. `skyline.ts` returns each frame as rows of text with a role such as `lit` or `wall`, and the theme supplies the colors. [Ghostty’s animated ghost](https://github.com/ghostty-org/ghostty/blob/main/src/cli/boo.zig) separates characters from colors in the same way.
+
+## Shell habits that work
+
+| Input | Result |
+| --- | --- |
+| Tab | Completes commands, paths, themes, drawings and manual pages. Several matches are listed, and Tab or Shift+Tab moves through them. Escape, then Tab, leaves the prompt. Tab also moves on when nothing matches. |
+| → or End | Accepts the gray suggestion from history or a command name. Suggestions are announced, and are off in forced colors and for lines wider than the prompt. |
+| ↑ and ↓ | Recall input and recover an unfinished draft |
+| Ctrl+C | Abandons the draft, a game or a reply. Selected text still copies. |
+| Ctrl+L and Ctrl+U | Clear the screen, or the text before the cursor |
+| `!!` | Repeats the last line |
+| `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
+
+Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys.
+
+`theme` lists Dracula, Nord, Gruvbox, Phosphor and Paper. A unit test keeps their text at a contrast of 4.5:1 or better.
+
+## Conversation
+
+| Say | Standard prompt | With Dedenne open |
+| --- | --- | --- |
+| “Can I see your CV?”, “Are you open to work?” | Runs the matching command with a link. If something isn’t published, it says so. | Same answer |
+| “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | Dedenne’s own explanation. “Tell me more” asks for a clue. |
+| “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, voice and sometimes a drawing |
+| “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice |
+| “Call me Sam” | Uses the name on the prompt until the page closes | Same |
+| Something unknown | At least two choices to continue | A puzzled reply with the same choices |
+
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command. A longer line gets a conversational answer. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
 
 ## Navigation
 
 - **Try in Terminal** opens the project example without running it. Press **Run** on the prefilled command, or **Read project file** if a draft occupies the prompt. Independent shortcuts preserve the draft. The **cat** shortcut prepares an empty prompt for a path.
 
-- Use `help` for the catalog. Tab completes a unique command prefix. Up and Down recall input and recover an unfinished draft. `clear` clears visible output and invalidates pending reads.
+- Use `help` for the catalog. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
-- Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. Only `ls` accepts `-a` to include dotfiles. File operations run in submission order. Text stays inert in the transcript.
+- Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. `ls` accepts `-a` for dotfiles and `-l` for type, access and size. File operations run in submission order. Text stays inert in the transcript.
 - The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. The launcher and taskbar hide File explorer and Text editor. Use Terminal to navigate the files.
 
 <details>
@@ -19,11 +59,11 @@ Replies come from local rules and public portfolio content. There is no AI servi
 1. Choose **Browse projects**. **Read PortfolioOS.txt** opens the project file. To find the companion, choose **Show hidden files**, then **Read .postcard**. The keyboard equivalent is `ls -a /portfolio/Projects` followed by `cat /portfolio/Projects/.postcard`. Only reading the trusted postcard in Terminal unlocks the companion. A guest file with the same name has no effect.
 2. Choose **Open Dedenne**, or type `dedenne` once the postcard is found. The greeting is voiced unless you muted Dedenne before. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
 3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** for a small ASCII surprise, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
-4. Use **Sound on** to mute. The choice is remembered. Turning sound back on answers with a chirp. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
+4. Use **Mute Dedenne** to mute. The choice is remembered. Turning sound back on answers with a chirp. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
-6. **Standard mode** mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
+6. **Close Dedenne** or `exit` mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
-Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](evidence/terminal/desktop.png) and the emulated phone [before](evidence/terminal/before-phone.png) and [after](evidence/terminal/phone.png). See the [phone discovery](evidence/terminal/phone-companion.png) and [silent recording of typewriter motion](evidence/terminal/reply.mp4).
+See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png) and [companion](evidence/terminal/companion.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png), the previous [phone discovery](evidence/terminal/phone-companion.png) and [typewriter motion](evidence/terminal/reply.mp4).
 
 </details>
 
@@ -31,33 +71,35 @@ Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](e
 
 | Command | Description |
 | --- | --- |
-| `help` | Discover available commands |
-| `whoami` | Get to know Essa |
-| `projects` | Explore projects (placeholder) |
-| `skills` | Explore technical skills (placeholder) |
-| `experience` | View professional experience (placeholder) |
-| `github` | Display the GitHub profile link |
-| `banner` | Replay the welcome banner |
-| `clear` | Clear the terminal |
-| `pwd` | Show the working directory |
-| `cd [path]` | Change folders, or return home without an argument |
-| `ls [-a] [path]` | List virtual files, including hidden names with `-a` |
-| `cat path` | Read a virtual text file |
+| `whoami`, `projects`, `skills`, `experience`, `resume`, `contact`, `github` | Portfolio answers from [public content](CONTENT.md), each with a link |
+| `ls [-al] [path]`, `cat path`, `cd [path]`, `tree [path]`, `pwd` | Read the virtual files |
+| `help`, `man [command]`, `history`, `date`, `clear`, `exit` | Shell basics. Try `man essa`. |
+| `echo [text]` | Print quoted text and `$HOME`, `$PWD`, `$USER`, `$SHELL` or `$THEME` |
+| `neofetch`, `theme [name]`, `art [name]`, `say [text]`, `banner` | Summary, colors and ASCII art |
 
-Approved content for `projects`, `skills` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+`echo` uses the [parser](SHELL.md#s01-parser) for quotes and variables. Pipes, redirects and chained commands are refused with an explanation until [#13](https://github.com/essarebano/essarebano.github.io/issues/13) adds an interpreter.
+
+Approved content for `projects`, `skills` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8). A contact method is tracked in [#68](https://github.com/essarebano/essarebano.github.io/issues/68).
 
 ## State and boundaries
 
 | Module under `apps/web/src/terminal/` | Responsibility |
 | --- | --- |
 | `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
-| `dialogue.ts` | Match phrases to fixed commands, classify topics and choose replies. Future intents should return an explicit known action or plain text. |
+| `Output.tsx` | Render the prompt, banner and the output of each command. |
+| `skyline.ts` and `Scene.tsx` | Compute a frame of the banner, and play it once. |
+| `chat.ts` | Hold the standard prompt’s conversation, follow-ups and the shared games. |
+| `dialogue.ts` | Match phrases to fixed commands for both modes and choose Dedenne’s replies. Future intents should return an explicit known action or plain text. |
+| `request.ts` | Tell commands from sentences, correct typos and decide which lines may be remembered. |
+| `system.ts` | Print `echo` and `man`, and answer habits from other shells. |
+| `completion.ts` | Find completions and suggestions. Path lookups use the virtual files. |
+| `art.ts` and `themes.ts` | Hold the original drawings and the remembered theme. |
 | `files.ts` | Resolve guest paths and report discoveries only after successful reads. |
 | `useCompanion.ts` and `progress.ts` | Keep activation scoped to the current Terminal and store validated discovery progress. |
 | `TerminalActions.tsx` | Offer contextual controls that work with a keyboard or touch. |
 | `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio when the visitor opens the companion or turns sound on, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
 
-The desktop keeps up to 100 recognized commands, including literal file paths, in `portfolio.terminal.history.v1`. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.
+The desktop keeps up to 100 recognized commands in `portfolio.terminal.history.v1`. File commands and their paths join it once they succeed. Text given to `echo` and `say`, and any value `man`, `theme` or `art` doesn’t know, is left out. The visitor’s name, the current topic and games stay in memory. `portfolio.terminal.theme.v1` holds a theme other than Dracula. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.
 
 `portfolio.terminal.discovery.v1` contains a friendship count, last visit time, hint and letter state, pending topic and visited topic identifiers. Activation resets on a fresh launch. `portfolio.terminal.voice.v1` stores only an explicit mute, and **Forget discovery** removes it. If storage fails, the app reports temporary progress or a failed deletion. Storage is local to the site origin and user-editable. Discovery has no security privileges. There is no tracking of activity in other apps.
 
@@ -66,7 +108,7 @@ The desktop keeps up to 100 recognized commands, including literal file paths, i
 From the root after [setup](../../AGENTS.md#commands), run the following checks.
 
 ```sh
-node --test tests/terminal/discovery.test.mjs
+node --test tests/terminal/*.test.mjs tests/shell/*.test.mjs
 pnpm build:web
 pnpm exec playwright test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/filesystem.spec.ts tests/e2e/file-apps.spec.ts tests/e2e/clock.spec.ts
 pnpm verify
