@@ -27,8 +27,8 @@ Rock paper scissors is best of five. The first to three wins takes the match, an
 
 | Mode | What moves |
 | --- | --- |
-| Standard prompt | Two hands shake three times, then throw. The winner moves in and the loser drops back. |
-| With Dedenne open | Dedenne plays your hand from its own drawing. It bounces and counts aloud, throws a paw, then cheers, pouts or crackles with static on a tie. |
+| Standard prompt | Two hands shake three times, then throw. The winner moves in and the loser drops back. [Watch it](evidence/terminal/rps-hands.gif). |
+| With Dedenne open | Dedenne plays your hand from its own drawing. It bounces and counts aloud, throws a paw, then cheers, pouts or crackles with static on a tie. [Watch it](evidence/terminal/rps-dedenne.gif). |
 
 The words wait for the reveal, but a screen reader gets the result at once. The two hands stop within four seconds. Dedenne keeps its **Pause** button. Reduced motion shows the result straight away.
 

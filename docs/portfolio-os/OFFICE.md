@@ -34,7 +34,7 @@ The morning coffee steams until the mug is empty. Tap to sip or refill it. Selec
 
 ### The racing game
 
-Select the PS4 or the gamepad to play on a close-up of the TV. Traffic fills one or two of three lanes, so one always stays open. The longer you last, the higher the score and the faster the road. Hitting a car ends the game. **Best** lasts until the page closes.
+Select the PS4 or the gamepad to play on a close-up of the TV. [Watch it](evidence/office/race.gif). Traffic fills one or two of three lanes, so one always stays open. The longer you last, the higher the score and the faster the road. Hitting a car ends the game. **Best** lasts until the page closes.
 
 | Input | Steering |
 | --- | --- |
