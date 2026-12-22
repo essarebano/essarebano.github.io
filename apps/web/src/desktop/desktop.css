@@ -401,6 +401,7 @@
 
 .desk-dialog h2 {
   margin: 0;
+  font: var(--lettering-m);
 }
 .desk-dialog {
   width: min(27rem, 100% - 1.5rem);

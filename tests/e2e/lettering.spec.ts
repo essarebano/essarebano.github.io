@@ -61,20 +61,30 @@ test('the desktop uses it for titles, menus, icons and buttons', async ({
     const icons = page.getByRole('navigation', { name: 'Applications' });
     await expect(icons).toBeVisible();
     await expectSharp(page, 'launcher at ' + width);
-    for (const app of ['Settings', 'Architecture', 'Projects']) {
+    for (const app of [
+      'Settings',
+      'Architecture',
+      'Projects',
+      'File explorer',
+      'Text editor',
+    ]) {
       await page.goto('/desktop.html');
       await icons.getByRole('button', { name: app }).click();
       const content = page
         .getByRole('region', { name: app + ' window' })
         .locator('.desk-content');
-      await expect(content.getByRole('heading').first()).toBeVisible();
+      // Headings, or the main button in an app that has none.
+      const title = content
+        .getByRole('heading')
+        .or(content.getByText('Save', { exact: true }))
+        .or(content.getByText('New file', { exact: true }))
+        .first();
+      await expect(title).toBeVisible();
       await page.getByRole('button', { name: 'View', exact: true }).click();
       await expectSharp(page, app + ' at ' + width);
       const names = (await lettering(page)).map(({ text }) => text);
       expect(names).toEqual(expect.arrayContaining([app, 'Portfolio', 'Dark']));
-      expect(names).toContain(
-        await content.getByRole('heading').first().textContent(),
-      );
+      expect(names).toContain(await title.textContent());
     }
   }
 });

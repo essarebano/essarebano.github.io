@@ -1048,4 +1048,13 @@ test('the corner grip fits its pointer and leaves Terminal usable', async ({
       ).length;
   });
   expect(under).toBe(0);
+
+  await page.reload();
+  await control(page, 'Text editor').click();
+  const editor = appWindow(page, 'Text editor');
+  const text = (await editor
+    .getByRole('textbox', { name: 'Content' })
+    .boundingBox())!;
+  const corner = (await control(page, 'Resize Text editor').boundingBox())!;
+  expect(text.y + text.height).toBeLessThanOrEqual(corner.y);
 });
