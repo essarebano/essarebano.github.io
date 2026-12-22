@@ -664,7 +664,7 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   display: block;
   height: 100%;
   background: white;
-  animation: load 0.87s ease-out;
+  animation: load 0.37s ease-out;
 }
 @keyframes load {
   0% {
@@ -688,25 +688,38 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
 #skip,
 .back,
 #loginButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   font-size: 14px;
   line-height: 1.2;
-  color: #fff;
   text-decoration: none;
-  background: #14142859;
-  padding: 12px 20px;
-  border: 1px solid #ffffff47;
-  border-radius: 28px;
-  backdrop-filter: blur(22px);
+  padding: 10px 20px;
 }
 #skip,
 .back {
   position: fixed;
   inset: auto auto 24px 24px;
 }
+#skip {
+  color: #fff;
+  background: #14142859;
+  border: 1px solid #ffffff47;
+  border-radius: 28px;
+  backdrop-filter: blur(22px);
+}
+/* The desktop's own landscape and panel colors, lit for the room's time. */
 #login {
+  --paper: #fffdf4;
+  --ink: #192633;
+  --hover: #e0e9e6;
+  --focus: #124eb3;
+  --landscape: url('../desktop/coast.svg?no-inline');
+  font-family: system-ui, sans-serif;
   text-align: center;
-  background: #292144 url('./hills.svg?no-inline') center/cover no-repeat;
-  text-shadow: 0 1px 10px #260d3288;
+  color: var(--ink);
+  background: #aeced6 var(--landscape) center / 100% 100% no-repeat;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -714,9 +727,30 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   flex-direction: column;
   animation: appear 0.4s;
 }
+body[data-time='morning'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#morning');
+}
+body:is([data-time='sunset'], [data-time='night']) #login {
+  --paper: #212f3c;
+  --ink: #fffdf4;
+  --hover: #31475c;
+  --focus: #ffcb6a;
+}
+body[data-time='sunset'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#sunset');
+  background-color: #7d4177;
+}
+body[data-time='night'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#night');
+  background-color: #223862;
+}
+#login :focus-visible {
+  outline-color: var(--focus);
+  outline-offset: 3px;
+}
 #date {
   font-size: clamp(17px, 3.1dvh, 26px);
-  font-weight: 500;
+  font-weight: 600;
 }
 #login time {
   display: block;
@@ -725,34 +759,48 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   line-height: 1.1;
   letter-spacing: -0.05em;
 }
+.account,
+.back {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+.account {
+  padding: 20px 28px 24px;
+}
 .avatar {
   width: clamp(62px, 10dvh, 92px);
   aspect-ratio: 1;
   border-radius: 50%;
   padding: 6px;
   background: linear-gradient(#ffdfae, #f59276);
-  box-shadow: 0 3px 16px #20143655;
 }
 #login h1 {
   font-size: 21px;
-  margin: 12px 0 18px;
-  font-weight: 550;
+  margin: 10px 0 4px;
+}
+#noAccount {
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0 0 16px;
 }
 #loginButton {
-  display: inline-flex;
-  align-items: center;
   gap: 14px;
-  background: #ffffff38;
+  color: var(--paper);
+  background: var(--ink);
   font-weight: 600;
   font-size: 16px;
-  margin: 0;
-  padding: 10px 22px;
 }
 #loginButton span {
   font-size: 20px;
 }
-#loginButton:hover,
-.back:hover,
+#loginButton:hover {
+  text-decoration: underline;
+}
+.back:hover {
+  background: var(--hover);
+  filter: none;
+}
 #skip:hover {
   background: #ffffff50;
 }
@@ -782,19 +830,24 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
 }
 @media (max-height: 520px) {
   #login {
-    padding: 20px 10px;
+    padding: 16px 10px;
+  }
+  .account {
+    padding: 10px 24px 14px;
   }
   .avatar {
     width: 54px;
   }
   #login h1 {
-    margin: 4px 0 10px;
+    margin: 4px 0;
+  }
+  #noAccount {
+    margin-bottom: 10px;
   }
   .back {
     left: 10px;
     bottom: 12px;
-    font-size: 12px;
-    padding: 10px;
+    padding: 8px 10px;
   }
 }
 
@@ -832,12 +885,12 @@ body.reduce-motion #sky::after {
   }
 }
 
-/* Keep Back to office clear of Log In when the screen is short and narrow. */
+/* Keep Back to office clear of the guest panel when the screen is short and narrow. */
 @media (max-height: 520px) and (max-width: 420px) {
   #login {
     overflow: auto;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 12px;
     padding-bottom: 12px;
   }
   #login .back {

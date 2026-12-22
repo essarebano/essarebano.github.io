@@ -1,6 +1,8 @@
 <svg id="night" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid slice">
   <style>
     #night:target {--tone0:#11213e;--tone1:#223862;--tone2:#435986;--tone3:#976c90;--tone4:#fdf2cb;--tone5:#435b82;--tone6:#526192;--tone7:#394b76;--tone8:#b5cde1;--tone9:#20375f;--tone10:#244869;--tone11:#9cc7dc;--tone12:#35608a;--tone13:#152c4c;--tone14:#0f203b;--tone15:#08162c}
+    #morning:target {--tone0:#a8d5ec;--tone1:#c6e2ea;--tone2:#f3e6d8;--tone3:#ffd3c0;--tone4:#fff3c4;--tone5:#fffaf0;--tone6:#a9b4cc;--tone7:#7c8db3;--tone8:#fff3ec;--tone9:#51708c;--tone10:#a9d0de;--tone11:#fff0c8;--tone12:#7ba2bb;--tone13:#3a6266;--tone14:#28505a;--tone15:#1d3d48}
+    #sunset:target {--tone0:#4b3168;--tone1:#7d4177;--tone2:#c05f74;--tone3:#f59a6c;--tone4:#ffe0a0;--tone5:#a3557f;--tone6:#7c5088;--tone7:#5a3f78;--tone8:#f0b096;--tone9:#45305f;--tone10:#b5667c;--tone11:#ffc98a;--tone12:#7a4870;--tone13:#35264f;--tone14:#251b3d;--tone15:#170f2b}
     .stars {display:none}
     #night:target .stars {display:inline}
   </style>
@@ -17,6 +19,7 @@
     </g>
     <path id="cloud" d="M0 0v-1h7v-2h7v-3h9v-3h4v-2h11v2h6v5h9v2h14v2z"/>
   </defs>
+  <g id="morning"><g id="sunset">
   <path fill="var(--tone0,#b7dbe2)" d="M0 0h480v270H0z"/>
   <path fill="var(--tone1,#c7e4e1)" d="M0 66h480v104H0z"/>
   <path fill="var(--tone2,#e2ebd9)" d="M0 103h480v67H0z"/>
@@ -60,4 +63,5 @@
     <use href="#pine" transform="translate(424 173) scale(1.8)"/>
     <path d="M242 64h3v1h2v2h2v-2h2v-1h3v1h-2v1h-2v2h-4v-2h-2v-1h-2zm17-6h3v1h2v1h1v-1h2v-1h3v1h-2v1h-2v1h-3v-1h-2v-1h-2z"/>
   </g>
+  </g></g>
 </svg>

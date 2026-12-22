@@ -23,6 +23,8 @@ import {
   writeOfficeMotion,
   readOfficeMuted,
   writeOfficeMuted,
+  readOfficeGuest,
+  writeOfficeGuest,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
@@ -745,22 +747,27 @@ function zoom(inward, done) {
 
 function login() {
   if (phase !== 'boot') return;
-  cancelAnimationFrame(animation);
-  clearTimeout(bootTimer);
+  history.pushState({ office: 'login' }, '');
+  showLogin();
+}
+
+function showLogin() {
+  leaveRoom();
+  phase = 'login';
   $('#boot').hidden = true;
   $('#skip').hidden = true;
   $('#room').hidden = true;
   $('#scene').hidden = true;
   $('#login').hidden = false;
-  phase = 'login';
   focusNext('#loginButton');
 }
 
-function enter() {
-  if (phase !== 'room') return;
-  phase = 'boot';
-  monitorTap = undefined;
+// Stop everything the room is doing before another screen takes over.
+function leaveRoom() {
+  cancelAnimationFrame(animation);
+  clearTimeout(bootTimer);
   clearTimeout(idleTimer);
+  monitorTap = undefined;
   detail.hide();
   arcade.close();
   clearNotice();
@@ -774,12 +781,27 @@ function enter() {
   $('#toast').textContent = '';
   $('#room').inert = true;
   $('#room').classList.add('zoom');
-  if (state.playing) {
-    state.playing = false;
-    refreshLabel('music');
-    audio.music(false);
-    if (state.reduceMotion) scene.refresh();
+  stopMusic();
+}
+
+function stopMusic() {
+  if (!state.playing) return;
+  state.playing = false;
+  refreshLabel('music');
+  audio.music(false);
+  if (state.reduceMotion) scene.refresh();
+}
+
+function enter() {
+  if (phase !== 'room') return;
+  if (readOfficeGuest()) {
+    // The browser may restore this page later, so leave the room usable.
+    stopMusic();
+    location.assign(desktopAddress());
+    return;
   }
+  phase = 'boot';
+  leaveRoom();
   // Unlock audio on the user gesture, then sound the chord when the display powers up.
   audio.startAudio();
   if (state.reduceMotion) {
@@ -791,22 +813,33 @@ function enter() {
   zoom(true, () => {
     $('#boot').hidden = false;
     audio.boot();
-    bootTimer = setTimeout(login, 950);
+    bootTimer = setTimeout(login, 400);
   });
 }
 $('#skip').onclick = login;
 $('#enter').onclick = enter;
 
-// The existing desktop already handles direct visits. Avoid replaying its boot after ours.
-$('#loginButton').onclick = (event) => {
+// The desktop has its own short boot for direct visits. Skip it after the office.
+function desktopAddress() {
   try {
     sessionStorage.setItem('portfolio.boot.v1', 'done');
+    return './desktop.html';
   } catch {
-    event.currentTarget.href = './desktop.html#office';
+    return './desktop.html#office';
   }
+}
+$('#loginButton').onclick = (event) => {
+  writeOfficeGuest();
+  const link = event.currentTarget;
+  link.href = desktopAddress();
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  // The desktop takes login's place in history, so Back returns to the office.
+  event.preventDefault();
+  location.replace(link.href);
 };
-function back() {
-  if (phase !== 'login') return;
+
+function showOffice() {
+  cancelAnimationFrame(animation);
   phase = 'leaving';
   $('#room').hidden = false;
   $('#scene').hidden = false;
@@ -825,6 +858,21 @@ function back() {
   if (state.reduceMotion) ready();
   else zoom(false, ready);
 }
+// Login owns one history entry. Every way back pops it, so none pile up.
+function back() {
+  if (phase !== 'login') return;
+  phase = 'leaving';
+  history.back();
+}
+function followHistory() {
+  if (history.state?.office === 'login') {
+    if (phase !== 'login') showLogin();
+  } else if (phase === 'login' || phase === 'leaving') showOffice();
+}
+window.addEventListener('popstate', followHistory);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) followHistory();
+});
 $('.back').onclick = back;
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -867,3 +915,5 @@ window.addEventListener('pageshow', updateMotion);
 updateMotion();
 $('#fallback').hidden = true;
 $('#room').hidden = false;
+// Reloading at login keeps login, with the office still one step back.
+followHistory();

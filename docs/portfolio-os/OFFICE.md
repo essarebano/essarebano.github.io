@@ -4,9 +4,13 @@ The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps
 
 ## Starting the computer
 
-The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
+The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. The zoom takes 0.9 seconds and startup 0.4. Skip startup and reduced motion take you straight to login. Choose **Continue as guest** to open the desktop.
 
-Guest login is a visual transition and collects no credentials.
+Login is a visual transition. It needs no account and collects no credentials. It shows the desktop’s landscape in the light of the room, including a previewed time of day.
+
+After the first visit, starting the computer opens the desktop at once. The device remembers this in `portfolio.office.guest.v1`. Clearing site data, or a browser that blocks storage, brings back the first trip.
+
+Login adds one history entry and keeps the address at `/`. **Back to office**, Escape and the browser’s Back all return through it, and a second Back leaves the site. The desktop then takes login’s place, so Back from the desktop shows the office.
 
 ## Looking around
 

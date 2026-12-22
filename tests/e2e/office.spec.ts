@@ -48,19 +48,19 @@ for (const [device, x, y] of [
       await expect(page.locator('#skip')).toBeHidden();
       await page.clock.fastForward(180);
       await interact(page, x, y);
-      await page.clock.resume();
+      // Stop inside the short boot screen.
+      await page.clock.runFor(1100);
     } else await page.locator('#enter').click();
     const skip = page.getByRole('button', { name: 'Skip startup' });
-    if (device === 'button') {
-      await skip.press('Enter');
-      await page.clock.resume();
-    } else
+    if (device === 'button') await skip.press('Enter');
+    else
       await expect(
         page.getByRole('img', { name: 'Steaming sweet potato' }),
       ).toBeVisible();
+    await page.clock.resume();
     await expect(page.getByRole('heading', { name: 'Guest' })).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Log In' }).click();
+    await page.getByRole('link', { name: 'Continue as guest' }).click();
     await expect(page).toHaveURL('/desktop.html');
     await expect(skip).toHaveCount(0);
     await page.getByRole('button', { name: 'Terminal', exact: true }).click();
@@ -78,7 +78,9 @@ test('return to the room and start the main monitor with the keyboard', async ({
   await page.locator('#enter').click();
   await page.getByRole('button', { name: 'Back to office' }).click();
   await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
-  await expect(page.getByRole('link', { name: 'Log In' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Continue as guest' }),
+  ).toBeVisible();
 });
 
 test('blocked audio cannot prevent startup', async ({ page }) => {
@@ -95,7 +97,7 @@ test('blocked audio cannot prevent startup', async ({ page }) => {
   await page.getByRole('button', { name: 'Play music' }).press('Enter');
   await expect(page.locator('#toast')).toHaveText('Audio unavailable');
   await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
-  await page.getByRole('link', { name: 'Log In' }).click();
+  await page.getByRole('link', { name: 'Continue as guest' }).click();
   await expect(
     page.getByRole('navigation', { name: 'Applications' }),
   ).toBeVisible();
@@ -121,6 +123,8 @@ test('office follows stored motion preference and changes during startup', async
   );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
+  // Reloading keeps the visitor at login.
+  await page.getByRole('button', { name: 'Back to office' }).click();
   await page.locator('#enter').click();
   await expect(page.locator('#skip')).toBeHidden();
   await expect(page.locator('#loginButton')).toBeVisible();
@@ -194,7 +198,7 @@ test('login still skips the second boot with storage disabled', async ({
   await page.locator('#enter').click();
   await page.locator('#skip').press('Enter');
   await page.clock.resume();
-  await page.getByRole('link', { name: 'Log In' }).click();
+  await page.getByRole('link', { name: 'Continue as guest' }).click();
   await expect(page).toHaveURL('/desktop.html#office');
   await expect(page.getByRole('button', { name: 'Skip startup' })).toHaveCount(
     0,
@@ -413,7 +417,9 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   await interact(page, 132, 130);
   await expect(page.locator('#login')).toBeHidden();
   await interact(page, 132, 130);
-  await expect(page.getByRole('link', { name: 'Log In' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Continue as guest' }),
+  ).toBeVisible();
 });
 
 test('the TV cycles through broadcasts and only includes the game with power', async ({
@@ -991,6 +997,196 @@ test('the 3D television animates its program and holds the picture with reduced 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('body')).toHaveClass(/reduce-motion/);
   expect(await moving()).toBe(false);
+});
+
+const start = (page: Page) =>
+  page.getByRole('button', { name: 'Start computer', exact: true });
+const guest = (page: Page) =>
+  page.getByRole('link', { name: 'Continue as guest' });
+
+test('a first start reaches login in about 1.3 seconds', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await pauseOfficeClock(page);
+  await page.goto('/');
+  await start(page).click();
+  await page.clock.runFor(850);
+  await expect(page.locator('#boot')).toBeHidden();
+  await page.clock.runFor(350);
+  await expect(page.locator('#boot')).toBeVisible();
+  await expect(guest(page)).toBeHidden();
+  await page.clock.runFor(200);
+  await expect(guest(page)).toBeVisible();
+});
+
+test('login needs no account and shows the desktop landscape for the room time', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await pauseOfficeClock(page);
+  await page.goto('/');
+  for (const [mode, lit] of [
+    ['auto', /coast-[^/]+\.svg#morning/],
+    ['morning', /coast-[^/]+\.svg#morning/],
+    ['day', /coast-[^/#]+\.svg"/],
+    ['sunset', /coast-[^/]+\.svg#sunset/],
+    ['night', /coast-[^/]+\.svg#night/],
+  ] as const) {
+    await page.getByRole('button', { name: 'Room settings' }).click();
+    await page.locator(`[data-mode=${mode}]`).click();
+    await start(page).click();
+    await expect(guest(page)).toHaveAccessibleDescription('No account needed');
+    await expect(page.getByText('No account needed')).toBeVisible();
+    await expect(page.locator('#login')).toHaveCSS('background-image', lit);
+    for (const control of [
+      guest(page),
+      page.getByRole('button', { name: 'Back to office' }),
+    ])
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Escape');
+    await expect(start(page)).toBeFocused();
+  }
+});
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const)
+  test(
+    'Back at login shows the office and a second Back leaves, motion ' +
+      reducedMotion,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto('/about/');
+      await page.goto('/');
+      const entries = () => page.evaluate(() => history.length);
+      const before = await entries();
+      const leave = {
+        button: () =>
+          page.getByRole('button', { name: 'Back to office' }).click(),
+        escape: async () => {
+          // A second press while leaving must not go back twice.
+          await page.keyboard.press('Escape');
+          await page.keyboard.press('Escape');
+        },
+        browser: () => page.evaluate(() => history.back()),
+      };
+      for (const way of ['button', 'escape', 'browser'] as const) {
+        await start(page).click();
+        await expect(guest(page)).toBeVisible();
+        expect(await entries()).toBe(before + 1);
+        await leave[way]();
+        await expect(start(page)).toBeFocused();
+        await expect(page).toHaveURL('/');
+        expect(await entries()).toBe(before + 1);
+      }
+      // Forward returns to the same login, and it survives a reload.
+      await page.evaluate(() => history.forward());
+      await expect(guest(page)).toBeVisible();
+      await page.reload();
+      await expect(guest(page)).toBeVisible();
+      expect(await entries()).toBe(before + 1);
+      await page.evaluate(() => history.back());
+      await expect(start(page)).toBeFocused();
+      await page.goBack();
+      await expect(page).toHaveURL('/about/');
+    },
+  );
+
+test('a returning visitor starts the desktop in one click', async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/about/');
+  await page.goto('/');
+  await start(page).click();
+  await page.locator('#skip').click();
+  await guest(page).click();
+  await expect(page).toHaveURL('/desktop.html');
+  // The desktop replaced login, so one step back is the office.
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(start(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/about/');
+
+  // A new tab has no record of an earlier desktop boot.
+  const tab = await context.newPage();
+  await tab.emulateMedia({ reducedMotion: 'no-preference' });
+  await tab.goto('/');
+  // Record screens that would flash past between two checks.
+  await tab.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.desk-boot'))
+        sessionStorage.setItem('saw-boot', 'yes');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const before = await tab.evaluate(() => history.length);
+  await start(tab).click();
+  await expect(tab).toHaveURL('/desktop.html');
+  await expect(
+    tab.getByRole('navigation', { name: 'Applications' }),
+  ).toBeVisible();
+  expect(await tab.evaluate(() => sessionStorage.getItem('saw-boot'))).toBe(
+    null,
+  );
+  expect(await tab.evaluate(() => history.length)).toBe(before + 1);
+  await tab.goBack();
+  await expect(start(tab)).toBeVisible();
+  // Clearing site data restores the first trip.
+  await tab.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await tab.reload();
+  await start(tab).click();
+  await tab.locator('#skip').click();
+  await expect(guest(tab)).toBeVisible();
+  await expect(tab).toHaveURL('/');
+  expect(errors).toEqual([]);
+});
+
+test('a page restored from the back-forward cache matches its history entry', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+  const restore = () =>
+    window.dispatchEvent(
+      new PageTransitionEvent('pageshow', { persisted: true }),
+    );
+  await page.evaluate(restore);
+  await expect(guest(page)).toBeVisible();
+  // Login left through the desktop, then the browser restored the office.
+  await page.evaluate(() => history.replaceState(null, ''));
+  await page.evaluate(restore);
+  await expect(start(page)).toBeFocused();
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+});
+
+test('blocked storage repeats the first trip without failing', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new Error('Blocked');
+        },
+      });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (let visit = 0; visit < 2; visit++) {
+    await start(page).click();
+    await guest(page).click();
+    await expect(
+      page.getByRole('navigation', { name: 'Applications' }),
+    ).toBeVisible();
+    await page.goto('/');
+  }
 });
 
 // Count notes and playback claims, and keep when the last note stops.

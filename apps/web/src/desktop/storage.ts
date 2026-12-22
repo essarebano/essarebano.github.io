@@ -119,6 +119,12 @@ export const readOfficeMuted = () =>
 export const writeOfficeMuted = (muted: boolean) =>
   writeRecord('office.muted.v1', muted);
 
+// Set once a visitor continues as a guest. Later starts skip the first trip.
+export const readOfficeGuest = () =>
+  readRecord('office.guest.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeGuest = () => writeRecord('office.guest.v1', true);
+
 export const historyLimit = 100;
 export const desktopHistory = {
   read() {
