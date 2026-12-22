@@ -8,11 +8,15 @@ test.describe('direct Pages entry points', () => {
     for (const [route, heading] of [
       ['/about/', 'Essa Rebano'],
       ['/experience/', 'Experience'],
-      ['/projects/', 'Portfolio OS'],
+      ['/projects/', 'Projects'],
+      ['/projects/portfolio-os/', 'Portfolio OS'],
       ['/resume/', 'CV'],
     ]) {
       expect((await page.goto(route))?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+      await expect(
+        page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link'),
+      ).toHaveText(['Profile', 'Projects', 'CV', 'Desktop']);
       // Structured data is inert; no page script runs here.
       await expect(
         page.locator('script:not([type="application/ld+json"]),[download]'),
@@ -30,7 +34,10 @@ test.describe('direct Pages entry points', () => {
       }
     }
     await page.getByRole('link', { name: 'Projects' }).click();
-    await page.getByRole('link', { name: 'View project notes' }).click();
+    await page
+      .getByRole('listitem')
+      .getByRole('link', { name: 'Portfolio OS' })
+      .click();
     await expect(page).toHaveURL('/projects/portfolio-os/');
     // Firefox exposes the 304 when Pages revalidates the cached document.
     expect([200, 304]).toContain((await page.reload())?.status());

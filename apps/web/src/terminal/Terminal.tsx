@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
+import { demoProject, portfolio } from '../portfolio/data';
 import { demoCommand } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
@@ -280,8 +281,8 @@ export default function Terminal({
   function summary() {
     const minutes = Math.floor(performance.now() / 60000);
     return [
-      ['System', __PORTFOLIO__.Project + ' v' + version],
-      ['Owner', __PORTFOLIO__.name + ', ' + __PORTFOLIO__.Role],
+      ['System', demoProject.title + ' v' + version],
+      ['Owner', portfolio.name + ', ' + portfolio.Role],
       ['Shell', 'zsh style, with a snail'],
       ['Theme', theme],
       ['Font', 'Fira Code'],
@@ -306,7 +307,7 @@ export default function Terminal({
           THEME: theme,
         });
       case 'man':
-        return manual(arg.trim(), __PORTFOLIO__.Role);
+        return manual(arg.trim(), portfolio.Role);
       case 'date':
         return { output: new Date().toString() };
       case 'history':

@@ -1,3 +1,4 @@
+import { demoProject } from '../portfolio/data';
 import { projectFile } from '../portfolio/demo';
 import {
   createFilesystem,
@@ -77,9 +78,9 @@ export const guestFiles = createFilesystem({
   storage,
   trusted: {
     [projectFile]:
-      __PORTFOLIO__.Project +
+      demoProject.title +
       '\n' +
-      __PORTFOLIO__.Overview +
+      demoProject.summary +
       '\n/projects/portfolio-os/',
     '/portfolio/Projects/.postcard':
       'I left a little light on in the last window.\nIf you ever get lost, follow the blinking cursor home.\nOpen in Terminal with cat /portfolio/Projects/.postcard',

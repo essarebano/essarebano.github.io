@@ -1,10 +1,14 @@
+import { demoSlug, projectRoute } from '../src/portfolio/demo.ts';
 import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
 
-// Pages that only say their content is on the way. They stay out of the sitemap
-// and search results until issue #8 fills them in.
-export const placeholderRoutes = ['/experience/', '/resume/'];
+/** Pages that only say their content is on the way. They stay out of the
+ * sitemap and search results until portfolio.md holds the real entries. */
+export const placeholderRoutes = ({ Experience, CV }: Content) => [
+  ...(typeof Experience === 'string' ? ['/experience/'] : []),
+  ...(typeof CV === 'string' ? ['/resume/'] : []),
+];
 
 // Drawn by scripts/render-share-art.mjs. Shared links name it; pages never load it.
 export const preview = {
@@ -25,22 +29,40 @@ export const icons = [
 function describe({
   name,
   Role,
-  Project,
+  Projects,
   Experience,
   CV,
 }: Content): Record<string, string> {
   const role = Role.toLowerCase();
   // Say what the page holds today, including when it is still in preparation.
-  const summary = (text: string) => text.split('\n')[0].slice(0, 120);
+  const pending = (text: string) => text.slice(0, 120);
+  const list = new Intl.ListFormat('en-GB');
   return {
     '/': `The portfolio of ${name}, ${role}. Explore an interactive office, a browser desktop and the projects behind them.`,
     '/desktop.html': `A browser desktop with the profile, projects and Terminal of ${name}, ${role}.`,
     '/terminal.html': `Ask questions or type commands to explore the work of ${name}, ${role}.`,
     '/about/': `Profile, skills and experience of ${name}, ${role}.`,
-    '/experience/': `${name}, ${role}. ${summary(Experience)}`,
+    '/experience/':
+      typeof Experience === 'string'
+        ? `${name}, ${role}. ${pending(Experience)}`
+        : `Work history of ${name}, ${role}.`,
     '/projects/': `Projects by ${name}, ${role}, with source code and a working demo.`,
-    '/projects/portfolio-os/': `${Project} by ${name}. Project notes, source code and a demo to run in the browser.`,
-    '/resume/': `${name}, ${role}. ${summary(CV)}`,
+    ...Object.fromEntries(
+      Projects.map((project) => [
+        projectRoute(project),
+        `${project.title} by ${name}. ${list.format([
+          'Project notes',
+          ...(project.source ? ['source code'] : []),
+          ...(project.demo || project.slug === demoSlug
+            ? ['a demo to run in the browser']
+            : []),
+        ])}.`,
+      ]),
+    ),
+    '/resume/':
+      typeof CV === 'string'
+        ? `${name}, ${role}. ${pending(CV)}`
+        : `Download the CV of ${name}, ${role}.`,
   };
 }
 
@@ -63,7 +85,7 @@ export function pageMeta(content: Content, route: string, title: string) {
       { property: 'og:image:height', content: String(preview.height) },
       { property: 'og:image:alt', content: preview.alt },
       { name: 'twitter:card', content: 'summary_large_image' },
-      ...(placeholderRoutes.includes(route)
+      ...(placeholderRoutes(content).includes(route)
         ? [{ name: 'robots', content: 'noindex' }]
         : []),
     ],
@@ -84,8 +106,9 @@ export function personData({ name, Role }: Content, route: string) {
 }
 
 export function sitemap(content: Content) {
+  const pending = placeholderRoutes(content);
   const urls = Object.keys(describe(content))
-    .filter((route) => !placeholderRoutes.includes(route))
+    .filter((route) => !pending.includes(route))
     .map((route) => `  <url><loc>${origin + route}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

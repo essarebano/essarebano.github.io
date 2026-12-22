@@ -1,4 +1,6 @@
 import { Article } from './Article';
+import { portfolio } from './data';
+
 export default function Portfolio({
   view,
   onDemo,
@@ -8,7 +10,7 @@ export default function Portfolio({
 }) {
   return (
     <Article
-      content={__PORTFOLIO__}
+      content={portfolio}
       route={view === 'profile' ? '/about/' : '/projects/'}
       onDemo={onDemo}
       embedded

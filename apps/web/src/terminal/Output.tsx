@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
+import { portfolio } from '../portfolio/data';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
 import type { Mood } from './dialogue';
+import { Facts } from './Facts';
 import { home, type FileResult } from './files';
 import { Hands } from './Hands';
 import { chant, type Duel } from './hands-art';
@@ -306,35 +308,14 @@ export function CommandOutput({
     case 'whoami':
       return (
         <p>
-          {__PORTFOLIO__.name} · {__PORTFOLIO__.Role}{' '}
-          <PageLink href="/about/" />
+          {portfolio.name} · {portfolio.Role} <PageLink href="/about/" />
         </p>
       );
     case 'projects':
-      return (
-        <p>
-          {__PORTFOLIO__.Project} · {__PORTFOLIO__['Case study']}{' '}
-          <PageLink href="/projects/portfolio-os/" />
-        </p>
-      );
     case 'skills':
-      return (
-        <p>
-          {__PORTFOLIO__.Skills} <PageLink href="/about/" />
-        </p>
-      );
     case 'experience':
-      return (
-        <p>
-          {__PORTFOLIO__.Experience} <PageLink href="/experience/" />
-        </p>
-      );
     case 'resume':
-      return (
-        <p>
-          {__PORTFOLIO__.CV} <PageLink href="/resume/" />
-        </p>
-      );
+      return <Facts command={entry.command} PageLink={PageLink} />;
     case 'contact':
       return (
         <p>

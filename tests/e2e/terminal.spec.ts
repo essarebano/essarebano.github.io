@@ -61,7 +61,7 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'skills');
       await run(page, 'experience');
       await expect(log.locator('.output')).toHaveText([
-        'Portfolio OS · The full case study is in preparation. /projects/portfolio-os/ (new tab)',
+        'Portfolio OS · A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
         'Skills examples are in preparation. /about/ (new tab)',
         'Work history is in preparation. /experience/ (new tab)',
       ]);

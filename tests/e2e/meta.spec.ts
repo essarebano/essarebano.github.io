@@ -6,7 +6,7 @@ const titles = {
   '/': 'The Office',
   '/desktop.html': 'Desktop',
   '/terminal.html': 'Terminal',
-  '/about/': 'About',
+  '/about/': 'Profile',
   '/experience/': 'Experience',
   '/projects/': 'Projects',
   '/projects/portfolio-os/': 'Portfolio OS',
