@@ -192,11 +192,17 @@ test('page links are easy to tap and the page menu fits one row', async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/about/');
-  const links = page.getByRole('navigation').getByRole('link');
-  const tops = await links.evaluateAll((all) =>
-    all.map((link) => link.getBoundingClientRect().top),
-  );
-  expect(new Set(tops).size).toBe(1);
+  const nav = page.getByRole('navigation');
+  // The menu uses the visitor's system font, so check a wide one too.
+  for (const font of ['system-ui', '"DejaVu Sans", Verdana, sans-serif']) {
+    const tops = await nav.evaluate((element, family) => {
+      element.style.fontFamily = family;
+      return [...element.children].map(
+        (link) => link.getBoundingClientRect().top,
+      );
+    }, font);
+    expect(new Set(tops).size, font).toBe(1);
+  }
   for (const link of await page.getByRole('link').all())
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
