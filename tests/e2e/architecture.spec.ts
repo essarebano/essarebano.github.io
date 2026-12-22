@@ -183,7 +183,7 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
     {
       title: 'Build and release workflow',
       alt: /from a scoped branch/,
-      source: 'Owner approves the full main SHA',
+      source: 'Owner approves the waiting release',
       filename: 'build-and-release.mmd',
       edges: 11,
     },

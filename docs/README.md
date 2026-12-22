@@ -1,0 +1,33 @@
+# Documentation map
+
+Start with the task. Read only the documents for the area you are changing.
+
+| I want to | Read |
+| --- | --- |
+| Set up, make a change and open a PR | [Workflow](WORKFLOW.md) |
+| Release, roll back or find an old build | [Releasing](RELEASING.md) |
+| Find code or follow data through the app | [Architecture](portfolio-os/ARCHITECTURE.md) |
+| Add an app to the desktop | [Adding an application](portfolio-os/ARCHITECTURE.md#adding-an-application) |
+| Change the public text or the CV | [Content](portfolio-os/CONTENT.md) |
+| Change the office | [Office](portfolio-os/OFFICE.md) |
+| Change the Terminal or its companion | [Terminal](portfolio-os/TERMINAL.md) |
+| Change controls, themes or window motion | [Design](portfolio-os/DESIGN.md) |
+| See what is planned and why | [Specification](portfolio-os/SPEC.md), [roadmap](portfolio-os/ROADMAP.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues) |
+
+## Contracts
+
+These describe current behavior and the target for planned work. Each says which parts exist today.
+
+- [Runtime](portfolio-os/RUNTIME.md), [filesystem](portfolio-os/FILESYSTEM.md) and [shell](portfolio-os/SHELL.md)
+- [Security](portfolio-os/SECURITY.md), [quality gates](portfolio-os/TESTING.md) and [deployment policy](portfolio-os/DEPLOYMENT.md)
+
+## Decisions
+
+[Decision records](decisions/) explain choices that are costly to reverse. Add a numbered file for a new one, with **Status**, **Decision** and **Consequences**. The Architecture app lists them automatically.
+
+## History
+
+These are dated snapshots. Check the code before relying on them.
+
+- [Implementation review](portfolio-os/IMPLEMENTATION-REVIEW.md), at `32da862`
+- [Specification review](portfolio-os/REVIEW.md), 2 December 2026

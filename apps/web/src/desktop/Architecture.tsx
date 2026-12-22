@@ -17,7 +17,7 @@ const diagrams = [
     image: buildImage,
     alt: 'Build and release flow from a scoped branch to GitHub Pages verification',
     description:
-      'A main push archives a tested build. After the owner approves a commit, a manual release runs checks and builds again. An approved rollback verifies and restores a retained build.',
+      'A main push tests and archives the build, then waits for the owner’s approval. Approval publishes the same files. An approved rollback verifies and restores a retained build.',
     source: buildSource,
     sourceUrl: buildSourceUrl,
     relationship: 'leads to',
@@ -169,7 +169,7 @@ const fileSteps = [
   [
     'Command field',
     'Run submits the command. Terminal dispatches cat directly and queues reads in order.',
-    'apps/web/src/App.tsx',
+    'apps/web/src/terminal/Terminal.tsx',
   ],
   [
     'Path lookup',
@@ -189,7 +189,7 @@ const fileSteps = [
   [
     'Transcript',
     'React displays the result as plain text. The transcript lives in this window until you clear or close it.',
-    'apps/web/src/App.tsx',
+    'apps/web/src/terminal/Terminal.tsx',
   ],
 ];
 function Walkthrough({ file }: { file: boolean }) {

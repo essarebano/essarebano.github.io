@@ -25,6 +25,9 @@
 - Added interruptible window opening, minimize, restore, maximize and tiling transitions, direct drag feedback and an accessible app loading indicator. System and desktop motion preferences take effect immediately.
 - Added a shared Markdown preview for Profile & CV, Project explorer, five static HTML routes and both Terminals. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) awaits verified content and CV.
 - Added deterministic tiling, versioned layout preferences and a confirmed guest-file reset in Settings. [#15](https://github.com/essarebano/essarebano.github.io/issues/15)
+- Merging to `main` now prepares the release automatically. The owner approves it once on the run, with no SHA to enter, and the published files are the ones that were tested. Every release is compared with the live pages. A merge never publishes unless the environment has a reviewer.
+- Moved the Terminal’s files into one folder, added a documentation map and workflow and office guides, and shortened the README.
+- Failed browser runs keep a report with screenshots, newer PR pushes cancel older runs, and Dependabot groups its updates. A new test checks documentation links and the source links in Architecture.
 - Added the Tailwind component workspace, original desktop art, public Storybook build, import checks, desktop JavaScript budget and optional pre-push verification.
 
 The package version stays at 0.2.0 pending an approved release. See [release history](https://github.com/essarebano/essarebano.github.io/releases) for retained artifacts.

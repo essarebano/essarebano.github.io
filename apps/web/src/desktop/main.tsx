@@ -49,7 +49,7 @@ function lazyWindow<P extends object>(
   };
 }
 const Portfolio = lazyWindow(() => import('../portfolio/Portfolio'));
-const Terminal = lazyWindow(() => import('../App'));
+const Terminal = lazyWindow(() => import('../terminal/Terminal'));
 const Architecture = lazyWindow(() => import('./Architecture'));
 const runtime = createWindowRuntime(apps);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

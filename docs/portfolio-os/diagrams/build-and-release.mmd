@@ -6,7 +6,7 @@ flowchart TB
   Review --> PR["Pull request"]
   PR --> Main["Reviewed merge to main"]
   Main --> Archive["Rebuild, retest and retain a SHA-tagged archive"]
-  Archive --> Approval["Owner approves the full main SHA"]
-  Approval --> Pages["Manual GitHub Pages deployment"]
+  Archive --> Approval["Owner approves the waiting release"]
+  Approval --> Pages["Automatic GitHub Pages deployment"]
   Pages --> Smoke["Verify HTTPS, entry points, assets and nested 404"]
   Archive -. "Approved restore if needed" .-> Pages

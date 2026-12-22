@@ -1,6 +1,6 @@
 # Terminal in PortfolioOS
 
-Open **Terminal** from the desktop or use `/terminal.html` for the standalone view. Both run [the same React app](../../apps/web/src/App.tsx). Every fresh session starts with a silent, professional prompt. Ask “What are you capable of?”, “Who is Essa?” or “What is this built with?” You can also use the command list, keyboard or touch shortcuts.
+Open **Terminal** from the desktop or use `/terminal.html` for the standalone view. Both run [the same React app](../../apps/web/src/terminal/Terminal.tsx). Every fresh session starts with a silent, professional prompt. Ask “What are you capable of?”, “Who is Essa?” or “What is this built with?” You can also use the command list, keyboard or touch shortcuts.
 
 Replies come from local rules and public portfolio content. There is no AI service, host shell, microphone access or network request for an answer. The prompt borrows conventions from zsh. For the planned interpreter and its separate parser, see [SHELL.md](SHELL.md) and [#13](https://github.com/essarebano/essarebano.github.io/issues/13).
 
@@ -27,10 +27,30 @@ Compare the desktop [before](evidence/terminal/before-desktop.png) and [after](e
 
 </details>
 
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `help` | Discover available commands |
+| `whoami` | Get to know Essa |
+| `projects` | Explore projects (placeholder) |
+| `skills` | Explore technical skills (placeholder) |
+| `experience` | View professional experience (placeholder) |
+| `github` | Display the GitHub profile link |
+| `banner` | Replay the welcome banner |
+| `clear` | Clear the terminal |
+| `pwd` | Show the working directory |
+| `cd [path]` | Change folders, or return home without an argument |
+| `ls [-a] [path]` | List virtual files, including hidden names with `-a` |
+| `cat path` | Read a virtual text file |
+
+Approved content for `projects`, `skills` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+
 ## State and boundaries
 
 | Module under `apps/web/src/terminal/` | Responsibility |
 | --- | --- |
+| `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
 | `dialogue.ts` | Match phrases to fixed commands, classify topics and choose replies. Future intents should return an explicit known action or plain text. |
 | `files.ts` | Resolve guest paths and report discoveries only after successful reads. |
 | `useCompanion.ts` and `progress.ts` | Keep activation scoped to the current Terminal and store validated discovery progress. |

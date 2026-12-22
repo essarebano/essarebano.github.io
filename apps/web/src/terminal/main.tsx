@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
+import Terminal from './Terminal';
 
 async function openTerminal() {
   let firstVisit = true;
@@ -23,7 +23,7 @@ async function openTerminal() {
 
   createRoot(root).render(
     <StrictMode>
-      <App
+      <Terminal
         demoRequest={
           new URLSearchParams(location.search).get('demo') === 'project' ? 1 : 0
         }

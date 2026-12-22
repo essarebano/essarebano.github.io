@@ -11,6 +11,10 @@ test('the workspace engine and Node typings match the pinned runtime major', () 
   ).trim();
   const major = pinned.split('.')[0];
 
+  assert.equal(
+    readFileSync(new URL('../../.nvmrc', import.meta.url), 'utf8').trim(),
+    pinned,
+  );
   assert.equal(workspace.engines.node, `${major}.x`);
   assert.equal(web.devDependencies['@types/node'].split('.')[0], major);
 });
