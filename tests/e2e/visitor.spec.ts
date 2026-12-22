@@ -152,7 +152,6 @@ test('missing folders offer a bounded recovery command without invalidating hist
   await button(page, 'List files in /').click();
   await expect(page.getByRole('log')).toContainText('portfolio/');
   await page.reload();
-  await button(page, 'Terminal').click();
   await input.press('ArrowUp');
   await expect(input).toHaveValue('ls /');
   await expect(page.getByText(/Local storage failed/)).toHaveCount(0);
@@ -345,7 +344,7 @@ test('the empty desktop opens the profile or the projects in one click', async (
     await expect(
       page.getByRole('region', { name: title + ' window' }),
     ).toBeVisible();
-    await expect(page).toHaveURL('/desktop.html');
+    await expect(page).toHaveURL('/desktop.html#app=' + title.toLowerCase());
     // Windows cover the wallpaper, so nothing behind them takes focus.
     await expect(startCard(page)).toHaveCount(0);
     await (await closeControl(page, title)).click();

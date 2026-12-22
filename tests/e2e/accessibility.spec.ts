@@ -98,6 +98,18 @@ async function open(page: Page, id: string) {
   return app;
 }
 
+async function scanPalette(page: Page, where: string, theme: string) {
+  await page.getByRole('button', { name: 'Commands', exact: true }).click();
+  const field = page.getByRole('combobox', { name: 'Search commands' });
+  const results = page.getByRole('dialog').getByRole('option');
+  await expect(results.first()).toBeVisible();
+  await scan(page, `${where} palette ${theme}`);
+  await field.fill('nothing like this');
+  await expect(results).toHaveCount(0);
+  await scan(page, `${where} empty palette ${theme}`);
+  await page.keyboard.press('Escape');
+}
+
 async function run(page: Page, command: string) {
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill(command);
@@ -193,7 +205,7 @@ for (const theme of ['light', 'dark'] as const) {
       ]),
     );
     for (const id of ids) {
-      await page.reload();
+      await page.goto('/desktop.html');
       await open(page, id);
       await scan(page, `desktop ${id} ${theme}`);
     }
@@ -206,7 +218,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
     }
 
-    await page.reload();
+    await scanPalette(page, 'desktop', theme);
+
+    await page.goto('/desktop.html');
     const viewer = await open(page, 'architecture');
     await viewer
       .getByRole('button', { name: 'Full screen', exact: true })
@@ -215,7 +229,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog.getByRole('img')).toBeVisible();
     await scan(page, `desktop full-screen diagram ${theme}`);
 
-    await page.reload();
+    await page.goto('/desktop.html');
     const editor = await open(page, 'editor');
     const content = editor.getByRole('textbox', { name: 'Content' });
     const save = editor.getByRole('button', { name: 'Save', exact: true });
@@ -243,7 +257,7 @@ for (const theme of ['light', 'dark'] as const) {
     ).toBeVisible();
     await scan(page, `desktop my files ${theme}`);
 
-    await page.reload();
+    await page.goto('/desktop.html');
     const settings = await open(page, 'settings');
     await settings.getByRole('button', { name: 'Reset this desktop…' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -255,7 +269,7 @@ for (const theme of ['light', 'dark'] as const) {
         JSON.stringify({ theme, layout: 'tiled', reduceMotion: true }),
       );
     }, theme);
-    await page.reload();
+    await page.goto('/desktop.html');
     await open(page, 'settings');
     await page.getByRole('button', { name: 'Open Terminal' }).click();
     await expect(
@@ -314,6 +328,7 @@ test.describe('phone', () => {
       await scan(page, `phone launcher ${theme}`);
       await open(page, 'profile');
       await scan(page, `phone profile ${theme}`);
+      await scanPalette(page, 'phone', theme);
     });
 });
 

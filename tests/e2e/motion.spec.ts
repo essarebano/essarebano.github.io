@@ -109,7 +109,6 @@ test('moving tracks the pointer, settles at release and saves only the final pos
   expect(await frame.boundingBox()).toEqual(moved);
   expect(JSON.parse((await stored())!).x).toBe(start.x + 120);
   await page.reload();
-  await button(page, 'Settings').click();
   await expect.poll(() => frame.boundingBox()).toEqual(moved);
 });
 

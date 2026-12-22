@@ -336,10 +336,6 @@ for (const entry of ['standalone', 'desktop']) {
         'There’s no theme called sparkle',
       );
       await page.reload();
-      if (entry === 'desktop')
-        await page
-          .getByRole('button', { name: 'Terminal', exact: true })
-          .click();
       await expect(root).toHaveAttribute('data-terminal-theme', 'paper');
     });
   });

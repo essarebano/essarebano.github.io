@@ -48,7 +48,7 @@ The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md)
 
 ## Adding an application
 
-1. Add a stable ID, title, initial bounds and minimums in [apps.ts](../../apps/web/src/desktop/apps.ts). Give the ID a decorative [icon](../../packages/ui/src/Icon.tsx) and include it in the icon story.
+1. Add a stable ID, which is also its [link](#links), a title, initial bounds and minimums in [apps.ts](../../apps/web/src/desktop/apps.ts). Give the ID a decorative [icon](../../packages/ui/src/Icon.tsx) and include it in the icon story.
 2. Compose the view in [the host](../../apps/web/src/desktop/main.tsx). Use dynamic import for heavy optional views. Keep view-specific state in the component. Clean up timers, listeners and subscriptions on unmount. A minimized app stays mounted.
 3. Use [shared controls](DESIGN.md#shared-controls) via `@portfolio/ui`. Give reusable additions their own stories. Keep browser storage access in the host adapters.
 4. Test keyboard launch, error handling, minimize/restore, close, compact Home and Back, tiling fallback and a fresh reload. Confirm optional code stays out of the initial requests. Run `pnpm verify` and record device gaps in the PR.
@@ -59,9 +59,15 @@ The [content guide](CONTENT.md) describes the current Markdown subset. Vite vali
 
 ## Persistence
 
-The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Its theme is `auto`, `light` or `dark`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling, snapping and maximizing never write geometry. A confirmed [desktop reset](DESIGN.md#reset) clears guest files, then every `portfolio.` record except the office’s. Fresh loads start with no windows or jobs.
+The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Its theme is `auto`, `light` or `dark`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling, snapping and maximizing never write geometry. A confirmed [desktop reset](DESIGN.md#reset) clears guest files, then every `portfolio.` record except the office’s. Fresh loads start with no windows or jobs, or with the one app in the [address](#links).
 
 The adapter keeps separate versioned records for preferences, each app’s four floating bounds and the most recent 100 recognized desktop commands (up to 160 characters per entry). It writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. Natural questions, drafts and transcripts stay in memory. Discovery progress uses a separate `portfolio.terminal.discovery.v1` record. The standalone terminal uses its own transient history.
+
+## Links
+
+`/desktop.html#app=projects` opens one app. `#app=architecture&doc=0004` opens one Architecture document. [links.ts](../../apps/web/src/desktop/links.ts) builds the full set of valid addresses from [apps.ts](../../apps/web/src/desktop/apps.ts) and [documents.ts](../../apps/web/src/desktop/documents.ts), and the desktop compares the address with that set. Any other address opens an empty desktop, and its text is never shown or run. Links hold no paths, guest text or commands. [ADR 0003](../decisions/0003-clean-desktop-persistence.md) records the decision.
+
+The address and page title follow the active window with `history.replaceState`, so they add no history entries. A refresh opens the app in the address and nothing else. A new address in an open desktop adds its app and leaves the other windows alone. On a phone, opening an app still adds the one entry that Back uses. A visitor who arrives by a link has no such entry, so Back returns to where they came from, and Home shows the launcher.
 
 ## Analytics
 No analytics service is wired into the desktop. The proposed allowlist covers page views, app opens, project views, CV downloads and demo start or completion. Future custom API requires separate ADR, privacy review, retention and abuse controls. No raw terminal input, files, environment or visitor text.

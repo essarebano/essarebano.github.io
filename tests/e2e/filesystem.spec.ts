@@ -161,8 +161,10 @@ test('reads a saved guest file across sessions and clears it only after confirma
   await dialog.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByText('Desktop reset.')).toBeVisible();
   for (const reload of [false, true]) {
+    // A refresh keeps Terminal, the app in front.
     if (reload) await page.reload();
-    await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+    else
+      await page.getByRole('button', { name: 'Terminal', exact: true }).click();
     await input.fill('ls');
     await run.click();
     await expect(lastOutput).toHaveText('(empty directory)');

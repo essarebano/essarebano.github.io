@@ -352,7 +352,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
 
   // The same page behaves like a first visit, and so does the next one.
   for (const fresh of [false, true]) {
-    if (fresh) await page.reload();
+    if (fresh) await page.goto('/desktop.html');
     await expect(icon(page, 'Settings')).toBeVisible();
     expect(await look(page)).toEqual(looks.light);
     await icon(page, 'Settings').click();

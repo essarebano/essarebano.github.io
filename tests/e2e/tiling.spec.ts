@@ -53,11 +53,11 @@ test('migrates legacy preferences and round-trips two windows without saving til
     .toEqual(floating);
   await layout.selectOption('tiled');
   await page.reload();
-  await expect(page.getByText('No open windows')).toBeVisible();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(terminal).toBeVisible();
+  await expect(settings).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open Settings' }).click();
   await expect(layout).toHaveValue('tiled');
   await layout.selectOption('floating');
-  await page.getByRole('button', { name: 'Open Terminal' }).click();
   await expect
     .poll(async () => [
       await terminal.boundingBox(),

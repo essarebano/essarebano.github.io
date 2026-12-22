@@ -39,6 +39,7 @@
 }
 .desk-menu[data-app] > h1 {
   position: absolute;
+  left: 0;
   clip-path: inset(50%);
 }
 /* About and Portfolio wait on the launcher, so the bar keeps to one row. */
@@ -659,7 +660,7 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .desk-date {
     display: none;
   }

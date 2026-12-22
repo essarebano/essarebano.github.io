@@ -305,13 +305,14 @@ test('opens with the system diagram and lists every connection', async ({
 
 test('text below a diagram stays in place while it loads', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The wallpaper is an SVG too, and holding it would hold the page.
+  await page.goto('/desktop.html');
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/assets/*.svg', async (route) => {
     await held;
     await route.continue();
   });
-  await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Architecture', exact: true }).click();
   const viewer = page.getByRole('region', { name: 'Architecture window' });
   const picker = viewer.getByRole('combobox', { name: 'Document' });

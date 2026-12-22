@@ -14,7 +14,7 @@ A clean scan is not proof of access. axe cannot judge keyboard order, focus, mos
 | Step | Expect |
 | --- | --- |
 | 1. Open `/` in portrait, then turn the phone. | The header buttons stay on one row and nothing sits under the notch. |
-| 2. Open `/desktop.html` and tap **Terminal**. | One bar with **Home**, **Terminal** and **View**. The greeting and the prompt are both on screen without scrolling, and the keyboard stays closed. |
+| 2. Open `/desktop.html` and tap **Terminal**. | One bar with **Home**, **Terminal**, **View** and the search button. The greeting and the prompt are both on screen without scrolling, and the keyboard stays closed. |
 | 3. Tap the prompt, type `projects` and press the keyboard’s Go key. | The page does not zoom. **Tab**, **↑** and **↓** are above the keyboard. The end of the reply shows above the prompt. |
 | 4. Close the keyboard. | The prompt stays on screen and the choices and command strip come back. |
 | 5. Turn to landscape with the notch on the left, then on the right. Repeat step 3 in both. | The prompt and at least two lines of the reply show above the keyboard. No text or button is under the notch or the home indicator. |

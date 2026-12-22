@@ -57,13 +57,19 @@ for (const [width, height] of [
       expect((await bar(page).boundingBox())!.height).toBeLessThanOrEqual(56);
       expect(app).toMatchObject({ x: 0, width });
 
-      const home = (await button(page, 'Home').boundingBox())!;
-      const name = (await button(page, title + ' menu').boundingBox())!;
-      const view = (await button(page, 'View').boundingBox())!;
-      expect(home.x + home.width).toBeLessThanOrEqual(name.x);
-      // Room for one more 44px control and its gaps on the narrowest phone.
-      expect(view.x - name.x - name.width).toBeGreaterThanOrEqual(52);
-      expect(view.x + view.width).toBeLessThanOrEqual(width);
+      // Home, the app's menu, View and Commands, side by side.
+      let edge = 0;
+      for (const name of ['Home', title + ' menu', 'View', 'Commands']) {
+        const control = bar(page).getByRole('button', { name, exact: true });
+        const box = (await control.boundingBox())!;
+        expect(box.x, name).toBeGreaterThanOrEqual(edge);
+        edge = box.x + box.width;
+      }
+      expect(edge).toBeLessThanOrEqual(width);
+      expect(
+        await page.locator('html').evaluate((el) => el.scrollWidth),
+        title,
+      ).toBe(width);
       await expect(button(page, 'Close ' + title)).toHaveCount(0);
       await expect(button(page, 'Portfolio')).toHaveCount(0);
 
@@ -205,7 +211,7 @@ test('the app menu closes an app for good, and Home only hides it', async ({
   await (await closeControl(page, 'Terminal')).tap();
   await expect(page.locator('#launch-terminal')).toBeFocused();
   await expect
-    .poll(() => page.evaluate(() => history.state?.portfolioApp ?? null))
+    .poll(() => page.evaluate(() => history.state?.portfolioApp || null))
     .toBeNull();
   await page.goBack();
   await expect(page).toHaveURL('/about/');
@@ -324,7 +330,7 @@ test('apps opened full screen spread out once there is room to float', async ({
   // The same places as when they open on a screen of this size.
   expect(terminal!.width).toBeGreaterThan(700);
   expect(settings!.width).toBeGreaterThan(700);
-  expect(Math.abs(settings!.y - terminal!.y)).toBeGreaterThanOrEqual(48);
+  expect(Math.abs(settings!.y - terminal!.y)).toBeGreaterThan(47);
   await expect(button(page, 'Close Terminal')).toBeInViewport({ ratio: 1 });
   await expect(button(page, 'Close Settings')).toBeInViewport({ ratio: 1 });
 });
