@@ -74,6 +74,8 @@ export default defineConfig({
       // List the files desktop.html loads in the office page. Links inside a
       // template stay inert until the office moves them into the document.
       generateBundle(_, bundle) {
+        // The sample site in tests/sample has no office.
+        if (!bundle['index.html']) return;
         const page = (name: string) => {
           const file = bundle[name];
           if (file?.type !== 'asset') throw new Error('Missing ' + name);
