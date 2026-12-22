@@ -863,6 +863,13 @@ body.reduce-motion #sky::after {
   }
 }
 
+@media (max-width: 13em) {
+  footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px 0;
+  }
+}
 @media (max-width: 22em) {
   #lighting {
     max-height: calc(100dvh - 160px);

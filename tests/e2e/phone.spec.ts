@@ -370,6 +370,7 @@ for (const [width, text] of [
         box.x >= name.x + name.width || box.y >= name.y + name.height,
       ).toBe(true);
     }
+    await expect(page.locator('#enter')).toBeInViewport({ ratio: 1 });
     await button(page, 'Room settings').tap();
     const settings = page.locator('#lighting');
     await expect(settings).toBeInViewport({ ratio: 1 });
