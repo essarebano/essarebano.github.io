@@ -8,8 +8,7 @@
   font-family: var(--font-text);
 }
 .desk-menu,
-.desk-status,
-.desk-grip {
+.desk-status {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -31,7 +30,7 @@
 .desk-menu h1,
 .desk-boot-panel h1 {
   margin: 0;
-  font-size: var(--type-m);
+  font: var(--lettering-s);
 }
 .desk-menu > button:last-child {
   margin-inline-start: auto;
@@ -47,14 +46,14 @@
 .desk-menu .menu-trigger:not(:has(.desk-mark))::after {
   content: '';
   display: inline-block;
-  margin: 0 0 0.15em 0.4em;
-  border: 0.27em solid transparent;
+  margin: 0 0 2px 6px;
+  border: 4px solid transparent;
   border-top-color: currentColor;
   border-bottom: 0;
 }
 .desk-date {
   margin-inline-start: auto;
-  font-size: var(--type-s);
+  font: var(--lettering-s);
 }
 .desk-area {
   position: relative;
@@ -65,29 +64,16 @@
   position: absolute;
   transform-origin: top left;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   border: var(--border);
   background: var(--paper);
-  box-shadow: 3px 4px 6px #19263344;
+  box-shadow: var(--shadow);
   container-type: inline-size;
 }
 .desk-frame[hidden] {
   display: none;
 }
-.desk-grip button,
-.desk-menu > button:not(.menu-trigger),
-.desk-boot button {
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-  font-weight: 600;
-}
-.desk
-  :is(.desk-grip, .desk-menu, .desk-boot-panel, .geometry-panel)
-  button:not(:disabled):hover {
+.geometry-panel button:hover {
   background: var(--hover);
 }
 .desk button:focus-visible,
@@ -110,27 +96,50 @@
   color-scheme: dark;
   font-family: var(--font-code);
 }
+/* The corner grip of a classic Mac window. It lies over the content, so it is
+   no larger than the pointer needs. */
 .desk-grip {
-  grid-row: 4;
-  border-top: var(--hairline);
-  justify-content: space-between;
-  padding-left: 0.6rem;
-  font-size: 0.78rem;
-}
-.desk-grip button {
-  margin-left: auto;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
   touch-action: none;
   cursor: nwse-resize;
-  padding: 0 0.8rem;
-  border-left: 1px solid;
 }
-.desk-grip button:disabled {
-  cursor: default;
-  opacity: 0.55;
+.desk-grip svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border: solid var(--ink);
+  border-width: 2px 0 0 2px;
+  background: var(--paper);
+  fill: var(--ink);
+  shape-rendering: crispEdges;
 }
-@media (pointer: fine) {
-  .desk-grip button {
-    min-height: 1.8rem;
+.desk-grip:enabled:hover svg {
+  background: var(--hover);
+}
+/* Keep the last hint in Terminal clear of the grip. */
+.desk-frame:has(> .desk-grip) .status-bar {
+  padding-right: 2.25rem;
+}
+/* A maximized window has nothing to resize. */
+.desk-grip:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .desk-grip {
+    width: 44px;
+    height: 44px;
   }
 }
 .desk-status {
@@ -141,12 +150,12 @@
   overflow: auto;
   row-gap: 0;
   padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
-  border-top: var(--hairline);
-  font-size: var(--type-s);
+  border-top: var(--border);
+  font: var(--lettering-s);
 }
 @media (prefers-reduced-motion: no-preference) {
   .desk-boot-panel {
-    animation: boot-appear 180ms ease-out;
+    animation: boot-appear var(--motion) ease-out;
   }
   @keyframes boot-appear {
     from {
@@ -154,18 +163,18 @@
     }
   }
   .desk:not([data-motion='reduced']) .desk-frame {
-    transition: box-shadow 135ms ease-out;
+    transition: box-shadow var(--motion-fast) ease-out;
   }
   .desk:not([data-motion='reduced'])
     :is(.desk-title, .desk-title button, .desk-status button) {
     transition:
-      background-color 115ms ease-out,
-      color 115ms ease-out;
+      background-color var(--motion-fast) ease-out,
+      color var(--motion-fast) ease-out;
   }
   .desk:not([data-motion='reduced'])
     :is(.desk-launcher, .desk-status)
     .app-icon {
-    transition: transform 125ms cubic-bezier(0.2, 0.85, 0.3, 1);
+    transition: transform var(--motion-fast) cubic-bezier(0.2, 0.85, 0.3, 1);
   }
   .desk:not([data-motion='reduced'])
     :is(.desk-launcher, .desk-status)
@@ -174,10 +183,10 @@
     transform: scale(0.9);
   }
   .desk:not([data-motion='reduced']) .desk-content > :not(.app-loading) {
-    animation: app-reveal 140ms ease-out;
+    animation: app-reveal var(--motion-fast) ease-out;
   }
   .desk:not([data-motion='reduced']) .desk-home[inert] {
-    animation: dismiss-launcher 125ms ease-in;
+    animation: dismiss-launcher var(--motion-fast) ease-in;
   }
   @keyframes dismiss-launcher {
     from {
@@ -196,7 +205,7 @@
   }
 }
 .desk-frame:is([data-phase='moving'], [data-phase='resizing']) {
-  box-shadow: 4px 12px 24px #14263755;
+  box-shadow: var(--shadow-lifted);
   user-select: none;
 }
 .desk-frame[data-phase='moving'] .desk-title button:first-child {
@@ -214,7 +223,7 @@
   pointer-events: none;
 }
 /* Mouse targets over the 2px border and 8px outside it, clear of the title
-   buttons and scrollbars. Touch uses the Resize button. */
+   buttons and scrollbars. Touch uses the corner grip. */
 .desk-edge {
   position: absolute;
   inset: -10px;
@@ -308,6 +317,11 @@
   color: inherit;
   background: var(--paper);
   border: var(--hairline);
+  font: var(--lettering-s);
+}
+.geometry-panel span {
+  flex-basis: 100%;
+  font-size: var(--type-s);
 }
 
 .desk-content :is(button, a):focus-visible {
@@ -341,16 +355,11 @@
   padding: 1.5rem;
   border: var(--border);
   background: var(--paper);
+  box-shadow: var(--shadow);
 }
 
 .desk-boot-panel h1 {
-  font-size: 1.35rem;
-}
-
-.desk-boot button,
-.desk-menu > button:not(.menu-trigger) {
-  padding-inline: 0.85rem;
-  border: var(--hairline);
+  font: var(--lettering-m);
 }
 
 .desk-settings {
@@ -382,14 +391,17 @@
 }
 
 .desk-settings h2 {
-  margin: 0 0 0.25rem;
-  font-size: var(--type-m);
+  margin: 0 0 var(--space-1);
+  font: var(--lettering-m);
 }
 
 .desk-settings section + section {
-  margin-top: 1.5rem;
+  margin-top: var(--space-6);
 }
 
+.desk-dialog h2 {
+  margin: 0;
+}
 .desk-dialog {
   width: min(27rem, 100% - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
@@ -401,7 +413,7 @@
 }
 
 .desk-dialog::backdrop {
-  background: #14263799;
+  background: var(--shade);
 }
 
 .desk-dialog ul {
@@ -448,12 +460,12 @@
 .desk-status nav {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-2);
 }
 .desk-mark {
   display: flex;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
 }
 .desk-status nav {
   margin-inline-start: auto;
@@ -467,8 +479,7 @@
   border: 0;
   background: none;
   color: inherit;
-  font-size: inherit;
-  font-weight: 600;
+  font: inherit;
   white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -499,15 +510,16 @@
 .desk-start {
   flex: 0 1 23rem;
   margin: 1.5rem auto;
-  padding: 0.9rem 1rem;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--border);
   background: var(--paper);
+  box-shadow: var(--shadow);
   font-size: var(--type-s);
   line-height: 1.4;
 }
 .desk-start h2 {
   margin: 0;
-  font-size: var(--type-m);
+  font: var(--lettering-m);
 }
 .desk-start div {
   display: flex;
@@ -523,22 +535,22 @@
   display: grid;
   grid-template-columns: repeat(2, 8.75rem);
   grid-auto-rows: max-content;
-  gap: 0.75rem 0.3rem;
+  gap: var(--space-3) var(--space-1);
   padding: 1.5rem;
 }
 .desk-launcher button {
   scroll-margin-block: 0.5rem;
-  font-weight: 600;
-  font-family: inherit;
 }
 .desk-launcher button:focus-visible {
   background: var(--paper);
 }
-.desk-launcher .app-icon {
-  filter: drop-shadow(1px 2px 0 #19263355);
+/* An even width centers under the icon without blurring the letters. */
+.desk-launcher .app-label {
+  width: calc-size(max-content, round(up, size, 2px));
+  text-align: left;
 }
-.desk-status button {
-  font-family: inherit;
+.desk-launcher .app-icon {
+  filter: drop-shadow(2px 2px 0 var(--shade));
 }
 @media (max-aspect-ratio: 1/1) {
   .desk-area::before {
@@ -563,7 +575,6 @@
 }
 @media (max-width: 360px) {
   .desk-status {
-    font-size: 0.78rem;
     padding-inline: 0.55rem;
   }
   .desk-status nav {
@@ -575,15 +586,13 @@
 }
 @media (max-width: 480px) {
   .desk-menu {
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
   .desk-menu > button:not(.menu-trigger) {
-    padding-inline: 0.4rem;
-    font-size: var(--type-s);
+    padding-inline: var(--space-2);
   }
   .desk-menu h1 {
-    font-size: var(--type-s);
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 }
 
@@ -600,8 +609,7 @@
 }
 @media (max-width: 480px) {
   .desk-menu .menu-trigger {
-    font-size: var(--type-s);
-    padding-inline: 0.3rem;
+    padding-inline: var(--space-1);
   }
   .desk-menu {
     padding-block: 0.15rem;
@@ -635,9 +643,6 @@
   .desk[data-compact] .desk-start div {
     grid-column: 1;
     grid-row: 2 / span 2;
-  }
-  .desk[data-compact] .desk-launcher button > span:last-child {
-    font-size: 0.8125rem;
   }
   .embedded-terminal .status-bar {
     display: none;

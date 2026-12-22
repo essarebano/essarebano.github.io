@@ -21,7 +21,7 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
               ? 'active'
               : 'running')
       }
-      className={`group flex cursor-pointer items-center border-0 text-ink font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
+      className={`group flex cursor-pointer items-center border-0 text-ink bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
       {...props}
     >
       <span
@@ -38,11 +38,13 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
       <span
         className={
           action
-            ? 'text-sm'
-            : 'bg-paper px-1.5 py-0.5 text-sm group-hover:bg-ink group-hover:text-paper group-focus-visible:bg-selected group-focus-visible:text-ink'
+            ? 'app-label'
+            : 'app-label bg-paper px-1.5 py-0.5 group-hover:bg-ink group-hover:text-paper group-focus-visible:bg-selected group-focus-visible:text-ink'
         }
       >
-        {action && <span className="max-xl:sr-only">{action} </span>}
+        {/* The icon and its mark show the state. Assistive technology also hears
+            what a press does. */}
+        {action && <span className="sr-only">{action} </span>}
         {label}
       </span>
     </button>

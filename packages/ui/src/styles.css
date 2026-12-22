@@ -27,18 +27,20 @@
   }
 }
 
+.app-label,
+.menu-trigger {
+  font: var(--lettering-s);
+}
 .menu-trigger,
 .menu-panel {
   background: var(--paper);
   color: var(--ink);
-  font: inherit;
 }
 .menu-trigger {
   min-height: 44px;
   min-width: 44px;
-  padding-inline: 0.6rem;
+  padding-inline: 0.625rem;
   cursor: pointer;
-  font-weight: 600;
   border: 0;
 }
 .menu-trigger:has(+ .menu-panel:popover-open),
@@ -56,7 +58,8 @@
   max-height: calc(100dvh - 4.5rem);
   padding: 0.25rem;
   border: var(--border);
-  box-shadow: 3px 3px 0 var(--shade);
+  box-shadow: var(--shadow);
+  font: var(--type-m) / 1.4 var(--font-text);
   overflow: auto;
 }
 .menu-panel :is(a, button),
@@ -65,11 +68,13 @@
   display: block;
   width: 100%;
   text-align: left;
-  font: inherit;
   color: inherit;
   margin: 0;
-  padding: 0.65rem;
+  padding: var(--space-3);
   min-height: 44px;
+}
+.menu-panel :is(a, button) {
+  font: var(--lettering-s);
 }
 /* Actions for the current item, below the list that shows which one it is. */
 .menu-panel [role='group'] {
@@ -80,15 +85,14 @@
 }
 .menu-panel .menu-options p {
   min-height: 0;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0;
   font-size: var(--type-s);
-  font-weight: 600;
 }
 .menu-panel [aria-pressed]::before {
   content: '✓';
   content: '✓' / '';
   display: inline-block;
-  width: 1.4em;
+  width: 1.375rem;
   visibility: hidden;
 }
 .menu-panel [aria-pressed='true']::before {
@@ -118,7 +122,7 @@
   align-items: stretch;
   color: var(--ink);
   background: var(--paper);
-  border-bottom: 1px solid currentColor;
+  border-bottom: var(--hairline);
 }
 .desk-title[data-active] {
   background: var(--selected);
@@ -126,9 +130,7 @@
 .desk-title button {
   min-height: 44px;
   min-width: 44px;
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
+  font: var(--lettering-s);
   cursor: pointer;
   color: inherit;
   background: transparent;
@@ -142,10 +144,17 @@
   min-width: 0;
   overflow-wrap: anywhere;
   border-left: 0;
-  font-size: var(--type-m);
+}
+.desk-title svg {
+  display: block;
+  width: 0.75rem;
+  margin: auto;
+  fill: currentColor;
+  shape-rendering: crispEdges;
 }
 .desk-title strong {
   align-self: center;
+  font: var(--lettering-s);
 }
 .desk-title button:first-child {
   cursor: move;

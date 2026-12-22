@@ -101,7 +101,7 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
   const save = page
     .frameLocator('#storybook-preview-iframe')
     .getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toHaveCSS('background-color', 'rgb(25, 38, 51)');
+  await expect(save).toHaveCSS('background-color', 'rgb(255, 218, 134)');
   await page.reload();
   await expect(save).toHaveCSS('min-height', '44px');
   await page.goto('/storybook/?path=/docs/controls-button--docs');

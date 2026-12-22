@@ -192,6 +192,10 @@ a {
 .desktop-fallback :is(h1, a) {
   color: var(--ink);
 }
+.desktop-fallback h1 {
+  font: var(--lettering-m);
+  letter-spacing: 0;
+}
 @media (scripting: enabled) {
   .desktop-fallback a {
     visibility: hidden;

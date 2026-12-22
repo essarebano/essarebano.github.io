@@ -5,7 +5,7 @@
   color: var(--ink);
   font-family: var(--font-text);
   margin: 0;
-  padding: clamp(0.75rem, 6vw, 5rem);
+  padding: clamp(0.75rem, round(6vw, 1px), 5rem);
 }
 .portfolio-page :is(main, .portfolio-header) {
   margin: auto;
@@ -52,7 +52,7 @@
   background: var(--ink);
 }
 .portfolio {
-  padding: clamp(1rem, 5%, 2.5rem);
+  padding: clamp(1rem, round(5%, 1px), 2.5rem);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }

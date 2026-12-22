@@ -17,7 +17,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  size-adjust: 116.6667%;
+  size-adjust: 116.67%;
 }
 /* Shown until it arrives. About as wide, so lines break in the same places. */
 @font-face {
@@ -53,6 +53,10 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+
+  /* Feedback on a press, then a change of place. Reduced motion skips both. */
+  --motion-fast: 120ms;
+  --motion: 180ms;
 
   /* The office monitor's yellow. It marks the main action. */
   --brand: #ffda86;
@@ -132,6 +136,7 @@
   --border: 2px solid var(--ink);
   --hairline: 1px solid var(--ink);
   --shadow: 4px 4px 0 var(--shade);
+  --shadow-lifted: 8px 8px 0 var(--shade);
 }
 
 /* Shared buttons. The main one leads each screen, in the logo's yellow. */
@@ -161,14 +166,20 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* Four shadows draw the edge, which leaves the corners open like the office's. */
+/* The border is empty except in forced colors. Four shadows fill it and leave
+   the corners open, like the frames in the office. */
 .action-main {
-  margin: 2px;
+  position: relative;
   padding-inline: var(--space-4);
-  min-height: 40px;
-  border: 0;
+  border-color: transparent;
   color: var(--brand-ink);
-  background: var(--brand);
+  background: var(--brand) padding-box;
+}
+.action-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   box-shadow:
     inset 0 2px var(--brand-light),
     inset 0 -4px var(--brand-shade),
@@ -178,10 +189,8 @@
     -2px 0 var(--brand-ink);
 }
 .action-main:not(:disabled, [aria-disabled='true']):hover {
-  background: var(--brand-light);
+  background: var(--brand-light) padding-box;
 }
-@media (forced-colors: active) {
-  .action-main {
-    border: 2px solid;
-  }
+.action-danger {
+  color: var(--danger);
 }

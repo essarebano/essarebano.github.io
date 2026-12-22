@@ -51,6 +51,34 @@ test('page titles and labels use the pixel lettering at sharp sizes', async ({
   }
 });
 
+test('the desktop uses it for titles, menus, icons and buttons', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/desktop.html');
+    const icons = page.getByRole('navigation', { name: 'Applications' });
+    await expect(icons).toBeVisible();
+    await expectSharp(page, 'launcher at ' + width);
+    for (const app of ['Settings', 'Architecture', 'Projects']) {
+      await page.goto('/desktop.html');
+      await icons.getByRole('button', { name: app }).click();
+      const content = page
+        .getByRole('region', { name: app + ' window' })
+        .locator('.desk-content');
+      await expect(content.getByRole('heading').first()).toBeVisible();
+      await page.getByRole('button', { name: 'View', exact: true }).click();
+      await expectSharp(page, app + ' at ' + width);
+      const names = (await lettering(page)).map(({ text }) => text);
+      expect(names).toEqual(expect.arrayContaining([app, 'Portfolio', 'Dark']));
+      expect(names).toContain(
+        await content.getByRole('heading').first().textContent(),
+      );
+    }
+  }
+});
+
 test('late lettering moves nothing on the page', async ({ page }) => {
   let deliver = () => {};
   await page.route('**/jersey-10-latin.woff2', async (route) => {
