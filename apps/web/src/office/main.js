@@ -20,6 +20,8 @@ import {
   writeOfficeView,
   readOfficeMotion,
   writeOfficeMotion,
+  readOfficeMuted,
+  writeOfficeMuted,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
@@ -162,8 +164,10 @@ for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
     'left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%';
   constellations[i % constellations.length].append(s);
 }
+if (readOfficeMuted()) audio.mute(true);
 function sound() {
   audio.mute(!audio.muted);
+  writeOfficeMuted(audio.muted);
   audio.chirp();
   updateSound();
 }
@@ -600,9 +604,13 @@ function activate(key, event) {
 let floorTap = -Infinity;
 function connectRoom() {
   const { canvas } = scene;
-  canvas.onpointerdown = (e) => (reach = e.pointerType === 'mouse' ? 2 : 14);
+  canvas.onpointerdown = (e) => {
+    reach = e.pointerType === 'mouse' ? 2 : 14;
+    tip.hidden = true;
+  };
   canvas.onpointermove = (e) => {
-    if (e.pointerType === 'touch') return;
+    // A held button may be turning the room, which leaves the label behind.
+    if (e.pointerType === 'touch' || e.buttons) return;
     const key = objectAt(e.clientX, e.clientY);
     canvas.style.cursor = key ? 'pointer' : 'default';
     tooltip(key, e.clientX, e.clientY);
@@ -661,6 +669,14 @@ for (const event of ['pointerdown', 'pointermove', 'keydown'])
   document.addEventListener(event, resetIdle, { capture: true });
 resetIdle();
 
+// Show the ring on the next screen only to visitors who arrived by keyboard.
+let byPointer = false;
+document.addEventListener('pointerdown', () => (byPointer = true), true);
+document.addEventListener('keydown', () => (byPointer = false), true);
+function focusNext(selector) {
+  $(selector).focus(byPointer ? { focusVisible: false } : undefined);
+}
+
 let animation;
 let bootTimer;
 function zoom(inward, done) {
@@ -693,7 +709,7 @@ function login() {
   $('#scene').hidden = true;
   $('#login').hidden = false;
   phase = 'login';
-  $('#loginButton').focus({ focusVisible: false });
+  focusNext('#loginButton');
 }
 
 function enter() {
@@ -726,7 +742,7 @@ function enter() {
     return login();
   }
   $('#skip').hidden = false;
-  $('#skip').focus({ focusVisible: false });
+  focusNext('#skip');
   zoom(true, () => {
     $('#boot').hidden = false;
     audio.boot();
@@ -759,7 +775,7 @@ function back() {
     phase = 'room';
     if (roomLost) loseRoom();
     resetIdle();
-    $('#enter').focus({ focusVisible: false });
+    focusNext('#enter');
   }
   if (state.reduceMotion) ready();
   else zoom(false, ready);
@@ -772,6 +788,7 @@ document.addEventListener('keydown', (e) => {
     timeControl.focus();
   }
   detail.hide();
+  tip.hidden = true;
   if (phase === 'boot') login();
   else back();
 });
@@ -785,7 +802,7 @@ function updateMotion() {
   }
   $('.hint span').textContent = !state.reduceMotion
     ? touch
-      ? 'Tap or drag'
+      ? 'Tap or drag to explore'
       : 'Click or drag to explore'
     : touch
       ? 'Tap objects · Motion is off'

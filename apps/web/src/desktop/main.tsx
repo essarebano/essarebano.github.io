@@ -430,6 +430,7 @@ function Desktop() {
           <a href="/storybook/" target="_blank" rel="noopener">
             Storybook (new tab)
           </a>
+          <a href="/">Back to office</a>
         </Menu>
         <h1>Essa’s desktop</h1>
         <Menu label="Portfolio">

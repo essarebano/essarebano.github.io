@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
 import { Article, routes, type Route } from '../src/portfolio/Article.tsx';
 import { parsePortfolio } from './content.ts';
+import { pageMeta } from './meta.ts';
 
 export const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
@@ -11,6 +12,8 @@ export function portfolioPages(file: string): Plugin {
   const content = parsePortfolio(readFileSync(file, 'utf8'));
   const pages = new Map<string, string>();
   for (const route of Object.keys(routes) as Route[]) {
+    const title = routes[route] + ' · ' + content.name;
+    const meta = pageMeta(content, route, title);
     const html = renderToStaticMarkup(
       <html lang="en">
         <head>
@@ -18,7 +21,12 @@ export function portfolioPages(file: string): Plugin {
           <meta httpEquiv="Content-Security-Policy" content={policy} />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="referrer" content="no-referrer" />
-          <title>{routes[route] + ' · ' + content.name}</title>
+          <meta name="theme-color" content="#aeced6" />
+          <title>{title}</title>
+          {meta.tags.map((tag) => (
+            <meta key={tag.name ?? tag.property} {...tag} />
+          ))}
+          <link rel="canonical" href={meta.url} />
           <link rel="stylesheet" href="/portfolio.css" />
         </head>
         <body className="portfolio-page">
@@ -54,6 +62,23 @@ export function portfolioPages(file: string): Plugin {
   return {
     name: 'portfolio-pages',
     config: () => ({ define: { __PORTFOLIO__: JSON.stringify(content) } }),
+    transformIndexHtml(html, { path }) {
+      const route = path.replace(/index\.html$/, '');
+      const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? content.name;
+      const meta = pageMeta(content, route, title);
+      return [
+        ...meta.tags.map((attrs) => ({
+          tag: 'meta',
+          attrs,
+          injectTo: 'head' as const,
+        })),
+        {
+          tag: 'link',
+          attrs: { rel: 'canonical', href: meta.url },
+          injectTo: 'head' as const,
+        },
+      ];
+    },
     generateBundle() {
       for (const [route, source] of pages)
         this.emitFile({

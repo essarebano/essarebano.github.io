@@ -34,7 +34,7 @@
 .file-app-field textarea {
   min-height: 9rem;
   resize: vertical;
-  font-family: monospace;
+  font-family: 'Fira Code', monospace;
 }
 
 .file-app :is(button, input, textarea, [tabindex]):focus-visible {

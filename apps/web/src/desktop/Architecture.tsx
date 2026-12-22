@@ -249,16 +249,16 @@ function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
       )}
       <div className="zoom-actions" role="group" aria-label="Diagram zoom">
         <button
-          disabled={zoom === 1}
-          onClick={() => setZoom(zoom / 2)}
+          aria-disabled={zoom === 1}
+          onClick={() => setZoom(Math.max(1, zoom / 2))}
           aria-label="Zoom out"
         >
           −
         </button>
         <output aria-label="Zoom level">{zoom}×</output>
         <button
-          disabled={zoom === 16}
-          onClick={() => setZoom(zoom * 2)}
+          aria-disabled={zoom === 16}
+          onClick={() => setZoom(Math.min(16, zoom * 2))}
           aria-label="Zoom in"
         >
           +

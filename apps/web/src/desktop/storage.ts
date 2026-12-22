@@ -110,6 +110,15 @@ export const readOfficeMotion = () =>
 export const writeOfficeMotion = (animate: boolean) =>
   writeRecord('office.motion.v1', animate);
 
+// Undefined until the visitor uses the speaker button in the room.
+export const readOfficeMuted = () =>
+  readRecord(
+    'office.muted.v1',
+    (value): value is boolean => typeof value === 'boolean',
+  );
+export const writeOfficeMuted = (muted: boolean) =>
+  writeRecord('office.muted.v1', muted);
+
 export const historyLimit = 100;
 export const desktopHistory = {
   read() {

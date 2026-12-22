@@ -398,7 +398,7 @@ footer button {
 }
 #lighting button:focus-visible,
 body:is([data-time='morning'], [data-time='day'])
-  #hotspots
+  :is(#hotspots, header, footer)
   button:focus-visible {
   outline-color: #462042;
   box-shadow: 0 0 0 5px #fff1cf;
@@ -760,5 +760,36 @@ body.reduce-motion #sky::after {
   }
   .controls {
     gap: 7px;
+  }
+}
+
+/* Seven options do not fit in one column on a landscape phone. */
+@media (max-height: 420px) and (min-width: 480px) {
+  #lighting:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 350px;
+  }
+}
+
+/* Keep Back to office clear of Log In when the screen is short and narrow. */
+@media (max-height: 520px) and (max-width: 420px) {
+  #login {
+    overflow: auto;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  #login .back {
+    position: static;
+    flex: none;
+  }
+}
+
+/* Windows contrast themes drop the drawn panels and the icons inside them. */
+@media (forced-colors: active) {
+  .panel,
+  .primary {
+    forced-color-adjust: none;
   }
 }

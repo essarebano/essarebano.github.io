@@ -62,7 +62,7 @@
   outline-offset: -1px;
 }
 .portfolio code {
-  font-family: monospace;
+  font-family: 'Fira Code', monospace;
   background: var(--hover, #e0e9e6);
 }
 
@@ -89,4 +89,60 @@
 .portfolio .demo-action:is(:hover, :focus-visible) {
   color: var(--ink, #192633);
   background: var(--selected, #c4e3fe);
+}
+
+/* Links on their own line get a full-height tap target. */
+.portfolio .standalone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Leaves room for one menu row even when the system font is a wide one. */
+@media (max-width: 420px) {
+  .portfolio-page {
+    padding-inline: 0.75rem;
+  }
+  .portfolio-page nav {
+    gap: 0;
+  }
+  .portfolio-page nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .portfolio-page [aria-current] {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+}
+
+@media print {
+  .portfolio-page {
+    padding: 0;
+    background: none;
+  }
+  .portfolio-page main {
+    max-width: none;
+    border: 0;
+  }
+  .portfolio-page nav,
+  .portfolio .demo-action {
+    display: none;
+  }
+  .portfolio {
+    padding: 0;
+  }
+  .portfolio a {
+    color: inherit;
+  }
+  .portfolio :is(h1, h2, h3) {
+    break-after: avoid;
+  }
 }
