@@ -2,17 +2,13 @@ name: Build and publish portfolio
 on:
   workflow_dispatch:
     inputs:
-      approved_sha:
-        description: Full source SHA approved for publication, rollback, or archive backfill
-        required: true
-        type: string
       rollback_build:
-        description: Optional approved Pages build tag or full source SHA to restore
+        description: Leave empty to release main, or paste a pages-build tag from Releases to restore it
         required: false
         default: ''
         type: string
       archive_source_run:
-        description: Optional successful Pages deployment run ID to retain as a backup
+        description: Rarely needed. Pages deployment run ID to retain as a backup, without releasing
         required: false
         default: ''
         type: string
@@ -24,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR replaces its running check. Main pushes and releases always finish.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     if: >-
@@ -34,15 +35,11 @@ jobs:
     outputs:
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
     steps:
-      - name: Verify the approved release target
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          APPROVED_SHA: ${{ inputs.approved_sha }}
+      - name: Release from main only
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
         run: |
-          if [[ "$GITHUB_REF" != "refs/heads/main" || "$APPROVED_SHA" != "$GITHUB_SHA" ]]; then
-            echo "::error::Select main and provide its full approved commit SHA."
-            exit 1
-          fi
+          echo "::error::Select main to release."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -57,32 +54,43 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Build and run browser tests
+        id: browser-tests
         run: pnpm test
+      - name: Keep the browser report from a failed run
+        if: failure() && steps.browser-tests.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ github.run_attempt }}
+          path: playwright-report
+          retention-days: 7
+      # A main push and a manual release both deploy these tested files.
       - name: Name the Pages artifact for this preparation attempt
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main'
         id: pages-artifact
         run: printf 'name=github-pages-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Package the static site
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_sha == github.sha
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           name: ${{ steps.pages-artifact.outputs.name }}
           path: apps/web/dist
           include-hidden-files: true
-
+          # GitHub waits up to 30 days for a release approval. The default is one day.
+          retention-days: 30
       - name: Package the verified build for retention
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: >
           python3 scripts/pages_release.py pack apps/web/dist pages-release
           "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
       - name: Transfer the tested release bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-pages-release
           path: pages-release
           if-no-files-found: error
           overwrite: true
+          retention-days: 30
 
   backfill:
     if: github.event_name == 'workflow_dispatch' && inputs.archive_source_run != ''
@@ -91,26 +99,31 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Recover the checked Pages artifact from the deployment run
+        id: source
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APPROVED_SHA: ${{ inputs.approved_sha }}
           SOURCE_RUN: ${{ inputs.archive_source_run }}
           ROLLBACK_BUILD: ${{ inputs.rollback_build }}
         run: |
-          if [[ -n "$ROLLBACK_BUILD" || ! "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ || ! "$SOURCE_RUN" =~ ^[0-9]+$ ]]; then
-            echo "::error::Enter a full approved SHA and a numeric Pages deployment run ID for backfill."
+          if [[ -n "$ROLLBACK_BUILD" || ! "$SOURCE_RUN" =~ ^[0-9]+$ ]]; then
+            echo "::error::Enter only a numeric Pages deployment run ID for backfill."
             exit 1
           fi
-          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"             --jq '[.path, .head_branch, .head_sha, .conclusion] | join(":")')"
-          source_jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?filter=all"             --jq '[.jobs[] | select(.conclusion == "success") | .name] | (index("check") != null and index("deploy") != null)')"
-          if [[ "$run" != ".github/workflows/check.yml:main:$APPROVED_SHA:success" || "$source_jobs" != "true" ]]; then
-            echo "::error::The approved SHA needs a successful build and Pages deploy in the same run."
+          source_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .head_sha)"
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" \
+            --jq '[.path, .head_branch, .conclusion] | join(":")')"
+          source_jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?filter=all" \
+            --jq '[.jobs[] | select(.conclusion == "success") | .name] | (index("check") != null and index("deploy") != null)')"
+          if [[ "$run" != ".github/workflows/check.yml:main:success" || "$source_jobs" != "true" ]]; then
+            echo "::error::The run needs a successful build and Pages deploy in the same run on main."
             exit 1
           fi
           gh run download "$SOURCE_RUN" --pattern 'github-pages*' --dir source-pages
@@ -126,7 +139,9 @@ jobs:
                   raise SystemExit("Pages artifact contains an unsupported entry.")
               archive.extractall("tested-pages", filter="data")
           PYTHON
-          python3 scripts/pages_release.py pack tested-pages pages-release             "$APPROVED_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+          python3 scripts/pages_release.py pack tested-pages pages-release \
+            "$source_sha" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+          printf 'sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
       - name: Transfer the recovered release bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -146,7 +161,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: pages-build-${{ inputs.approved_sha || github.sha }}
+      group: pages-build-${{ needs.backfill.outputs.source_sha || github.sha }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -160,8 +175,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BUILD_SHA: ${{ inputs.approved_sha || github.sha }}
+          BUILD_SHA: ${{ needs.backfill.outputs.source_sha || github.sha }}
         run: bash scripts/publish-pages-build.sh "$BUILD_SHA" pages-release
+
+  # Merging must never publish by itself. Without a reviewer on the environment,
+  # the deploy job would start at once, so a main push stops here instead.
+  approval-rule:
+    needs: archive
+    if: >-
+      always() && !cancelled() && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && needs.archive.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.rule.outputs.ready }}
+    steps:
+      - name: Confirm that a person has to approve the release
+        id: rule
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers="$(gh api "repos/$GITHUB_REPOSITORY/environments/github-pages" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length')" || reviewers=0
+          if [[ "$reviewers" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+            echo "Commit \`$GITHUB_SHA\` passed its checks and is waiting for approval. Open **Review deployments** on this run to release it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::Release skipped. Add a required reviewer to the github-pages environment to release from main. See docs/RELEASING.md.'
+          fi
 
   restore:
     if: github.event_name == 'workflow_dispatch' && inputs.rollback_build != '' && inputs.archive_source_run == ''
@@ -169,46 +212,51 @@ jobs:
     timeout-minutes: 10
     outputs:
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
+      build_sha: ${{ steps.build.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify and extract the approved release
+      - name: Verify and extract the selected release
+        id: build
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APPROVED_SHA: ${{ inputs.approved_sha }}
           ROLLBACK_BUILD: ${{ inputs.rollback_build }}
         run: |
-          expected_tag="pages-build-$APPROVED_SHA"
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::Dispatch Pages rollbacks from main."
             exit 1
           fi
-          if [[ ! "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]] ||
-            [[ "$ROLLBACK_BUILD" != "$APPROVED_SHA" && "$ROLLBACK_BUILD" != "$expected_tag" ]]; then
-            echo "::error::The rollback build must match the explicitly approved full source SHA."
+          build_sha="${ROLLBACK_BUILD#pages-build-}"
+          if [[ ! "$build_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Paste a full pages-build tag from the Releases page."
             exit 1
           fi
-          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$expected_tag" --jq '.object.type + ":" + .object.sha')"
-          if [[ "$ref" != "commit:$APPROVED_SHA" ]]; then
-            echo "::error::The release tag does not point to the approved source SHA."
+          tag="pages-build-$build_sha"
+          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.type + ":" + .object.sha')"
+          if [[ "$ref" != "commit:$build_sha" ]]; then
+            echo "::error::The release tag does not point to its source SHA."
             exit 1
           fi
-          if [[ "$(gh release view "$expected_tag" --json isDraft --jq .isDraft)" != "false" ]]; then
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" != "false" ]]; then
             echo "::error::The selected build does not have a published release."
             exit 1
           fi
-          gh release download "$expected_tag" --dir pages-release             --pattern 'pages-site.zip' --pattern 'SHA256SUMS' --pattern 'build.json'
-          python3 scripts/pages_release.py restore pages-release "$APPROVED_SHA" restored-pages
-          printf 'Approved rollback build: `%s` ([release](%s/%s/releases/tag/%s))\n'             "$APPROVED_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$expected_tag" >> "$GITHUB_STEP_SUMMARY"
+          gh release download "$tag" --dir pages-release \
+            --pattern 'pages-site.zip' --pattern 'SHA256SUMS' --pattern 'build.json'
+          python3 scripts/pages_release.py restore pages-release "$build_sha" restored-pages
+          printf 'sha=%s\n' "$build_sha" >> "$GITHUB_OUTPUT"
+          printf 'Rollback build: `%s` ([release](%s/%s/releases/tag/%s))\n' \
+            "$build_sha" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$tag" >> "$GITHUB_STEP_SUMMARY"
       - name: Transfer the verified release for live smoke tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verified-pages-rollback
+          name: verified-pages-release
           path: pages-release
           if-no-files-found: error
           overwrite: true
+          retention-days: 30
       - name: Name the Pages artifact for this preparation attempt
         id: pages-artifact
         run: printf 'name=github-pages-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
@@ -218,34 +266,40 @@ jobs:
           name: ${{ steps.pages-artifact.outputs.name }}
           path: restored-pages
           include-hidden-files: true
+          retention-days: 30
 
+  # Approval happens here. GitHub holds this job until a reviewer of the
+  # github-pages environment approves it. A manual run is itself a deliberate
+  # release, and still waits when the environment has a reviewer.
   deploy:
-    needs: [check, restore]
+    needs: [check, approval-rule, restore]
     if: >-
-      always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/main' && inputs.archive_source_run == '' &&
-      ((inputs.rollback_build == '' && inputs.approved_sha == github.sha && needs.check.result == 'success') ||
-       (inputs.rollback_build != '' && needs.restore.result == 'success'))
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && needs.approval-rule.outputs.ready == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.archive_source_run == '' &&
+        ((inputs.rollback_build == '' && needs.check.result == 'success') ||
+         (inputs.rollback_build != '' && needs.restore.result == 'success'))))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       pages: write
       id-token: write
+    # A newer release from main replaces one that is still waiting for approval.
     concurrency:
       group: github-pages
-      cancel-in-progress: false
+      cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Verify main still points to the approved commit
+      - name: Verify main has not moved since this run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           current_main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
           if [[ "$current_main" != "$GITHUB_SHA" ]]; then
-            echo "::error::Main has advanced since approval. Review its current commit and dispatch a new release."
+            echo "::error::Main has a newer commit. Approve the release on its run instead."
             exit 1
           fi
       - name: Deploy the checked build
@@ -255,39 +309,37 @@ jobs:
           artifact_name: ${{ needs.restore.outputs.pages_artifact || needs.check.outputs.pages_artifact }}
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: inputs.rollback_build != ''
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: inputs.rollback_build != ''
         with:
-          name: verified-pages-rollback
+          name: verified-pages-release
           path: pages-release
-      - name: Confirm the restored pages over HTTPS
-        if: inputs.rollback_build != ''
+      - name: Confirm the live pages over HTTPS
         env:
-          APPROVED_SHA: ${{ inputs.approved_sha }}
+          BUILD_SHA: ${{ needs.restore.outputs.build_sha || github.sha }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: python3 scripts/pages_release.py smoke pages-release "$APPROVED_SHA" "$PAGE_URL"
+        run: python3 scripts/pages_release.py smoke pages-release "$BUILD_SHA" "$PAGE_URL"
 
   record-rollback:
-    needs: deploy
-    if: inputs.rollback_build != ''
+    needs: [restore, deploy]
+    # The skipped check job would otherwise skip this one too.
+    if: always() && needs.restore.result == 'success' && needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     concurrency:
-      group: pages-build-${{ inputs.approved_sha }}
+      group: pages-build-${{ needs.restore.outputs.build_sha }}
       cancel-in-progress: false
     steps:
       - name: Link the verified rollback on its release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APPROVED_SHA: ${{ inputs.approved_sha }}
+          BUILD_SHA: ${{ needs.restore.outputs.build_sha }}
         run: |
-          tag="pages-build-$APPROVED_SHA"
+          tag="pages-build-$BUILD_SHA"
           body="$(gh release view "$tag" --json body --jq .body)"
           entry="- Verified Pages rollback [run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
           if ! grep -Fxq -- "$entry" <<< "$body"; then

@@ -1,20 +1,40 @@
 # Pages release and rollback
 
-## Deploy an approved commit
+Merging to `main` tests, builds and saves the site automatically. The release then waits for one approval. There is no SHA to enter.
 
-1. Review the checks for the exact commit on `main` and obtain explicit approval for production. Record the full approved SHA in the release discussion.
-2. Open [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml), select **Run workflow** on `main`, and enter that SHA in **approved_sha**. The workflow checks the approved SHA at dispatch and compares it with the current `main` tip again in the serialized deploy job. An older run or rerun fails if `main` has advanced. Review the new SHA and dispatch again.
-3. Verify the deploy job’s environment and SHA. Visit the public site over HTTPS, load the assets, and run `help`, `clear` and `banner` on desktop and a touch viewport. Record the run URL and smoke results. Preserve the approved build ZIP and its checksum in the owner’s durable storage before the Actions artifact expires.
+## Release
 
-PRs and pushes to `main` run the same validation. A passing push to `main` packages the tested `apps/web/dist` and publishes a build prerelease. A separate, approved dispatch publishes to Pages.
+1. Merge the PR. The [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml) run tests the commit, saves the build to Releases and pauses at **deploy**.
+2. Open that run and select **Review deployments → github-pages → Approve and deploy**. GitHub can also notify you when a review is waiting.
+3. The run publishes the same files it tested, then compares every live HTML page with them. It fails if a page differs.
+4. Open the site and run `help`, `clear` and `banner` in Terminal on desktop and a touch device.
 
-## Find a retained build
+To hold a change back, leave the run waiting or reject it. The next merge brings its own release with everything since. Only the latest `main` commit can be released, so an older waiting run is replaced or stops with a message. A merge during a deployment can cancel it, in which case approve the newer run. A request expires after 30 days.
 
-Each successful main build is recorded as `pages-build-<full-source-sha>` in [GitHub Releases](https://github.com/essarebano/essarebano.github.io/releases). The prerelease holds `pages-site.zip`, `SHA256SUMS`, and `build.json`. The metadata links the CI run and identifies the exact source revision. The release assets outlast the temporary Actions artifact.
+To release `main` again without a merge, select **Run workflow** and leave the fields empty.
 
-To retain an already deployed build while its original Pages artifact is still available, enter its approved source SHA and successful deployment run ID from the Actions URL in `approved_sha` and `archive_source_run`. The workflow checks the recorded main commit and requires a successful build and deployment in the same run. It then archives the exact files from that run. Backfill requires one available Pages artifact in the selected run. Leave `rollback_build` empty for backfill.
+## One-time setup
 
-To restore one of these releases, get explicit approval for its full source SHA. Run [Build and publish portfolio](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml) from current `main`. Enter the approved release source in `approved_sha` and its tag or full SHA in `rollback_build`. The workflow verifies the tag, source and archive checksum, then publishes the extracted files through the same Pages environment. Read the run summary for the archived source SHA. A successful rollback links back to its run in the release notes. The deploy job holds the deployment lock while checking the restored HTML routes over HTTPS. A failed live check after a completed deploy requires investigation of the live site.
+The approval comes from the `github-pages` environment. Until it has a reviewer, a merge saves the build, skips the release and leaves a warning on the run. **Run workflow** still releases, without a second approval.
+
+1. Open **Settings → Environments → github-pages**.
+2. Turn on **Required reviewers**, add yourself and save.
+3. Leave **Prevent self-review** off if you are the only reviewer. Otherwise you cannot approve your own merges.
+4. Keep deployment branches limited to `main`.
+
+## Roll back
+
+1. Find the build in [Releases](https://github.com/essarebano/essarebano.github.io/releases) and copy its `pages-build-…` tag.
+2. Select **Run workflow** on `main`, paste the tag into **rollback_build** and run it.
+3. Approve the deployment when it pauses.
+
+The workflow verifies the tag, source and checksum, publishes the saved files, compares the live pages and links the run from the release notes. The next approved merge replaces the rollback, so revert or fix the faulty change on `main` too. A failed live comparison after a completed deploy needs a look at the live site.
+
+## Saved builds
+
+Every passing `main` commit is kept as a `pages-build-<full-source-sha>` prerelease with `pages-site.zip`, `SHA256SUMS` and `build.json`. The metadata links the CI run and identifies the source commit. These files outlast the temporary Actions artifacts.
+
+A build deployed before this process can be saved while its Pages artifact is still available. Enter its successful deployment run ID in **archive_source_run** and leave **rollback_build** empty. The workflow reads the commit from that run and requires a successful build and deployment on `main`.
 
 Before using a release in production, rehearse the restore locally with the downloaded files:
 
@@ -37,7 +57,7 @@ The known 0.2.0 baseline is the Pages deployment of `5b9cb10e0360035d4a10fdd5557
    ```
 
    If the artifact is unavailable, check out the recorded baseline commit in a separate worktree and run `npm ci --ignore-scripts && npm run build` with Node 24. Use that output for comparison and local smoke tests.
-2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. After approval, merge the restoration and dispatch its new `main` SHA.
+2. Restore the known-good application in a PR on top of current `main`, keeping the manual release workflow intact. If restoring source from before the workspace migration, adapt the source and assets to the current `apps/web` build layout. Run the checks and compare the output with the baseline smoke results before approval. After approval, merge the restoration and approve its release.
 3. Verify the public SHA, repeat the browser smoke checks and record what was restored. A successful rebuild to serve locally verifies the recovery inputs, while a production rollback also requires its own approval and deployment.
 
 ### Local restoration rehearsal
@@ -62,4 +82,4 @@ Update the README in the implementation PR when an issue changes setup, features
 
 Run `pnpm build` in order. Vite cleans `apps/web/dist/` and emits the desktop, Terminal, 404 page and the professional directory indexes. The UI workspace then writes Storybook into `apps/web/dist/storybook/`. Upload and retain the whole directory. The Pages user site serves at the origin root. No rewrite or second deployment is required.
 
-Check `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/` with scripting disabled. Reload `/storybook/?path=/docs/controls-button--docs` with scripting enabled and check the themed example inside the iframe. Inspect the public examples before dispatch. The [content checklist](portfolio-os/CONTENT.md) still blocks verified-content sign-off. The existing rollback smoke check enumerates every HTML file in the restored archive, including nested indexes and Storybook’s iframe.
+Check `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/` with scripting disabled. Reload `/storybook/?path=/docs/controls-button--docs` with scripting enabled and check the themed example inside the iframe. Inspect the public examples before approving a release. The [content checklist](portfolio-os/CONTENT.md) still blocks verified-content sign-off. The live check enumerates every HTML file in the restored archive, including nested indexes and Storybook’s iframe.

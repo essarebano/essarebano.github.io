@@ -48,7 +48,11 @@ test('the homepage stays light, including its images and fonts', async ({
   });
   await page.goto('/');
   await expect(button(page, 'Start computer')).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  // goto waits for images. On a busy runner the networkidle event may never
+  // fire, even after every request has finished.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   const total = (await Promise.all(sizes)).reduce((sum, n) => sum + n, 0);
   expect(total).toBeGreaterThan(0);
   expect(total).toBeLessThan(100 * 1024);

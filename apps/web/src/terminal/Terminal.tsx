@@ -6,15 +6,15 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { commands } from '@portfolio/shell';
-import { version } from '../../../package.json';
-import { demoCommand } from './portfolio/demo';
-import { DemoCommand } from './portfolio/DemoCommand';
-import { guestFiles } from './adapters/guest-files';
-import { intent, professional, type Mood } from './terminal/dialogue';
-import { fileCommand, home, type FileResult } from './terminal/files';
-import { TerminalActions } from './terminal/TerminalActions';
-import { useCompanion } from './terminal/useCompanion';
-import './App.css';
+import { version } from '../../../../package.json';
+import { demoCommand } from '../portfolio/demo';
+import { DemoCommand } from '../portfolio/DemoCommand';
+import { guestFiles } from '../adapters/guest-files';
+import { intent, professional, type Mood } from './dialogue';
+import { fileCommand, home, type FileResult } from './files';
+import { TerminalActions } from './TerminalActions';
+import { useCompanion } from './useCompanion';
+import './terminal.css';
 
 const github = 'https://github.com/essarebano';
 
@@ -186,7 +186,7 @@ interface CommandHistory {
   limit: number;
 }
 
-export default function App({
+export default function Terminal({
   embedded = false,
   active = true,
   reduced = false,

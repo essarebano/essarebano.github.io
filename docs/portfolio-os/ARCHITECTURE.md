@@ -5,7 +5,9 @@ One pnpm workspace produces a static GitHub Pages site. React subscribes to a Zu
 
 ```mermaid
 flowchart TD
-  Visitor --> Desktop[React desktop host]
+  Visitor --> Office[Office homepage]
+  Office --> Desktop[React desktop host]
+  Visitor --> Desktop
   Visitor --> Pages[Static portfolio pages]
   Desktop --> Runtime[Window runtime]
   Runtime --> Zustand[Zustand vanilla store]
@@ -28,6 +30,8 @@ flowchart TD
 ```
 apps/web/build/          Markdown validation and static rendering
 apps/web/src/desktop/   app registry, windows, settings and host
+apps/web/src/office/    homepage room, 2D canvas and 3D scene
+apps/web/src/terminal/  Terminal, its standalone entry and companion
 apps/web/src/portfolio/ shared professional views
 apps/web/src/adapters/  guest storage
 packages/runtime/src/   headless windows and layout
@@ -48,7 +52,7 @@ The host composes the guest adapter and registry. The runtime supplies window st
 | Launch or focus | `desktop/apps.ts` → `desktop/main.tsx` → `@portfolio/runtime` → `WindowFrame` | None. Reopening reads the last floating bounds. |
 | Drag, tile or restore | The frame previews the gesture and the host derives the visible layout. `useWindowMotion` controls presentation. | A completed move or resize saves floating bounds. The layout preference has its own record. |
 | Save guest text | `desktop/FileApps.tsx` → `adapters/guest-files.ts` → `@portfolio/filesystem` → IndexedDB | A successful durable transaction replaces the revisioned guest snapshot. Session-only writes are labeled. |
-| Read a file from Terminal | `App.tsx` → the same filesystem instance in that page | Read-only. Desktop command history persists independently. |
+| Read a file from Terminal | `terminal/Terminal.tsx` → the same filesystem instance in that page | Read-only. Desktop command history persists independently. |
 | Open component docs | `/storybook/` → manager → story iframe | Public examples use static inputs. Keep guest data out of the catalog. |
 
 The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md) distinguishes current commands from future process services. The [shell parser](SHELL.md#s01-parser) has tests. Terminal dispatches the [command catalog](../../packages/shell/src/commands.ts) directly.
@@ -56,7 +60,7 @@ The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md)
 ## Reading the project file
 
 1. **Try in Terminal** offers `cat /portfolio/Projects/PortfolioOS.txt`. The visitor submits the command. The project link selects a fixed example and accepts no arbitrary command text.
-2. [Terminal](../../apps/web/src/App.tsx) sends the absolute path to the [file handler](../../apps/web/src/terminal/files.ts). It queues reads so a previous directory change finishes first.
+2. [Terminal](../../apps/web/src/terminal/Terminal.tsx) sends the absolute path to the [file handler](../../apps/web/src/terminal/files.ts). It queues reads so a previous directory change finishes first.
 3. The [filesystem](../../packages/filesystem/src/index.ts) reads the trusted text supplied by the [browser adapter](../../apps/web/src/adapters/guest-files.ts). The project file comes from the build. The read works with empty or unavailable guest storage.
 4. Terminal renders the result as plain text. **Back to project** returns to the article. On the desktop, **How this file is read** opens the walkthrough in the Architecture app.
 
@@ -88,7 +92,7 @@ The document picker also opens the build and release workflow and the issue depe
 
 ## Interpreting the diagrams
 
-The issue map captures planning dependencies. As of 14 December 2026, #9 had closed and the viewer was available independently of the planned monitor in #14. The build diagram summarizes the process. A main push retains a tested archive. A normal manual release checks and rebuilds the approved main commit. An approved rollback verifies and restores the selected retained files. See the [release runbook](../RELEASING.md).
+The issue map captures planning dependencies. As of 14 December 2026, #9 had closed and the viewer was available independently of the planned monitor in #14. The build diagram summarizes the process. A main push tests the build, retains it and waits for approval. Approval publishes those files. An approved rollback verifies and restores the selected retained files. See the [release runbook](../RELEASING.md).
 
 ## Target dependencies
 

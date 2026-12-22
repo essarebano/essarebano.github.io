@@ -204,7 +204,7 @@ test('keeps keyboard focus on the desktop while the Terminal chunk loads', async
   const gate = new Promise<void>((resolve) => {
     releaseChunk = resolve;
   });
-  await page.route('**/assets/App-*.js', async (route) => {
+  await page.route('**/assets/Terminal-*.js', async (route) => {
     await gate;
     await route.continue();
   });

@@ -113,7 +113,7 @@ test('a delayed app announces loading and reveals its content without stealing f
   const gate = new Promise<void>((resolve) => {
     resume = resolve;
   });
-  await page.route('**/assets/App-*.js', async (route) => {
+  await page.route('**/assets/Terminal-*.js', async (route) => {
     await gate;
     await route.continue();
   });
