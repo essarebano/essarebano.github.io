@@ -122,6 +122,17 @@ export function star(x, y, col, r = 2) {
   if (r > 2) rect(x - 1, y - 1, 3, 3, col);
 }
 
+// Centre rows of # marks on a point.
+export function glyph(rows, x, y, color) {
+  const left = Math.round(x - rows[0].length / 2),
+    top = Math.round(y - rows.length / 2);
+  rows.forEach((row, v) =>
+    [...row].forEach((mark, u) => {
+      if (mark === '#') rect(left + u, top + v, 1, 1, color);
+    }),
+  );
+}
+
 const displays = new Map();
 // Paint in a screen's native grid first, then project whole columns into the
 // room. Every glyph keeps the same thickness on both display orientations.

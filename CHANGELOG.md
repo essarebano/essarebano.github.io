@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Rebuilt Dedenne with a rounder body, dark-rimmed ears, barbed whiskers and a long tail. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. Dedenne now turns with the chair in both views.
+- Dedenne sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.
+- Smoothed the chair’s outline and its nudge, spin and flight. Liftoff blows smoke and embers, and landing kicks up dust.
+
 - Reduced the homepage plush image from 499 KB to 31 KB and added a check on homepage image and font size.
 - Added a description, canonical address and link preview text to every page. A preview image is still to come.
 - Made keyboard focus visible on the office controls by day, after starting the computer and on login. Escape and camera drags now dismiss office labels, and focus stays on or near a control after it reaches its limit or closes.

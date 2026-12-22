@@ -1,64 +1,11 @@
-import * as T from 'three';
-import plushURL from '../dedenne.webp';
 import { chairPose } from '../chair';
+import { plushAt } from '../dedenne/mood';
 import { group, box, rod, drum, shadow, ball } from './parts';
+import { burst } from './burst';
 
 const frame = '#30263b',
   chrome = '#74647a',
   fabric = '#624961';
-
-// Use the bundled plush's silhouette and colours. Distance to its outline
-// gives a rounded cross-section with thin edges, even for small details.
-function stuffedToy(image) {
-  const n = 40;
-  const source = document.createElement('canvas');
-  source.width = source.height = n;
-  const ctx = source.getContext('2d');
-  ctx.drawImage(image, 0, 0, n, n);
-  const data = ctx.getImageData(0, 0, n, n).data;
-  const solid = (x, y) =>
-    x >= 0 && y >= 0 && x < n && y < n && data[(x + n * y) * 4 + 3] > 120;
-  const mesh = new T.InstancedMesh(
-    new T.BoxGeometry(),
-    new T.MeshLambertMaterial(),
-    n * n,
-  );
-  const matrix = new T.Matrix4(),
-    color = new T.Color();
-  let count = 0;
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      if (!solid(x, y)) continue;
-      let distance = 0;
-      while (
-        distance < 10 &&
-        solid(x - distance, y) &&
-        solid(x + distance, y) &&
-        solid(x, y - distance) &&
-        solid(x, y + distance)
-      )
-        distance++;
-      const depth = Math.round(2 * Math.sqrt(distance * (20 - distance)));
-      const i = (x + n * y) * 4;
-      matrix.makeScale(0.86, 1, depth);
-      matrix.setPosition((x - n / 2) * 0.86, n / 2 - y, 0);
-      mesh.setMatrixAt(count, matrix);
-      mesh.setColorAt(
-        count++,
-        color.setRGB(
-          data[i] / 255,
-          data[i + 1] / 255,
-          data[i + 2] / 255,
-          T.SRGBColorSpace,
-        ),
-      );
-    }
-  mesh.count = count;
-  mesh.castShadow = true;
-  mesh.position.set(0, 62, 4);
-  mesh.rotation.set(-0.46, -0.26, 0, 'YXZ');
-  return mesh;
-}
 
 export function seat(root, state, repaint) {
   const shade = shadow(root, 141, 2.4, 115, 83, 76, 0.58);
@@ -102,20 +49,27 @@ export function seat(root, state, repaint) {
   }
   box(back, 0, 11, -4, 5, 25, 4, chrome, 1.5);
   shadow(swivel, 0, 43, 5, 36, 24);
-  const image = new Image();
-  image.onload = () => {
-    swivel.add(stuffedToy(image));
-    repaint();
-  };
-  image.src = plushURL;
+  // Draw the room first. Dedenne's model hops onto the seat once it arrives.
+  let poseToy;
+  import('./plush')
+    .then(({ plush }) => {
+      poseToy = plush(swivel, 0, 43, 6);
+      repaint();
+    })
+    .catch(() => {});
+  const drift = burst(root, state, [141, 2, 115]);
   return () => {
-    const { angle, lift, offset } =
+    const now = performance.now();
+    const { angle, lift, offset, sink } =
       state.motion && !state.reduceMotion
-        ? chairPose(state.motion, performance.now())
-        : { angle: 0, lift: 0, offset: 0 };
+        ? chairPose(state.motion, now)
+        : { angle: 0, lift: 0, offset: 0, sink: 0 };
     swivel.rotation.y = 1.075 + angle;
+    swivel.position.y = -sink;
     base.position.set(141 + offset / 2, 2 + lift, 115 - offset / 2);
     shade.scale.setScalar(1 - lift / 350);
     shade.material.opacity = 0.58 - lift * 0.003;
+    poseToy?.(plushAt(state, now));
+    drift();
   };
 }

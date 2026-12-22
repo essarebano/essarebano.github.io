@@ -1,14 +1,12 @@
 import * as T from 'three';
-import { group, bake } from './parts';
+import { group, bake, heightScale } from './parts';
 import { wall, pegboard, interior } from './interior';
 import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
+import { plushAt } from '../dedenne/mood';
 import { lighting, particles } from './lighting';
 import { dragToLook, every, nearby, watchSize } from '../view';
 
-// At 45 degrees azimuth and 30 degrees elevation this scale projects the
-// room onto the same 2:1 pixel grid used by the Canvas fallback.
-const heightScale = Math.sqrt(2 / 3);
 const centre = new T.Vector3(130, 77 * heightScale, 106);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
 const halfPi = Math.PI / 2;
@@ -43,7 +41,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const { main, side, notebook, input, status } = desk(root, state);
   const { broadcast, deck, led } = media(root, state);
   const updateProps = accessories(root, state);
-  const swivel = seat(root, state, relight);
+  const swivel = seat(root, state, restChair);
   bake(root);
   const updateLights = lighting(scene, root, state);
   const dust = particles(root, state);
@@ -207,7 +205,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   let previous = 0,
     request;
   const outsideDue = every(1000 / 6),
-    programsDue = every(1000 / 12);
+    programsDue = every(1000 / 12),
+    wakingDue = every(1000 / 30);
   function frame(t) {
     request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return;
@@ -221,7 +220,14 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
         tilt += (targetTilt - tilt) * blend;
         move(zoom);
       }
+      // Follow every frame of a push, then ease off as Dedenne settles.
+      const waking = wakingDue(t);
+      const dozing = plushAt(state, performance.now()).mood === 'asleep';
       if (state.motion) restChair();
+      else if (waking && !dozing) {
+        swivel();
+        dirty = true;
+      }
       seconds = t / 1000;
       // Each render draws the whole room, so repaint its screens together.
       if (outsideDue(t)) {
@@ -235,6 +241,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
         }
         if (state.channel !== 'off') broadcast.paint(seconds);
         dust(seconds);
+        // Breathing is too slight to redraw every shadow in the room.
+        if (dozing) swivel();
+        else if (!state.motion) relight();
         dirty = true;
       }
     }
