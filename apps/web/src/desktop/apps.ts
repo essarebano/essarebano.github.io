@@ -28,12 +28,6 @@ export const apps = [
     minimum: { width: 290, height: 220 },
   },
   {
-    id: 'settings',
-    title: 'Settings',
-    initial: { x: 45, y: 32, width: 420, height: 425 },
-    minimum: { width: 280, height: 230 },
-  },
-  {
     id: 'files',
     title: 'File explorer',
     initial: { x: 65, y: 50, width: 420, height: 390 },
@@ -45,11 +39,13 @@ export const apps = [
     initial: { x: 175, y: 95, width: 575, height: 430 },
     minimum: { width: 290, height: 260 },
   },
+  {
+    id: 'settings',
+    title: 'Settings',
+    initial: { x: 45, y: 32, width: 420, height: 425 },
+    minimum: { width: 280, height: 230 },
+  },
 ] satisfies (AppManifest & { id: IconName })[];
-
-export const launcherApps = apps.filter(
-  ({ id }) => id !== 'files' && id !== 'editor',
-);
 
 export interface RecoveryLink {
   label: string;

@@ -73,7 +73,7 @@ Work, contact and CV questions run a command in both modes. No email address is 
 - Use `help` for the catalog. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
 - Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. `ls` accepts `-a` for dotfiles and `-l` for type, access and size. File operations run in submission order. Text stays inert in the transcript.
-- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. The launcher and taskbar hide File explorer and Text editor. Use Terminal to navigate the files.
+- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. File explorer and Text editor use the same files, so `cat` reads what the editor saved.
 
 <details>
 <summary>Discovery walkthrough for reviewers (spoilers)</summary>
