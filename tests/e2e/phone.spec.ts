@@ -341,6 +341,44 @@ test('rotating with the keyboard on the menu bar moves it into the app', async (
   await expect(page.locator('#window-settings')).toBeFocused();
 });
 
+for (const [width, text] of [
+  [390, 24],
+  [390, 32],
+  [320, 32],
+])
+  test(`the office buttons stay on a ${width}px screen with ${text}px text`, async ({
+    page,
+    context,
+  }) => {
+    const device = await context.newCDPSession(page);
+    await device.send('Page.setFontSizes', {
+      fontSizes: { standard: text, fixed: text },
+    });
+    await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 38));
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => getComputedStyle(document.body).fontSize),
+    ).toBe(text + 'px');
+    const controls = await page.locator('header .controls > button').all();
+    const name = (await page.locator('header .brand').boundingBox())!;
+    expect(controls).toHaveLength(4);
+    for (const control of controls) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const box = (await control.boundingBox())!;
+      expect(
+        box.x >= name.x + name.width || box.y >= name.y + name.height,
+      ).toBe(true);
+    }
+    await button(page, 'Room settings').tap();
+    const settings = page.locator('#lighting');
+    await expect(settings).toBeInViewport({ ratio: 1 });
+    const last = (await controls[3].boundingBox())!;
+    expect((await settings.boundingBox())!.y).toBeGreaterThanOrEqual(
+      last.y + last.height,
+    );
+  });
+
 for (const width of [320, 360, 375, 390])
   test(`the office header fits one row of 44px buttons at ${width}px`, async ({
     page,

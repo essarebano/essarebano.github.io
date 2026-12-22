@@ -317,6 +317,47 @@ test('keeps the command input focused if it is selected just after launch', asyn
   await expect(input).toBeFocused();
 });
 
+for (const [width, height] of [
+  [1366, 650],
+  [1280, 560],
+])
+  test(`Terminal keeps its first line in view when the taskbar appears at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/desktop.html');
+    await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+    const input = page.getByRole('textbox', { name: 'Terminal command' });
+    await expect(input).toBeVisible();
+    // The first window's taskbar shortens the stage, sometimes only after the
+    // prompt has focus. Make that happen every time.
+    const pane = page.locator('.terminal');
+    await pane.evaluate((el) => {
+      const filler = document.createElement('div');
+      filler.style.height = '600px';
+      el.prepend(filler);
+      el.scrollTop = 0;
+    });
+    await input.evaluate((el) => el.focus({ preventScroll: true }));
+    const area = page.locator('.desk-area');
+    const before = (await area.boundingBox())!.height;
+    await page.locator('.desk-status').evaluate((el) => {
+      el.style.minHeight = el.getBoundingClientRect().height + 4 + 'px';
+    });
+    await expect
+      .poll(async () => (await area.boundingBox())!.height)
+      .toBe(before - 4);
+    // The stage is measured on the next frame.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    expect(await pane.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(input).toBeFocused();
+  });
+
 test('restores visible focus to a scrolled launcher shortcut', async ({
   page,
 }) => {

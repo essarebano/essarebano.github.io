@@ -801,6 +801,7 @@ function Desktop() {
               area={area}
               layer={layer + 1}
               compact={singleWindow}
+              keyboard={keyboardViewport}
               hasHome={compact}
               active={active?.id === win.id}
               tile={tiles?.get(win.id)}
