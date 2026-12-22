@@ -67,5 +67,35 @@ export default defineConfig({
         ];
       },
     },
+    {
+      name: 'portfolio-desktop-preload',
+      apply: 'build',
+      enforce: 'post',
+      // List the files desktop.html loads in the office page. Links inside a
+      // template stay inert until the office moves them into the document.
+      generateBundle(_, bundle) {
+        const page = (name: string) => {
+          const file = bundle[name];
+          if (file?.type !== 'asset') throw new Error('Missing ' + name);
+          return file;
+        };
+        const links = String(page('desktop.html').source)
+          .match(
+            /<link rel="(?:stylesheet|modulepreload)"[^>]*>|<script type="module"[^>]*>/g,
+          )
+          ?.map((tag) =>
+            tag
+              .replace('rel="stylesheet"', 'rel="preload" as="style"')
+              .replace('<script type="module"', '<link rel="modulepreload"')
+              .replace(' src=', ' href='),
+          );
+        if (!links?.length) throw new Error('desktop.html loads no files');
+        const office = page('index.html');
+        office.source = String(office.source).replace(
+          '</body>',
+          `<template id="desktop-files">${links.join('')}</template></body>`,
+        );
+      },
+    },
   ],
 });

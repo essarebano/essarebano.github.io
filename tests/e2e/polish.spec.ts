@@ -58,13 +58,15 @@ test('the homepage stays light, including its images and fonts', async ({
   expect(total).toBeLessThan(100 * 1024);
 });
 
-test('the office remembers a mute after a reload', async ({ page }) => {
+test('the office remembers the sound choice after a reload', async ({
+  page,
+}) => {
   await page.goto('/');
-  await button(page, 'Mute sound').click();
-  await page.reload();
   await button(page, 'Unmute sound').click();
   await page.reload();
-  await expect(button(page, 'Mute sound')).toBeVisible();
+  await button(page, 'Mute sound').click();
+  await page.reload();
+  await expect(button(page, 'Unmute sound')).toBeVisible();
 });
 
 test('keyboard focus stays visible from the office to login and back', async ({
@@ -75,7 +77,7 @@ test('keyboard focus stays visible from the office to login and back', async ({
   const start = button(page, 'Start computer');
   await start.focus();
   await page.keyboard.press('Enter');
-  const login = page.getByRole('link', { name: 'Log In' });
+  const login = page.getByRole('link', { name: 'Continue as guest' });
   await expect(login).toBeFocused();
   await expect(login).toHaveCSS('outline-style', 'dashed');
   await page.keyboard.press('Escape');
@@ -91,12 +93,12 @@ test('starting with a double-click shows no focus ring', async ({ page }) => {
     monitor.x + monitor.width / 2,
     monitor.y + monitor.height / 2,
   );
-  const login = page.getByRole('link', { name: 'Log In' });
+  const login = page.getByRole('link', { name: 'Continue as guest' });
   await expect(login).toBeFocused();
   await expect(login).not.toHaveCSS('outline-style', 'dashed');
 });
 
-test('Back to office stays clear of Log In on a short narrow screen', async ({
+test('Back to office stays clear of the guest panel on a short narrow screen', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -104,7 +106,7 @@ test('Back to office stays clear of Log In on a short narrow screen', async ({
   await page.goto('/');
   await button(page, 'Start computer').click();
   const login = (await page
-    .getByRole('link', { name: 'Log In' })
+    .getByRole('link', { name: 'Continue as guest' })
     .boundingBox())!;
   const back = (await page
     .getByRole('button', { name: /Back to office/ })

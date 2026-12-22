@@ -1,8 +1,9 @@
 import { claimPlayback, resumeAudio } from '../resumeAudio';
 
-// Original synth patches. Audio starts only on a user gesture.
+// Original synth patches. The room is silent until the visitor turns sound on,
+// and audio starts only on a user gesture.
 let context, master, bus, timer, step, resuming, musicFailed;
-export let muted = false;
+export let muted = true;
 export function startAudio() {
   if (muted) return false;
   try {
@@ -68,9 +69,9 @@ export function boot() {
   if (!startAudio()) return false;
   [110, 164.81, 220, 329.63, 415.3, 493.88, 659.25, 830.61].forEach((f, i) => {
     const t = i * 0.021;
-    tone(f, t, 4.9, 0.086, 'sine', master, 0.12);
-    tone(f * 1.003, t, 4, 0.031, 'triangle', master, 0.16);
-    tone(f * 2, t, 2, 0.026, 'sine', master, 0.09);
+    tone(f, t, 1.7, 0.086, 'sine', master, 0.12);
+    tone(f * 1.003, t, 1.4, 0.031, 'triangle', master, 0.16);
+    tone(f * 2, t, 0.9, 0.026, 'sine', master, 0.09);
   });
 }
 const progression = [

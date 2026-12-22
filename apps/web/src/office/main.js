@@ -23,11 +23,14 @@ import {
   writeOfficeMotion,
   readOfficeMuted,
   writeOfficeMuted,
+  readOfficeGuest,
+  writeOfficeGuest,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
+import landscape from '../desktop/coast.svg?no-inline';
 import { createArcade } from './arcade';
 
 const $ = (s) => document.querySelector(s);
@@ -168,12 +171,12 @@ for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
     'left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%';
   constellations[i % constellations.length].append(s);
 }
-if (readOfficeMuted()) audio.mute(true);
-function sound() {
-  audio.mute(!audio.muted);
-  writeOfficeMuted(audio.muted);
-  audio.chirp();
+if (readOfficeMuted() === false) audio.mute(false);
+function setMuted(muted) {
+  audio.mute(muted);
+  writeOfficeMuted(muted);
   updateSound();
+  refreshLabel('music');
 }
 function updateSound() {
   const b = $('#sound');
@@ -182,7 +185,10 @@ function updateSound() {
   b.setAttribute('aria-label', b.title);
 }
 updateSound();
-$('#sound').onclick = sound;
+$('#sound').onclick = () => {
+  setMuted(!audio.muted);
+  audio.chirp();
+};
 if (!document.fullscreenEnabled) $('#fullscreen').hidden = true;
 $('#fullscreen').onclick = async () => {
   try {
@@ -259,14 +265,22 @@ function setPlaying(playing) {
   scene.refresh('music');
 }
 function play() {
-  if (!state.playing && audio.muted) return toast('Unmute sound to play music');
+  // Asking for music also asks for sound, even after an earlier mute.
+  const unmuting = !state.playing && audio.muted;
+  if (unmuting) setMuted(false);
   function unavailable() {
     setPlaying(false);
     toast('Audio unavailable');
   }
   if (!audio.music(!state.playing, unavailable)) return unavailable();
   setPlaying(!state.playing);
-  toast(state.playing ? '♫  After Hours' : 'Music paused');
+  toast(
+    !state.playing
+      ? 'Music paused'
+      : unmuting
+        ? '♫  After Hours · Sound on'
+        : '♫  After Hours',
+  );
 }
 let sips = 0;
 function sip() {
@@ -539,7 +553,10 @@ function label(key) {
   if (key === 'handheld')
     return 'Steam Deck · ' + (state.deckOn ? 'On' : 'Off');
   if (key === 'bag' && state.bagOpen) return 'Close laptop bag';
-  if (key === 'music' && state.playing) return 'Pause music';
+  if (key === 'music') {
+    if (state.playing) return 'Pause music';
+    if (audio.muted) return 'Play music · Turns sound on';
+  }
   if (key === 'coffee' && state.empty) return 'Refill coffee';
   return targets[key][0];
 }
@@ -562,10 +579,10 @@ function tooltip(key, x, y) {
   }
 }
 const buttons = [];
-for (const [key, [name, x, y]] of Object.entries(targets)) {
+for (const [key, [, x, y]] of Object.entries(targets)) {
   const btn = document.createElement('button');
   btn.dataset.object = key;
-  btn.setAttribute('aria-label', name);
+  btn.setAttribute('aria-label', label(key));
   btn.onclick = (event) => activate(key, event);
   if (key === 'bag') btn.setAttribute('aria-expanded', 'false');
   btn.onfocus = () => tooltip(key, ...scene.project(key, x, y));
@@ -731,22 +748,36 @@ function zoom(inward, done) {
 
 function login() {
   if (phase !== 'boot') return;
-  cancelAnimationFrame(animation);
-  clearTimeout(bootTimer);
+  history.pushState({ office: 'login' }, '');
+  showLogin();
+}
+
+function showLogin() {
+  leaveRoom();
+  fetchDesktop();
+  phase = 'login';
   $('#boot').hidden = true;
   $('#skip').hidden = true;
   $('#room').hidden = true;
   $('#scene').hidden = true;
   $('#login').hidden = false;
-  phase = 'login';
   focusNext('#loginButton');
 }
 
-function enter() {
-  if (phase !== 'room') return;
-  phase = 'boot';
-  monitorTap = undefined;
+// Fetch what comes next during the zoom. The build lists the desktop's files
+// in an inert template, which is empty after the first call.
+function fetchDesktop() {
+  new Image().src = landscape;
+  const files = $('#desktop-files');
+  if (files) document.head.append(files.content);
+}
+
+// Stop everything the room is doing before another screen takes over.
+function leaveRoom() {
+  cancelAnimationFrame(animation);
+  clearTimeout(bootTimer);
   clearTimeout(idleTimer);
+  monitorTap = undefined;
   detail.hide();
   arcade.close();
   clearNotice();
@@ -760,12 +791,28 @@ function enter() {
   $('#toast').textContent = '';
   $('#room').inert = true;
   $('#room').classList.add('zoom');
-  if (state.playing) {
-    state.playing = false;
-    refreshLabel('music');
-    audio.music(false);
-    if (state.reduceMotion) scene.refresh();
+  stopMusic();
+}
+
+function stopMusic() {
+  if (!state.playing) return;
+  state.playing = false;
+  refreshLabel('music');
+  audio.music(false);
+  if (state.reduceMotion) scene.refresh();
+}
+
+function enter() {
+  if (phase !== 'room') return;
+  if (readOfficeGuest()) {
+    // The browser may restore this page later, so leave the room usable.
+    stopMusic();
+    location.assign(desktopAddress());
+    return;
   }
+  phase = 'boot';
+  leaveRoom();
+  fetchDesktop();
   // Unlock audio on the user gesture, then sound the chord when the display powers up.
   audio.startAudio();
   if (state.reduceMotion) {
@@ -777,22 +824,33 @@ function enter() {
   zoom(true, () => {
     $('#boot').hidden = false;
     audio.boot();
-    bootTimer = setTimeout(login, 950);
+    bootTimer = setTimeout(login, 400);
   });
 }
 $('#skip').onclick = login;
 $('#enter').onclick = enter;
 
-// The existing desktop already handles direct visits. Avoid replaying its boot after ours.
-$('#loginButton').onclick = (event) => {
+// The desktop has its own short boot for direct visits. Skip it after the office.
+function desktopAddress() {
   try {
     sessionStorage.setItem('portfolio.boot.v1', 'done');
+    return './desktop.html';
   } catch {
-    event.currentTarget.href = './desktop.html#office';
+    return './desktop.html#office';
   }
+}
+$('#loginButton').onclick = (event) => {
+  writeOfficeGuest();
+  const link = event.currentTarget;
+  link.href = desktopAddress();
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  // The desktop takes login's place in history, so Back returns to the office.
+  event.preventDefault();
+  location.replace(link.href);
 };
-function back() {
-  if (phase !== 'login') return;
+
+function showOffice() {
+  cancelAnimationFrame(animation);
   phase = 'leaving';
   $('#room').hidden = false;
   $('#scene').hidden = false;
@@ -811,6 +869,21 @@ function back() {
   if (state.reduceMotion) ready();
   else zoom(false, ready);
 }
+// Login owns one history entry. Every way back pops it, so none pile up.
+function back() {
+  if (phase !== 'login') return;
+  phase = 'leaving';
+  history.back();
+}
+function followHistory() {
+  if (history.state?.office === 'login') {
+    if (phase !== 'login') showLogin();
+  } else if (phase === 'login' || phase === 'leaving') showOffice();
+}
+window.addEventListener('popstate', followHistory);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) followHistory();
+});
 $('.back').onclick = back;
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -853,3 +926,5 @@ window.addEventListener('pageshow', updateMotion);
 updateMotion();
 $('#fallback').hidden = true;
 $('#room').hidden = false;
+// Reloading at login keeps login, with the office still one step back.
+followHistory();

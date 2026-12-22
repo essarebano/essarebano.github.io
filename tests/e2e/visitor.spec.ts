@@ -12,7 +12,7 @@ for (const direct of [true, false]) {
       await page.goto(direct ? '/projects/portfolio-os/' : '/');
       if (!direct) {
         await button(page, 'Start computer').click();
-        await page.getByRole('link', { name: 'Log In' }).click();
+        await page.getByRole('link', { name: 'Continue as guest' }).click();
         await expect(page).toHaveURL('/desktop.html');
         await button(page, 'Project explorer').click();
       }

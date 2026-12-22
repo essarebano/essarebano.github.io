@@ -110,7 +110,7 @@ export const readOfficeMotion = () =>
 export const writeOfficeMotion = (animate: boolean) =>
   writeRecord('office.motion.v1', animate);
 
-// Undefined until the visitor uses the speaker button in the room.
+// Undefined until the visitor turns sound on or off. The room then starts muted.
 export const readOfficeMuted = () =>
   readRecord(
     'office.muted.v1',
@@ -118,6 +118,12 @@ export const readOfficeMuted = () =>
   );
 export const writeOfficeMuted = (muted: boolean) =>
   writeRecord('office.muted.v1', muted);
+
+// Set once a visitor continues as a guest. Later starts skip the first trip.
+export const readOfficeGuest = () =>
+  readRecord('office.guest.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeGuest = () => writeRecord('office.guest.v1', true);
 
 export const historyLimit = 100;
 export const desktopHistory = {

@@ -9,7 +9,7 @@ test('opens a clean desktop through the office or directly', async ({
     if (path === '/') {
       await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
       await expect(page.locator('#boot')).toBeHidden();
-      await page.getByRole('link', { name: 'Log In' }).click();
+      await page.getByRole('link', { name: 'Continue as guest' }).click();
       await expect(page).toHaveURL('/desktop.html');
     }
     await expect(page.getByText('No open windows')).toBeVisible();
