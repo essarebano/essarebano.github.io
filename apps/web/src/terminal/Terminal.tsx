@@ -224,7 +224,7 @@ export default function Terminal({
     const saved = historyStore?.read() ?? [];
     setHistory(saved);
     recall.current = null;
-    inputRef.current?.focus();
+    focusPrompt();
   }
   function focusPrompt() {
     // On touch this would open the keyboard over the reply.
