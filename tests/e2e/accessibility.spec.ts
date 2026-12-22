@@ -187,6 +187,8 @@ for (const theme of ['light', 'dark'] as const) {
         'projects',
         'terminal',
         'architecture',
+        'files',
+        'editor',
         'settings',
       ]),
     );
@@ -212,6 +214,34 @@ for (const theme of ['light', 'dark'] as const) {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('img')).toBeVisible();
     await scan(page, `desktop full-screen diagram ${theme}`);
+
+    await page.reload();
+    const editor = await open(page, 'editor');
+    const content = editor.getByRole('textbox', { name: 'Content' });
+    const save = editor.getByRole('button', { name: 'Save', exact: true });
+    await content.fill('first');
+    await save.click();
+    await expect(editor.getByRole('status')).toHaveText('Saved.');
+    await scan(page, `desktop saved file ${theme}`);
+    await editor.getByRole('button', { name: 'Close Text editor' }).click();
+    await open(page, 'editor');
+    await content.fill('second');
+    await save.click();
+    await expect(
+      editor.getByRole('textbox', { name: 'Copy path' }),
+    ).toBeVisible();
+    await scan(page, `desktop editor conflict ${theme}`);
+    await editor.getByRole('button', { name: 'Close Text editor' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await scan(page, `desktop discard dialog ${theme}`);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.locator('#launch-files').click();
+    const files = page.locator('#window-files');
+    await files.getByRole('button', { name: 'My files' }).click();
+    await expect(
+      files.getByRole('button', { name: /^Untitled\.txt / }),
+    ).toBeVisible();
+    await scan(page, `desktop my files ${theme}`);
 
     await page.reload();
     const settings = await open(page, 'settings');
