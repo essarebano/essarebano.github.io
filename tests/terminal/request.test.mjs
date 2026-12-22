@@ -37,6 +37,7 @@ test('sentences that start with a command name are conversation', () => {
     'theme is too dark for me',
     'art is hard',
     'date night ideas',
+    'play with me',
   ])
     assert.equal(parse(line), null, line);
   assert.deepEqual(parse('cat two words.txt'), {
@@ -49,9 +50,23 @@ test('sentences that start with a command name are conversation', () => {
 });
 
 test('only recognized values may be remembered', () => {
-  for (const line of ['help', 'theme nord', 'man ls', 'man essa', 'art snail'])
+  for (const line of [
+    'help',
+    'theme nord',
+    'man ls',
+    'man essa',
+    'art snail',
+    'play',
+    'play rps',
+  ])
     assert.ok(durable(parse(line)), line);
-  for (const line of ['echo hi', 'say hi', 'theme secret', 'man secret'])
+  for (const line of [
+    'echo hi',
+    'say hi',
+    'theme secret',
+    'man secret',
+    'play secret',
+  ])
     assert.ok(!durable(parse(line)), line);
 });
 
@@ -136,9 +151,9 @@ test('replies accept the answers they ask for', () => {
 test('a game ends when the visitor asks to stop or changes the subject', () => {
   const start = (line) => startGame(line, 0, () => 0).game;
   for (const line of ['stop it', 'quit game', 'stop playing', 'how do i stop'])
-    for (const kind of ['knock knock', 'riddle', 'guess the number'])
+    for (const kind of ['knock knock', 'riddle', 'guess the number', 'rps'])
       assert.equal(playGame(start(kind), line).game, null, line);
-  for (const kind of ['knock knock', 'riddle', 'guess the number'])
+  for (const kind of ['knock knock', 'riddle', 'guess the number', 'rps'])
     assert.ok(changesSubject(start(kind), 'What is this built with?'), kind);
   for (const line of [
     'is it a keyboard?',

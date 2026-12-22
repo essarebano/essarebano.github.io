@@ -11,6 +11,7 @@ import {
   dot,
   gradient,
   glow,
+  star,
   ink,
   wood,
   darkwood,
@@ -20,6 +21,7 @@ import {
   pick,
 } from './pixel';
 import { controller } from './decor';
+import { demoRace } from './race';
 
 export const channelColor = {
   news: '#328bff',
@@ -489,8 +491,99 @@ function sciFi(t) {
   rect(4, 7, 13, 1, '#fe5c93');
   for (let i = 0; i < 3; i++) rect(72 + i * 4, 4, 3, 2, '#ffd46d');
 }
-export const channels = { news: newscast, reality, series, movie, game: sciFi };
-export function tv(mode, t) {
+
+// A sunny highway seen from behind the player's car. Depth follows perspective,
+// so traffic is slow to grow and quick to arrive.
+const paints = ['#ffd34f', '#f4f1ff', '#4fd8e8', '#ff9a3d', '#b98bff'];
+const horizon = 15,
+  bumper = 44,
+  depth = 6,
+  far = 1 / (1 + depth);
+const nearness = (z) => (1 / (1 + depth * z) - far) / (1 - far);
+const roadHalf = (near) => 3 + 35 * near;
+function vehicle(lane, z, color, truck = false) {
+  const near = nearness(z);
+  if (near <= 0) return;
+  const size = roadHalf(near) / 38;
+  const x = 43 + lane * roadHalf(near) * 0.64;
+  const base = horizon + (bumper - horizon) * near;
+  const px = (n) => Math.max(1, Math.round(n * size));
+  const part = (u, v, w, h, col) =>
+    rect(x + u * size, base - v * size, px(w), px(h), col);
+  part(-10, 1, 20, 2, '#1b1a2e88');
+  part(-9, 3, 4, 4, '#17162a');
+  part(5, 3, 4, 4, '#17162a');
+  if (truck) {
+    part(-9, 19, 18, 17, ink);
+    part(-8, 18, 16, 12, color);
+    part(-1, 18, 1, 12, '#00000040');
+    part(-8, 6, 16, 3, '#4a4660');
+  } else {
+    part(-9, 8, 18, 7, ink);
+    part(-6, 13, 12, 6, ink);
+    part(-5, 12, 10, 4, '#a9e6ff');
+    part(-8, 8, 16, 5, color);
+  }
+  part(-8, 6, 3, 2, '#ff3b4e');
+  part(5, 6, 3, 2, '#ff3b4e');
+}
+export function raceView(race) {
+  rect(0, 0, 87, 48, gradient(0, 0, 0, horizon, ['#3f8fe0', '#bdeeff']));
+  oval(70, 6, 4, 4, '#fff6c4');
+  for (let x = 0; x < 87; x++) {
+    const h = 3 + 2 * Math.sin(x * 0.17) + 1.5 * Math.sin(x * 0.41 + 2);
+    rect(x, horizon - h, 1, h, '#5a86b8');
+  }
+  for (let y = horizon; y < 48; y++) {
+    const near = (y - horizon + 0.5) / (bumper - horizon);
+    const z = (1 / (near * (1 - far) + far) - 1) / depth;
+    const band = Math.floor((z + race.distance) * 14) % 2 !== 0;
+    const half = roadHalf(near);
+    const edge = Math.max(1, half * 0.07);
+    rect(0, y, 87, 1, band ? '#58b45a' : '#4aa352');
+    rect(
+      43 - half - edge,
+      y,
+      2 * (half + edge),
+      1,
+      band ? '#f4f1ff' : '#e0485a',
+    );
+    rect(43 - half, y, 2 * half, 1, '#4c4a63');
+    if (band)
+      for (const side of [-1, 1])
+        rect(43 + side * half * 0.32, y, Math.max(1, near * 2), 1, '#f4f1ff');
+  }
+  const cars = [...race.cars].sort((a, b) => b.z - a.z);
+  const traffic = (behind) => {
+    for (const { lane, z, paint, truck } of cars)
+      if (z < 0 === behind) vehicle(lane, z, paints[paint], truck);
+  };
+  traffic(false);
+  vehicle(race.x, 0, '#e8283f');
+  traffic(true);
+  if (race.over) {
+    const x = 43 + race.x * roadHalf(1) * 0.64;
+    oval(x, 34, 11, 8, '#ff7a2f', '#ffd34f');
+    oval(x, 34, 6, 5, '#fff3b0');
+    for (const [u, v] of [
+      [-14, -7],
+      [13, -9],
+      [2, -14],
+      [15, 5],
+    ])
+      star(x + u, 34 + v, '#ffd34f', 2);
+  }
+}
+const channels = { news: newscast, reality, series, movie, game: sciFi };
+/** The PS4 plays the race, live or as a demo. The Steam Deck has its own game. */
+export function program(state, t) {
+  if (state.channel === 'game' && state.ps4)
+    // The demo keeps running until the visitor presses Start.
+    raceView(state.race?.seconds ? state.race : demoRace(t));
+  else channels[state.channel](t);
+}
+export function tv(state, t) {
+  const mode = state.channel;
   for (let x of [155, 221]) {
     line(P(x, 47, 19), P(x - 6, 37, 26), ink, 3);
     line(P(x, 47, 19), P(x + 5, 37, 23), ink, 3);
@@ -498,7 +591,7 @@ export function tv(mode, t) {
   box(145, 43, 14, 95, 55, 4, metal);
   const f = (u, v) => P(149 + u, 94 - v, 18);
   face(f(-2, 49), f(89, 49), 51, '#151326', ink);
-  if (mode !== 'off') display(...f(0, 0), 87, 48, 0.5, () => channels[mode](t));
+  if (mode !== 'off') display(...f(0, 0), 87, 48, 0.5, () => program(state, t));
   else {
     face(
       f(0, 48),

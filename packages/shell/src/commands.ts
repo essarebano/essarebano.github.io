@@ -20,6 +20,7 @@ export const commands = {
   theme: 'Change the terminal colors',
   art: 'Draw some ASCII art',
   say: 'Let the shell’s snail say something',
+  play: 'Play a short game',
   banner: 'Replay the welcome banner',
   clear: 'Clear the terminal',
   exit: 'Leave the current session',
@@ -37,6 +38,7 @@ export const usage: Partial<Record<CommandName, string>> = {
   theme: 'theme [name]',
   art: 'art [name]',
   say: 'say [text]',
+  play: 'play [game]',
 };
 
 /** Whole-word shortcuts. Only aliases of commands with usage accept arguments. */

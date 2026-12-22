@@ -390,6 +390,38 @@ test('Dedenne answers to its name, keeps the visitor’s and never leaves a dead
   await expect(last(page)).toContainText('unit tests');
 });
 
+test('Dedenne plays rock paper scissors in its own drawing', async ({
+  page,
+}) => {
+  await silence(page);
+  await page.addInitScript(() => (Math.random = () => 0));
+  await open(page);
+  await discover(page);
+  await button(page, 'Close Dedenne').click();
+  await run(page, 'play');
+  await button(page, 'Play with Dedenne').click();
+  await expect(last(page)).toContainText('Hello again');
+  await button(page, 'Rock paper scissors').click();
+  const panel = page.getByRole('region', { name: 'Terminal companion' });
+  await expect(panel.locator('.hands')).toBeVisible();
+  await button(page, 'Paper').click();
+  await expect(last(page)).toContainText(
+    'scissors! I picked rock. Your point.',
+  );
+  // One Dedenne plays, so the transcript holds words only.
+  await expect(last(page).locator('.hands')).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await button(page, 'Scissors').click();
+  // Neither the words nor the mood give the throw away early.
+  await expect(last(page).locator('strong')).toHaveText(/^Dedenne\s*$/);
+  await expect(last(page).locator('strong')).toContainText('delighted');
+  await expect(last(page)).toContainText('You 1, me 1.');
+  await run(page, 'projects');
+  await expect(panel.locator('.hands')).toHaveCount(0);
+  await expect(panel.locator('.dedenne')).toBeVisible();
+});
+
 test('Dedenne has a moving face that follows the mood, the prompt and a pause', async ({
   page,
 }) => {

@@ -1,5 +1,6 @@
 import type { Mood } from './dialogue.ts';
 import { canvas, type Run } from './canvas.ts';
+import { beat, type Duel } from './hands-art.ts';
 
 // Dedenne drawn in text, with a face that moves. Every feature is a number, so
 // one expression can melt into the next. The shapes match the plush in the
@@ -46,6 +47,11 @@ export interface Pose {
   sparks: number;
   snooze: number;
   wonder: number;
+  /** One paw held out to play, from tucked in to stretched, and its throw. */
+  reach: number;
+  lift: number;
+  paper: number;
+  scissors: number;
 }
 const rest: Pose = {
   bob: 0,
@@ -66,6 +72,10 @@ const rest: Pose = {
   sparks: 0,
   snooze: 0,
   wonder: 0,
+  reach: 0,
+  lift: 0,
+  paper: 0,
+  scissors: 0,
 };
 
 /** A blink every few seconds, sometimes twice. */
@@ -180,6 +190,63 @@ export function pose(mood: Mood, t: number): Pose {
   }
 }
 
+/** Dedenne playing rock paper scissors. While it counts, its whole body bounces
+ * and the throw stays hidden. Then it shows its paw and reacts. */
+export function duelPose(
+  duel: Duel,
+  counting: boolean,
+  mood: Mood,
+  t: number,
+): Pose {
+  const hop = abs(sin((t / beat) * PI));
+  const ready: Pose = { ...pose('calm', t), reach: 1, gazeX: -0.8, gazeY: 0.3 };
+  if (counting)
+    return {
+      ...ready,
+      bob: -hop * 1.2,
+      squash: 0.05 - hop * 0.08,
+      perk: 0.3 + hop * 0.5,
+      lift: hop * 1.6,
+      lids: 1,
+      mouth: 0.4,
+      whiskers: 0.3 * sin(t / 90),
+    };
+  if (!duel.mine) return ready;
+  const paw = {
+    reach: 1,
+    lift: 0.6,
+    paper: Number(duel.mine === 'paper'),
+    scissors: Number(duel.mine === 'scissors'),
+  };
+  // A moment to look at both throws before it knows who won.
+  if (t < 450) return { ...ready, ...paw, lids: 1, mouth: 0.2 };
+  const since = t - 450;
+  if (duel.won === null) {
+    // The same idea at the same time makes static jump off its cheeks.
+    const curious = pose('curious', since);
+    return { ...curious, ...paw, wonder: 0, sparks: 1, glow: 0.7, lids: 1 };
+  }
+  if (!duel.won) return { ...pose('delighted', since), ...paw };
+  // A short pout, then it is a good sport about it.
+  if (since > 2200) return { ...pose(mood, since), ...paw };
+  return {
+    ...ready,
+    ...paw,
+    lift: -0.6,
+    bob: 0.7,
+    tilt: 0.05 * sin(since / 260),
+    left: 0.34,
+    right: 0.34,
+    perk: -0.9,
+    lids: 0.55,
+    gazeX: 0.2,
+    gazeY: 0.8,
+    smile: -0.9,
+    whiskers: -0.5,
+    glow: 0.4,
+  };
+}
+
 /** The most expressive moment of each mood, for a face that holds still. */
 export const telling: Record<Mood, number> = {
   calm: 300,
@@ -268,6 +335,27 @@ function face(p: Pose, x: number, y: number): Spot | null {
   return null;
 }
 
+function throwing(p: Pose, x: number, y: number): Spot | null {
+  const [hx, hy] = [-2.7 - p.reach * 8, 8.4 - p.lift - p.reach * 0.6];
+  const claws = [
+    ...[-2.1, -0.75, 0.75, 2.1].map((dy) => [2.7 * p.paper, dy * p.paper]),
+    ...[-1.9, 1.5].map((dy) => [4 * p.scissors, dy * p.scissors]),
+  ];
+  const at = [x, y];
+  for (const [out, dy] of claws)
+    if (
+      out > 0.4 &&
+      onLine(at, [hx - 0.6, hy + dy * 0.45], [hx - out - 0.6, hy + dy], 0.52)
+    )
+      return { role: 'cream', light: 0.8 - dy * 0.05 };
+  const size = 1.5 + p.reach * 0.5;
+  const [px, py] = [(x - hx) / size, (y - hy) / (size * 0.92)];
+  if (px * px + py * py < 1) return ball('cream', px, py, 0.15);
+  if (onLine(at, [-5.5, 8.2], [hx + 1, hy], 1.15))
+    return { role: 'fur', light: 0.55 - (y - hy) * 0.18 };
+  return null;
+}
+
 function look(p: Pose, sx: number, sy: number): Spot | null {
   // Lean around the hips, then breathe.
   const [ox, oy] = [sx, sy - 9 - p.bob];
@@ -302,8 +390,13 @@ function look(p: Pose, sx: number, sy: number): Spot | null {
     )
       return solid('coal');
   }
+  // The paw it plays with, held out towards the visitor's hand
+  if (p.reach > 0.05) {
+    const spot = throwing(p, x, y);
+    if (spot) return spot;
+  }
   // Paws held over the belly
-  for (const side of [-1, 1]) {
+  for (const side of p.reach > 0.05 ? [1] : [-1, 1]) {
     const [hx, hy] = [(x - side * 2.7) / 1.5, (y - 8.4) / 1.15];
     if (hx * hx + hy * hy < 1) return ball('cream', hx, hy, 0.15);
   }

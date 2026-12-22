@@ -28,6 +28,7 @@ import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
+import { createArcade } from './arcade';
 
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,6 +47,7 @@ const state = {
   time: period,
   channel: tvMode(period),
   ps4: false,
+  race: null,
   deckOn: activity(period) === 'evening',
   portraitOn: true,
   sleeping: false,
@@ -62,6 +64,7 @@ const detail = createDetail(
   (...anchor) => scene.project(...anchor),
   state,
 );
+const arcade = createArcade($('#race'), state, () => scene.refresh('tv'));
 const tip = $('#tooltip');
 const touch = matchMedia('(pointer:coarse)').matches;
 const monitorHint = touch
@@ -325,6 +328,11 @@ function changeTV(channel, ps4 = false) {
   audio.chirp(390, 520);
   toast(channels[channel]);
 }
+function playRace(event) {
+  changeTV('game', true);
+  // Pointer visitors return to the room, keyboard visitors to the console.
+  arcade.open(event.target === scene.canvas ? null : event.target);
+}
 function cycleTV() {
   const next = {
     off: 'news',
@@ -515,8 +523,8 @@ const targets = {
   ],
   pegboard: ['Controller pegboard', ...pegCenter, cycleTV],
   tv: ['Cycle TV channel', ...television, cycleTV],
-  gamepad: ['Game controller', ...gamepadCenter, () => changeTV('game', true)],
-  ps4: ['Play on PS4', ...consoleCenter, () => changeTV('game', true)],
+  gamepad: ['Game controller', ...gamepadCenter, playRace],
+  ps4: ['Play on PS4', ...consoleCenter, playRace],
   handheld: ['Steam Deck', ...handheld, toggleDeck],
   chair: ['Spin chair with Dedenne', seat[0], seat[1] - 60, spinChair],
 };
@@ -607,6 +615,7 @@ function objectAt(x, y) {
 function activate(key, event) {
   if (phase !== 'room') return;
   detail.hide();
+  arcade.close();
   clearNotice();
   $('#toast').textContent = '';
   if (['board', 'calendar', 'clock'].includes(key)) tip.hidden = true;
@@ -739,6 +748,7 @@ function enter() {
   monitorTap = undefined;
   clearTimeout(idleTimer);
   detail.hide();
+  arcade.close();
   clearNotice();
   setMenu(false);
   if (state.sleeping) {
@@ -804,6 +814,7 @@ function back() {
 $('.back').onclick = back;
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (lighting.hidden && arcade.close(true)) return;
   if (!lighting.hidden) {
     setMenu(false);
     timeControl.focus();

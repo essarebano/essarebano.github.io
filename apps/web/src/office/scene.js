@@ -134,7 +134,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   layer(null, 11, () => sunbeams(state.time));
   layer(null, 12, mediaUnit);
   layer('ps4', 13, () => ps4(state.ps4));
-  const tvLayer = layer('tv', 14, (_, t) => tv(state.channel, t));
+  const tvLayer = layer('tv', 14, (_, t) => tv(state, t));
   layer('handheld', 15, () => steamDeck(state.deckOn));
   layer('gamepad', 16, gamepad);
   layer(null, 20, desk);

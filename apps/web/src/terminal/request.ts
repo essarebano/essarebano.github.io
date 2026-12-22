@@ -6,6 +6,7 @@ import {
   type CommandName,
 } from '@portfolio/shell';
 import { isArt } from './art.ts';
+import { isGame } from './chat.ts';
 import { intent } from './dialogue.ts';
 import { isTheme } from './themes.ts';
 
@@ -40,7 +41,7 @@ export function parse(line: string): Call | null {
   const arg = request.slice(word.length).trimStart();
   if (arg.trim() && !Object.hasOwn(usage, name)) return null;
   // These take one word, so “theme is too dark for me” is a remark.
-  if (/^(man|theme|art)$/.test(name) && /\s/.test(arg.trim())) return null;
+  if (/^(man|theme|art|play)$/.test(name) && /\s/.test(arg.trim())) return null;
   return { command, arg };
 }
 
@@ -63,6 +64,7 @@ export function correction(line: string, names: readonly string[]) {
     (name === 'man' && Object.hasOwn(commands, rest.toLowerCase())) ||
     (name === 'theme' && isTheme(rest.toLowerCase())) ||
     (name === 'art' && isArt(rest.toLowerCase())) ||
+    (name === 'play' && isGame(rest.toLowerCase())) ||
     (/^(ls|cat|cd|tree)$/.test(name) &&
       /^(\S*[./~]\S*|-\w+|[A-Z]\S*)/.test(rest));
   return fits ? name : null;
@@ -78,5 +80,6 @@ export function durable({ command, arg }: Call) {
     return value === 'essa' || Object.hasOwn(commands, value);
   if (command === 'theme') return isTheme(value);
   if (command === 'art') return isArt(value);
+  if (command === 'play') return isGame(value);
   return true;
 }

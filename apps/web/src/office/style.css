@@ -448,6 +448,66 @@ body:is([data-time='morning'], [data-time='day'])
   object-fit: cover;
   margin-bottom: 8px;
 }
+/* The TV up close, for playing the race. */
+#race {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  margin: auto;
+  /* Fits the screen, with room for the score, message and buttons. */
+  width: min(696px, 100vw - 24px, (100dvh - 200px) * 87 / 48);
+  min-width: 250px;
+  height: fit-content;
+  padding: 10px;
+  background: #1c1a30;
+  border: 3px solid var(--edge);
+  box-shadow:
+    0 0 0 3px #8f8092,
+    0 8px 0 3px #1a122a88;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#race canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+#race p {
+  min-height: 1em;
+  margin: 10px 0;
+  text-align: center;
+  color: var(--yellow);
+}
+.race-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.race-bar b {
+  font-weight: 400;
+  color: var(--yellow);
+}
+.race-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--plum);
+}
+#race canvas + p + .race-bar button {
+  flex: 1;
+}
+.race-bar [data-race='start'] {
+  background: var(--yellow);
+  color: #302035;
+}
+#race button:focus-visible {
+  outline-offset: 2px;
+}
+@media (max-height: 420px) {
+  #race p {
+    margin: 4px 0;
+  }
+}
 #tvNotice:not(:empty) {
   transform-origin: top right;
   transform: skewY(26.565deg);

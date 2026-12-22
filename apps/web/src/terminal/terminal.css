@@ -304,9 +304,46 @@
 .dedenne [data-role='sleep'] {
   color: var(--cyan);
 }
+/* Two hands play rock paper scissors. 88 columns always fit the pane. */
+.hands {
+  --skin: var(--cyan);
+  font-size: min(1.75cqw, 1.1vh, 0.5rem);
+  line-height: 1.2;
+  user-select: none;
+}
+.hands [data-role='me'] {
+  --skin: var(--pink);
+}
+.hands [data-role='you'],
+.hands [data-role='me'] {
+  color: var(--skin);
+  background: color-mix(in srgb, var(--skin) 38%, var(--terminal));
+}
+.hands [data-role='cuff'] {
+  color: var(--muted);
+  background: var(--rule);
+}
+.hands [data-role='spark'] {
+  color: var(--gold);
+}
+.players {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+/* Dedenne plays one side, so both drawings share a scale. */
+.duel {
+  display: flex;
+  align-items: flex-end;
+}
+.duel :is(.hands, .dedenne) {
+  font-size: min(0.95cqw, 0.9vh, 0.4375rem);
+}
 /* Both drawings mean little in a single forced color. */
 @media (forced-colors: active) {
   .globe,
+  .hands,
   .dedenne {
     forced-color-adjust: none;
     background: var(--terminal);
@@ -798,6 +835,17 @@
 @container (width < 30rem) {
   .companion-panel .dedenne {
     font-size: min(1.25cqw, 0.9vh);
+  }
+  /* A match needs the full width, with the buttons below it. */
+  .companion-panel:has(.duel) {
+    flex-wrap: wrap;
+  }
+  .companion-panel .duel :is(.hands, .dedenne) {
+    font-size: min(1.5cqw, 0.9vh);
+  }
+  .companion-panel .duel .scene-control {
+    position: absolute;
+    margin: 0;
   }
   /* Below the drawing here, where it would cover Dedenne. */
   .companion-panel .scene-control {

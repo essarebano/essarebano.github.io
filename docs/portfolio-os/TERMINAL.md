@@ -19,6 +19,19 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 
 Dedenne is drawn the same way and sits above the prompt while open. [Watch it](evidence/terminal/dedenne.gif). The six moods are calm, bright, sleepy, cozy, curious and delighted. Each has its own eyes, ears, mouth and movement, and one melts into the next. Dedenne blinks, breathes, looks down at what you type and shapes its mouth to each letter of a reply. **Pause Dedenne** holds it still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
 
+## Games
+
+`play` lists the games. `play rps`, `play riddle`, `play number` and `play knock` start one, and so does asking in plain words. **Stop playing**, “stop” or Ctrl+C leaves. After the postcard is found, the list also offers **Play with Dedenne**.
+
+Rock paper scissors is best of five. The first to three wins takes the match, and ties are replayed. Typing a hand such as “rock” starts a match with that throw.
+
+| Mode | What moves |
+| --- | --- |
+| Standard prompt | Two hands shake three times, then throw. The winner moves in and the loser drops back. |
+| With Dedenne open | Dedenne plays your hand from its own drawing. It bounces and counts aloud, throws a paw, then cheers, pouts or crackles with static on a tie. |
+
+The words wait for the reveal, but a screen reader gets the result at once. The two hands stop within four seconds. Dedenne keeps its **Pause** button. Reduced motion shows the result straight away.
+
 ## Shell habits that work
 
 | Input | Result |
@@ -42,7 +55,7 @@ Known commands turn green as you type. A failed command shows its status beside 
 | “Can I see your CV?”, “Are you open to work?” | Runs the matching command with a link. If something isn’t published, it says so. | Same answer |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | Dedenne’s own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
-| “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice |
+| “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
@@ -80,6 +93,7 @@ See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evide
 | `help`, `man [command]`, `history`, `date`, `clear`, `exit` | Shell basics. Try `man essa`. |
 | `echo [text]` | Print quoted text and `$HOME`, `$PWD`, `$USER`, `$SHELL` or `$THEME` |
 | `neofetch`, `theme [name]`, `art [name]`, `say [text]`, `banner` | Summary, colors and ASCII art |
+| `play [game]` | List the [games](#games) or start one |
 
 `echo` uses the [parser](SHELL.md#s01-parser) for quotes and variables. Pipes, redirects and chained commands are refused with an explanation until [#13](https://github.com/essarebano/essarebano.github.io/issues/13) adds an interpreter.
 
@@ -92,8 +106,9 @@ Approved content for `projects`, `skills` and `experience` is tracked in [#8](ht
 | `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
 | `Output.tsx` | Render the prompt, banner and the output of each command. |
 | `globe.ts`, `world.ts` and `Scene.tsx` | Compute a frame of the globe from the coastlines, and show it. |
-| `dedenne-art.ts` and `Dedenne.tsx` | Compute a face for a mood, and show it. |
-| `canvas.ts` and `Motion.tsx` | Hold the character grid, clock and pause button that both drawings share. |
+| `dedenne-art.ts` and `Dedenne.tsx` | Compute a face for a mood or a throw, and show it. |
+| `hands-art.ts` and `Hands.tsx` | Compute the hands for rock paper scissors, and show them. |
+| `canvas.ts` and `Motion.tsx` | Hold the character grid, clock and pause button that the drawings share. |
 | `chat.ts` | Hold the standard prompt’s conversation, follow-ups and the shared games. |
 | `dialogue.ts` | Match phrases to fixed commands for both modes and choose Dedenne’s replies. Future intents should return an explicit known action or plain text. |
 | `request.ts` | Tell commands from sentences, correct typos and decide which lines may be remembered. |
@@ -105,7 +120,7 @@ Approved content for `projects`, `skills` and `experience` is tracked in [#8](ht
 | `TerminalActions.tsx` | Offer contextual controls that work with a keyboard or touch. |
 | `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio when the visitor opens the companion or turns sound on, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
 
-The desktop keeps up to 100 recognized commands in `portfolio.terminal.history.v1`. File commands and their paths join it once they succeed. Text given to `echo` and `say`, and any value `man`, `theme` or `art` doesn’t know, is left out. The visitor’s name, the current topic and games stay in memory. `portfolio.terminal.theme.v1` holds a theme other than Dracula. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.
+The desktop keeps up to 100 recognized commands in `portfolio.terminal.history.v1`. File commands and their paths join it once they succeed. Text given to `echo` and `say`, and any value `man`, `theme`, `art` or `play` doesn’t know, is left out. The visitor’s name, the current topic and games stay in memory. `portfolio.terminal.theme.v1` holds a theme other than Dracula. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.
 
 `portfolio.terminal.discovery.v1` contains a friendship count, last visit time, hint and letter state, pending topic and visited topic identifiers. Activation resets on a fresh launch. `portfolio.terminal.voice.v1` stores only an explicit mute, and **Forget discovery** removes it. If storage fails, the app reports temporary progress or a failed deletion. Storage is local to the site origin and user-editable. Discovery has no security privileges. There is no tracking of activity in other apps.
 

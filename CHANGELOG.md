@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With Dedenne open, it bounces, throws a paw and reacts to the result.
+- Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.
+
 - Replaced the Terminal’s block-letter banner with a turning globe. Green continents, ESSA in red around the equator and gold city lights follow the visitor’s clock. It can be paused, and `exit` leaves one light on.
 - Dedenne has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
 - Terminal now fills its window, with a powerline prompt, live command coloring, a shortcut strip and five themes.

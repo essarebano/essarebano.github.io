@@ -194,7 +194,6 @@ const jokes = [
   'I told the folder a secret. Now it’s a hidden file.',
   'My favorite key? Tab. It finishes my… sentences.',
 ];
-const hands = ['rock', 'paper', 'scissors'];
 type Line = string | string[];
 const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [
@@ -212,11 +211,6 @@ const chat: [RegExp, Mood | null, Line, ArtName?][] = [
     /^(ha(ha)+|hehe|lol|lmao|(that('s| is| was) )?funny)$/,
     'delighted',
     ['Hehe! I have more. Ask for a joke.', 'You laughed! My ears are up.'],
-  ],
-  [
-    /^(play|play with me|let('s|s) play|play a game|i('m| am) bored|bored)$/,
-    'delighted',
-    'Yes! Rock, paper or scissors? Type one and I’ll pick mine.',
   ],
   [
     /^(i('m| am)|i feel|feeling) (\w+ )?(sad|down|lonely|upset|anxious|stressed|unhappy)( today| now| tonight)?$/,
@@ -368,18 +362,6 @@ const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [/^(sorry|i('m| am) sorry)$/, 'cozy', 'All forgiven. Snack?'],
 ];
 function smallTalk(q: string, turn: number) {
-  const mine = hands[turn % 3];
-  const yours = hands.indexOf(q);
-  if (yours >= 0) {
-    const result = (yours - (turn % 3) + 3) % 3;
-    return {
-      text:
-        `I picked ${mine}. ` +
-        ['A tie! Again?', 'You win! Rematch?', 'I win! Rematch?'][result],
-      mood: (result === 2 ? 'delighted' : 'bright') as Mood,
-      art: undefined,
-    };
-  }
   const match = chat.find(([test]) => test.test(q));
   if (!match) return;
   const [, mood, line, art] = match;
