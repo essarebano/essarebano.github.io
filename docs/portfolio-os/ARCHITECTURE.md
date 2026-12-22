@@ -77,7 +77,7 @@ The [content guide](CONTENT.md) describes the current Markdown subset. Vite vali
 
 ## Persistence
 
-The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling, snapping and maximizing never write geometry. Only guest files and open edits are cleared on a confirmed file reset. Fresh loads start with no windows or jobs.
+The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Its theme is `auto`, `light` or `dark`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling, snapping and maximizing never write geometry. A confirmed [desktop reset](DESIGN.md#reset) clears guest files, then every `portfolio.` record except the office’s. Fresh loads start with no windows or jobs.
 
 The adapter keeps separate versioned records for preferences, each app’s four floating bounds and the most recent 100 recognized desktop commands (up to 160 characters per entry). It writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. Natural questions, drafts and transcripts stay in memory. Discovery progress uses a separate `portfolio.terminal.discovery.v1` record. The standalone terminal uses its own transient history.
 

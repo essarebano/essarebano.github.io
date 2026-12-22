@@ -41,6 +41,9 @@
   display: grid;
   place-items: center;
 }
+.desk-menu .menu-trigger {
+  white-space: nowrap;
+}
 .desk-menu .menu-trigger:not(:has(.desk-mark))::after {
   content: '';
   display: inline-block;
@@ -374,10 +377,51 @@
 
 .desk-settings p {
   max-width: 48ch;
+  margin-block: 0.5rem;
   font-size: 0.875rem;
 }
 
-.desk-storage-warning {
+.desk-settings h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.desk-settings section + section {
+  margin-top: 1.5rem;
+}
+
+.desk-dialog {
+  width: min(27rem, 100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 #19263366;
+}
+
+.desk-dialog::backdrop {
+  background: #14263799;
+}
+
+.desk-dialog ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.desk-dialog li {
+  margin-block: 0.3rem;
+}
+
+.desk-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.desk-notice:not(:empty) {
   flex-basis: 100%;
   padding-block: 0.35rem;
 }
@@ -565,12 +609,11 @@
       max(0.25rem, env(safe-area-inset-right));
   }
 }
+/* The menus and Home need the room. Screen readers keep the heading. */
 @media (max-width: 355px) {
-  .desk-menu {
-    gap: 0.15rem;
-  }
   .desk-menu h1 {
-    font-size: 0.8rem;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 550px) {

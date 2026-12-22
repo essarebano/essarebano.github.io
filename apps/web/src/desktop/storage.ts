@@ -45,8 +45,39 @@ function writeRecord<T>(key: string, value: T) {
   }
 }
 
+const forgetters = new Set<() => void>();
+/** For modules that keep their own copy while storage is failing. */
+export function onReset(forget: () => void) {
+  forgetters.add(forget);
+}
+
+/**
+ * Forgets every desktop and Terminal record. The office keeps its own choices,
+ * which have their controls in the room. Returns false if storage refuses.
+ */
+export function clearDesktopRecords() {
+  const office = 'office.';
+  for (const key of memory.keys())
+    if (!key.startsWith(office)) memory.delete(key);
+  forgetters.forEach((forget) => forget());
+  try {
+    for (const key of Object.keys(localStorage))
+      if (
+        key.startsWith(recordPrefix) &&
+        !key.startsWith(recordPrefix + office)
+      )
+        localStorage.removeItem(key);
+  } catch {
+    return false;
+  }
+  // A damaged record is gone too. The next failed write warns again.
+  warning = false;
+  listeners.forEach((listener) => listener());
+  return true;
+}
+
 interface LegacyPreferences {
-  theme: 'light' | 'dark';
+  theme: 'auto' | 'light' | 'dark';
   reduceMotion: boolean;
 }
 
@@ -54,7 +85,7 @@ export interface Preferences extends LegacyPreferences {
   layout: 'floating' | 'tiled';
 }
 const defaults: Preferences = {
-  theme: 'light',
+  theme: 'auto',
   reduceMotion: false,
   layout: 'floating',
 };
@@ -63,7 +94,8 @@ function isLegacy(value: unknown): value is LegacyPreferences {
   if (!value || typeof value !== 'object') return false;
   const { theme, reduceMotion } = value as Partial<Preferences>;
   return (
-    (theme === 'light' || theme === 'dark') && typeof reduceMotion === 'boolean'
+    (theme === 'auto' || theme === 'light' || theme === 'dark') &&
+    typeof reduceMotion === 'boolean'
   );
 }
 

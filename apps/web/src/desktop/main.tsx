@@ -1,6 +1,13 @@
 import { apps, launcherApps, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
-import { AppLoading, Button, Icon, Menu, Shortcut } from '@portfolio/ui';
+import {
+  AppLoading,
+  Button,
+  Icon,
+  Menu,
+  MenuOptions,
+  Shortcut,
+} from '@portfolio/ui';
 import {
   type ComponentType,
   lazy,
@@ -24,8 +31,9 @@ import {
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
 import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
-import { Settings } from './Settings';
+import { layouts, Settings, themes } from './Settings';
 import {
+  clearDesktopRecords,
   desktopHistory,
   hasStorageWarning,
   readGeometry,
@@ -35,6 +43,12 @@ import {
   writePreferences,
   type Preferences,
 } from './storage';
+import {
+  applyTheme,
+  isDarkNow,
+  resolveTheme,
+  subscribeToDaylight,
+} from './theme';
 import { WindowFrame, type Operation } from './WindowFrame';
 import { focusLoadedApp, focusWindow } from './windowFocus';
 import './desktop.css';
@@ -193,6 +207,9 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
+  const theme = resolveTheme(preferences.theme, dark);
+  useLayoutEffect(() => applyTheme(theme), [theme]);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -204,6 +221,7 @@ function Desktop() {
   const editorBusy = useRef(false);
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
+  const [notice, setNotice] = useState('');
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
@@ -365,6 +383,7 @@ function Desktop() {
 
   function launch(id: string, button?: HTMLButtonElement) {
     staleAppEntry.current = false;
+    setNotice('');
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
     runtime.launch(id, readGeometry(id) ?? firstBounds(id));
@@ -398,29 +417,57 @@ function Desktop() {
     launch('editor');
   }
 
-  async function resetFiles() {
-    if (editorBusy.current || resetInProgress.current)
-      return 'A file operation is running.';
-    if (!window.confirm('Delete guest files and discard any open text edits?'))
-      return '';
+  async function clearFiles() {
     resetInProgress.current = true;
     setResetting(true);
     try {
       const update = await guestFiles.resetGuest();
       editorDirty.current = false;
-      setEditor({
-        id: ++editorSequence.current,
-        request: { path: '/home/guest/Untitled.txt', existing: false },
-      });
-      return update.persistence === 'durable'
-        ? 'Guest files cleared.'
-        : 'Session files cleared. Storage is unavailable.';
+      return update.persistence;
     } catch {
-      return 'Guest files could not be cleared.';
+      return;
     } finally {
       resetInProgress.current = false;
       setResetting(false);
     }
+  }
+
+  async function resetFiles() {
+    if (editorBusy.current || resetInProgress.current)
+      return 'A file operation is running.';
+    if (!window.confirm('Delete guest files and discard any open text edits?'))
+      return '';
+    const cleared = await clearFiles();
+    if (!cleared) return 'Guest files could not be cleared.';
+    setEditor({
+      id: ++editorSequence.current,
+      request: { path: '/home/guest/Untitled.txt', existing: false },
+    });
+    return cleared === 'durable'
+      ? 'Guest files cleared.'
+      : 'Session files cleared. Storage is unavailable.';
+  }
+
+  async function resetDesktop() {
+    if (editorBusy.current || resetInProgress.current)
+      return 'A file operation is running. Try again when it finishes.';
+    const files = await clearFiles();
+    if (!files) return 'Nothing was reset. Your files could not be cleared.';
+    for (const win of runtime.getState()) runtime.close(win.id);
+    setEditor(undefined);
+    setAdjusting(undefined);
+    setDemoRequest(0);
+    setTraceRequest(0);
+    const records = clearDesktopRecords();
+    setPreferences(readPreferences());
+    setNotice(
+      records && files === 'durable'
+        ? 'Desktop reset.'
+        : 'Some saved data could not be cleared. To remove it, clear this site’s data in your browser.',
+    );
+    if (history.state?.portfolioApp) history.back();
+    focusElement('launch-settings');
+    return '';
   }
 
   useEffect(() => {
@@ -464,7 +511,7 @@ function Desktop() {
 
   if (booting) {
     return (
-      <main className="desk desk-boot" data-theme={preferences.theme}>
+      <main className="desk desk-boot" data-theme={theme}>
         <div className="desk-boot-panel">
           <h1>Essa’s desktop</h1>
           <button
@@ -484,7 +531,7 @@ function Desktop() {
   return (
     <main
       className="desk"
-      data-theme={preferences.theme}
+      data-theme={theme}
       data-motion={reduceMotion ? 'reduced' : undefined}
       data-compact={compact || undefined}
       data-keyboard-viewport={keyboardViewport || undefined}
@@ -541,9 +588,26 @@ function Desktop() {
                 arranged={() => focusElement('window-' + active.id)}
               />
             )}
-            <button onClick={() => launch('settings')}>Window layout…</button>
           </Menu>
         )}
+        <Menu label="View">
+          <MenuOptions
+            label="Appearance"
+            options={themes}
+            value={preferences.theme}
+            onChange={(theme) => changePreferences({ ...preferences, theme })}
+          />
+          {!fullScreen && (
+            <MenuOptions
+              label="Windows"
+              options={layouts}
+              value={preferences.layout}
+              onChange={(layout) =>
+                changePreferences({ ...preferences, layout })
+              }
+            />
+          )}
+        </Menu>
         <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
@@ -634,7 +698,8 @@ function Desktop() {
               content = (
                 <Settings
                   preferences={preferences}
-                  reset={resetFiles}
+                  reset={resetDesktop}
+                  unsaved={() => editorDirty.current}
                   resetting={resetting}
                   change={changePreferences}
                 />
@@ -675,7 +740,7 @@ function Desktop() {
           );
         })}
       </div>
-      {(showSwitcher || warning) && (
+      {(showSwitcher || warning || notice) && (
         <footer className="desk-status">
           {showSwitcher && (
             <>
@@ -718,8 +783,11 @@ function Desktop() {
               })}
             </>
           )}
+          <span role="status" className="desk-notice">
+            {notice}
+          </span>
           {warning && (
-            <span role="status" className="desk-storage-warning">
+            <span role="status" className="desk-notice">
               Local storage failed. Some changes last for this session only.
             </span>
           )}

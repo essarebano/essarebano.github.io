@@ -168,6 +168,7 @@ test('the desktop leads back to the office', async ({ page }) => {
 test('a slow desktop start matches the desktop and holds back its links', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await page.route('**/assets/desktop-*.js', (route) => route.abort());
   await page.goto('/desktop.html');
   await expect(page.locator('.desktop-fallback')).toHaveCSS(

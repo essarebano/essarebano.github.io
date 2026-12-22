@@ -97,6 +97,25 @@
 .menu-panel [role='group'] {
   border-top: 1px solid var(--ink);
 }
+.menu-panel .menu-options:first-child {
+  border-top: 0;
+}
+.menu-panel .menu-options p {
+  min-height: 0;
+  padding-bottom: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.menu-panel [aria-pressed]::before {
+  content: '✓';
+  content: '✓' / '';
+  display: inline-block;
+  width: 1.4em;
+  visibility: hidden;
+}
+.menu-panel [aria-pressed='true']::before {
+  visibility: visible;
+}
 .menu-panel button {
   cursor: pointer;
   border: 0;

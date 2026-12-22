@@ -146,23 +146,25 @@ test('reads a saved guest file across sessions and clears it only after confirma
   }
 
   await page.getByRole('button', { name: 'Open Settings' }).click();
-  const reset = page.getByRole('button', { name: 'Reset guest files' });
+  const reset = page.getByRole('button', { name: 'Reset this desktop…' });
+  const dialog = page.getByRole('dialog');
   const lastOutput = page.getByRole('log').locator('.output').last();
-  page.once('dialog', (dialog) => void dialog.dismiss());
   await reset.click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Focus Terminal' }).click();
   await input.fill('cat ~/Project Notes.txt ');
   await run.click();
   await expect(lastOutput).toHaveText('<em>Saved notes</em>');
 
   await page.getByRole('button', { name: 'Focus Settings' }).click();
-  page.once('dialog', (dialog) => void dialog.accept());
   await reset.click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Guest files cleared.' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Focus Terminal' }).click();
-  await input.fill('ls');
-  await run.click();
-  await expect(lastOutput).toHaveText('(empty directory)');
+  await dialog.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByText('Desktop reset.')).toBeVisible();
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+    await input.fill('ls');
+    await run.click();
+    await expect(lastOutput).toHaveText('(empty directory)');
+  }
 });

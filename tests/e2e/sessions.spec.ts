@@ -348,7 +348,7 @@ test('starts with defaults for invalid storage and retains only recent commands'
   });
   await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
-  await expect(page.getByLabel('Theme')).toHaveValue('light');
+  await expect(page.getByLabel('Theme')).toHaveValue('auto');
   await expect(
     page.getByRole('status').filter({ hasText: 'this session only' }),
   ).toBeVisible();

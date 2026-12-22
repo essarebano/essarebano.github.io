@@ -91,6 +91,7 @@ test('moves and sizes by keyboard and pointer, reopens within a smaller viewport
 test('keeps window controls usable if the Terminal chunk fails', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await page.goto('/desktop.html');
   const paths: string[] = [];
   await page.route('**/assets/*.js', (route) => {

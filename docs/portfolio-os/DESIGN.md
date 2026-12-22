@@ -16,11 +16,11 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 The internal desktop at `/desktop.html` uses system UI type, grayscale window controls and a keyboard focus ring. The stippled workspace, terminal icon and window chrome are original CSS and text covered by the repository copyright. Terminal uses its bundled [Fira Code font license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt) and Dracula colors. Window opening motion follows the reduced-motion preference.
 
 
-The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
+The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
 The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
+The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. View changes the theme and, on larger screens, the window layout in two clicks, with a tick on the current choice. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 Each destination has one name everywhere: Profile and Projects, on icons, windows, menus, quick links, static pages and in Terminal. An empty desktop shows a **Start here** card beside or below the icons, with **View profile**, **See projects** and one line each about Terminal and Architecture. The card is part of the wallpaper. It is not a window, is never saved, and is inert while a window is open. On small screens the launcher footer keeps the quick links on one row and leaves out the taskbar, because the same icons are above it.
 
@@ -32,6 +32,7 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 | --- | --- |
 | WindowTitle | Active, inactive, maximized and compact frames. Omit unavailable actions. |
 | Menu | Native popover disclosure for links and commands. Tab traverses items. Escape dismisses it. |
+| MenuOptions | One choice from a few inside a Menu. Toggle buttons in a labelled group. `aria-pressed` and a tick mark the current one. |
 | AppNotice | Local feedback and recovery actions. Reserve alert for disruptive failures. |
 | AppLoading | Indeterminate activity and a polite status while a code chunk is pending. The reduced-motion story shows the static state. |
 | Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
@@ -42,6 +43,16 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP. Its fragments `#morning`, `#sunset` and `#night` change the palette. The desktop uses the default and night, and the office login uses all four.
 
 Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.
+
+## Theme
+
+Auto is the default. It follows the [same hours as the office](../../apps/web/src/daytime.ts): light in the morning and afternoon, dark at sunset and night, so from 5 PM to 5 AM local time. Light and Dark are explicit choices and always win, including those saved before Auto existed. A light chosen in the office’s Room settings is a preview and is not carried over. While the desktop is open, Auto waits for the next period with one timer and checks again when the visitor returns.
+
+[`first-paint.ts`](../../apps/web/src/desktop/first-paint.ts) sets the theme before the first paint. The build bundles it into a small blocking script, because the policy allows no inline script. It covers the loading screen, the browser’s `theme-color` and its scrollbars. The office fetches it with the other desktop files.
+
+## Reset
+
+**Reset this desktop…** in Settings opens a native modal dialog that lists what will be cleared: theme, motion and window layout, window positions, Terminal history, colors, sound and discoveries, and guest files. It also names unsaved text in Text editor when there is some. Cancel has focus first. Cancel and Escape change nothing. A confirmed reset closes every window and returns focus to the launcher without a reload. It does not run during a file operation, and it says so when the browser refuses to clear something. The office’s view, motion, sound and guest choices stay, because they belong to the room and have their own controls there.
 
 ## Placing and focusing windows
 
