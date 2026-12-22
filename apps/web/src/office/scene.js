@@ -25,14 +25,27 @@ import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose, seat } from './chair';
 import { plushAt, plushPose, spriteCell } from './dedenne/mood';
 import { effects, marks } from './effects';
-import { dragToLook, every, nearby, watchSize } from './view';
+import {
+  dragToLook,
+  every,
+  frameRoom,
+  nearby,
+  slideRoom,
+  slideToward,
+  watchSize,
+} from './view';
+import { traceSprite } from './trace';
 
 // The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
 export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const canvas = document.createElement('canvas');
   const gl =
     view === '3d' &&
-    canvas.getContext('webgl2', { alpha: true, antialias: false });
+    canvas.getContext('webgl2', {
+      alpha: true,
+      antialias: false,
+      stencil: true,
+    });
   parent.append(canvas);
   if (gl) return createDiorama(parent, state, canvas, gl, onLost);
   const disposal = new AbortController(),
@@ -59,7 +72,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     );
     plane.position.z = z;
     scene.add(plane);
-    const item = { name, plane, ctx, paint, left: 0, top: 0 };
+    const item = { name, plane, ctx, paint, left: 0, top: 0, art: null };
     let cropped = false;
     function paint() {
       ctx.clearRect(0, 0, W, H);
@@ -94,6 +107,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
           plane.visible = false;
           return;
         }
+        item.art = { left: l, top: t, right: r + 1, bottom: b + 1 };
         // The chair's shadow is narrower if it is first drawn in the air.
         const pad = name === 'chair' ? 20 : 10;
         l = Math.max(l - pad, 0);
@@ -199,6 +213,11 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   });
   const smokeFront = layer(null, 46, drift(false), true);
   function restChair() {
+    paintChair();
+    // Trace a new expression, but not every breath or step of a spin.
+    retrace('chair');
+  }
+  function paintChair() {
     chairLayer.paint();
     smokeBehind.plane.visible =
       !state.reduceMotion && plush().mood !== 'asleep';
@@ -272,6 +291,9 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     targetY = 0;
   let homeX = 0,
     homeY = 0,
+    shift = 0,
+    homeShift = 0,
+    frameSize,
     width,
     viewport,
     onViewChange;
@@ -280,27 +302,51 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     targetY = homeY + y;
   }
   const look = dragToLook(canvas, signal, {
-    locked: () => state.reduceMotion || zoom > 0,
-    grab: () => [homeX, homeY],
-    turn([fromX, fromY], dx, dy) {
-      homeX = T.MathUtils.clamp(fromX + dx * 4, -1.5, 1.5);
+    // A cropped room still slides under a finger with reduced motion.
+    locked: () => zoom > 0 || (state.reduceMotion && !frameSize.spare),
+    grab: () => [homeX, homeY, homeShift],
+    turn([fromX, fromY, fromShift], dx, dy) {
+      const [slid, rest] = slideRoom(fromShift, dx, frameSize);
+      homeShift = slid;
+      if (state.reduceMotion) return;
+      homeX = T.MathUtils.clamp(fromX + rest * 4, -1.5, 1.5);
       homeY = T.MathUtils.clamp(fromY - dy * 4, -1.5, 1.5);
       aim(0, 0);
     },
-    hover: aim,
+    hover(x, y) {
+      if (!state.reduceMotion) aim(x, y);
+    },
   });
   // Hovering only shifts the depth. A longer drag also slides the room along.
   const slide = (pan) => Math.sign(pan) * Math.max(0, Math.abs(pan) - 0.5) * 30;
   function recenter() {
-    homeX = homeY = 0;
+    homeX = homeY = homeShift = 0;
     aim(0, 0);
+  }
+  // Flat artwork cannot turn, so slide toward the desk or the TV.
+  function turn(direction) {
+    const { spare } = frameSize;
+    homeX = T.MathUtils.clamp(homeX - direction * 1.5, -1.5, 1.5);
+    homeShift = T.MathUtils.clamp(homeShift + direction * spare, -spare, spare);
+    aim(0, 0);
+  }
+  function reveal(name) {
+    homeShift = slideToward(bounds(name), width, shift, frameSize);
+  }
+  function settle(step) {
+    panX += (targetX - panX) * step;
+    panY += (targetY - panY) * step;
+    shift += (homeShift - shift) * step;
+    move(zoom);
   }
   function resize(w, h) {
     width = w;
     viewport = h;
     aspect = w / h;
-    const pad = h > 640 ? 112 : 60;
-    viewHeight = Math.max(((H - 8) * h) / (h - pad), (W / aspect) * 1.02);
+    frameSize = frameRoom(w, h);
+    const { tall, spare } = frameSize;
+    shift = homeShift = T.MathUtils.clamp(homeShift, -spare, spare);
+    viewHeight = tall;
     // Match the art grid at rest, even on high-density displays.
     canvas.width = Math.round(viewHeight * aspect);
     canvas.height = Math.round(viewHeight);
@@ -318,7 +364,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     camera.left = (-height * aspect) / 2;
     camera.right = -camera.left;
     camera.position.set(
-      (screen.x - W / 2) * zoom - slide(panX) * (1 - zoom),
+      (screen.x - W / 2) * zoom + (shift - slide(panX)) * (1 - zoom),
       4 + (H / 2 - screen.y - 4) * zoom - slide(panY) * (1 - zoom),
       600,
     );
@@ -340,12 +386,44 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const v = new T.Vector3(x - W / 2, H / 2 - y, z).project(camera);
     return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
+  const named = (name) => layers.find((layer) => layer.name === name);
   function project(name, x, y) {
-    const z =
-      name === 'tvNotice'
-        ? 14
-        : (layers.find((layer) => layer.name === name)?.plane.position.z ?? 0);
-    return projectLayer(x, y, z);
+    return projectLayer(x, y, named(name).plane.position.z);
+  }
+  function bounds(name) {
+    const { art, plane } = named(name);
+    // Morning coffee has no artwork before its first morning.
+    const { left, top, right, bottom } = art ?? {
+      left: mug[0],
+      top: mug[1],
+      right: mug[0],
+      bottom: mug[1],
+    };
+    const [l, t] = projectLayer(left, top, plane.position.z),
+      [r, b] = projectLayer(right, bottom, plane.position.z);
+    return { left: l, top: t, right: r, bottom: b };
+  }
+  // Trace the sprite once. Later frames only copy the tracing.
+  const tracing = document.createElement('canvas').getContext('2d');
+  let marked,
+    traced = false;
+  function highlight(name) {
+    marked = name && named(name);
+    traced = false;
+    dirty = true;
+  }
+  function retrace(...names) {
+    if (marked && (!names.length || names.includes(marked.name)))
+      traced = false;
+  }
+  function drawOutline(ctx) {
+    // A chair in motion leaves its outline behind.
+    if (!marked?.plane.visible) return;
+    if (marked === chairLayer && state.motion && !state.reduceMotion) return;
+    if (!traced) traceSprite(marked.ctx, tracing);
+    traced = true;
+    placeLayer(ctx, marked);
+    ctx.drawImage(tracing.canvas, marked.left, marked.top);
   }
   function boardPoint(x, y) {
     const [cx, cy] = project('board', ...corkCenter);
@@ -390,6 +468,11 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         layer.paint();
     }
     dust.plane.visible = state.lights && !state.reduceMotion;
+    if (state.reduceMotion && frameSize) {
+      aim(0, 0);
+      settle(1);
+    }
+    retrace(...objects);
     dirty = true;
   }
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
@@ -399,21 +482,25 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     ctx.resetTransform();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    for (const { plane, ctx: source, left, top } of layers) {
-      if (!plane.visible) continue;
-      plane.material.map.updateMatrix();
-      const [x, y] = projectLayer(0, 0, plane.position.z);
-      const scale = canvas.height / (camera.top * 2);
-      ctx.setTransform(
-        scale,
-        zoom * zoom * scale * 0.5,
-        0,
-        scale,
-        (x * canvas.width) / width,
-        (y * canvas.height) / viewport,
-      );
-      ctx.drawImage(source.canvas, left, top);
+    for (const layer of layers) {
+      if (!layer.plane.visible) continue;
+      layer.plane.material.map.updateMatrix();
+      placeLayer(ctx, layer);
+      ctx.drawImage(layer.ctx.canvas, layer.left, layer.top);
     }
+    drawOutline(ctx);
+  }
+  function placeLayer(ctx, { plane }) {
+    const [x, y] = projectLayer(0, 0, plane.position.z);
+    const scale = canvas.height / (camera.top * 2);
+    ctx.setTransform(
+      scale,
+      zoom * zoom * scale * 0.5,
+      0,
+      scale,
+      (x * canvas.width) / width,
+      (y * canvas.height) / viewport,
+    );
   }
   const wakingDue = every(1000 / 24),
     dozingDue = every(1000 / 8),
@@ -430,7 +517,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const dozing = plush().mood === 'asleep';
     const waking = wakingDue(t),
       breathing = dozingDue(t);
-    if (state.motion || (dozing ? breathing : waking)) restChair();
+    if (state.motion || (dozing ? breathing : waking)) paintChair();
     // Stepped animation on the native pixel grid. Wake only the visible
     // programs, with a slower cadence for the distant scenery.
     if (outsideDue(t)) {
@@ -460,20 +547,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     if (parent.hidden || document.hidden) return;
     const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
     previous = t;
-    if (state.reduceMotion) {
-      if (panX || panY || targetX || targetY) {
-        recenter();
-        panX = panY = 0;
-        move(zoom);
-      }
-    } else {
-      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > 0.005) {
-        panX += (targetX - panX) * blend;
-        panY += (targetY - panY) * blend;
-        move(zoom);
-      }
-      animate(t);
-    }
+    const difference =
+      Math.abs(targetX - panX) +
+      Math.abs(targetY - panY) +
+      Math.abs(homeShift - shift) / 20;
+    if (difference > 0.005) settle(state.reduceMotion ? 1 : blend);
+    if (!state.reduceMotion) animate(t);
     if (dirty) {
       render();
       dirty = false;
@@ -493,10 +572,14 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     refreshClock,
     hit,
     project,
+    bounds,
     boardPoint,
     canvas,
     restChair,
     recenter,
+    turn,
+    reveal,
+    highlight,
     dispose,
     onOrbit(callback) {
       onViewChange = callback;

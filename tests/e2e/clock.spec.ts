@@ -47,7 +47,7 @@ test('the wall clock follows real seconds and midnight during a lighting preview
   await page.clock.install({ time: new Date('2026-12-05T04:59:00Z') });
   await page.clock.pauseAt(new Date('2026-12-05T04:59:59.650Z'));
   await page.goto('/');
-  const wall = page.getByRole('button', { name: 'Wall clock', exact: true });
+  const wall = page.getByRole('button', { name: 'Wall clock' });
   const digital = page.locator('#time span');
   await expect(digital).toHaveText('11:59 PM');
   await page.getByRole('button', { name: 'Room settings' }).press('Enter');
@@ -111,7 +111,7 @@ test('the corkboard tracks local midnight, leap day and a restored tab', async (
   await page.clock.install({ time: new Date('2028-02-29T04:59:00Z') });
   await page.clock.pauseAt(new Date('2028-02-29T04:59:59Z'));
   await page.goto('/');
-  const calendar = page.getByRole('button', { name: 'Calendar', exact: true });
+  const calendar = page.getByRole('button', { name: 'Calendar' });
   await expect(calendar).toHaveAccessibleDescription(
     'Monday, February 28, 2028',
   );
@@ -125,8 +125,7 @@ test('the corkboard tracks local midnight, leap day and a restored tab', async (
   await expect(today).toHaveAccessibleName('Tuesday, February 29, 2028');
   expect(await pixels()).not.toEqual(before);
   await page.clock.fastForward(86400000);
-  await expect(today).toHaveCount(0);
-  await calendar.press('Enter');
+  // The open note stays until it is dismissed, and keeps up.
   await expect(today).toHaveAccessibleName('Wednesday, March 1, 2028');
   await page.clock.setSystemTime(new Date('2029-01-01T05:05:00Z'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));

@@ -5,7 +5,16 @@ import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
 import { plushAt } from '../dedenne/mood';
 import { lighting, particles } from './lighting';
-import { dragToLook, every, nearby, watchSize } from '../view';
+import { outlines } from './outline';
+import {
+  dragToLook,
+  every,
+  frameRoom,
+  nearby,
+  slideRoom,
+  slideToward,
+  watchSize,
+} from '../view';
 
 const centre = new T.Vector3(130, 77 * heightScale, 106);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
@@ -35,6 +44,10 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     targetTilt = 0,
     homeYaw = 0,
     homeTilt = 0;
+  // Room units, for a phone that shows only part of the room at a time.
+  let shift = 0,
+    homeShift = 0,
+    frameSize;
   const outside = interior(root, state);
   const { date, dial } = wall(root, state);
   pegboard(root);
@@ -45,6 +58,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   bake(root);
   const updateLights = lighting(scene, root, state);
   const dust = particles(root, state);
+  const outline = outlines(root);
 
   function relight() {
     renderer.shadowMap.needsUpdate = true;
@@ -61,9 +75,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   }
   function refresh(...objects) {
     if (state.reduceMotion) {
-      recenter();
-      seconds = yaw = tilt = 0;
-      move(zoom);
+      seconds = 0;
+      aim(0, 0);
+      settle(1);
     }
     const all = !objects.length;
     if (all) {
@@ -103,6 +117,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     camera.bottom = -camera.top;
     camera.right = camera.top * aspect;
     camera.left = -camera.right;
+    const slide = (shift / Math.SQRT2) * orbit;
+    camera.left += slide;
+    camera.right += slide;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (!zoom) onViewChange?.();
@@ -112,28 +129,52 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     width = w;
     viewport = h;
     aspect = w / h;
-    const pad = h > 640 ? 112 : 60;
-    const pixels = Math.max((418 * h) / (h - pad), 510 / aspect);
-    height = pixels / Math.SQRT2;
-    renderer.setSize(Math.round(pixels * aspect), Math.round(pixels), false);
+    frameSize = frameRoom(w, h);
+    const { tall, wide, spare } = frameSize;
+    shift = homeShift = T.MathUtils.clamp(homeShift, -spare, spare);
+    height = tall / Math.SQRT2;
+    renderer.setSize(Math.round(wide), Math.round(tall), false);
+    outline.resize(canvas.width, canvas.height);
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
     draw();
   }
   // Keep accessible focus targets and close-ups attached to their objects.
   root.updateMatrixWorld(true);
-  const anchors = new Map();
+  const boxes = new Map();
   for (const object of root.children) {
-    if (object.name)
-      anchors.set(
-        object.name,
-        new T.Box3().setFromObject(object).getCenter(new T.Vector3()),
-      );
+    if (object.name) boxes.set(object.name, new T.Box3().setFromObject(object));
   }
-  anchors.set('tvNotice', new T.Vector3(235, 60 * heightScale, 19));
+  const corner = new T.Vector3();
+  function onScreen() {
+    corner.project(camera);
+    return [((corner.x + 1) * width) / 2, ((1 - corner.y) * viewport) / 2];
+  }
   function project(name) {
-    const v = anchors.get(name).clone().project(camera);
-    return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
+    boxes.get(name).getCenter(corner);
+    return onScreen();
+  }
+  function bounds(name) {
+    const { min, max } = boxes.get(name);
+    const box = {
+      left: Infinity,
+      top: Infinity,
+      right: -Infinity,
+      bottom: -Infinity,
+    };
+    for (let i = 0; i < 8; i++) {
+      corner.set(
+        i & 1 ? max.x : min.x,
+        i & 2 ? max.y : min.y,
+        i & 4 ? max.z : min.z,
+      );
+      const [x, y] = onScreen();
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
+    }
+    return box;
   }
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
@@ -166,22 +207,52 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const hit = (x, y, reach = 2) => nearby(x, y, reach, pick);
 
   const look = dragToLook(canvas, signal, {
-    locked: () => state.reduceMotion || zoom > 0,
-    grab: () => [homeYaw, homeTilt],
-    turn([fromYaw, fromTilt], dx, dy) {
-      homeYaw = T.MathUtils.clamp(fromYaw - dx * 2.2, -0.6, 0.6);
+    // A cropped room still slides under a finger with reduced motion.
+    locked: () => zoom > 0 || (state.reduceMotion && !frameSize.spare),
+    grab: () => [homeYaw, homeTilt, homeShift],
+    turn([fromYaw, fromTilt, fromShift], dx, dy) {
+      const [slid, rest] = slideRoom(fromShift, dx, frameSize);
+      homeShift = slid;
+      if (state.reduceMotion) return;
+      homeYaw = T.MathUtils.clamp(fromYaw - rest * 2.2, -0.6, 0.6);
       homeTilt = T.MathUtils.clamp(fromTilt + dy * 0.9, -0.2, 0.24);
       aim(0, 0);
     },
-    hover: (x, y) => aim(x * 0.105, y * 0.04),
+    hover(x, y) {
+      if (!state.reduceMotion) aim(x * 0.105, y * 0.04);
+    },
   });
   function aim(x, y) {
     targetYaw = homeYaw + x;
     targetTilt = homeTilt + y;
   }
   function recenter() {
-    homeYaw = homeTilt = 0;
+    homeYaw = homeTilt = homeShift = 0;
     aim(0, 0);
+  }
+  // Face the desk on the left or the TV on the right, one step at a time.
+  function turn(direction) {
+    const { spare } = frameSize;
+    homeYaw = T.MathUtils.clamp(homeYaw - direction * 0.3, -0.6, 0.6);
+    homeShift = T.MathUtils.clamp(
+      homeShift + (direction * spare) / 2,
+      -spare,
+      spare,
+    );
+    aim(0, 0);
+  }
+  function reveal(name) {
+    homeShift = slideToward(bounds(name), width, shift, frameSize);
+  }
+  function settle(step) {
+    yaw += (targetYaw - yaw) * step;
+    tilt += (targetTilt - tilt) * step;
+    shift += (homeShift - shift) * step;
+    move(zoom);
+  }
+  function highlight(name) {
+    outline.show(name);
+    dirty = true;
   }
   // Safari can drop the graphics context of a page in the background.
   let lossTimer;
@@ -212,14 +283,12 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     if (parent.hidden || document.hidden) return;
     const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 78));
     previous = t;
+    const difference =
+      Math.abs(targetYaw - yaw) +
+      Math.abs(targetTilt - tilt) +
+      Math.abs(homeShift - shift) / 200;
+    if (difference > 0.0005) settle(state.reduceMotion ? 1 : blend);
     if (!state.reduceMotion) {
-      const difference =
-        Math.abs(targetYaw - yaw) + Math.abs(targetTilt - tilt);
-      if (difference > 0.0005) {
-        yaw += (targetYaw - yaw) * blend;
-        tilt += (targetTilt - tilt) * blend;
-        move(zoom);
-      }
       // Follow every frame of a push, then ease off as Dedenne settles.
       const waking = wakingDue(t);
       const dozing = plushAt(state, performance.now()).mood === 'asleep';
@@ -268,6 +337,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     canvas,
     move,
     project,
+    bounds,
     boardPoint,
     onOrbit(callback) {
       onViewChange = callback;
@@ -277,6 +347,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     refreshClock,
     restChair,
     recenter,
+    turn,
+    reveal,
+    highlight,
     dispose,
     solid: true,
   };
