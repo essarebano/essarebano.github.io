@@ -1,5 +1,6 @@
 /* The shared look of every surface. docs/portfolio-os/DESIGN.md explains it.
-   Static pages and the missing page load this file as /tokens.css. */
+   Static pages load this file as /tokens.css, and the missing page loads it
+   without the font faces as /404-tokens.css. */
 
 /* One pixel of the design is 75 of 1400 units. This makes it one CSS pixel at
    16px, so multiples of 16px stay sharp and the system font fits meanwhile. */
