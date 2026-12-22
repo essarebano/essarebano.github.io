@@ -67,31 +67,44 @@ for (const entry of ['standalone', 'desktop']) {
       ]);
     });
 
-    test('lists the legacy commands and runs them case-insensitively', async ({
+    test('lists every command and runs them case-insensitively', async ({
       page,
     }) => {
       const { log } = terminal(page);
       await run(page, '  HeLp  ');
       const names = [
-        'help',
         'whoami',
         'projects',
         'skills',
         'experience',
+        'resume',
+        'contact',
         'github',
-        'banner',
-        'clear',
         'ls',
         'cat',
         'cd',
+        'tree',
         'pwd',
+        'help',
+        'man',
+        'history',
+        'echo',
+        'date',
+        'clear',
+        'exit',
+        'neofetch',
+        'theme',
+        'art',
+        'say',
+        'banner',
       ];
       await expect(log.getByRole('term')).toHaveText(names);
       await run(page, 'WHOAMI');
       await expect(log).toContainText('Essa Rebano · Front-end engineer');
       await run(page, 'github');
-      await expect(log.getByRole('link')).toHaveAttribute('target', '_blank');
-      await expect(log.getByRole('link')).toHaveAttribute(
+      const link = log.getByRole('link', { name: /^github\.com/ });
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute(
         'href',
         'https://github.com/essarebano',
       );
@@ -164,7 +177,7 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, '<em>example</em>');
       await expect(log).toContainText('<em>example</em>');
       await expect(log.locator('em')).toHaveCount(0);
-      await expect(log).toContainText('Command not found.');
+      await expect(log).toContainText('Command not found: <em>example</em>.');
     });
 
     test('runs a shortcut and submits from the visible Run button', async ({
@@ -183,5 +196,353 @@ for (const entry of ['standalone', 'desktop']) {
       else await submit.click();
       await expect(log).toContainText('List available commands');
     });
+
+    test('completes paths, lists several matches and never traps Tab', async ({
+      page,
+    }) => {
+      const { input } = terminal(page);
+      const run = page.getByRole('button', { name: 'Run' });
+      await input.fill('cat /portfolio/Pr');
+      await input.press('Tab');
+      await expect(input).toHaveValue('cat /portfolio/Projects/');
+      await input.press('Tab');
+      await expect(input).toHaveValue(
+        'cat /portfolio/Projects/PortfolioOS.txt',
+      );
+      await expect(input).toBeFocused();
+      await input.press('Tab');
+      await expect(run).toBeFocused();
+
+      const options = page.locator('.completions');
+      await input.fill('e');
+      await input.press('Tab');
+      await expect(options).toContainText('experience');
+      await expect(options).toContainText('echo');
+      await input.press('Tab');
+      await expect(input).toHaveValue('experience');
+      await input.press('Shift+Tab');
+      await expect(input).toHaveValue('exit');
+      await expect(input).toBeFocused();
+      await input.press('Escape');
+      await expect(options).toBeEmpty();
+      await input.press('Tab');
+      await expect(run).toBeFocused();
+
+      await input.fill('ls /nowhere/x');
+      await input.press('Tab');
+      await expect(run).toBeFocused();
+      await input.fill('');
+      await input.press('Tab');
+      await expect(run).toBeFocused();
+    });
+
+    test('supports shell keys on a draft and keeps selected text', async ({
+      page,
+    }) => {
+      const { input, log } = terminal(page);
+      await input.fill('half a thought');
+      await input.press('Shift+Home');
+      await input.press('Control+c');
+      await expect(input).toHaveValue('half a thought');
+      await input.press('End');
+      await input.press('Control+c');
+      await expect(input).toHaveValue('');
+      await expect(log).toContainText('half a thought^C');
+      await input.fill('cat notes');
+      for (let i = 0; i < 5; i++) await input.press('ArrowLeft');
+      await input.press('Control+u');
+      await expect(input).toHaveValue('notes');
+      await input.press('Control+l');
+      await expect(log).toBeEmpty();
+      await expect(input).toHaveValue('notes');
+      await expect(page.locator('.welcome')).toHaveCount(0);
+    });
+
+    test('accepts a suggestion from history and repeats the last line', async ({
+      page,
+    }) => {
+      const { input, log } = terminal(page);
+      await run(page, 'echo "one two" $USER');
+      await expect(log.locator('.output').last()).toHaveText('one two guest');
+      await input.fill('ec');
+      await expect(page.locator('.ghost')).toHaveText('ho "one two" $USER');
+      await input.press('ArrowRight');
+      await expect(input).toHaveValue('echo "one two" $USER');
+      await run(page, '!!');
+      await expect(log.locator('.output')).toHaveCount(2);
+      await run(page, 'echo hi > note.txt');
+      await expect(log.locator('.output').last()).toContainText(
+        'aren’t available yet',
+      );
+    });
+
+    test('recovers from typos and an empty home in one more choice', async ({
+      page,
+    }) => {
+      const { log } = terminal(page);
+      const last = log.locator('.output').last();
+      await run(page, 'hlep');
+      await expect(last).toHaveText(
+        'Command not found: hlep. Did you mean help?',
+      );
+      await page.getByRole('button', { name: 'Use help' }).click();
+      await expect(log).toContainText('List available commands');
+      await run(page, 'ls -la');
+      await page
+        .getByRole('button', { name: 'List files in /portfolio' })
+        .click();
+      await expect(last).toContainText('README.txt');
+      await run(page, 'ls -l /portfolio');
+      await expect(last).toContainText('dr-x');
+      await run(page, 'tree /portfolio');
+      await expect(last).toContainText('└── PortfolioOS.txt');
+      await expect(last).not.toContainText('.postcard');
+    });
+
+    test('holds a conversation and plays a game without a companion', async ({
+      page,
+    }) => {
+      const { log } = terminal(page);
+      const last = log.locator('.output').last();
+      await run(page, 'call me Sam');
+      await run(page, 'hello');
+      await expect(last).toContainText(', Sam.');
+      await expect(page.locator('.command-line .prompt-name')).toHaveText(
+        'sam@essa',
+      );
+      await run(page, 'how is this tested?');
+      await expect(last).toContainText('unit tests');
+      await page.getByRole('button', { name: 'Tell me more' }).click();
+      await expect(last).toContainText('Releases wait');
+      await run(page, 'knock knock');
+      await run(page, 'Lettuce');
+      await expect(last).toHaveText('Lettuce who?');
+      await run(page, 'Lettuce in, it is cold');
+      await expect(last).toContainText('Ha!');
+      await run(page, 'What does Essa earn as salary?');
+      await expect(last).toContainText('isn’t published');
+    });
+
+    test('changes the theme and remembers it', async ({ page }) => {
+      const { log } = terminal(page);
+      const root = page.locator('[data-terminal-theme]');
+      await expect(root).toHaveAttribute('data-terminal-theme', 'dracula');
+      await run(page, 'theme');
+      await page.getByRole('button', { name: 'Use paper' }).click();
+      await expect(root).toHaveAttribute('data-terminal-theme', 'paper');
+      await run(page, 'theme sparkle');
+      await expect(log.locator('.output').last()).toContainText(
+        'There’s no theme called sparkle',
+      );
+      await page.reload();
+      if (entry === 'desktop')
+        await page
+          .getByRole('button', { name: 'Terminal', exact: true })
+          .click();
+      await expect(root).toHaveAttribute('data-terminal-theme', 'paper');
+    });
   });
 }
+
+const cities = async (page: Page) =>
+  (
+    await page.locator('.welcome .globe [data-role="city"]').allTextContents()
+  ).join('').length;
+
+test('the globe keeps turning, can be paused and answers typing', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/terminal.html');
+  const globe = page.locator('.welcome .globe');
+  await expect(globe).toHaveAttribute('aria-hidden', 'true');
+  // It is still moving after the five seconds a one-off animation may take.
+  await page.waitForTimeout(5200);
+  const later = await globe.innerHTML();
+  await expect.poll(() => globe.innerHTML()).not.toBe(later);
+
+  await page.getByRole('button', { name: 'Pause the globe' }).click();
+  const paused = await globe.innerHTML();
+  await page.waitForTimeout(500);
+  expect(await globe.innerHTML()).toBe(paused);
+  const before = await cities(page);
+  await terminal(page).input.fill('hello there, globe');
+  await expect.poll(() => cities(page)).toBeGreaterThan(before);
+
+  await page.getByRole('button', { name: 'Spin the globe' }).click();
+  const resumed = await globe.innerHTML();
+  await expect.poll(() => globe.innerHTML()).not.toBe(resumed);
+
+  // Only the newest globe turns, so there is one pause button to find.
+  await run(page, 'banner');
+  await expect(
+    page.getByRole('button', { name: 'Pause the globe' }),
+  ).toHaveCount(1);
+
+  // Changing the system setting stops it at once, without any other input.
+  const newest = terminal(page).log.locator('.globe');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('button', { name: /the globe/ })).toHaveCount(0);
+  const stopped = await newest.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await newest.innerHTML()).toBe(stopped);
+});
+
+test('the globe rests while it is scrolled out of view', async ({ page }) => {
+  await page.goto('/terminal.html');
+  const globe = page.locator('.welcome .globe');
+  await run(page, 'help');
+  await run(page, 'help');
+  await expect(globe).not.toBeInViewport();
+  await page.waitForTimeout(300);
+  const resting = await globe.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await globe.innerHTML()).toBe(resting);
+});
+
+test('reduced motion holds the globe still, and exit leaves one light on', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/terminal.html');
+  const globe = page.locator('.welcome .globe');
+  const still = await globe.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await globe.innerHTML()).toBe(still);
+  await expect(globe.locator('[data-role="name"]').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /the globe/ })).toHaveCount(0);
+  await run(page, 'exit');
+  const night = terminal(page).log.locator('.globe');
+  await expect(night.locator('[data-role="name"]')).toHaveCount(0);
+  await expect(night.locator('[data-role="cursor"]').first()).toBeVisible();
+  await expect(terminal(page).log).toContainText('One light stays on');
+});
+
+test('the welcome and the prompt fit a short screen, with direct links', async ({
+  page,
+}, info) => {
+  await page.goto('/terminal.html');
+  const links = page.getByRole('navigation', { name: 'Terminal links' });
+  await expect(links.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+    'href',
+    '/projects/',
+  );
+  await expect(links.getByRole('link', { name: 'CV' })).toHaveAttribute(
+    'href',
+    '/resume/',
+  );
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
+  if (info.project.name === 'touch') return;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
+  await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
+});
+
+test('a phone reaches the portfolio and completes text without a keyboard', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'touch', 'Needs a coarse pointer.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/terminal.html');
+  const { input, log } = terminal(page);
+  const strip = page.getByRole('complementary', { name: 'Commands' });
+  for (const name of ['projects', 'skills', 'experience'])
+    await strip.getByRole('button', { name }).tap();
+  await expect(log.locator('.output')).toHaveCount(3);
+  await input.fill('cat /portfolio/Pr');
+  await strip.getByRole('button', { name: 'Complete' }).tap();
+  await expect(input).toHaveValue('cat /portfolio/Projects/');
+  await strip.getByRole('button', { name: 'Previous command' }).tap();
+  await expect(input).toHaveValue('experience');
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(390);
+});
+
+test('keeps sentences and failed paths out of saved history', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  const { log } = terminal(page);
+  const lines = [
+    'man that is what i call a rough day',
+    'theme is too dark for me',
+    'cat pictures make me happy',
+    'theme nonsense',
+    'cd /portfolio/Projects',
+    'cd..',
+    'pwd',
+  ];
+  for (const line of lines) await run(page, line);
+  await expect(log.locator('.output').last()).toHaveText('/portfolio');
+  const saved = await page.evaluate(() =>
+    localStorage.getItem('portfolio.terminal.history.v1'),
+  );
+  for (const line of lines.slice(0, 4)) expect(saved).not.toContain(line);
+  for (const line of lines.slice(4)) expect(saved).toContain(line);
+});
+
+test('leaves a game by button, by question or with Ctrl+C', async ({
+  page,
+}) => {
+  await page.goto('/terminal.html');
+  const { input, log } = terminal(page);
+  const last = log.locator('.output').last();
+  await run(page, 'knock knock');
+  await page.getByRole('button', { name: 'Show tech stack' }).click();
+  await expect(last).toContainText('TypeScript');
+  await run(page, 'guess the number');
+  await page.getByRole('button', { name: 'Stop playing' }).click();
+  await expect(last).toContainText('It was');
+  await run(page, 'yes');
+  await run(page, 'give me a riddle');
+  await input.press('Control+c');
+  await expect(log.locator('.echo-line').last()).toHaveText('^C');
+  await run(page, 'give me a riddle');
+  await run(page, 'i give up');
+  await run(page, 'yes please');
+  await expect(last).toContainText('What am I?');
+});
+
+test('announces completions and lets Escape release Tab', async ({ page }) => {
+  await page.goto('/terminal.html');
+  const { input } = terminal(page);
+  const spoken = page.locator('.completions .sr-only');
+  await input.fill('neo');
+  await expect(spoken).toHaveText('Suggestion: neofetch. Press End to accept.');
+  await input.fill('e');
+  await input.press('Tab');
+  await expect(spoken).toContainText('3 options: ');
+  await input.press('Tab');
+  await expect(spoken).toHaveText(/, option 1 of 3$/);
+  await input.fill('cat /port');
+  await input.press('Escape');
+  await input.press('Tab');
+  await expect(page.getByRole('button', { name: 'Run' })).toBeFocused();
+  await expect(input).toHaveValue('cat /port');
+});
+
+test('forced colors hide the suggestion, so no key accepts it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/terminal.html');
+  const { input } = terminal(page);
+  await input.fill('neo');
+  await input.press('End');
+  await expect(input).toHaveValue('neo');
+});
+
+test('fits a 320 pixel screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/terminal.html');
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(320);
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Terminal links' })
+      .getByRole('link', { name: 'GitHub' }),
+  ).toBeInViewport({ ratio: 1 });
+});

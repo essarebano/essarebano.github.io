@@ -6,9 +6,20 @@
   font-display: swap;
 }
 
+/* Box drawing and blocks for the Terminal's art. It loads only when used. */
+@font-face {
+  font-family: 'Fira Code';
+  src: url('/fonts/fira-code-symbols.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+2500-259F;
+}
+
 :root {
   font-family:
     'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --text: #f8f8f2;
   --terminal: #282a36;
   --panel: #21222c;
   --rule: #44475a;
@@ -18,7 +29,9 @@
   --green: #50fa7b;
   --pink: #ff79c6;
   --amber: #ffb86c;
-  color: #f8f8f2;
+  --red: #ff6e6e;
+  --gold: #ffd866;
+  color: var(--text);
   background: #191a21;
   color-scheme: dark;
   font-synthesis: none;
