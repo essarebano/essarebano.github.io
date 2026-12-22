@@ -603,7 +603,7 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .desk-date {
     display: none;
   }

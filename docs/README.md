@@ -23,7 +23,7 @@ These describe current behavior and the target for planned work. Each says which
 
 ## Decisions
 
-[Decision records](decisions/) explain choices that are costly to reverse. Add a numbered file for a new one, with **Status**, **Decision** and **Consequences**. The Architecture app lists them automatically.
+[Decision records](decisions/) explain choices that are costly to reverse. Add a numbered file for a new one, with **Status**, **Decision** and **Consequences**. Give it a short name in [documents.ts](../apps/web/src/desktop/documents.ts), which the Architecture app and its links use.
 
 ## History
 

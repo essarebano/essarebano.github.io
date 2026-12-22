@@ -9,6 +9,7 @@ import buildImage from '../../../../docs/portfolio-os/diagrams/build-and-release
 import dependenciesSource from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?raw';
 import dependenciesSourceUrl from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?url&no-inline';
 import dependenciesImage from '../../../../docs/portfolio-os/diagrams/issue-dependencies.svg?no-inline';
+import { documents, type DocumentId } from './documents';
 import { readDiagram } from './diagram-source';
 import { DiagramPreview } from './Diagram';
 import './architecture.css';
@@ -17,8 +18,8 @@ const repository =
   'https://github.com/essarebano/essarebano.github.io/blob/main/';
 const diagrams = [
   {
-    id: 'system',
-    title: 'System diagram',
+    id: 'system' as const,
+    title: documents.system,
     image: systemImage,
     width: 796,
     height: 656,
@@ -30,8 +31,8 @@ const diagrams = [
     relationship: 'connects to',
   },
   {
-    id: 'build-and-release',
-    title: 'Build and release workflow',
+    id: 'build-and-release' as const,
+    title: documents['build-and-release'],
     image: buildImage,
     width: 370,
     height: 1152,
@@ -43,8 +44,8 @@ const diagrams = [
     relationship: 'leads to',
   },
   {
-    id: 'issue-dependencies',
-    title: 'Issue dependencies',
+    id: 'issue-dependencies' as const,
+    title: documents['issue-dependencies'],
     image: dependenciesImage,
     width: 1420,
     height: 834,
@@ -67,7 +68,8 @@ const records = Object.entries(
   .map(([path, markdown]) => {
     const source = repository + path.slice(path.indexOf('docs/'));
     const [heading, ...body] = markdown.trim().split('\n');
-    return { path, title: heading.replace(/^# /, ''), source, body };
+    const id = path.match(/(\d+)-[^/]+$/)![1] as DocumentId;
+    return { id, title: heading.replace(/^# /, ''), source, body };
   });
 
 const diagram =
@@ -116,24 +118,6 @@ function renderInline(text: string, source: string) {
     }
     return part;
   });
-}
-
-const shortTitles: Record<string, string> = {
-  '0001': 'Workspace',
-  '0002': 'State',
-  '0003': 'Persistence',
-  '0004': 'Shell',
-  '0005': 'Content',
-  '0006': 'Deployment',
-  '0007': 'Analytics',
-  '0008': 'Storage',
-  '0009': 'Components',
-};
-function shortTitle(title: string) {
-  const number = title.match(/^ADR (\d+):/)?.[1];
-  return number && shortTitles[number]
-    ? number + ' · ' + shortTitles[number]
-    : title;
 }
 
 const launchSteps = [
@@ -313,7 +297,7 @@ function Diagram({ item }: { item: RenderedDiagram }) {
 
 const [system] = renderedDiagrams;
 
-function Overview({ select }: { select: (value: string) => void }) {
+function Overview({ select }: { select: (id: DocumentId) => void }) {
   return (
     <>
       <h2>How this desktop works</h2>
@@ -322,7 +306,8 @@ function Overview({ select }: { select: (value: string) => void }) {
       <p>
         React draws the windows in your browser. A Zustand store tracks their
         size, position and stacking order. Minimize Terminal and its transcript
-        stays in memory. Refresh and you get a clean desktop.
+        stays in memory. Refresh and only the app in front opens again, without
+        its transcript.
       </p>
       <div className="trace-actions">
         <button onClick={() => select('launch')}>Window launch</button>
@@ -364,24 +349,20 @@ function Overview({ select }: { select: (value: string) => void }) {
   );
 }
 export default function Architecture({
+  selection,
   request,
+  select,
 }: {
-  /** Another window asked for this document. A new id asks again. */
-  request?: { id: number; view: 'overview' | 'decisions' | 'file' };
+  selection: DocumentId;
+  /** Changes when something outside this window asks for a document. */
+  request: number;
+  select: (id: DocumentId) => void;
 }) {
-  const [selection, setSelection] = useState<string>(
-    request?.view ?? 'overview',
-  );
-  const [seen, setSeen] = useState(request);
-  if (request !== seen) {
-    setSeen(request);
-    if (request) setSelection(request.view);
-  }
   const reader = useRef<HTMLDivElement>(null);
   const focusHeading = useRef(false);
-  function follow(value: string) {
+  function follow(id: DocumentId) {
     focusHeading.current = true;
-    setSelection(value);
+    select(id);
   }
   useLayoutEffect(() => {
     reader.current?.scrollTo(0, 0);
@@ -391,13 +372,13 @@ export default function Architecture({
     }
   }, [selection, request]);
   const selectedDiagram = renderedDiagrams.find(({ id }) => id === selection);
-  const record = records.find(({ path }) => path === selection);
+  const record = records.find(({ id }) => id === selection);
   return (
     <section className="architecture">
       <div className="document-tools">
         <div className="document-sections" role="group" aria-label="Sections">
           <button
-            onClick={() => setSelection('overview')}
+            onClick={() => select('overview')}
             aria-pressed={
               !selectedDiagram && !record && selection !== 'decisions'
             }
@@ -405,13 +386,13 @@ export default function Architecture({
             Overview
           </button>
           <button
-            onClick={() => setSelection(diagrams[0].id)}
+            onClick={() => select(diagrams[0].id)}
             aria-pressed={!!selectedDiagram}
           >
             Diagrams
           </button>
           <button
-            onClick={() => setSelection('decisions')}
+            onClick={() => select('decisions')}
             aria-pressed={!!record || selection === 'decisions'}
           >
             Decisions
@@ -420,9 +401,9 @@ export default function Architecture({
         <select
           aria-label="Document"
           value={selection}
-          onChange={(event) => setSelection(event.target.value)}
+          onChange={(event) => select(event.target.value as DocumentId)}
         >
-          <option value="overview">Architecture overview</option>
+          <option value="overview">{documents.overview}</option>
           <optgroup label="Diagrams">
             {diagrams.map(({ id, title }) => (
               <option key={id} value={id}>
@@ -431,18 +412,18 @@ export default function Architecture({
             ))}
           </optgroup>
           <optgroup label="Walkthroughs">
-            <option value="launch">Window launch</option>
-            <option value="file">Read a file</option>
+            <option value="launch">{documents.launch}</option>
+            <option value="file">{documents.file}</option>
           </optgroup>
           <optgroup label="Decision records">
-            <option value="decisions">All decisions</option>
-            {records.map(({ path, title }) => (
-              <option key={path} value={path}>
-                {shortTitle(title)}
+            <option value="decisions">{documents.decisions}</option>
+            {records.map(({ id }) => (
+              <option key={id} value={id}>
+                {documents[id]}
               </option>
             ))}
           </optgroup>
-          <option value="roadmap">Roadmap</option>
+          <option value="roadmap">{documents.roadmap}</option>
         </select>
       </div>
       <div
@@ -452,10 +433,7 @@ export default function Architecture({
         role="region"
         aria-label="Document content"
       >
-        <article
-          key={selection + (request?.id ?? '')}
-          data-diagram={selectedDiagram?.id}
-        >
+        <article key={selection + request} data-diagram={selectedDiagram?.id}>
           {selectedDiagram ? (
             <Diagram item={selectedDiagram} />
           ) : record ? (
@@ -500,9 +478,9 @@ export default function Architecture({
                 Each record gives its status, the decision and the consequences.
               </p>
               <ul className="decision-list">
-                {records.map(({ path, title }) => (
-                  <li key={path}>
-                    <button onClick={() => follow(path)}>{title}</button>
+                {records.map(({ id, title }) => (
+                  <li key={id}>
+                    <button onClick={() => follow(id)}>{title}</button>
                   </li>
                 ))}
               </ul>

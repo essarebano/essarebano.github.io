@@ -48,6 +48,7 @@ test('surfaces take their colors and type sizes from the tokens', () => {
     'apps/web/src/desktop/desktop.css',
     'apps/web/src/desktop/architecture.css',
     'apps/web/src/desktop/file-apps.css',
+    'apps/web/src/desktop/palette.css',
     'apps/web/public/portfolio.css',
     'apps/web/public/404.css',
     'packages/ui/src/styles.css',

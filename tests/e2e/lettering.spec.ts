@@ -86,6 +86,10 @@ test('the desktop uses it for titles, menus, icons and buttons', async ({
       expect(names).toEqual(expect.arrayContaining([app, 'Portfolio', 'Dark']));
       expect(names).toContain(await title.textContent());
     }
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Commands', exact: true }).click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expectSharp(page, 'palette at ' + width);
   }
 });
 
