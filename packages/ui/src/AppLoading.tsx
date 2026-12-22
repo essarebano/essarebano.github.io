@@ -3,7 +3,7 @@ export function AppLoading({ title }: { title: string }) {
   return (
     <div
       role="status"
-      className="app-loading flex min-h-32 flex-col items-center justify-center gap-3 text-sm font-semibold"
+      className="app-loading flex min-h-32 flex-col items-center justify-center gap-3 app-label"
     >
       <span
         aria-hidden="true"

@@ -23,10 +23,18 @@ export const pageTitles = (content: Content): Record<string, string> => ({
   '/resume/': 'CV',
 });
 
-function NewTab({ href, children }: { href: string; children: ReactNode }) {
+function NewTab({
+  href,
+  className = 'standalone',
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <a
-      className="standalone"
+      className={className}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -105,7 +113,9 @@ function UnderTheHood({
       <ul className="evidence" role="list">
         {source && (
           <li>
-            <NewTab href={source}>Source</NewTab>
+            <NewTab href={source} className="action">
+              Source
+            </NewTab>
           </li>
         )}
         {(
@@ -116,16 +126,24 @@ function UnderTheHood({
         ).map(([label, view, href]) => (
           <li key={view}>
             {onArchitecture ? (
-              <button type="button" onClick={() => onArchitecture(view)}>
+              <button
+                type="button"
+                className="action"
+                onClick={() => onArchitecture(view)}
+              >
                 {label}
               </button>
             ) : (
-              <NewTab href={href}>{label}</NewTab>
+              <NewTab href={href} className="action">
+                {label}
+              </NewTab>
             )}
           </li>
         ))}
         <li>
-          <NewTab href="/storybook/">Storybook</NewTab>
+          <NewTab href="/storybook/" className="action">
+            Storybook
+          </NewTab>
         </li>
       </ul>
     </section>
@@ -172,11 +190,15 @@ function ProjectDetails({
           </code>
           <p>
             {onDemo ? (
-              <button type="button" className="demo-action" onClick={onDemo}>
+              <button
+                type="button"
+                className="action action-main"
+                onClick={onDemo}
+              >
                 Try in Terminal
               </button>
             ) : (
-              <a className="demo-action" href={projectDemoUrl}>
+              <a className="action action-main" href={projectDemoUrl}>
                 Try in Terminal
               </a>
             )}

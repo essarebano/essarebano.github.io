@@ -23,24 +23,7 @@ interface Exception {
 
 // Fix a violation rather than listing it here. An entry that stops matching
 // fails its state, so the list cannot outlive its reasons.
-const accepted: readonly Exception[] = [
-  {
-    state: 'terminal start',
-    rule: 'color-contrast',
-    selector: '.globe[aria-hidden] span',
-    reason:
-      'The dim stars and sea of the globe are pure decoration, which WCAG 1.4.3 exempts',
-    issue: 83,
-  },
-  // These three themes draw Dedenne's nose and whiskers just under 4.5:1.
-  ...['nord', 'gruvbox', 'paper'].map((theme) => ({
-    state: 'terminal Dedenne ' + theme,
-    rule: 'color-contrast',
-    selector: '.dedenne[aria-hidden] [data-role=coal]',
-    reason: 'The drawing of Dedenne is decoration, which WCAG 1.4.3 exempts',
-    issue: 83,
-  })),
-];
+const accepted: readonly Exception[] = [];
 
 /** Lists what fails in the current state: violations and stale exceptions. */
 async function audit(page: Page, state: string, exceptions = accepted) {

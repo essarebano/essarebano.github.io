@@ -3,12 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#241b38" />
+    <meta name="theme-color" content="#291e41" />
     <meta name="referrer" content="no-referrer" />
     <title>The Office · Essa Rebano</title>
+    <link
+      rel="preload"
+      href="/fonts/jersey-10-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
   <body>
-    <main id="room" hidden>
+    <main id="room" data-theme="room" hidden>
       <div id="sky" aria-hidden="true"></div>
       <div
         id="scene"
@@ -105,7 +112,9 @@
         <div class="race-bar">
           <span>Score <b data-race="score">0</b></span>
           <span>Best <b data-race="best">0</b></span>
-          <button data-race="close" aria-label="Close game">✕</button>
+          <button data-race="close" aria-label="Close game">
+            <i data-icon="close"></i>
+          </button>
         </div>
         <canvas
           data-race="screen"
@@ -116,9 +125,13 @@
         ></canvas>
         <p data-race="status" role="status"></p>
         <div class="race-bar">
-          <button data-race="left" aria-label="Move left">◀</button>
+          <button data-race="left" aria-label="Move left">
+            <i data-icon="back"></i>
+          </button>
           <button data-race="start">Start</button>
-          <button data-race="right" aria-label="Move right">▶</button>
+          <button data-race="right" aria-label="Move right">
+            <i data-icon="arrow"></i>
+          </button>
         </div>
       </section>
       <div id="tooltip" hidden></div>
@@ -136,14 +149,26 @@
         <time></time>
       </div>
       <div class="account">
-        <img class="avatar" alt="" src="/src/office/dedenne.webp" />
-        <h1>Guest</h1>
-        <p id="noAccount">No account needed</p>
-        <a id="loginButton" href="./desktop.html" aria-describedby="noAccount"
-          >Continue as guest <span aria-hidden="true">→</span></a
-        >
+        <div class="account-bar">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          Essa’s desktop
+        </div>
+        <div class="account-body">
+          <img class="avatar" alt="" src="/src/office/dedenne.webp" />
+          <h1>Guest</h1>
+          <p id="noAccount">No account needed</p>
+          <a
+            id="loginButton"
+            class="action action-main"
+            href="./desktop.html"
+            aria-describedby="noAccount"
+            >Continue as guest <i data-icon="arrow"></i
+          ></a>
+        </div>
       </div>
-      <button class="back">‹ &nbsp; Back to office</button>
+      <button class="back action">
+        <i data-icon="back"></i>Back to office
+      </button>
     </section>
     <div id="boot" role="status" aria-label="Starting computer" hidden>
       <svg
@@ -175,7 +200,7 @@
       </svg>
       <div id="progress"></div>
     </div>
-    <button id="skip" hidden>Skip startup</button>
+    <button id="skip" class="action" hidden>Skip startup</button>
     <script type="module" src="/src/office/main.js"></script>
   </body>
 </html>

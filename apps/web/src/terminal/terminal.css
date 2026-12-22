@@ -3,8 +3,21 @@
   color: var(--text);
   background: var(--terminal);
   color-scheme: dark;
+  /* The faintest the drawings may be, for 4.5:1 on the background. */
+  --dim: 74%;
+}
+:where([data-terminal-theme]) a {
+  color: var(--accent);
+}
+:where([data-terminal-theme]) :focus-visible {
+  outline-color: var(--accent);
+}
+[data-terminal-theme] ::selection {
+  background: var(--accent);
+  color: var(--panel);
 }
 [data-terminal-theme='nord'] {
+  --dim: 81%;
   --text: #eceff4;
   --terminal: #2e3440;
   --panel: #272c36;
@@ -19,6 +32,7 @@
   --gold: #ebcb8b;
 }
 [data-terminal-theme='gruvbox'] {
+  --dim: 77%;
   --text: #ebdbb2;
   --terminal: #282828;
   --panel: #1d2021;
@@ -33,6 +47,7 @@
   --gold: #fabd2f;
 }
 [data-terminal-theme='phosphor'] {
+  --dim: 67%;
   --text: #b8ffc6;
   --terminal: #07140b;
   --panel: #040c07;
@@ -47,6 +62,7 @@
   --gold: #ffe66b;
 }
 [data-terminal-theme='paper'] {
+  --dim: 89%;
   --text: #24272e;
   --terminal: #faf7f0;
   --panel: #efe9dc;
@@ -77,10 +93,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 clamp(0.75rem, 2.5vw, 1.5rem);
-  background: var(--panel);
-  border-bottom: 1px solid var(--rule);
+  gap: var(--space-2);
+  padding-inline: var(--space-3) 0;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: var(--border);
 }
 
 .brand,
@@ -89,36 +106,47 @@
   align-items: center;
 }
 .brand {
-  gap: 0.6rem;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.brand-suffix {
-  color: var(--muted);
-  font-weight: 400;
-}
-.brand-mark {
-  color: var(--accent);
-}
-.masthead nav {
-  gap: clamp(0.5rem, 2.5vw, 1.6rem);
+  font: var(--lettering-s);
 }
 .profile-link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--muted);
-  font-size: 0.875rem;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 3rem;
+  padding-inline: var(--space-3);
+  color: inherit;
+  font: var(--lettering-s);
   text-decoration: none;
 }
-/* “CV” is too narrow to tap, so widen its target without moving the others. */
-.profile-link[href='/resume/'] {
-  margin-inline: -0.875rem;
-  padding-inline: 0.875rem;
-}
 .profile-link:hover {
-  color: var(--accent);
+  background: var(--hover);
+}
+.masthead :focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 24rem) {
+  .profile-link {
+    padding-inline: 6px;
+  }
+}
+/* With room to spare, the site shows around the Terminal like a window. */
+@media (min-width: 48rem) and (min-height: 40rem) {
+  .layout {
+    padding: var(--space-6);
+    background: radial-gradient(var(--pattern) 0.7px, transparent 0.8px) 0 0 /
+      4px 4px;
+  }
+  .masthead,
+  .layout > .window {
+    border: var(--border);
+    box-shadow: var(--shadow);
+  }
+  .layout > .window {
+    border-top: 0;
+  }
 }
 
 .window {
@@ -156,7 +184,7 @@
 }
 .echo-status {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   white-space: nowrap;
 }
 .echo-status[data-failed] {
@@ -235,10 +263,10 @@
   user-select: none;
 }
 .globe [data-role='star'] {
-  color: color-mix(in srgb, var(--muted) 55%, var(--terminal));
+  color: color-mix(in srgb, var(--muted) var(--dim), var(--terminal));
 }
 .globe [data-role='sea'] {
-  color: color-mix(in srgb, var(--cyan) 55%, var(--terminal));
+  color: color-mix(in srgb, var(--cyan) var(--dim), var(--terminal));
 }
 .globe [data-role='rim'] {
   color: var(--muted);
@@ -247,7 +275,7 @@
   color: var(--green);
 }
 .globe [data-role='dusk'] {
-  color: color-mix(in srgb, var(--green) 60%, var(--terminal));
+  color: color-mix(in srgb, var(--green) var(--dim), var(--terminal));
 }
 .globe [data-role='name'] {
   color: var(--red);
@@ -285,7 +313,7 @@
   background: var(--fur-shade);
 }
 .dedenne [data-role='coal'] {
-  color: color-mix(in srgb, var(--muted) 75%, var(--terminal));
+  color: color-mix(in srgb, var(--muted) var(--dim), var(--terminal));
 }
 .dedenne [data-role='eye'] {
   color: var(--eye);
@@ -335,7 +363,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
 }
 /* Dedenne plays one side, so both drawings share a scale. */
 .duel {
@@ -364,7 +392,7 @@
   border-radius: 0.25rem;
   background: var(--terminal);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   cursor: pointer;
 }
 .scene-control:hover {
@@ -399,7 +427,7 @@
 }
 .release {
   color: var(--cyan);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   white-space: nowrap;
 }
 .intro,
@@ -450,7 +478,7 @@
 .help-output h3 {
   margin: 0;
   color: var(--amber);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .help-output > p {
   grid-column: 1 / -1;
@@ -580,7 +608,7 @@
   border-radius: 0.25rem;
   background: transparent;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 .run-button:hover,
@@ -608,7 +636,7 @@
   overflow-x: auto;
   scrollbar-width: none;
   /* Fade the edge to show that the row scrolls. */
-  mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+  mask-image: linear-gradient(to left, transparent, black 1.5rem);
   padding: 0 clamp(0.75rem, 2.5vw, 1.5rem);
   border-top: 1px solid var(--rule);
   background: var(--panel);
@@ -631,7 +659,7 @@
   border: 0;
   background: transparent;
   color: var(--cyan);
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 .shortcuts button:hover {
@@ -655,7 +683,7 @@
   border-top: 1px solid var(--rule);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
 }
 .status-bar > :first-child {
   display: flex;
@@ -730,7 +758,7 @@
   .command-preview {
     display: block;
     white-space: pre-wrap;
-    font-size: 0.875rem;
+    font-size: var(--type-s);
     overflow-wrap: anywhere;
     pointer-events: none;
   }
@@ -763,14 +791,14 @@
 }
 @media (max-width: 32rem) {
   .terminal {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
   .command-field input,
   .command-ink {
-    font-size: 1rem;
+    font-size: var(--type-m);
   }
   .command-field input::placeholder {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
 }
 
@@ -787,7 +815,7 @@
   gap: 0.35rem 0.6rem;
   align-items: center;
   margin-block: 0.55rem;
-  font-size: 0.88rem;
+  font-size: var(--type-s);
 }
 .terminal-choices:empty {
   display: none;
@@ -829,7 +857,7 @@
   padding-top: 0.6rem;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   display: flex;
   align-items: center;
   gap: 0 clamp(0.6rem, 2cqw, 1.25rem);

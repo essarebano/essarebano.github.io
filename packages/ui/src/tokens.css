@@ -1,0 +1,188 @@
+/* The shared look of every surface. docs/portfolio-os/DESIGN.md explains it.
+   Static pages and the missing page load this file as /tokens.css. */
+
+/* One pixel of the design is 75 of 1400 units. This makes it one CSS pixel at
+   16px, so multiples of 16px stay sharp and the system font fits meanwhile. */
+@font-face {
+  font-family: 'Jersey Grid';
+  src: url('/fonts/jersey-10-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 116.67%;
+}
+/* Shown until it arrives. About as wide, so lines break in the same places. */
+@font-face {
+  font-family: 'Jersey Fallback';
+  src:
+    local('Arial'), local('Liberation Sans'), local('Roboto'),
+    local('Helvetica');
+  size-adjust: 94%;
+}
+
+:root {
+  /* Lettering */
+  --font-text: system-ui, sans-serif;
+  --font-code: 'Fira Code', monospace;
+
+  /* Titles and labels. No other sizes, or the pixels blur. */
+  --font-title: 'Jersey Grid', 'Jersey Fallback', sans-serif;
+  --lettering-s: 400 1rem / 1.25 var(--font-title);
+  --lettering-m: 400 2rem / 1.125 var(--font-title);
+  --lettering-l: 400 3rem / 1.125 var(--font-title);
+
+  /* Text sizes */
+  --type-xs: 0.75rem;
+  --type-s: 0.875rem;
+  --type-m: 1rem;
+  --type-l: 1.25rem;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Feedback on a press, then a change of place. Reduced motion skips both. */
+  --motion-fast: 120ms;
+  --motion: 180ms;
+
+  /* The office monitor's yellow. It marks the main action. */
+  --brand: #ffda86;
+  --brand-light: #fff1b9;
+  --brand-shade: #e69958;
+  --brand-ink: #302035;
+
+  /* The room around the office artwork */
+  --plum: #3b2c51;
+  --plum-light: #716085;
+  --plum-shade: #291e41;
+  --plum-edge: #1c142d;
+  --cream: #fff0cf;
+
+  /* Terminal's own colors. Its other themes are in terminal.css. */
+  --text: #f8f8f2;
+  --terminal: #282a36;
+  --panel: #21222c;
+  --rule: #44475a;
+  --muted: #aeb6d3;
+  --accent: #bd93f9;
+  --cyan: #8be9fd;
+  --green: #50fa7b;
+  --pink: #ff79c6;
+  --amber: #ffb86c;
+  --red: #ff6e6e;
+  --gold: #ffd866;
+}
+
+/* Paper and ink: the desktop, login and pages. */
+:root,
+[data-theme='light'] {
+  --icon-edge: #192633;
+  --paper: #fffdf4;
+  --ink: #192633;
+  --hover: #e0e9e6;
+  --focus: #124eb3;
+  --selected: #c4e3fe;
+  --danger: #9f2c1e;
+  --wallpaper: #aeced6;
+  --pattern: #7497a6;
+  --shade: #19263366;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --icon-edge: #b5dded;
+  --paper: #212f3c;
+  --ink: #fffdf4;
+  --hover: #31475c;
+  --selected: #284e70;
+  --focus: #ffcb6a;
+  --danger: #ffa697;
+  --wallpaper: #203e55;
+  --pattern: #365572;
+  --shade: #0b151fb3;
+  color-scheme: dark;
+}
+/* Pages without a script follow the system. Keep this equal to dark above. */
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    --icon-edge: #b5dded;
+    --paper: #212f3c;
+    --ink: #fffdf4;
+    --hover: #31475c;
+    --selected: #284e70;
+    --focus: #ffcb6a;
+    --danger: #ffa697;
+    --wallpaper: #203e55;
+    --pattern: #365572;
+    --shade: #0b151fb3;
+    color-scheme: dark;
+  }
+}
+
+/* Built from the colors, so each theme makes its own. */
+:root,
+[data-theme] {
+  --border: 2px solid var(--ink);
+  --hairline: 1px solid var(--ink);
+  --shadow: 4px 4px 0 var(--shade);
+  --shadow-lifted: 8px 8px 0 var(--shade);
+}
+
+/* Shared buttons. The main one leads each screen, in the logo's yellow. */
+.action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border);
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--lettering-s);
+  text-decoration: none;
+  cursor: pointer;
+}
+.action:not(:disabled, [aria-disabled='true']):hover {
+  background: var(--hover);
+}
+.action:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.action:is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* The border is empty except in forced colors. Four shadows fill it and leave
+   the corners open, like the frames in the office. */
+.action-main {
+  position: relative;
+  padding-inline: var(--space-4);
+  border-color: transparent;
+  color: var(--brand-ink);
+  background: var(--brand) padding-box;
+}
+.action-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 2px var(--brand-light),
+    inset 0 -4px var(--brand-shade),
+    0 -2px var(--brand-ink),
+    0 2px var(--brand-ink),
+    2px 0 var(--brand-ink),
+    -2px 0 var(--brand-ink);
+}
+.action-main:not(:disabled, [aria-disabled='true']):hover {
+  background: var(--brand-light) padding-box;
+}
+.action-danger {
+  color: var(--danger);
+}

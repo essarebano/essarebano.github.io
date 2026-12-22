@@ -24,25 +24,23 @@
 }
 .document-tools {
   padding: 0.5rem;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: var(--hairline);
   flex-shrink: 0;
 }
 .architecture :is(button, select, summary) {
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font: var(--lettering-s);
   min-height: 44px;
   cursor: pointer;
 }
 .architecture :is(button, select) {
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   background: var(--paper);
   color: var(--ink);
-  padding: 0.4rem 0.65rem;
+  padding: var(--space-1) var(--space-3);
 }
 .architecture select {
   /* iOS zooms the page when a focused control is smaller than 16px. */
-  font-size: 1rem;
+  font: var(--type-m) var(--font-text);
 }
 .architecture button:enabled:not([aria-disabled='true']):hover,
 .architecture summary:hover {
@@ -60,7 +58,7 @@
   border-right-width: 0;
   flex: auto;
   white-space: nowrap;
-  padding-inline: 0.45rem;
+  padding-inline: var(--space-2);
 }
 .document-sections button:last-child {
   border-right-width: 1px;
@@ -86,14 +84,12 @@
   line-height: 1.55;
 }
 .architecture h2 {
-  font-size: 1.4rem;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  margin: 0 0 0.65rem;
+  margin: 0 0 var(--space-3);
+  font: var(--lettering-m);
 }
 .architecture h3 {
-  font-size: 1rem;
-  border-bottom: 1px solid var(--ink);
+  font-size: var(--type-m);
+  border-bottom: var(--hairline);
   margin: 1.4rem 0 0.5rem;
   padding-bottom: 0.4rem;
 }
@@ -113,6 +109,7 @@
 }
 .trace button {
   width: 100%;
+  font: 600 var(--type-m) / 1.4 var(--font-text);
   text-align: left;
 }
 .trace li div {
@@ -137,13 +134,14 @@
 }
 .zoom-actions output {
   min-width: 3ch;
+  font: var(--lettering-s);
   text-align: center;
 }
 .diagram-viewport {
   position: relative;
   max-height: max(140px, 100cqh - 9rem);
   overflow: auto;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
 }
 .diagram-viewport img {
   display: block;
@@ -192,23 +190,24 @@
 }
 .decision-list button {
   width: 100%;
+  font: 600 var(--type-m) / 1.4 var(--font-text);
   text-align: left;
 }
 .architecture details {
-  border-top: 1px solid var(--ink);
+  border-top: var(--hairline);
 }
 .architecture summary {
-  padding: 0.6rem 0.4rem;
+  padding: var(--space-3) var(--space-2);
 }
 .architecture details pre {
   padding: 0.5rem;
-  border: 1px solid var(--ink);
+  border: var(--hairline);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .architecture .map-summary {
   display: none;
-  font-size: 0.9rem;
+  font-size: var(--type-s);
 }
 @container (width < 35rem) {
   .document-tools {
@@ -218,8 +217,7 @@
   }
   .document-sections button {
     flex: 1;
-    font-size: 0.84rem;
-    padding-inline: 0.2rem;
+    padding-inline: var(--space-1);
   }
   .architecture .map-summary {
     display: block;

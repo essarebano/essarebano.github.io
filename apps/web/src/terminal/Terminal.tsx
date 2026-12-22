@@ -828,16 +828,11 @@ export default function Terminal({
   }
 
   return (
-    <Container
-      className={embedded ? 'embedded-terminal' : 'layout'}
-      data-terminal-theme={theme}
-    >
+    <Container className={embedded ? 'embedded-terminal' : 'layout'}>
       {!embedded && (
         <header className="masthead">
           <h1 className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              &gt;_
-            </span>
+            <img src="/favicon.svg" alt="" width="32" height="32" />
             <span>
               essa<span className="brand-suffix"> / portfolio</span>
             </span>
@@ -859,7 +854,11 @@ export default function Terminal({
         </header>
       )}
 
-      <section className="window" aria-label="Essa’s portfolio terminal">
+      <section
+        className="window"
+        data-terminal-theme={theme}
+        aria-label="Essa’s portfolio terminal"
+      >
         <div className="terminal" ref={terminalRef} onClick={focusFromClick}>
           {welcome && (
             <div className="welcome">
