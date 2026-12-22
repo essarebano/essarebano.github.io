@@ -1,6 +1,13 @@
 import { apps, launcherApps, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
-import { Icon, Shortcut, Menu, AppLoading } from '@portfolio/ui';
+import {
+  AppLoading,
+  Button,
+  Icon,
+  Menu,
+  MenuOptions,
+  Shortcut,
+} from '@portfolio/ui';
 import {
   type ComponentProps,
   type ComponentType,
@@ -25,8 +32,9 @@ import {
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
 import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
-import { Settings } from './Settings';
+import { layouts, Settings, themes } from './Settings';
 import {
+  clearDesktopRecords,
   desktopHistory,
   hasStorageWarning,
   readGeometry,
@@ -36,6 +44,12 @@ import {
   writePreferences,
   type Preferences,
 } from './storage';
+import {
+  applyTheme,
+  isDarkNow,
+  resolveTheme,
+  subscribeToDaylight,
+} from './theme';
 import { WindowFrame, type Operation } from './WindowFrame';
 import { focusLoadedApp, focusWindow } from './windowFocus';
 import './desktop.css';
@@ -94,27 +108,51 @@ function setMobileHistory(id: string) {
   else history.pushState({ portfolioApp: id }, '');
 }
 
-const destinations = [
-  ['About', '/about/'],
-  ['Projects', '/projects/'],
-  ['GitHub', 'https://github.com/essarebano'],
-];
-
-function PortfolioLinks({ menu = false }: { menu?: boolean }) {
+function PortfolioLinks({
+  menu = false,
+  launch,
+}: {
+  menu?: boolean;
+  launch: (id: string) => void;
+}) {
   return (
     <nav aria-label={menu ? 'Portfolio links' : 'Quick links'}>
-      {destinations.map(([label, href]) =>
-        menu ? (
-          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
-            {label} (new tab)
-          </a>
-        ) : (
-          <a key={href} href={href}>
-            {label}
-          </a>
-        ),
+      <button onClick={() => launch('profile')}>Profile</button>
+      <button onClick={() => launch('projects')}>Projects</button>
+      {menu && (
+        <a href="/about/" target="_blank" rel="noopener noreferrer">
+          Profile web page (new tab)
+        </a>
       )}
+      <a
+        href="https://github.com/essarebano"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub (new tab)
+      </a>
     </nav>
+  );
+}
+
+// Part of the wallpaper. Windows cover it and nothing about it is saved.
+function StartCard({ launch }: { launch: (id: string) => void }) {
+  return (
+    <section className="desk-start" aria-labelledby="start-here">
+      <h2 id="start-here">Start here</h2>
+      <div>
+        <Button tone="primary" onClick={() => launch('profile')}>
+          View profile
+        </Button>
+        <Button onClick={() => launch('projects')}>See projects</Button>
+      </div>
+      <p id="about-terminal">
+        <strong>Terminal</strong> answers questions about the work.
+      </p>
+      <p id="about-architecture">
+        <strong>Architecture</strong> shows how this site is built.
+      </p>
+    </section>
   );
 }
 
@@ -171,6 +209,9 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
+  const theme = resolveTheme(preferences.theme, dark);
+  useLayoutEffect(() => applyTheme(theme), [theme]);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -182,6 +223,7 @@ function Desktop() {
   const editorBusy = useRef(false);
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
+  const [notice, setNotice] = useState('');
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
@@ -345,6 +387,7 @@ function Desktop() {
 
   function launch(id: string, button?: HTMLButtonElement) {
     staleAppEntry.current = false;
+    setNotice('');
     if (compact) setMobileHistory(id);
     const source = button?.querySelector('svg')?.getBoundingClientRect();
     runtime.launch(id, readGeometry(id) ?? firstBounds(id));
@@ -383,29 +426,57 @@ function Desktop() {
     launch('editor');
   }
 
-  async function resetFiles() {
-    if (editorBusy.current || resetInProgress.current)
-      return 'A file operation is running.';
-    if (!window.confirm('Delete guest files and discard any open text edits?'))
-      return '';
+  async function clearFiles() {
     resetInProgress.current = true;
     setResetting(true);
     try {
       const update = await guestFiles.resetGuest();
       editorDirty.current = false;
-      setEditor({
-        id: ++editorSequence.current,
-        request: { path: '/home/guest/Untitled.txt', existing: false },
-      });
-      return update.persistence === 'durable'
-        ? 'Guest files cleared.'
-        : 'Session files cleared. Storage is unavailable.';
+      return update.persistence;
     } catch {
-      return 'Guest files could not be cleared.';
+      return;
     } finally {
       resetInProgress.current = false;
       setResetting(false);
     }
+  }
+
+  async function resetFiles() {
+    if (editorBusy.current || resetInProgress.current)
+      return 'A file operation is running.';
+    if (!window.confirm('Delete guest files and discard any open text edits?'))
+      return '';
+    const cleared = await clearFiles();
+    if (!cleared) return 'Guest files could not be cleared.';
+    setEditor({
+      id: ++editorSequence.current,
+      request: { path: '/home/guest/Untitled.txt', existing: false },
+    });
+    return cleared === 'durable'
+      ? 'Guest files cleared.'
+      : 'Session files cleared. Storage is unavailable.';
+  }
+
+  async function resetDesktop() {
+    if (editorBusy.current || resetInProgress.current)
+      return 'A file operation is running. Try again when it finishes.';
+    const files = await clearFiles();
+    if (!files) return 'Nothing was reset. Your files could not be cleared.';
+    for (const win of runtime.getState()) runtime.close(win.id);
+    setEditor(undefined);
+    setAdjusting(undefined);
+    setDemoRequest(0);
+    setArchitectureRequest(undefined);
+    const records = clearDesktopRecords();
+    setPreferences(readPreferences());
+    setNotice(
+      records && files === 'durable'
+        ? 'Desktop reset.'
+        : 'Some saved data could not be cleared. To remove it, clear this site’s data in your browser.',
+    );
+    if (history.state?.portfolioApp) history.back();
+    focusElement('launch-settings');
+    return '';
   }
 
   useEffect(() => {
@@ -449,7 +520,7 @@ function Desktop() {
 
   if (booting) {
     return (
-      <main className="desk desk-boot" data-theme={preferences.theme}>
+      <main className="desk desk-boot" data-theme={theme}>
         <div className="desk-boot-panel">
           <h1>Essa’s desktop</h1>
           <button
@@ -469,7 +540,7 @@ function Desktop() {
   return (
     <main
       className="desk"
-      data-theme={preferences.theme}
+      data-theme={theme}
       data-motion={reduceMotion ? 'reduced' : undefined}
       data-compact={compact || undefined}
       data-keyboard-viewport={keyboardViewport || undefined}
@@ -491,9 +562,7 @@ function Desktop() {
             Essa’s interactive portfolio runs in your browser. Refresh to start
             with an empty desktop.
           </p>
-          <button onClick={() => launch('architecture')}>
-            Explore architecture
-          </button>
+          <button onClick={() => launch('architecture')}>Architecture</button>
           <a href="/storybook/" target="_blank" rel="noopener">
             Storybook (new tab)
           </a>
@@ -501,7 +570,7 @@ function Desktop() {
         </Menu>
         <h1>Essa’s desktop</h1>
         <Menu label="Portfolio">
-          <PortfolioLinks menu />
+          <PortfolioLinks menu launch={launch} />
         </Menu>
         {!fullScreen && (
           <Menu label="Window">
@@ -528,9 +597,26 @@ function Desktop() {
                 arranged={() => focusElement('window-' + active.id)}
               />
             )}
-            <button onClick={() => launch('settings')}>Window layout…</button>
           </Menu>
         )}
+        <Menu label="View">
+          <MenuOptions
+            label="Appearance"
+            options={themes}
+            value={preferences.theme}
+            onChange={(theme) => changePreferences({ ...preferences, theme })}
+          />
+          {!fullScreen && (
+            <MenuOptions
+              label="Windows"
+              options={layouts}
+              value={preferences.layout}
+              onChange={(layout) =>
+                changePreferences({ ...preferences, layout })
+              }
+            />
+          )}
+        </Menu>
         <DesktopClock />
         {compact && active && (
           <button ref={homeButton} onClick={home}>
@@ -539,21 +625,25 @@ function Desktop() {
         )}
       </header>
       <div className="desk-area" ref={stage}>
-        <nav
-          className="desk-launcher"
-          aria-label="Applications"
-          inert={Boolean(active)}
-        >
-          {launcherApps.map((app) => (
-            <Shortcut
-              key={app.id}
-              id={'launch-' + app.id}
-              label={app.title}
-              icon={<Icon name={app.id} />}
-              onClick={(event) => launch(app.id, event.currentTarget)}
-            />
-          ))}
-        </nav>
+        <div className="desk-home" inert={Boolean(active)}>
+          <nav className="desk-launcher" aria-label="Applications">
+            {launcherApps.map((app) => (
+              <Shortcut
+                key={app.id}
+                id={'launch-' + app.id}
+                label={app.title}
+                icon={<Icon name={app.id} />}
+                aria-describedby={
+                  app.id === 'terminal' || app.id === 'architecture'
+                    ? 'about-' + app.id
+                    : undefined
+                }
+                onClick={(event) => launch(app.id, event.currentTarget)}
+              />
+            ))}
+          </nav>
+          <StartCard launch={launch} />
+        </div>
         {apps.map((app) => {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
@@ -615,7 +705,8 @@ function Desktop() {
               content = (
                 <Settings
                   preferences={preferences}
-                  reset={resetFiles}
+                  reset={resetDesktop}
+                  unsaved={() => editorDirty.current}
                   resetting={resetting}
                   change={changePreferences}
                 />
@@ -656,20 +747,23 @@ function Desktop() {
           );
         })}
       </div>
-      {(showSwitcher || warning) && (
+      {(showSwitcher || warning || notice) && (
         <footer className="desk-status">
           {showSwitcher && (
             <>
-              <span>
+              <span data-empty={!windows.length || undefined}>
                 {windows.length === 0
                   ? 'No open windows'
                   : windows.length +
                     (windows.length === 1 ? ' window' : ' windows')}
               </span>
-              {!windows.length && <PortfolioLinks />}
+              {(fullScreen || !windows.length) && (
+                <PortfolioLinks launch={launch} />
+              )}
               {launcherApps.map((app) => {
+                // The launcher above a full-screen switcher has these icons.
+                if (fullScreen || !windows.length) return null;
                 const win = windows.find((window) => window.id === app.id);
-                if (!win && (fullScreen || !windows.length)) return null;
                 const current = active?.id === app.id;
                 const action = !win
                   ? 'Open'
@@ -696,8 +790,11 @@ function Desktop() {
               })}
             </>
           )}
+          <span role="status" className="desk-notice">
+            {notice}
+          </span>
           {warning && (
-            <span role="status" className="desk-storage-warning">
+            <span role="status" className="desk-notice">
               Local storage failed. Some changes last for this session only.
             </span>
           )}

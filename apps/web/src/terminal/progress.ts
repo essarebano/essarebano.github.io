@@ -1,3 +1,4 @@
+import { onReset } from '../desktop/storage.ts';
 import { validProgress, type Progress } from './dialogue.ts';
 
 export const key = 'portfolio.terminal.discovery.v1';
@@ -22,6 +23,10 @@ export function saveMuted(muted: boolean) {
   }
 }
 let fallback: Progress | null | undefined;
+onReset(() => {
+  mutedHere = undefined;
+  fallback = undefined;
+});
 export function readProgress() {
   if (fallback !== undefined) return fallback;
   try {

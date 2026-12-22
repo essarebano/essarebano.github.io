@@ -78,7 +78,7 @@ test('rejects invalid layout records and warns without deleting the record', asy
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Window layout')).toHaveValue('floating');
-  await expect(page.getByLabel('Theme')).toHaveValue('light');
+  await expect(page.getByLabel('Theme')).toHaveValue('auto');
   await expect(page.getByText(/Local storage failed/)).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem('portfolio.preferences.v2')),
@@ -91,7 +91,7 @@ test('falls back to the active app when minimum sizes cannot fit, then tiles aga
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Window layout').selectOption('tiled');
-  for (const name of ['Terminal', 'Profile & CV', 'Architecture']) {
+  for (const name of ['Terminal', 'Profile', 'Architecture']) {
     await page
       .getByRole('button', { name: 'Open ' + name, exact: true })
       .click();

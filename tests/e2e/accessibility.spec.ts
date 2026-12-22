@@ -210,7 +210,7 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, `desktop ${id} ${theme}`);
     }
 
-    for (const name of ['About PortfolioOS', 'Portfolio', 'Window']) {
+    for (const name of ['About PortfolioOS', 'Portfolio', 'Window', 'View']) {
       const trigger = page.getByRole('button', { name, exact: true });
       await trigger.click();
       await expect(page.locator('.menu-panel:popover-open')).toBeVisible();
@@ -226,6 +226,12 @@ for (const theme of ['light', 'dark'] as const) {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('img')).toBeVisible();
     await scan(page, `desktop full-screen diagram ${theme}`);
+
+    await page.reload();
+    const settings = await open(page, 'settings');
+    await settings.getByRole('button', { name: 'Reset this desktop…' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await scan(page, `desktop reset dialog ${theme}`);
 
     await page.evaluate((theme) => {
       localStorage.setItem(

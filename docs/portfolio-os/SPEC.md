@@ -21,7 +21,7 @@ Equal emphasis on professional portfolio, engineering showcase and experimental 
 | P12 | Quality and stable release | 1.0 | All required acceptance scenarios pass; human approval |
 
 ## Application catalog
-Terminal; Profile & CV (career timeline and skills); Project explorer (case studies and embedded demos); File explorer; Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture viewer; Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
+Terminal; Profile (career timeline, skills and CV); Projects (case studies and embedded demos); File explorer; Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture (documentation viewer); Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
 
 ## Session policy
 Every fresh page load starts with no open windows or running jobs. Restore preferences, guest files, terminal history and saved per-app window geometry when reopening, clamped to viewport. No workspace snapshot or restore feature. Current directory and environment reset to defaults. Editor recovery drafts may be offered on reopening, not automatically opened.

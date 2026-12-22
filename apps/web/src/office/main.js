@@ -32,6 +32,7 @@ import { pins } from './pins';
 import * as audio from './audio';
 import landscape from '../desktop/coast.svg?no-inline';
 import { createArcade } from './arcade';
+import { timeOfDay } from '../daytime';
 
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -74,16 +75,6 @@ const monitorHint = touch
   ? 'Double-tap the main monitor'
   : 'Double-click the main monitor';
 let phase = 'room';
-function timeOfDay(now) {
-  const h = now.getHours();
-  return h < 5 || h >= 20
-    ? 'night'
-    : h < 12
-      ? 'morning'
-      : h < 17
-        ? 'day'
-        : 'sunset';
-}
 let clockTimer;
 let calendarDate;
 function syncClock() {

@@ -57,7 +57,8 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
   await page
-    .getByRole('button', { name: 'Profile & CV', exact: true })
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name: 'Profile' })
     .press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Essa Rebano' }),
@@ -66,14 +67,15 @@ test('opens both portfolio apps with usable profile and source links', async ({
     page.getByText('A downloadable CV is not available yet.'),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: /Open profile/ }),
+    page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
   ).toHaveAttribute('target', '_blank');
-  await page.getByRole('button', { name: 'Close Profile & CV' }).click();
+  await page.getByRole('button', { name: 'Close Profile' }).click();
   await page
-    .getByRole('button', { name: 'Project explorer', exact: true })
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name: 'Projects' })
     .click();
   await expect(
     page.getByText('cat /portfolio/Projects/PortfolioOS.txt'),

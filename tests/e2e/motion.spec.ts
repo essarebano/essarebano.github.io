@@ -83,6 +83,7 @@ test('window motion is interruptible and never delays focus, input, or a restore
 test('moving tracks the pointer, settles at release and saves only the final position', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await desktop(page);
   await button(page, 'Settings').click();
   const frame = page.locator('#window-settings');

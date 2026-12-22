@@ -1,7 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 test.use({ reducedMotion: 'reduce' });
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
+// The quick links and the start card can open the same apps.
+const launcher = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name, exact: true });
 const command = 'cat /portfolio/Projects/PortfolioOS.txt';
 for (const direct of [true, false]) {
   test(
@@ -14,7 +21,7 @@ for (const direct of [true, false]) {
         await button(page, 'Start computer').click();
         await page.getByRole('link', { name: 'Continue as guest' }).click();
         await expect(page).toHaveURL('/desktop.html');
-        await button(page, 'Project explorer').click();
+        await launcher(page, 'Projects').click();
       }
       await page
         .getByRole(direct ? 'link' : 'button', { name: 'Try in Terminal' })
@@ -100,19 +107,22 @@ for (const width of [320, 390])
       await page.setViewportSize({ width: 844, height: 390 });
       await expect(button(page, 'Minimize Terminal')).toHaveCount(0);
       await button(page, 'Home').click();
-      const launcher = page.getByRole('navigation', { name: 'Applications' });
-      await expect(launcher.getByRole('button')).toHaveCount(5);
-      for (const icon of await launcher.getByRole('button').all())
+      const apps = page.getByRole('navigation', { name: 'Applications' });
+      await expect(apps.getByRole('button')).toHaveCount(5);
+      for (const icon of await apps.getByRole('button').all())
         await expect(icon).toBeInViewport({ ratio: 1 });
       await button(page, 'Portfolio').press('Enter');
       const links = page.getByRole('navigation', { name: 'Portfolio links' });
+      await expect(links.getByRole('button')).toHaveText([
+        'Profile',
+        'Projects',
+      ]);
       await expect(links.getByRole('link')).toHaveText([
-        'About (new tab)',
-        'Projects (new tab)',
+        'Profile web page (new tab)',
         'GitHub (new tab)',
       ]);
       await page.keyboard.press('Escape');
-      await button(page, 'Restore Terminal').click();
+      await launcher(page, 'Terminal').click();
       await expect(input).toHaveValue('pending');
       await page.goBack();
       await expect(button(page, 'Terminal')).toBeFocused();
@@ -154,7 +164,7 @@ test('desktop menus support keyboard navigation and window switching', async ({
   await button(page, 'Window').press('Enter');
   await expect(button(page, 'Show desktop')).toBeDisabled();
   await page.keyboard.press('Escape');
-  await button(page, 'Profile & CV').click();
+  await launcher(page, 'Profile').click();
   await button(page, 'Open Terminal').click();
   await expect(page.locator('#switch-profile')).toHaveAttribute(
     'data-state',
@@ -163,18 +173,20 @@ test('desktop menus support keyboard navigation and window switching', async ({
   await button(page, 'Portfolio').press('Enter');
   await page.keyboard.press('Tab');
   await expect(
-    page.getByRole('link', { name: 'About (new tab)', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Portfolio links' })
+      .getByRole('button', { name: 'Profile' }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(button(page, 'Portfolio')).toBeFocused();
   await button(page, 'Window').press('Enter');
-  await button(page, 'Profile & CV').press('Enter');
+  await button(page, 'Profile').press('Enter');
   await expect(
-    page.getByRole('region', { name: 'Profile & CV window' }),
+    page.getByRole('region', { name: 'Profile window' }),
   ).toBeFocused();
   await button(page, 'Window').click();
   await button(page, 'Show desktop').click();
-  await expect(button(page, 'Profile & CV')).toBeFocused();
+  await expect(launcher(page, 'Profile')).toBeFocused();
   await expect(button(page, 'Restore Terminal')).toBeVisible();
 });
 test('640px landscape keeps all shortcuts above the fold', async ({ page }) => {
@@ -255,7 +267,7 @@ test('the Portfolio menu stays in bounds on rotation and dismisses on reverse Ta
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(menu).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Tab');
-  await expect(menu.getByRole('link', { name: 'About' })).toBeFocused();
+  await expect(menu.getByRole('button', { name: 'Profile' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Shift+Tab');
@@ -263,7 +275,7 @@ test('the Portfolio menu stays in bounds on rotation and dismisses on reverse Ta
   await expect(menu).toBeHidden();
 });
 
-test('visiting Projects from the Portfolio menu preserves a suspended Terminal draft', async ({
+test('the web page version from the Portfolio menu preserves a suspended Terminal draft', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -274,18 +286,18 @@ test('visiting Projects from the Portfolio menu preserves a suspended Terminal d
   await button(page, 'Home').click();
   await button(page, 'Portfolio').click();
   const links = page.getByRole('navigation', { name: 'Portfolio links' });
-  const projects = links.getByRole('link', { name: 'Projects (new tab)' });
-  await expect(projects).toHaveAttribute('target', '_blank');
+  const profile = links.getByRole('link', {
+    name: 'Profile web page (new tab)',
+  });
+  await expect(profile).toHaveAttribute('target', '_blank');
   const opened = page.waitForEvent('popup');
-  await projects.click();
+  await profile.click();
   const tab = await opened;
-  await expect(tab).toHaveURL(/\/projects\/$/);
+  await expect(tab).toHaveURL(/\/about\/$/);
   expect(await tab.evaluate(() => window.opener === null)).toBe(true);
-  await expect(
-    tab.getByRole('heading', { name: 'Portfolio OS', exact: true }),
-  ).toBeVisible();
+  await expect(tab.getByRole('heading', { name: 'Essa Rebano' })).toBeVisible();
   await tab.close();
-  await button(page, 'Restore Terminal').click();
+  await launcher(page, 'Terminal').click();
   await expect(input).toHaveValue('pending');
 });
 
@@ -293,7 +305,7 @@ test('a failed desktop demo can resume in standalone Terminal', async ({
   page,
 }) => {
   await page.goto('/desktop.html');
-  await button(page, 'Project explorer').click();
+  await launcher(page, 'Projects').click();
   await page.route('**/assets/Terminal-*.js', (route) => route.abort());
   await button(page, 'Try in Terminal').click();
   const recovery = page.getByRole('link', {
@@ -311,4 +323,189 @@ test('a failed desktop demo can resume in standalone Terminal', async ({
   await expect(tab.getByRole('log')).toContainText('Portfolio OS');
   await tab.getByRole('link', { name: 'Back to project' }).click();
   await expect(tab).toHaveURL(/\/projects\/portfolio-os\/$/);
+});
+
+const startCard = (page: Page) =>
+  page.getByRole('region', { name: 'Start here' });
+
+test('the empty desktop opens the profile or the projects in one click', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  for (const [action, title] of [
+    ['View profile', 'Profile'],
+    ['See projects', 'Projects'],
+  ]) {
+    await startCard(page).getByRole('button', { name: action }).click();
+    await expect(
+      page.getByRole('region', { name: title + ' window' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL('/desktop.html');
+    // Windows cover the wallpaper, so nothing behind them takes focus.
+    await expect(startCard(page)).toHaveCount(0);
+    await button(page, 'Close ' + title).click();
+    await expect(launcher(page, title)).toBeFocused();
+  }
+  // Wallpaper is not a window and leaves nothing behind.
+  await expect(page.getByText('No open windows')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+
+  await launcher(page, 'Settings').focus();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'View profile')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'See projects')).toBeFocused();
+  await expect(launcher(page, 'Terminal')).toHaveAccessibleDescription(
+    'Terminal answers questions about the work.',
+  );
+  await expect(launcher(page, 'Architecture')).toHaveAccessibleDescription(
+    'Architecture shows how this site is built.',
+  );
+});
+
+test('the start card and the icons never overlap or overflow', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  for (const [width, height] of [
+    [320, 480],
+    [390, 664],
+    [601, 400],
+    [640, 360],
+    [768, 1024],
+    [844, 390],
+    [1024, 768],
+    [1366, 650],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const size = width + '×' + height;
+    // The layout switches just after the resize, so measure it all at once.
+    await expect
+      .poll(
+        () =>
+          page.locator('.desk-home').evaluate((home) => {
+            const card = home
+              .querySelector('.desk-start')!
+              .getBoundingClientRect();
+            const covered = [...home.querySelectorAll('nav button')].filter(
+              (icon) => {
+                const { right, bottom } = icon.getBoundingClientRect();
+                return right > card.left && bottom > card.top;
+              },
+            );
+            return covered.length + home.scrollWidth - home.clientWidth;
+          }),
+        { message: size },
+      )
+      .toBe(0);
+    await launcher(page, 'Settings').focus();
+    for (const name of ['View profile', 'See projects']) {
+      await page.keyboard.press('Tab');
+      await expect(button(page, name)).toBeFocused();
+      await expect(button(page, name)).toBeInViewport({ ratio: 0.95 });
+    }
+  }
+});
+
+test('the phone launcher keeps one footer row with quick links and no repeated apps', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/desktop.html');
+  const footer = page.locator('.desk-status');
+  const links = page.getByRole('navigation', { name: 'Quick links' });
+  const height = (await footer.boundingBox())!.height;
+  expect(height).toBeLessThan(60);
+  const names = ['Profile', 'Projects', 'Terminal', 'Architecture', 'Settings'];
+  for (const [index, name] of names.entries()) {
+    await launcher(page, name).click();
+    await button(page, 'Home').click();
+    await expect(launcher(page, name)).toBeFocused();
+    await expect(footer).toContainText(
+      index ? index + 1 + ' windows' : '1 window',
+    );
+    expect((await footer.boundingBox())!.height).toBe(height);
+    await expect(footer.getByRole('button')).toHaveText([
+      'Profile',
+      'Projects',
+    ]);
+    for (const link of await links.locator('a, button').all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await links.getByRole('button', { name: 'Projects' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Projects window' }),
+  ).toBeVisible();
+});
+
+test('desktop links open a window or say where they lead', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/desktop.html');
+  await button(page, 'Portfolio').click();
+  await page
+    .getByRole('navigation', { name: 'Portfolio links' })
+    .getByRole('button', { name: 'Projects' })
+    .click();
+  await expect(
+    page.getByRole('region', { name: 'Projects window' }),
+  ).toBeVisible();
+  await button(page, 'Open Profile').click();
+  await button(page, 'Open Terminal').click();
+  await button(page, 'Open Architecture').click();
+  await button(page, 'Open Settings').click();
+  const links = page.locator('.desk a[href]');
+  await expect(
+    page.getByRole('link', { name: 'Projects web page (new tab)' }),
+  ).toHaveAttribute('href', '/projects/');
+  const unlabelled = await links.evaluateAll((elements) =>
+    elements
+      .filter(
+        (element) =>
+          !element.getAttribute('href')!.startsWith('#') &&
+          !(element as HTMLAnchorElement).download &&
+          element.textContent !== 'Back to office' &&
+          !(
+            element.getAttribute('target') === '_blank' &&
+            /\(new tab\)$/.test(element.textContent!.trim())
+          ),
+      )
+      .map((element) => element.outerHTML),
+  );
+  expect(unlabelled).toEqual([]);
+});
+
+test('each destination has one name on the desktop, its pages and in the spec', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/desktop.html');
+  const names = await page
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button')
+    .allTextContents();
+  expect(names.slice(0, 2)).toEqual(['Profile', 'Projects']);
+  const spec = readFileSync(
+    resolve(import.meta.dirname, '../../docs/portfolio-os/SPEC.md'),
+    'utf8',
+  );
+  const catalog = spec
+    .split('## Application catalog\n')[1]
+    .split('\n')[0]
+    .split(/; |\. /)
+    .map((entry) => entry.replace(/ \(.*/, ''));
+  for (const name of names) expect(catalog).toContain(name);
+  for (const [route, name] of [
+    ['/about/', 'Profile'],
+    ['/projects/', 'Projects'],
+  ]) {
+    const html = await (await request.get(route)).text();
+    expect(html).toContain('<title>' + name + ' · ');
+    expect(html).toMatch(new RegExp(`href="${route}">${name}</a>`));
+    expect(await (await request.get('/404.html')).text()).toContain(
+      `<a href="${route}">${name}</a>`,
+    );
+  }
 });

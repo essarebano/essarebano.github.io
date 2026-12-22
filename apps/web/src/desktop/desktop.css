@@ -41,6 +41,9 @@
   display: grid;
   place-items: center;
 }
+.desk-menu .menu-trigger {
+  white-space: nowrap;
+}
 .desk-menu .menu-trigger:not(:has(.desk-mark))::after {
   content: '';
   display: inline-block;
@@ -173,7 +176,7 @@
   .desk:not([data-motion='reduced']) .desk-content > :not(.app-loading) {
     animation: app-reveal 140ms ease-out;
   }
-  .desk:not([data-motion='reduced']) .desk-launcher[inert] {
+  .desk:not([data-motion='reduced']) .desk-home[inert] {
     animation: dismiss-launcher 125ms ease-in;
   }
   @keyframes dismiss-launcher {
@@ -374,10 +377,51 @@
 
 .desk-settings p {
   max-width: 48ch;
+  margin-block: 0.5rem;
   font-size: 0.875rem;
 }
 
-.desk-storage-warning {
+.desk-settings h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.desk-settings section + section {
+  margin-top: 1.5rem;
+}
+
+.desk-dialog {
+  width: min(27rem, 100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 #19263366;
+}
+
+.desk-dialog::backdrop {
+  background: #14263799;
+}
+
+.desk-dialog ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.desk-dialog li {
+  margin-block: 0.3rem;
+}
+
+.desk-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.desk-notice:not(:empty) {
   flex-basis: 100%;
   padding-block: 0.35rem;
 }
@@ -415,10 +459,20 @@
   margin-inline-start: auto;
   gap: 1rem;
 }
-.desk-status a {
+.desk-status nav :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
+  font-size: inherit;
   font-weight: 600;
-  padding-block: 0.55rem;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 .desk-status a:focus-visible {
   outline-color: var(--focus);
@@ -432,15 +486,45 @@
 .desk[data-theme='dark'] .desk-area::before {
   background-image: url('./coast.svg?no-inline#night');
 }
-.desk-launcher {
+.desk-home {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: start;
+  overflow: auto;
+}
+.desk-home[inert] {
+  visibility: hidden;
+}
+.desk-start {
+  flex: 0 1 23rem;
+  margin: 1.5rem auto;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.desk-start h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.desk-start div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.6rem;
+}
+.desk-start p {
+  margin: 0.2rem 0 0;
+}
+.desk-launcher {
+  flex: none;
   display: grid;
   grid-template-columns: repeat(2, 8.75rem);
   grid-auto-rows: max-content;
   gap: 0.75rem 0.3rem;
   padding: 1.5rem;
-  overflow: auto;
 }
 .desk-launcher button {
   scroll-margin-block: 0.5rem;
@@ -456,19 +540,26 @@
 .desk-status button {
   font-family: inherit;
 }
-.desk-launcher[inert] {
-  visibility: hidden;
-}
 @media (max-aspect-ratio: 1/1) {
   .desk-area::before {
     background-position: 78% center;
     background-size: 145vh 100%;
   }
 }
+.desk[data-compact] .desk-home {
+  flex-direction: column;
+  align-items: stretch;
+}
 .desk[data-compact] .desk-launcher {
   justify-content: center;
-  grid-template-columns: repeat(auto-fit, minmax(min(8.6rem, 46%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8.6rem, 30%), 1fr));
   padding: 1rem 0.45rem;
+}
+.desk[data-compact] .desk-start {
+  flex: none;
+  align-self: center;
+  width: min(24rem, 100% - 1.5rem);
+  margin: 0 auto 1rem;
 }
 @media (max-width: 360px) {
   .desk-status {
@@ -477,6 +568,9 @@
   }
   .desk-status nav {
     gap: 0.6rem;
+  }
+  .desk-status > span:not([role]) {
+    display: none;
   }
 }
 @media (max-width: 480px) {
@@ -498,6 +592,12 @@
     display: none;
   }
 }
+/* One row on phones. The quick links matter more than an empty count. */
+@media (max-width: 480px) {
+  .desk-status [data-empty] {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .desk-menu .menu-trigger {
     font-size: 0.875rem;
@@ -509,12 +609,11 @@
       max(0.25rem, env(safe-area-inset-right));
   }
 }
+/* The menus and Home need the room. Screen readers keep the heading. */
 @media (max-width: 355px) {
-  .desk-menu {
-    gap: 0.15rem;
-  }
   .desk-menu h1 {
-    font-size: 0.8rem;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 550px) {
@@ -525,6 +624,17 @@
   }
   .desk[data-compact] .desk-launcher button {
     padding-inline: 0;
+  }
+  .desk[data-compact] .desk-start {
+    display: grid;
+    grid-template: auto auto / auto 1fr;
+    column-gap: 1.25rem;
+    width: min(38rem, 100% - 1.5rem);
+    padding-block: 0.6rem;
+  }
+  .desk[data-compact] .desk-start div {
+    grid-column: 1;
+    grid-row: 2 / span 2;
   }
   .desk[data-compact] .desk-launcher button > span:last-child {
     font-size: 0.8125rem;

@@ -91,6 +91,7 @@ test('moves and sizes by keyboard and pointer, reopens within a smaller viewport
 test('keeps window controls usable if the Terminal chunk fails', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await page.goto('/desktop.html');
   const paths: string[] = [];
   await page.route('**/assets/*.js', (route) => {
@@ -379,6 +380,11 @@ const control = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
 const appWindow = (page: Page, name: string) =>
   page.getByRole('region', { name: name + ' window' });
+// The quick links and the start card can open the same apps.
+const launcher = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name, exact: true });
 const prompt = (page: Page) =>
   page.getByRole('textbox', { name: 'Terminal command' });
 
@@ -387,14 +393,14 @@ test('a mouse click on a title only selects its window', async ({
 }, info) => {
   await page.setViewportSize({ width: 1200, height: 850 });
   await page.goto('/desktop.html');
-  await control(page, 'Profile & CV').click();
+  await launcher(page, 'Profile').click();
   await control(page, 'Open Settings').click();
   await expect(page.locator('#switch-settings')).toHaveAttribute(
     'aria-current',
     'true',
   );
   const panel = page.getByRole('group', { name: 'Move window' });
-  const title = control(page, 'Move Profile & CV');
+  const title = control(page, 'Move Profile');
   await title.click({ position: { x: 20, y: 20 } });
   await expect(page.locator('#switch-profile')).toHaveAttribute(
     'aria-current',
@@ -404,7 +410,7 @@ test('a mouse click on a title only selects its window', async ({
 
   // A maximized title cannot move, but it still selects its window.
   await control(page, 'Maximize Settings').press('Enter');
-  await control(page, 'Focus Profile & CV').click();
+  await control(page, 'Focus Profile').click();
   await control(page, 'Move Settings').click({
     position: { x: 20, y: 20 },
     force: true,
@@ -415,7 +421,7 @@ test('a mouse click on a title only selects its window', async ({
   );
   await expect(panel).toHaveCount(0);
 
-  await control(page, 'Focus Profile & CV').click();
+  await control(page, 'Focus Profile').click();
   await title.press('Enter');
   await expect(control(page, 'Left')).toBeFocused();
   await control(page, 'Done').press('Enter');
@@ -427,7 +433,7 @@ test('a mouse click on a title only selects its window', async ({
   }
 
   // The Window menu reaches both panels without the title or the handle.
-  const frame = appWindow(page, 'Profile & CV');
+  const frame = appWindow(page, 'Profile');
   for (const [item, group, step, change] of [
     ['Move window…', 'Move window', 'Right', { x: 16, width: 0 }],
     ['Resize window…', 'Resize window', 'Narrower', { x: 0, width: -16 }],
@@ -463,13 +469,13 @@ for (const [width, height] of [
     const names = [
       'Terminal',
       'Settings',
-      'Project explorer',
+      'Projects',
       'Architecture',
-      'Profile & CV',
+      'Profile',
     ];
     for (const order of [names, [...names].reverse()]) {
       await page.goto('/desktop.html');
-      await control(page, order[0]).click();
+      await launcher(page, order[0]).click();
       for (const name of order.slice(1))
         await control(page, 'Open ' + name).click();
       for (const name of names) {
@@ -550,12 +556,12 @@ test('scroll keys work in a window opened by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 500 });
   await page.goto('/desktop.html');
   for (const [name, pane] of [
-    ['Profile & CV', '#window-profile .desk-content'],
+    ['Profile', '#window-profile .desk-content'],
     ['Architecture', '#window-architecture .document-reader'],
   ]) {
-    const open = page.getByRole('button', {
-      name: new RegExp('^(Open )?' + name + '$'),
-    });
+    const open = page.locator(
+      name === 'Profile' ? '#launch-profile' : '#switch-architecture',
+    );
     await open.press('Enter');
     await expect(appWindow(page, name)).toBeFocused();
     const top = () =>
@@ -963,8 +969,8 @@ test('the first window opens near the centre of an ultrawide screen, unless its 
 }) => {
   await page.setViewportSize({ width: 3440, height: 1440 });
   await page.goto('/desktop.html');
-  await control(page, 'Profile & CV').click();
-  const frame = appWindow(page, 'Profile & CV');
+  await launcher(page, 'Profile').click();
+  const frame = appWindow(page, 'Profile');
   const box = (await frame.boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - 1720)).toBeLessThan(172);
   expect(Math.abs(box.y + box.height / 2 - 720)).toBeLessThan(72);
@@ -975,6 +981,6 @@ test('the first window opens near the centre of an ultrawide screen, unless its 
     ),
   );
   await page.reload();
-  await control(page, 'Profile & CV').click();
+  await launcher(page, 'Profile').click();
   await expect.poll(async () => (await frame.boundingBox())?.x).toBe(60);
 });

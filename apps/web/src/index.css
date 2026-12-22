@@ -180,6 +180,15 @@ a {
   }
 }
 
+/* first-paint.ts sets the theme before anything is drawn. */
+:root[data-theme] {
+  background: var(--wallpaper, #aeced6);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 /* Match the desktop while its script loads. Links appear only if it is late. */
 .desktop-fallback {
   display: grid;
