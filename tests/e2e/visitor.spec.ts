@@ -294,7 +294,7 @@ test('a failed desktop demo can resume in standalone Terminal', async ({
 }) => {
   await page.goto('/desktop.html');
   await button(page, 'Project explorer').click();
-  await page.route('**/assets/App-*.js', (route) => route.abort());
+  await page.route('**/assets/Terminal-*.js', (route) => route.abort());
   await button(page, 'Try in Terminal').click();
   const recovery = page.getByRole('link', {
     name: 'Standalone Terminal (new tab)',

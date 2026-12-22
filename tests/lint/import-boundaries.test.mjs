@@ -13,7 +13,7 @@ test('static and lazy imports obey the workspace boundaries', async () => {
     ['packages/runtime/src/probe.ts', "import '@portfolio/web';", true],
     [
       'packages/runtime/src/probe.ts',
-      "void import('../../../apps/web/src/App');",
+      "void import('../../../apps/web/src/terminal/Terminal');",
       true,
     ],
     [

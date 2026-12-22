@@ -36,29 +36,11 @@ It is an opportunity to explore:
 
 ## ✨ Features
 
-### Current experience
+### The Office
 
-The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
+The homepage is a small room you can look around in 3D or 2D. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Log In** to reach the desktop. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
 
-The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag from anywhere to look around. The room holds its angle until you double-tap an empty area. **Reduce motion** locks the camera and stops the animations. To animate the room anyway, open **Room settings** and turn on **Animations**.
-
-The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
-
-The visitor’s local time sets the sky, window light, workstation and TV. Tap the window to cycle through lighting previews. Use **Room settings** in the header to return to local time. The wall clock and calendar always follow real local time. Select either for a closer look at the moving hands or the month, date and weekday.
-
-| Local time | Main monitor | Portrait monitor | TV |
-| --- | --- | --- | --- |
-| 5 am to noon | Website and developer tools | Code editor | News |
-| Noon to 5 pm | Video meeting | Team chat | Off until the first tap |
-| 5 pm to 5 am | Video player | Illustrated articles | Game with the Steam Deck on |
-
-Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illuminates drifting dust. Turn the lamp off to extinguish the beam and particles. The TV and both desk monitors run short pixel animations, from the scrolling news ticker to a sailboat crossing the bay. Sleeping and powered-off displays stay still. Enable **Reduce motion** in Settings or your system preferences for a still scene with a live clock.
-
-Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
-
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
-
-Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. The choice is remembered on the device. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+### The desktop
 
 The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS, which also leads back to the office. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
@@ -68,34 +50,37 @@ On wider screens, multiple app windows can stay open. After you open an app, the
 
 In **Project explorer**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
 
-Open **Terminal** and ask “What are you capable of?” or “What is this built with?” For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) covers the optional discovery, keyboard controls and local storage.
+### The Terminal
 
-Terminal supports the following features.
+Open **Terminal** and ask “What are you capable of?” or “What is this built with?”, or run `help`. It has command history, autocomplete and touch shortcuts. For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) lists the commands and covers the optional discovery, keyboard controls and local storage.
 
-- Interactive command execution
-- Command history and autocomplete
-- Case-insensitive commands
-- ASCII welcome banner
-- Keyboard and touch interaction
+## 🚀 Quick start
 
-### Explore the terminal
+You need the Node version in `.node-version`, the pnpm version in `package.json`, Git and Python 3.11 or later.
 
-| Command | Description |
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm exec playwright install chromium
+pnpm hooks:install
+pnpm start
+```
+
+| Address | Page |
 | --- | --- |
-| `help` | Discover available commands |
-| `whoami` | Get to know me |
-| `projects` | Explore my projects (placeholder) |
-| `skills` | Explore my technical skills (placeholder) |
-| `experience` | View my professional experience (placeholder) |
-| `github` | Display my GitHub profile link |
-| `banner` | Replay the welcome banner |
-| `clear` | Clear the terminal |
-| `pwd` | Show the working directory |
-| `cd [path]` | Change folders, or return home without an argument |
-| `ls [-a] [path]` | List virtual files, including hidden names with `-a` |
-| `cat path` | Read a virtual text file |
+| `/` | Office |
+| `/desktop.html` | Desktop |
+| `/terminal.html` | Standalone Terminal |
+| `/about/`, `/projects/` | Pages that work without JavaScript |
 
-> Approved content for `projects`, `skills` and `experience` is tracked in [issue #8](https://github.com/essarebano/essarebano.github.io/issues/8).
+| I want to | Command |
+| --- | --- |
+| Work on shared controls | `pnpm storybook` |
+| Test the part I changed | `pnpm test tests/e2e/terminal.spec.ts` |
+| Check formatting, lint, types and unit tests | `pnpm check` |
+| Run everything before review | `pnpm verify` |
+| Inspect the production site and Storybook | `pnpm build` then `pnpm preview` |
+
+The [workflow guide](docs/WORKFLOW.md) covers a change from branch to merge. The [documentation map](docs/README.md) points to the right document for each task. Coding agents start with [AGENTS.md](AGENTS.md).
 
 ## 🛠️ Technology stack
 
@@ -122,6 +107,14 @@ The desktop uses a headless Zustand window runtime. Each frame manages its own i
 ## 🏗️ Architecture
 
 Portfolio OS builds one static site from a React host and four private workspace packages. The [implementation review](docs/portfolio-os/IMPLEMENTATION-REVIEW.md) covers scalability, working demos and the remaining release gaps. The [architecture guide](docs/portfolio-os/ARCHITECTURE.md) maps the code and data flow.
+
+| Folder | Contents |
+| --- | --- |
+| `apps/web/src/` | One folder per surface: `office`, `desktop`, `terminal` and `portfolio`, plus browser storage in `adapters` |
+| `packages/` | The four workspace packages below |
+| `content/` | Public portfolio text |
+| `tests/` | Browser tests in `e2e`, unit tests beside them by area |
+| `docs/` | Guides, contracts and decision records |
 
 | Package | Responsibility | Try it |
 | --- | --- | --- |
@@ -167,30 +160,15 @@ Milestones represent development goals rather than fixed release dates. Follow t
 | Delivery | Build incrementally and validate continuously. |
 | Curiosity | Never stop exploring. |
 
-## Component documentation
+## 📦 Delivery
 
-Run `pnpm storybook` for component development. The [design guide](docs/portfolio-os/DESIGN.md) explains the tokens, controls and themes. Run `pnpm build` then `pnpm preview` to inspect the combined Pages artifact. Open `/storybook/` on the preview server. It becomes public on the next approved release.
+The site is hosted on GitHub Pages and delivered by GitHub Actions.
 
-## 📦 Delivery and infrastructure
+1. A pull request runs the dependency audit, formatting, lint, type, unit and browser checks.
+2. A merge to `main` repeats them and saves the tested build to [Releases](https://github.com/essarebano/essarebano.github.io/releases).
+3. The release waits for one approval, publishes those files and checks the live pages.
 
-The portfolio is hosted on GitHub Pages and uses GitHub Actions for continuous integration and deployment.
-
-Pull requests and pushes to `main` run a frozen install, dependency audit, Prettier, ESLint, type checking, targeted unit tests and production browser tests. Reviewers use the pull request checklist and verify the required `check` result. Successful main builds are retained as SHA-tagged GitHub prereleases. Publishing or rolling back the live site requires a manual workflow dispatch with an approved source SHA. See [the Pages release and rollback runbook](docs/RELEASING.md) and [the PR quality gate decision](docs/PR-QUALITY-SPIKE.md).
-
-Use the Node version in `.node-version` and the pnpm version in `package.json`. Upgrade the Node runtime and `@types/node` together when changing major versions. Dependabot still opens minor and patch updates for the typings.
-
-```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm exec playwright install chromium
-pnpm hooks:install
-pnpm start
-```
-
-Open `/` on the local server to explore the interactive Three.js office. Double-click or double-tap the main monitor or select Start computer, then choose Log In to reach the existing portfolio. Guest login is a visual transition and collects no credentials. Go directly to `/desktop.html` for the original launcher or `/about/` for the profile. On wider screens, use the title or Resize handle to move or resize a window, and use the taskbar to switch apps. On compact screens, Home or browser Back returns to the launcher and keeps the app session available. Reload starts with an empty desktop and retains preferences, recent command history and floating bounds. The standalone 0.2-style experience is available at `/terminal.html`. The production build and `pnpm preview` serve the recovery page with HTTP 404 for missing addresses. The page links to the desktop, project list, profile and Terminal and works without JavaScript.
-
-Run `pnpm check` for fast feedback or `pnpm verify` for the full suite, including the built site and Storybook. The optional pre-push hook runs this suite for a clean checked-out branch. When a parent PR merges, [update the follow-up PR](docs/PR-QUALITY-SPIKE.md#after-a-parent-pr-merges) and verify it against the new base. See [AGENTS.md](AGENTS.md) for the path map and commands and [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
-
-Live verification for [the deployed `a6763f1` build](https://github.com/essarebano/essarebano.github.io/actions/runs/47499590625) passed 116 end-to-end tests with two expected skips in desktop Chromium and iPad Mini emulation. Physical iPad keyboard and IME verification is tracked in [issue #17](https://github.com/essarebano/essarebano.github.io/issues/17).
+Any saved build can be restored by its tag. See [releasing and rollback](docs/RELEASING.md) for the steps and the one-time approval setup, and the [changelog](CHANGELOG.md) for unreleased changes. Checks on a physical iPad are tracked in [#17](https://github.com/essarebano/essarebano.github.io/issues/17).
 
 ## 🌱 Always evolving
 
