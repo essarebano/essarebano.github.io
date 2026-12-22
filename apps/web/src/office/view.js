@@ -1,3 +1,34 @@
+// The artwork spans 510 by 418 units, with a little air on each side. A phone
+// held upright fills over half its height and runs off both sides instead.
+export function frameRoom(width, height) {
+  const pad = height > 640 ? 112 : 60;
+  const tall = Math.max(
+    (418 * height) / (height - pad),
+    Math.min((510 * height) / width, 746),
+  );
+  const wide = (tall * width) / height;
+  return { tall, wide, spare: Math.max(0, 510 - wide) / 2 };
+}
+
+const within = (v, limit) => Math.max(-limit, Math.min(v, limit));
+
+// Slide a cropped room sideways. Whatever is left of the drag turns it.
+export function slideRoom(from, dx, { wide, spare }) {
+  const wanted = from - dx * wide;
+  const shift = within(wanted, spare);
+  return [shift, (shift - wanted) / wide];
+}
+
+// How far to slide until an object near the edge of the screen shows whole.
+export function slideToward({ left, right }, width, shift, { wide, spare }) {
+  const margin = 24;
+  const over =
+    right - left > width - 2 * margin
+      ? (left + right - width) / 2
+      : Math.min(0, left - margin) + Math.max(0, right - width + margin);
+  return within(shift + (over * wide) / width, spare);
+}
+
 // Look around by dragging from anywhere, including on top of an object.
 // Short presses stay taps. A finger wobbles more than a mouse.
 export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {

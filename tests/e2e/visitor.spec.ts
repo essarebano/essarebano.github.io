@@ -452,10 +452,10 @@ test('desktop links open a window or say where they lead', async ({ page }) => {
   await expect(
     page.getByRole('region', { name: 'Projects window' }),
   ).toBeVisible();
-  await button(page, 'Open Profile').click();
-  await button(page, 'Open Terminal').click();
-  await button(page, 'Open Architecture').click();
-  await button(page, 'Open Settings').click();
+  await page.locator('#switch-profile').click();
+  await page.locator('#switch-terminal').click();
+  await page.locator('#switch-architecture').click();
+  await page.locator('#switch-settings').click();
   const links = page.locator('.desk a[href]');
   await expect(
     page.getByRole('link', { name: 'Projects web page (new tab)' }),

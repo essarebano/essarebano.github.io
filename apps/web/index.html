@@ -29,7 +29,7 @@
           >
             <i data-icon="moon"></i><span></span>
           </button>
-          <div id="lighting" hidden aria-label="Room settings">
+          <div id="lighting" hidden role="group" aria-label="Room settings">
             <button data-mode="auto">Local time</button>
             <button data-mode="morning">Morning</button>
             <button data-mode="day">Afternoon</button>
@@ -61,13 +61,46 @@
       </header>
       <footer>
         <div class="hint">
-          <i data-icon="pointer"></i><span>Click objects to interact</span>
+          <i data-icon="pointer"></i>
+          <div>
+            <span>Click objects to interact</span>
+            <small>← → look around · Home resets</small>
+          </div>
+        </div>
+        <div id="look" role="group" aria-label="View">
+          <button
+            id="lookLeft"
+            class="panel"
+            aria-label="Look left"
+            title="Look left (←)"
+            aria-keyshortcuts="ArrowLeft"
+          >
+            <i data-icon="back"></i>
+          </button>
+          <button
+            id="lookReset"
+            class="panel"
+            aria-label="Reset view"
+            title="Reset view (Home)"
+            aria-keyshortcuts="Home"
+          >
+            <i data-icon="home"></i>
+          </button>
+          <button
+            id="lookRight"
+            class="panel"
+            aria-label="Look right"
+            title="Look right (→)"
+            aria-keyshortcuts="ArrowRight"
+          >
+            <i data-icon="arrow"></i>
+          </button>
         </div>
         <button class="primary" id="enter">
           Start computer <i data-icon="arrow"></i>
         </button>
       </footer>
-      <div id="detail" hidden aria-live="polite"></div>
+      <div id="detail" role="dialog" hidden></div>
       <section id="race" aria-label="Racing game" hidden>
         <div class="race-bar">
           <span>Score <b data-race="score">0</b></span>
@@ -88,7 +121,6 @@
           <button data-race="right" aria-label="Move right">▶</button>
         </div>
       </section>
-      <div id="tvNotice" role="status"></div>
       <div id="tooltip" hidden></div>
       <div id="toast" role="status"></div>
     </main>

@@ -159,11 +159,14 @@ test('scans the office and its open panels', async ({ page }) => {
   await scan(page, 'office race');
   await page.keyboard.press('Escape');
 
-  // A note closes itself after a few seconds, so check that it outlived the scan.
   await page.locator('[data-object=board]').press('Enter');
   await expect(page.locator('#detail.note')).toBeVisible();
   await scan(page, 'office note');
-  await expect(page.locator('#detail.note')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.locator('[data-object=robot]').press('Enter');
+  await expect(page.getByRole('link', { name: 'Open Projects' })).toBeVisible();
+  await scan(page, 'office door');
 });
 
 test('scans login by day and by night', async ({ page }) => {
