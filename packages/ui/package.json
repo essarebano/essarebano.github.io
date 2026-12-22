@@ -20,6 +20,6 @@
     "@tailwindcss/vite": "4.3.5",
     "storybook": "11.0.4",
     "@storybook/react-vite": "11.0.4",
-    "@storybook/addon-docs": "11.0.4"
+    "@storybook/addon-docs": "11.0.7"
   }
 }
