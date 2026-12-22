@@ -3,38 +3,36 @@
   overflow-wrap: anywhere;
 }
 
-.file-app h2 {
-  margin-block: 0 0.5rem;
+.file-app p {
+  margin-block: 0.5rem;
 }
 
 .file-app-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
   gap: 0.5rem;
+}
+
+.file-app-actions [aria-pressed='true'] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .file-app-field {
   display: grid;
   gap: 0.3rem;
-  margin-block: 0.5rem;
 }
 
 .file-app-field input,
-.file-app-field textarea {
+.file-editor textarea {
   box-sizing: border-box;
   width: 100%;
+  min-height: 2.75rem;
   padding: 0.45rem;
   border: 1px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-}
-
-.file-app-field textarea {
-  min-height: 9rem;
-  resize: vertical;
-  font-family: 'Fira Code', monospace;
 }
 
 .file-app :is(button, input, textarea, [tabindex]):focus-visible {
@@ -43,12 +41,68 @@
 }
 
 .file-app-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .file-app-list button {
-  max-width: 100%;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+.file-app-list button > span:first-child {
+  grid-row: span 2;
+  display: flex;
+  height: 1.75rem;
+}
+
+.file-app-list button > span:last-child {
+  font-weight: 400;
+}
+
+/* The text takes whatever height the path and messages leave. */
+.file-editor {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 100%;
+  padding: 0.75rem;
+}
+
+.file-editor p {
+  margin: 0;
+}
+
+.file-app-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.file-app-bar > :is(p, label) {
+  flex: 1 1 12rem;
+}
+
+.file-app-bar > p {
+  align-self: center;
+}
+
+.file-editor textarea {
+  flex: 1 0 5rem;
+  resize: none;
+  font-family: 'Fira Code', monospace;
+}
+
+.file-app-warning {
+  font-weight: 600;
 }

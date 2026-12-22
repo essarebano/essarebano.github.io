@@ -34,6 +34,13 @@ const artwork = {
       <path fill={blue} d="M2 27V14h28v13z" />
     </>
   ),
+  file: (
+    <>
+      <path fill={paper} d="M6 2h14l6 6v22H6z" />
+      <path fill={blue} d="M20 2v6h6" />
+      <path d="M11 14h10M11 19h10M11 24h6" />
+    </>
+  ),
   editor: (
     <>
       <path fill={paper} d="M5 2h15l5 5v22H5z" />

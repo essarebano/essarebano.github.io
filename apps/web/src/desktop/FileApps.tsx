@@ -1,12 +1,13 @@
-import { Button } from '@portfolio/ui';
+import { Button, Icon } from '@portfolio/ui';
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
-import { FileError, type FileInfo } from '@portfolio/filesystem';
+import { FileError, normalizePath, type FileInfo } from '@portfolio/filesystem';
 import { guestFiles } from '../adapters/guest-files';
 import './file-apps.css';
 
@@ -15,29 +16,76 @@ export interface FileRequest {
   existing: boolean;
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof FileError
-    ? error.message
-    : 'Guest file storage failed.';
+const home = '/home/guest';
+const projects = '/portfolio/Projects';
+const fileLimit = 1024 * 1024;
+
+const within = (path: string, root: string) =>
+  path === root || path.startsWith(root + '/');
+const visitorFolder = (path: string) =>
+  within(path, home) || within(path, '/tmp');
+
+function useMemoryOnly() {
+  return useSyncExternalStore(
+    guestFiles.subscribeToStorage,
+    guestFiles.isMemoryOnly,
+  );
+}
+
+function StorageWarning() {
+  return (
+    <p className="file-app-warning">
+      Browser storage is unavailable or full. Changes last only until you reload
+      or close this page.
+    </p>
+  );
+}
+
+function sizeLabel(bytes: number) {
+  if (bytes === 1) return '1 byte';
+  return bytes < 1024 ? bytes + ' bytes' : (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function FileRow({ entry, choose }: { entry: FileInfo; choose: () => void }) {
+  const id = useId();
+  const folder = entry.kind === 'directory';
+  return (
+    <li>
+      <Button
+        aria-labelledby={id + 'name'}
+        aria-describedby={id + 'detail'}
+        onClick={choose}
+      >
+        <span aria-hidden="true">
+          <Icon name={folder ? 'files' : 'file'} />
+        </span>
+        <span id={id + 'name'}>{entry.name}</span>
+        <span id={id + 'detail'}>
+          {folder
+            ? 'Folder'
+            : sizeLabel(entry.size) + (entry.writable ? '' : ', read-only')}
+        </span>
+      </Button>
+    </li>
+  );
 }
 
 export function FileExplorer({
   open,
-  reset,
 }: {
   open: (request: FileRequest) => void;
-  reset: () => Promise<string>;
 }) {
-  const [directory, setDirectory] = useState('/home/guest');
-  const [entries, setEntries] = useState<readonly FileInfo[]>([]);
-  const [status, setStatus] = useState('');
+  const [directory, setDirectory] = useState(projects);
+  const [listing, setListing] = useState<{
+    path: string;
+    entries: readonly FileInfo[];
+    error?: string;
+  }>();
   const [refresh, setRefresh] = useState(0);
   const directoryLabel = useRef<HTMLParagraphElement>(null);
   const focusDirectory = useRef(false);
-  const memoryOnly = useSyncExternalStore(
-    guestFiles.subscribeToStorage,
-    guestFiles.isMemoryOnly,
-  );
+  const memoryOnly = useMemoryOnly();
+
   useEffect(() => {
     const refreshFiles = () => setRefresh((value) => value + 1);
     const unsubscribe = guestFiles.subscribe(refreshFiles);
@@ -51,13 +99,19 @@ export function FileExplorer({
   useEffect(() => {
     let current = true;
     void guestFiles.list(directory).then(
-      (files) => {
-        if (current) setEntries(files);
+      (entries) => {
+        if (current) setListing({ path: directory, entries });
       },
       (error: unknown) => {
         if (!current) return;
-        setEntries([]);
-        setStatus(errorMessage(error));
+        setListing({
+          path: directory,
+          entries: [],
+          error:
+            error instanceof FileError
+              ? 'This folder no longer exists. Choose My files or Up.'
+              : 'Couldn’t read this folder. Choose another folder.',
+        });
       },
     );
     return () => {
@@ -71,106 +125,143 @@ export function FileExplorer({
     directoryLabel.current?.focus();
   }, [directory]);
 
-  function visit(path: string) {
-    setStatus('');
-    if (path !== directory) {
-      focusDirectory.current = true;
-      setEntries([]);
-    }
+  // A row or a disabled Up cannot keep focus, so the new folder takes it.
+  function enter(path: string) {
+    focusDirectory.current = path !== directory;
     setDirectory(path);
   }
 
+  const shown = listing?.path === directory ? listing : undefined;
+  // Bundled dotfiles stay hidden, as they do in Terminal's ls.
+  const entries =
+    shown?.entries.filter(
+      (entry) => visitorFolder(entry.path) || !entry.name.startsWith('.'),
+    ) ?? [];
+
   return (
     <section className="file-app">
-      <h2>Browse virtual files</h2>
-      <p ref={directoryLabel} tabIndex={-1}>
-        <code>{directory}</code>
-      </p>
       <div className="file-app-actions">
         <Button
-          type="button"
+          aria-pressed={within(directory, projects)}
+          onClick={() => setDirectory(projects)}
+        >
+          Project files
+        </Button>
+        <Button
+          aria-pressed={within(directory, home)}
+          onClick={() => setDirectory(home)}
+        >
+          My files
+        </Button>
+        <Button
           disabled={directory === '/'}
           onClick={() =>
-            visit(directory.slice(0, directory.lastIndexOf('/')) || '/')
+            enter(directory.slice(0, directory.lastIndexOf('/')) || '/')
           }
         >
           Up
         </Button>
         <Button
-          type="button"
+          tone="primary"
           onClick={() =>
             open({
-              path: directory.replace(/\/$/, '') + '/Untitled.txt',
+              path:
+                (visitorFolder(directory) ? directory : home) + '/Untitled.txt',
               existing: false,
             })
           }
         >
           New file
         </Button>
-        <Button
-          tone="danger"
-          type="button"
-          onClick={() =>
-            void reset().then((result) => {
-              if (result) {
-                visit('/home/guest');
-                setStatus(result);
-              }
-            })
-          }
-        >
-          Reset guest files
-        </Button>
       </div>
-      <ul className="file-app-list" aria-label="Files" role="list">
+      <p ref={directoryLabel} tabIndex={-1}>
+        <code>{directory}</code>
+      </p>
+      <ul
+        className="file-app-list"
+        aria-label={'Files in ' + directory}
+        role="list"
+      >
         {entries.map((entry) => (
-          <li key={entry.path}>
-            <Button
-              type="button"
-              onClick={() => {
-                if (entry.kind === 'directory') visit(entry.path);
-                else open({ path: entry.path, existing: true });
-              }}
-            >
-              {entry.name}
-              {entry.kind === 'directory' ? '/' : ''}
-            </Button>
-          </li>
+          <FileRow
+            key={entry.path}
+            entry={entry}
+            choose={() => {
+              if (entry.kind === 'directory') enter(entry.path);
+              else open({ path: entry.path, existing: true });
+            }}
+          />
         ))}
       </ul>
       <p role="status">
-        {status || (memoryOnly ? 'Guest file storage is unavailable.' : '')}
+        {!shown
+          ? 'Loading files…'
+          : (shown.error ??
+            (entries.length
+              ? ''
+              : directory === home
+                ? 'No files here yet. Choose New file, then save it.'
+                : 'This folder is empty.'))}
       </p>
+      {memoryOnly && <StorageWarning />}
     </section>
   );
 }
 
 type SavedFile = { path: string; revision: string; text: string };
 
+function saveError(error: unknown, text: string) {
+  if (!(error instanceof FileError)) return 'Not saved. Try again.';
+  switch (error.code) {
+    case 'QUOTA':
+      return new TextEncoder().encode(text).length > fileLimit
+        ? 'Not saved. A file can hold up to 1 MiB. Shorten the text and save again.'
+        : 'Not saved. Your saved files are full. Shorten the text, or copy it elsewhere and use Reset this desktop… in Settings.';
+    case 'NOT_FOUND':
+    case 'NOT_DIRECTORY':
+      return 'Not saved. That folder doesn’t exist. Check the path.';
+    case 'IS_DIRECTORY':
+      return 'Not saved. A folder has that name.';
+    case 'READ_ONLY':
+      return 'Not saved. Choose a path inside /home/guest.';
+    default:
+      return 'Not saved. Check the file path.';
+  }
+}
+
 export function TextEditor({
   request,
   resetting,
+  active,
   changed,
   busy,
 }: {
   request?: FileRequest;
   resetting: boolean;
+  active: boolean;
   changed: (dirty: boolean) => void;
   busy: (busy: boolean) => void;
 }) {
-  const [path, setPath] = useState(request?.path ?? '/home/guest/Untitled.txt');
+  const [path, setPath] = useState(request?.path ?? home + '/Untitled.txt');
   const [original, setOriginal] = useState<SavedFile>();
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
   const [readOnly, setReadOnly] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(request?.existing ?? false);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [copyPath, setCopyPath] = useState('');
+  const memoryOnly = useMemoryOnly();
   const form = useRef<HTMLFormElement>(null);
+  const pathField = useRef<HTMLInputElement>(null);
+  const content = useRef<HTMLTextAreaElement>(null);
   const copyField = useRef<HTMLInputElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const focusSaveAction = useRef(false);
+  const focusContent = useRef(false);
+  const shortcut = useRef(() => {});
+  const activeWindow = useRef(active);
 
   useLayoutEffect(() => {
     if (!focusSaveAction.current) return;
@@ -178,8 +269,19 @@ export function TextEditor({
     (conflict ? copyField : saveButton).current?.focus();
   }, [conflict]);
 
+  // Saving a new file replaces its path field with the saved path.
+  useLayoutEffect(() => {
+    if (!focusContent.current) return;
+    focusContent.current = false;
+    content.current?.focus();
+  }, [original]);
+
   useEffect(() => {
-    if (!request?.existing) return;
+    if (!request?.existing) {
+      // Reading now tells the visitor before they type if storage is blocked.
+      void guestFiles.stat(home);
+      return;
+    }
     let current = true;
     void Promise.all([
       guestFiles.readText(request.path),
@@ -192,10 +294,12 @@ export function TextEditor({
           setText(file.text);
           setReadOnly(!info.writable);
         },
-        (error: unknown) => {
+        () => {
           if (!current) return;
-          setStatus(errorMessage(error));
-          setReadOnly(true);
+          setFailed(true);
+          setStatus(
+            'Couldn’t open this file. It may have been removed. Choose another in File explorer.',
+          );
         },
       )
       .finally(() => {
@@ -207,8 +311,14 @@ export function TextEditor({
   }, [request]);
 
   async function save(mode: 'edit' | 'overwrite' | 'copy') {
-    if (loading || saving || resetting || readOnly) return;
-    const target = mode === 'copy' ? copyPath : path;
+    if (loading || saving || resetting || readOnly || failed) return;
+    let target: string;
+    try {
+      target = normalizePath(mode === 'copy' ? copyPath : path);
+    } catch (error) {
+      setStatus(saveError(error, text));
+      return;
+    }
     const startedInEditor = form.current?.contains(document.activeElement);
     function updateConflict(next: boolean) {
       focusSaveAction.current =
@@ -231,6 +341,7 @@ export function TextEditor({
       const saved = await guestFiles.writeText(target, text, {
         expectedRevision,
       });
+      focusContent.current = document.activeElement === pathField.current;
       setOriginal({ path: target, text, revision: saved.revision });
       setPath(target);
       setStatus(
@@ -253,11 +364,13 @@ export function TextEditor({
         }
         setStatus(
           mode === 'copy'
-            ? 'Could not save at that path. Retry or choose another path.'
-            : 'The file changed. Overwrite it or save a copy.',
+            ? 'Not saved. That name is taken. Choose another copy path.'
+            : original
+              ? 'Not saved. This file changed somewhere else. Overwrite it or save a copy.'
+              : 'Not saved. A file with that name already exists. Overwrite it or save a copy.',
         );
       } else {
-        setStatus(errorMessage(error));
+        setStatus(saveError(error, text));
       }
     } finally {
       busy(false);
@@ -265,48 +378,79 @@ export function TextEditor({
     }
   }
 
+  useLayoutEffect(() => {
+    activeWindow.current = active;
+    shortcut.current = () => {
+      if (readOnly) setStatus('Not saved. This file is read-only.');
+      else if (conflict) copyField.current?.focus();
+      else void save('edit');
+    };
+  });
+
+  // Ctrl or Cmd+S belongs to the editor only while its window has the keyboard.
+  useEffect(() => {
+    function saveOnShortcut(event: KeyboardEvent) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 's'
+      )
+        return;
+      const target = event.target as Node;
+      if (
+        !form.current?.closest('.desk-frame')?.contains(target) &&
+        !(target === document.body && activeWindow.current)
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) shortcut.current();
+    }
+    document.addEventListener('keydown', saveOnShortcut);
+    return () => document.removeEventListener('keydown', saveOnShortcut);
+  }, []);
+
+  const unavailable = loading || saving || resetting;
+
   return (
     <form
-      className="file-app"
+      className="file-app file-editor"
       ref={form}
       onSubmit={(event) => {
         event.preventDefault();
         if (!conflict) void save('edit');
       }}
     >
-      <h2>Text document</h2>
-      {original ? (
-        <p>
-          <code>{original.path}</code>
-        </p>
-      ) : (
-        <label className="file-app-field">
-          File path
-          <input
-            value={path}
-            disabled={loading || saving || resetting || readOnly || conflict}
-            onChange={(event) => setPath(event.target.value)}
-          />
-        </label>
-      )}
-      <label className="file-app-field">
-        Content
-        <textarea
-          value={text}
-          readOnly={readOnly || loading || saving || resetting}
-          onChange={(event) => {
-            const value = event.target.value;
-            setText(value);
-            if (!conflict) setStatus('');
-            changed(value !== (original?.text ?? ''));
-          }}
-        />
-      </label>
-      {readOnly && <p>This file is read-only.</p>}
-      {conflict ? (
-        <div className="file-app-actions">
+      <div className="file-app-bar">
+        {original || request?.existing ? (
+          <p>
+            <code>{original?.path ?? path}</code>
+          </p>
+        ) : (
+          <label className="file-app-field">
+            File path
+            <input
+              ref={pathField}
+              value={path}
+              readOnly={unavailable || conflict}
+              onChange={(event) => setPath(event.target.value)}
+            />
+          </label>
+        )}
+        {!conflict && !readOnly && !failed && (
           <Button
-            type="button"
+            tone="primary"
+            type="submit"
+            ref={saveButton}
+            aria-disabled={unavailable}
+          >
+            Save
+          </Button>
+        )}
+      </div>
+      {conflict && (
+        <div className="file-app-bar">
+          <Button
             disabled={saving || resetting}
             onClick={() => void save('overwrite')}
           >
@@ -322,26 +466,31 @@ export function TextEditor({
             />
           </label>
           <Button
-            type="button"
             disabled={saving || resetting}
             onClick={() => void save('copy')}
           >
             Save copy
           </Button>
         </div>
-      ) : (
-        <Button
-          tone="primary"
-          type="submit"
-          ref={saveButton}
-          disabled={loading || saving || resetting || readOnly}
-        >
-          Save
-        </Button>
       )}
+      {readOnly && <p>This file comes with the site. It is read-only.</p>}
+      <textarea
+        ref={content}
+        aria-label="Content"
+        data-initial-focus
+        value={text}
+        readOnly={readOnly || failed || unavailable}
+        onChange={(event) => {
+          const value = event.target.value;
+          setText(value);
+          if (!conflict) setStatus('');
+          changed(value !== (original?.text ?? ''));
+        }}
+      />
       <p role="status">
         {loading ? 'Opening file…' : saving ? 'Saving…' : status}
       </p>
+      {memoryOnly && <StorageWarning />}
     </form>
   );
 }

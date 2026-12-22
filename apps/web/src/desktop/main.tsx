@@ -1,4 +1,4 @@
-import { apps, launcherApps, recoveryLink } from './apps';
+import { apps, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
 import {
   AppLoading,
@@ -31,7 +31,7 @@ import {
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
 import { guestFiles } from '../adapters/guest-files';
-import { FileExplorer, TextEditor, type FileRequest } from './FileApps';
+import type { FileRequest } from './FileApps';
 import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
@@ -76,6 +76,12 @@ function FocusOnLoad() {
 const Portfolio = lazyWindow(() => import('../portfolio/Portfolio'));
 const Terminal = lazyWindow(() => import('../terminal/Terminal'));
 const Architecture = lazyWindow(() => import('./Architecture'));
+const FileExplorer = lazyWindow(async () => ({
+  default: (await import('./FileApps')).FileExplorer,
+}));
+const TextEditor = lazyWindow(async () => ({
+  default: (await import('./FileApps')).TextEditor,
+}));
 const runtime = createWindowRuntime(apps);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function subscribeToMotion(listener: () => void) {
@@ -158,6 +164,44 @@ function StartCard({ launch }: { launch: (id: string) => void }) {
 
 const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
 
+// Asks before the editor drops text. Escape and Back keep it.
+function DiscardDialog({
+  keep,
+  discard,
+  closed,
+}: {
+  keep: () => void;
+  discard: () => void;
+  closed: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => dialog.current?.showModal(), []);
+  function choose(action: () => void) {
+    dialog.current?.close();
+    action();
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="desk-dialog"
+      aria-labelledby="discard-title"
+      aria-describedby="discard-lost"
+      onClose={closed}
+    >
+      <h2 id="discard-title">Discard unsaved changes?</h2>
+      <p id="discard-lost">
+        Text editor has changes that aren’t saved. You can’t get them back.
+      </p>
+      <footer>
+        <Button onClick={() => choose(keep)}>Keep editing</Button>
+        <Button tone="danger" onClick={() => choose(discard)}>
+          Discard changes
+        </Button>
+      </footer>
+    </dialog>
+  );
+}
+
 // Menu alternatives for dragging, snapping and double-clicking the title.
 function WindowActions({
   win,
@@ -224,6 +268,7 @@ function Desktop() {
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState('');
+  const [discarding, setDiscarding] = useState<{ proceed: () => void }>();
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
@@ -417,13 +462,26 @@ function Desktop() {
     if (history.state?.portfolioApp) history.back();
   }
 
+  // Runs the action now, or after the visitor agrees to lose unsaved text.
+  function unlessUnsaved(action: () => void) {
+    if (!editorDirty.current) {
+      action();
+      return;
+    }
+    setDiscarding({
+      proceed() {
+        editorDirty.current = false;
+        action();
+      },
+    });
+  }
+
   function openFile(request: FileRequest) {
     if (editorBusy.current || resetInProgress.current) return;
-    if (editorDirty.current && !window.confirm('Discard unsaved changes?'))
-      return;
-    editorDirty.current = false;
-    setEditor({ id: ++editorSequence.current, request });
-    launch('editor');
+    unlessUnsaved(() => {
+      setEditor({ id: ++editorSequence.current, request });
+      launch('editor');
+    });
   }
 
   async function clearFiles() {
@@ -439,22 +497,6 @@ function Desktop() {
       resetInProgress.current = false;
       setResetting(false);
     }
-  }
-
-  async function resetFiles() {
-    if (editorBusy.current || resetInProgress.current)
-      return 'A file operation is running.';
-    if (!window.confirm('Delete guest files and discard any open text edits?'))
-      return '';
-    const cleared = await clearFiles();
-    if (!cleared) return 'Guest files could not be cleared.';
-    setEditor({
-      id: ++editorSequence.current,
-      request: { path: '/home/guest/Untitled.txt', existing: false },
-    });
-    return cleared === 'durable'
-      ? 'Guest files cleared.'
-      : 'Session files cleared. Storage is unavailable.';
   }
 
   async function resetDesktop() {
@@ -491,9 +533,10 @@ function Desktop() {
   function stop(id: string, close: boolean) {
     if (close && id === 'editor') {
       if (editorBusy.current || resetInProgress.current) return;
-      if (editorDirty.current && !window.confirm('Discard unsaved changes?'))
+      if (editorDirty.current) {
+        unlessUnsaved(() => stop(id, true));
         return;
-      editorDirty.current = false;
+      }
       setEditor(undefined);
     }
     if (close && id === 'terminal') setDemoRequest(0);
@@ -627,7 +670,7 @@ function Desktop() {
       <div className="desk-area" ref={stage}>
         <div className="desk-home" inert={Boolean(active)}>
           <nav className="desk-launcher" aria-label="Applications">
-            {launcherApps.map((app) => (
+            {apps.map((app) => (
               <Shortcut
                 key={app.id}
                 id={'launch-' + app.id}
@@ -684,14 +727,16 @@ function Desktop() {
               );
               break;
             case 'files':
-              content = <FileExplorer open={openFile} reset={resetFiles} />;
+              content = <FileExplorer title={app.title} open={openFile} />;
               break;
             case 'editor':
               content = (
                 <TextEditor
                   key={editor?.id ?? 0}
+                  title={app.title}
                   request={editor?.request}
                   resetting={resetting}
+                  active={!win.minimized && active?.id === win.id}
                   changed={(dirty) => {
                     editorDirty.current = dirty;
                   }}
@@ -760,7 +805,7 @@ function Desktop() {
               {(fullScreen || !windows.length) && (
                 <PortfolioLinks launch={launch} />
               )}
-              {launcherApps.map((app) => {
+              {apps.map((app) => {
                 // The launcher above a full-screen switcher has these icons.
                 if (fullScreen || !windows.length) return null;
                 const win = windows.find((window) => window.id === app.id);
@@ -799,6 +844,13 @@ function Desktop() {
             </span>
           )}
         </footer>
+      )}
+      {discarding && (
+        <DiscardDialog
+          keep={() => launch('editor')}
+          discard={discarding.proceed}
+          closed={() => setDiscarding(undefined)}
+        />
       )}
     </main>
   );
