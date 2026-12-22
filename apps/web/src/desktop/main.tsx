@@ -728,8 +728,10 @@ function Desktop() {
     return (
       <main className="desk desk-boot" data-theme={theme}>
         <div className="desk-boot-panel">
+          <img src="/favicon.svg" alt="" width="64" height="64" />
           <h1>Essa’s desktop</h1>
           <button
+            className="action"
             ref={skip}
             onClick={() => {
               setBooting(false);
@@ -756,9 +758,13 @@ function Desktop() {
         <Menu
           label="About PortfolioOS"
           icon={
-            <span className="desk-mark">
-              <Icon name="desktop" />
-            </span>
+            <img
+              className="desk-mark"
+              src="/favicon.svg"
+              alt=""
+              width="32"
+              height="32"
+            />
           }
         >
           <p>
@@ -829,7 +835,7 @@ function Desktop() {
         <PaletteButton open={openPalette} />
         <DesktopClock />
         {compact && active && (
-          <button ref={homeButton} onClick={home}>
+          <button className="action" ref={homeButton} onClick={home}>
             Home
           </button>
         )}

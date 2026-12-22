@@ -235,6 +235,11 @@ export function WindowFrame({
     setPanel();
     maximize();
   }
+  const help = (
+    <span className={panel ? '' : 'sr-only'} id={win.id + '-geometry-help'}>
+      Drag, use arrow keys, or select a handle
+    </span>
+  );
   const preview =
     gesture.target && snapBounds(gesture.target, manifest.minimum, area);
   return (
@@ -336,6 +341,7 @@ export function WindowFrame({
               </button>
             ))}
             <button onClick={closePanel}>Done</button>
+            {help}
           </div>
         )}
         <div
@@ -350,22 +356,20 @@ export function WindowFrame({
           </AppBoundary>
         </div>
         {!fixed && (
-          <footer className="desk-grip">
-            <span
-              className={panel ? '' : 'sr-only'}
-              id={win.id + '-geometry-help'}
-            >
-              Drag, use arrow keys, or select a handle
-            </span>
+          <>
+            {!panel && help}
             <button
+              className="desk-grip"
               aria-label={'Resize ' + title}
               aria-describedby={win.id + '-geometry-help'}
               disabled={win.maximized}
               {...handle('resize')}
             >
-              Resize
+              <svg aria-hidden="true" viewBox="0 0 12 12">
+                <path d="M10 0h2v2h-2zM5 5h2v2H5zM10 5h2v2h-2zM0 10h2v2H0zM5 10h2v2H5zM10 10h2v2h-2z" />
+              </svg>
             </button>
-          </footer>
+          </>
         )}
         {!fixed &&
           !win.maximized &&

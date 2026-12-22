@@ -1,26 +1,68 @@
-# Design specification
-Classic Macintosh System 6/7 inspiration, original icons and branding. Grayscale, restrained accent, crisp borders, bitmap-inspired headings and legible body fonts. CSS tokens for colors, spacing, typography, focus, borders and window chrome; CSS Modules proposed. Avoid decorative fake controls.
+# Design
 
-Desktop: global contextual menu, launcher, visible running-app switcher, window title and controls. Floating default; optional tiling with deterministic layout and minimum sizes. Preserve floating bounds when switching modes. Keyboard alternatives for drag/resize and window switching; no focus traps outside modal dialogs. Mobile: launcher and fullscreen app, accessible home/back, safe-area and virtual keyboard handling. No horizontal page overflow.
+One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel landscape, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
 
-Boot: proposed maximum 1 second decorative animation, immediately skippable, reduced-motion bypass; never blocks direct professional routes. No sound by default. The office stays muted until the visitor selects the speaker button or the headphones, then remembers the choice. Settings: theme, motion, layout and local data reset with confirmation. WCAG 2.2 AA target; contrast, visible focus, semantic controls, touch targets, screen reader announcements and zoom tested. Original design assets and licensing documented. Final palette and icon set pending.
+## Foundation
+
+[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages and the missing page. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it, and that no other stylesheet sets its own. Drawings are the exception: the office sky, the landscape, Dedenne and Terminal’s themes.
+
+| Palette | Used by | Character |
+| --- | --- | --- |
+| Paper and ink | Login, desktop, static pages, missing page | Cream paper and navy ink. The dark theme swaps to slate paper and cream ink. The static pages are always light. |
+| Brand | Main actions and the logo | The office monitor’s yellow |
+| Plum | The office | Dark plum controls with stepped corners. Notes and room settings are cream paper with plum ink. |
+| Terminal | Inside the Terminal’s frame | Dracula by default. The other four themes are in `terminal.css`. |
+
+Set a theme with `data-theme` on an element: `light`, `dark`, or `system` to follow the device. Standalone Terminal and the missing page use `system`. Borders and shadows are rebuilt in each theme.
+
+### Lettering
+
+Pixel lettering is for titles and labels. Everything people read at length uses the visitor’s system font, and Terminal uses Fira Code. The pixel font is Jersey 10, served from [`/fonts`](../../apps/web/public/fonts/) as a 4 KB Latin subset under its [Open Font License](../../apps/web/public/licenses/jersey-10.txt).
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--lettering-s` | 16px | Labels, buttons and menus |
+| `--lettering-m` | 32px | Section titles |
+| `--lettering-l` | 48px | Page titles |
+
+The clock on login is the one larger size, at 128, 96 or 64px. The font face scales Jersey 10 so that one design pixel is one CSS pixel at 16px. Only multiples of 16px keep its edges sharp, so use these tokens and nothing between. `tests/e2e/lettering.spec.ts` checks every visible label on each surface, and the contrast of lettering over the scenery. A resized system font of about the same width shows first, so late lettering moves nothing on common screen widths.
+
+The subset was made from the Latin file of `@fontsource/jersey-10` 5.3.1 with fonttools. Run this again to add a character:
+
+```sh
+pyftsubset jersey-10-latin-400-normal.woff2 --flavor=woff2 --layout-features=mark --no-hinting --desubroutinize \
+  --unicodes="U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039,U+203A,U+2212"
+```
+
+The missing page’s policy allows no font file. Its logo, name and “404” are drawn as inline shapes, and its heading and button use the system font.
+
+### Frames and buttons
+
+A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divide the inside of a frame. Two button classes come with the tokens. `.action` is a plain ink outline. `.action-main` is the logo’s yellow with open pixel corners, and each screen has at most one.
+
+### One logo
+
+The yellow monitor from the office is the only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
+
+## Principles
+
+Every action has a keyboard path. Focus is always visible, and nothing traps it outside a modal dialog. The target is WCAG 2.2 AA: 4.5:1 text contrast in both themes, 44px touch targets and no sideways page scroll at 320px. Phones get a launcher and full-screen apps with Home and browser Back.
+
+The desktop’s startup lasts at most a second, can be skipped at once and is skipped with reduced motion. It never delays the professional pages. Nothing plays sound until the visitor asks. The office stays muted until the visitor selects the speaker button or the headphones, then remembers the choice.
 
 ## Terminal and motion
 
-The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. Avoid decorative window controls. The desktop’s System 6/7-inspired chrome has a separate, still-open visual decision. Keep the terminal’s editable prompt and touch command shortcuts usable within that chrome.
+The Terminal’s identity is its [globe banner](TERMINAL.md#the-welcome-banner), the version from package metadata, Fira Code with its license, and Dracula as the default of five themes. The banner replaced the original block-letter welcome on 22 December 2026 at the owner’s request. The transcript fills the window, with a shortcut strip and a status line below it. On its own page Terminal sits in a frame under the site header, which keeps the paper colors. It draws no window buttons there, because they would do nothing. Keep the editable prompt and touch command shortcuts usable inside a desktop window.
 
-The requested cursor blinks at the focused insertion point. Preserve selection, editing in the middle of a line, IME composition and iPad input. Prefer the native caret when it supplies that behavior. Stop any authored blink on blur and show a steady indicator when reduced motion is enabled. The splash cursor alone does not satisfy the terminal requirement. D02 tests the boot bypass and direct-route bypass separately. Any decorative boot must be skippable from its first frame even while fonts load.
+The requested cursor blinks at the focused insertion point. Preserve selection, editing in the middle of a line, IME composition and iPad input. Prefer the native caret when it supplies that behavior. Stop any authored blink on blur and show a steady indicator when reduced motion is enabled. D02 tests the boot bypass and direct-route bypass separately. Any decorative boot must be skippable from its first frame even while fonts load.
 
-## First window implementation
-
-The internal desktop at `/desktop.html` uses system UI type, grayscale window controls and a keyboard focus ring. The stippled workspace, terminal icon and window chrome are original CSS and text covered by the repository copyright. Terminal uses its bundled [Fira Code font license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt) and Dracula colors. Window opening motion follows the reduced-motion preference.
-
+## Desktop
 
 The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
-The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
+The icons are drawn on the logo’s 16-pixel grid and shown at 64px on the launcher and 32px in the taskbar. When a floating window opens, the bottom taskbar shows the same icons with the app names. Terminal uses the self-hosted Fira Code font under its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
 
-The computer mark opens About PortfolioOS, with **Close all windows** and a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. View changes the theme and, on larger screens, the window layout in two clicks, with a tick on the current choice. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport.
+The monitor logo opens About PortfolioOS, with **Close all windows** and a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. View changes the theme and, on larger screens, the window layout in two clicks, with a tick on the current choice. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport.
 
 File explorer opens in the bundled project files, with **Project files** and **My files** to move between those and the visitor’s own. Its rows are buttons with an icon, a name, and a size or kind. Text editor fills its window. Ctrl or Cmd+S saves while its window has the keyboard and is left to the browser elsewhere. Closing a dirty editor, or opening another file over it, asks in a modal dialog. **Keep editing** has focus first, and Escape and Back keep the text. Minimizing, Home and **Show desktop** keep it without asking.
 
@@ -28,19 +70,19 @@ Each destination has one name everywhere: Profile and Projects, on icons, window
 
 ## Shared controls
 
-Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. Start with Foundations → Colors and switch the toolbar theme. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps semantic colors to CSS custom properties. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions. The Terminal keeps its own Dracula accent. Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
+Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. It opens on an introduction. Foundations shows the colors, type, spacing, frames, motion, logo and icons. Switch the theme in the toolbar. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
 
 | Component | Contract |
 | --- | --- |
-| WindowTitle | Active, inactive, maximized and compact frames. Omit unavailable actions. |
+| WindowTitle | Active, inactive, maximized and compact frames, with pixel-drawn controls. Omit unavailable actions. |
 | Menu | Native popover disclosure for links and commands. Tab traverses items. Escape dismisses it. |
 | MenuOptions | One choice from a few inside a Menu. Toggle buttons in a labelled group. `aria-pressed` and a tick mark the current one. |
 | AppNotice | Local feedback and recovery actions. Reserve alert for disruptive failures. |
 | AppLoading | Indeterminate activity and a polite status while a code chunk is pending. The reduced-motion story shows the static state. |
-| Button | Native button, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
+| Button | Native button on the shared `.action` classes, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
 | FieldRow | One visible label wrapping one native control |
-| Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
-| Shortcut | Launcher or taskbar button. Open, Focus, Restore and Minimize remain accessible at narrow widths. |
+| Icon | Decorative artwork on a 16-pixel grid. Show it at 32 or 64px. Supply the name through its surrounding action. |
+| Shortcut | Launcher or taskbar button. The name is visible. Open, Focus, Restore and Minimize are for assistive technology. |
 
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP. Its fragments `#morning`, `#sunset` and `#night` change the palette. The desktop uses the default and night, and the office login uses all four.
 
@@ -80,11 +122,11 @@ The first window uses the app's own position on a laptop. On a portrait screen u
 
 [`windowFocus.ts`](../../apps/web/src/desktop/windowFocus.ts) decides where focus goes when a window opens or comes forward: the control last used in it, then the control marked `data-initial-focus`, then the window itself. Terminal marks its prompt. An app that loads late takes focus only while its window still holds it. With a coarse pointer text fields are skipped, so the on-screen keyboard opens only on a tap. While the window itself has focus, Page Up, Page Down, Home, End, Space and the vertical arrows scroll its content.
 
-A floating window resizes from every edge and corner. The mouse targets cover the 2-pixel border and 8 pixels outside it, so they stay clear of the title buttons and scrollbars. They are hidden from assistive technology and add no tab stops. The visible **Resize** button serves touch and the keyboard. The opposite side stays fixed, and [`resizeBounds`](../../packages/runtime/src/geometry.ts) holds the window within its minimum size and the stage.
+A floating window resizes from every edge and corner. The mouse targets cover the 2-pixel border and 8 pixels outside it, so they stay clear of the title buttons and scrollbars. They are hidden from assistive technology and add no tab stops. The corner grip lies over the content. It is 24px for a mouse and 44px for touch, takes keyboard focus and answers to the arrow keys. A maximized window hides it. The opposite side stays fixed, and [`resizeBounds`](../../packages/runtime/src/geometry.ts) holds the window within its minimum size and the stage.
 
 Snap has keyboard and touch equivalents in the Window menu: **Snap to left half**, **Snap to right half**, **Maximize window** and **Restore size**. A snapped window remembers its floating size and position. Dragging the title away brings that size back under the pointer. Resizing or moving it by keyboard makes it float from where it stands. Snaps are not saved, so after a reload the app opens at its last floating position. Tiled and full-screen layouts have no edge resize or snap.
 
-The taskbar entry of the active app reads **Minimize** and does that. The second click of a double-click is ignored, so it cannot hide an app that the first click opened.
+A taskbar entry shows only the app name. Its accessible name starts with what a press does: Open, Focus, Restore or Minimize. Pressing the entry of the active app minimizes it. The second click of a double-click is ignored, so it cannot hide an app that the first click opened.
 
 ## Window motion
 
@@ -93,7 +135,7 @@ The [window runtime](../../packages/runtime/src/windows.ts) owns focus order, bo
 | Interaction | Feedback |
 | --- | --- |
 | Open | The launcher fades as the frame settles from 95% scale in 205 ms. A pending lazy import shows AppLoading. Content appears as soon as it is ready, with a 140 ms fade. |
-| Move or resize | After 4 CSS pixels of travel, a raised shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Escape or a cancelled pointer puts the window back and saves nothing. [`useWindowGesture`](../../apps/web/src/desktop/useWindowGesture.ts) owns this. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
+| Move or resize | After 4 CSS pixels of travel, a deeper shadow signals pickup. Translation follows the pointer without easing. Release commits the clamped position. Escape or a cancelled pointer puts the window back and saves nothing. [`useWindowGesture`](../../apps/web/src/desktop/useWindowGesture.ts) owns this. Resizing lays out content live. Arrow keys and the adjustment panel remain available. |
 | Minimize | The frame becomes inert immediately. It shrinks toward the taskbar over 190 ms, then hides. Drafts and app instances stay mounted. |
 | Restore | A floating window returns from the chosen shortcut over 235 ms. Compact screens use the shorter opening motion. |
 | Snap, maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. A snap starts from where the pointer let go. Layout changes apply at once while the pointer holds the window, and the outline does not animate. |

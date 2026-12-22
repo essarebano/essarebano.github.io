@@ -28,7 +28,8 @@
 
 .file-app-field {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--space-1);
+  font: var(--lettering-s);
 }
 
 .file-app-field input,
@@ -36,11 +37,11 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
-  padding: 0.45rem;
-  border: 1px solid var(--ink);
+  padding: var(--space-2);
+  border: var(--border);
   background: var(--paper);
   color: var(--ink);
-  font: inherit;
+  font: var(--type-m) / 1.4 var(--font-text);
 }
 
 .file-app :is(button, input, textarea, [tabindex]):focus-visible {
@@ -50,7 +51,7 @@
 
 .file-app-list {
   display: grid;
-  gap: 0.35rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -58,10 +59,12 @@
 
 .file-app-list button {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
+  grid-template-columns: 2rem minmax(0, 1fr);
   align-items: center;
-  column-gap: 0.75rem;
+  column-gap: var(--space-3);
   width: 100%;
+  /* File names are the visitor’s own words, so they use the text font. */
+  font: 600 var(--type-m) / 1.4 var(--font-text);
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -69,7 +72,7 @@
 .file-app-list button > span:first-child {
   grid-row: span 2;
   display: flex;
-  height: 1.75rem;
+  height: 2rem;
 }
 
 .file-app-list button > span:last-child {
@@ -88,6 +91,13 @@
 
 .file-editor p {
   margin: 0;
+}
+
+/* Its line stays when empty, so messages move nothing and the corner grip has
+   room beside it. */
+.file-editor > [role='status'] {
+  min-height: 1.5rem;
+  padding-right: 2.25rem;
 }
 
 .file-app-bar {
@@ -113,7 +123,7 @@
 .file-editor textarea {
   flex: 1 0 3rem;
   resize: none;
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-code);
 }
 
 .file-app-warning {

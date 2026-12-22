@@ -1,5 +1,6 @@
 import { drawDate } from './calendar';
 import { clockFace } from './decor';
+import { icon } from './icons';
 import { about } from './objects';
 import { start } from './pixel';
 import { pins } from './pins';
@@ -38,7 +39,7 @@ export function createDetail(element, placement, state, mark) {
     element.setAttribute('aria-describedby', 'detailText');
     const close = make('button', {
       className: 'close',
-      textContent: '✕',
+      innerHTML: icon('close'),
       onclick: () => hide(true),
     });
     close.setAttribute('aria-label', 'Close note');
@@ -93,7 +94,11 @@ export function createDetail(element, placement, state, mark) {
   }
   // A door names its page and leaves only when the visitor follows the link.
   function door(key, words, page, href, from) {
-    const link = make('a', { href, textContent: 'Open ' + page + ' →' });
+    const link = make('a', {
+      className: 'action action-main',
+      href,
+      textContent: 'Open ' + page + ' →',
+    });
     const content = [...text(about(key), words), link];
     show(key, 'note', about(key), content, from);
   }

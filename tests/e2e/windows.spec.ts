@@ -978,3 +978,132 @@ test('the first window opens near the centre of an ultrawide screen, unless its 
   await page.reload();
   await expect.poll(async () => (await frame.boundingBox())?.x).toBe(60);
 });
+
+test('the taskbar shows app names while its buttons name the action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  await control(page, 'Settings').click();
+  for (const [name, title] of [
+    ['Open Profile', 'Profile'],
+    ['Minimize Settings', 'Settings'],
+  ]) {
+    const entry = page
+      .locator('.desk-status')
+      .getByRole('button', { name, exact: true });
+    // The words people can see. The action takes no room on screen.
+    const shown = await entry.evaluate((button) =>
+      [...button.querySelectorAll('span')]
+        .filter(
+          (el) =>
+            el.childElementCount === 0 && el.getBoundingClientRect().width > 1,
+        )
+        .map((el) => el.textContent)
+        .join(''),
+    );
+    const label = await entry.evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button.lastElementChild!.lastChild!);
+      return [String(range), range.getBoundingClientRect().width > 20];
+    });
+    expect(shown).toBe('');
+    expect(label).toEqual([title, true]);
+  }
+});
+
+test('icons stay on whole pixels and clear of their state marks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  const boxes = (area: string) =>
+    page.locator(area + ' .app-icon').evaluateAll((icons) =>
+      icons.map((icon) => {
+        const box = icon.getBoundingClientRect();
+        return [box.width, box.height, box.x % 1, box.y % 1];
+      }),
+    );
+  for (const box of await boxes('.desk-launcher'))
+    expect(box).toEqual([64, 64, 0, expect.any(Number)]);
+  await control(page, 'Settings').click();
+  const taskbar = await boxes('.desk-status');
+  expect(taskbar.length).toBeGreaterThan(4);
+  for (const [width, height] of taskbar)
+    expect([width, height]).toEqual([32, 32]);
+  const entry = control(page, 'Minimize Settings');
+  const icon = (await entry.locator('.app-icon').boundingBox())!;
+  const mark = (await entry.locator('[aria-hidden] > span').boundingBox())!;
+  expect(mark.y).toBeGreaterThanOrEqual(icon.y + icon.height);
+});
+
+test('state marks survive a contrast theme', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  const entry = (name: string) =>
+    page.locator('.desk-status').getByRole('button', { name, exact: true });
+  await control(page, 'Settings').click();
+  await entry('Minimize Settings').click();
+  await launcher(page, 'Projects').click();
+  const fill = (name: string) =>
+    entry(name)
+      .locator('[aria-hidden] > span')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  // Running is filled and minimized is hollow.
+  expect(await fill('Restore Settings')).toBe('rgba(0, 0, 0, 0)');
+  expect(await fill('Minimize Projects')).toBe(
+    await entry('Minimize Projects').evaluate(
+      (el) => getComputedStyle(el).color,
+    ),
+  );
+  await page.goto('/');
+  await page.locator('#time').click();
+  const chosen = page.getByRole('button', { name: 'Local time' });
+  const mark = await chosen.evaluate((el) => [
+    getComputedStyle(el, '::after').backgroundColor,
+    getComputedStyle(el).color,
+  ]);
+  expect(mark[0]).toBe(mark[1]);
+});
+
+test('the corner grip fits its pointer and leaves Terminal usable', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/desktop.html');
+  await control(page, 'Terminal').click();
+  const frame = appWindow(page, 'Terminal');
+  await expect(
+    frame.getByRole('button', { name: 'Run', exact: true }),
+  ).toBeVisible();
+  const grip = (await control(page, 'Resize Terminal').boundingBox())!;
+  const size = info.project.name === 'touch' ? 44 : 24;
+  expect([grip.width, grip.height]).toEqual([size, size]);
+  const box = (await frame.boundingBox())!;
+  expect(grip.x + grip.width).toBe(box.x + box.width - 2);
+  expect(grip.y + grip.height).toBeCloseTo(box.y + box.height - 2, 0);
+  // Nothing in the content sits under the visible corner.
+  const under = await frame.evaluate((element) => {
+    const corner = element
+      .querySelector('.desk-grip svg')!
+      .getBoundingClientRect();
+    return [
+      ...element.querySelectorAll('.embedded-terminal :is(button, kbd, input)'),
+    ]
+      .map((el) => el.getBoundingClientRect())
+      .filter(
+        (el) => el.width && el.right > corner.left && el.bottom > corner.top,
+      ).length;
+  });
+  expect(under).toBe(0);
+
+  await page.reload();
+  await control(page, 'Text editor').click();
+  const editor = appWindow(page, 'Text editor');
+  const text = (await editor
+    .getByRole('textbox', { name: 'Content' })
+    .boundingBox())!;
+  const corner = (await control(page, 'Resize Text editor').boundingBox())!;
+  expect(text.y + text.height).toBeLessThanOrEqual(corner.y);
+});

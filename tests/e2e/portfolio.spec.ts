@@ -101,7 +101,7 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
   const save = page
     .frameLocator('#storybook-preview-iframe')
     .getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toHaveCSS('background-color', 'rgb(25, 38, 51)');
+  await expect(save).toHaveCSS('background-color', 'rgb(255, 218, 134)');
   await page.reload();
   await expect(save).toHaveCSS('min-height', '44px');
   await page.goto('/storybook/?path=/docs/controls-button--docs');
@@ -111,6 +111,43 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
       .getByRole('heading', { name: 'Button', exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Storybook opens on an introduction and shows every foundation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.goto('/storybook/');
+  await expect(page).toHaveURL(/introduction--welcome$/);
+  const preview = page.frameLocator('#storybook-preview-iframe');
+  await expect(
+    preview.getByRole('heading', { name: 'Portfolio OS' }),
+  ).toBeVisible();
+  const index = await (await page.request.get('/storybook/index.json')).json();
+  const sections = Object.values<{ title: string }>(index.entries).map(
+    ({ title }) => title.split('/')[0],
+  );
+  expect([...new Set(sections)].slice(0, 2)).toEqual([
+    'Introduction',
+    'Foundations',
+  ]);
+  for (const [story, shown] of [
+    ['foundations-colors--semantic-pairs', '--paper'],
+    ['foundations--type', '--lettering-m'],
+    ['foundations--spacing', '--space-4'],
+    ['foundations--frames', '--shadow-lifted'],
+    ['foundations--motion', '--motion-fast'],
+    ['foundations--logo-and-icons', '16-pixel grid'],
+  ]) {
+    await page.goto('/storybook/iframe.html?viewMode=story&id=' + story);
+    await expect(page.getByText(shown).first()).toBeVisible();
+    // The fonts and logo come from the site around the catalog.
+    const missing = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.images].filter((image) => !image.naturalWidth).length;
+    });
+    expect(missing).toBe(0);
+  }
 });
 
 const repository = 'https://github.com/essarebano/essarebano.github.io';

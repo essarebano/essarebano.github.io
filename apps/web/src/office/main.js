@@ -1,5 +1,3 @@
-import '@fontsource/jersey-10/latin-400.css';
-import '@fontsource/pixelify-sans/latin-400.css';
 import './style.css';
 import { createRoom } from './scene';
 import {
@@ -34,7 +32,7 @@ import { pins } from './pins';
 import * as audio from './audio';
 import landscape from '../desktop/coast.svg?no-inline';
 import { createArcade } from './arcade';
-import { timeOfDay } from '../daytime';
+import { isDarkPeriod, timeOfDay } from '../daytime';
 import { about, deskDevices, labelOf, names } from './objects';
 import { createPlacement } from './beside';
 import { createMessages } from './messages';
@@ -145,6 +143,7 @@ function setLighting(time) {
     option.setAttribute('aria-pressed', option.dataset.mode === state.mode);
   $('#time i').innerHTML = icon(state.time === 'night' ? 'moon' : 'sun');
   document.body.dataset.time = state.time;
+  $('#login').dataset.theme = isDarkPeriod(time) ? 'dark' : 'light';
   scene.refresh();
 }
 function icons() {

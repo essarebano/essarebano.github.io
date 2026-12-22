@@ -1,7 +1,14 @@
+import { resolve } from 'node:path';
 import { demoSlug, projectRoute } from '../src/portfolio/demo.ts';
 import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
+
+// The static pages load the shared tokens as a file of their own.
+export const tokens = resolve(
+  import.meta.dirname,
+  '../../../packages/ui/src/tokens.css',
+);
 
 /** Pages that only say their content is on the way. They stay out of the
  * sitemap and search results until portfolio.md holds the real entries. */
@@ -24,6 +31,15 @@ export const icons = [
   { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
 ];
+
+// Titles use this font, so fetch it beside the styles.
+export const lettering = {
+  rel: 'preload',
+  as: 'font',
+  type: 'font/woff2',
+  href: '/fonts/jersey-10-latin.woff2',
+  crossOrigin: 'anonymous',
+} as const;
 
 // One source for search results and shared links on every page.
 function describe({

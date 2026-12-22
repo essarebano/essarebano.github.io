@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
   <head>
     <meta charset="UTF-8" />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#21222c" />
+    <meta
+      name="theme-color"
+      content="#212f3c"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta name="theme-color" content="#fffdf4" />
+    <link
+      rel="preload"
+      href="/fonts/jersey-10-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/fonts/fira-code-latin.woff2"
@@ -19,7 +31,7 @@
     <div id="root">
       <div class="splash">
         <div class="boot-session">
-          <span class="boot-mark" aria-hidden="true">%<i></i></span>
+          <img src="/favicon.svg" alt="" width="64" height="64" />
           <strong>Essa’s terminal</strong>
           <div class="boot-message">
             <p class="boot-progress" role="status">Opening session…</p>
