@@ -61,4 +61,4 @@ Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and
 
 ### Music
 
-Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. The choice is remembered on the device. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+The room starts silent. Select **Unmute sound** to turn on effects and the startup chord, which lasts under two seconds. Select the headphones to play or pause **After Hours**. While the room is muted, their label says that playing turns sound on. **Mute sound** silences everything. The last choice is remembered on the device. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.

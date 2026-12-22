@@ -168,12 +168,12 @@ for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
     'left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%';
   constellations[i % constellations.length].append(s);
 }
-if (readOfficeMuted()) audio.mute(true);
-function sound() {
-  audio.mute(!audio.muted);
-  writeOfficeMuted(audio.muted);
-  audio.chirp();
+if (readOfficeMuted() === false) audio.mute(false);
+function setMuted(muted) {
+  audio.mute(muted);
+  writeOfficeMuted(muted);
   updateSound();
+  refreshLabel('music');
 }
 function updateSound() {
   const b = $('#sound');
@@ -182,7 +182,10 @@ function updateSound() {
   b.setAttribute('aria-label', b.title);
 }
 updateSound();
-$('#sound').onclick = sound;
+$('#sound').onclick = () => {
+  setMuted(!audio.muted);
+  audio.chirp();
+};
 if (!document.fullscreenEnabled) $('#fullscreen').hidden = true;
 $('#fullscreen').onclick = async () => {
   try {
@@ -259,14 +262,22 @@ function setPlaying(playing) {
   scene.refresh('music');
 }
 function play() {
-  if (!state.playing && audio.muted) return toast('Unmute sound to play music');
+  // Asking for music also asks for sound, even after an earlier mute.
+  const unmuting = !state.playing && audio.muted;
+  if (unmuting) setMuted(false);
   function unavailable() {
     setPlaying(false);
     toast('Audio unavailable');
   }
   if (!audio.music(!state.playing, unavailable)) return unavailable();
   setPlaying(!state.playing);
-  toast(state.playing ? '♫  After Hours' : 'Music paused');
+  toast(
+    !state.playing
+      ? 'Music paused'
+      : unmuting
+        ? '♫  After Hours · Sound on'
+        : '♫  After Hours',
+  );
 }
 let sips = 0;
 function sip() {
@@ -539,7 +550,10 @@ function label(key) {
   if (key === 'handheld')
     return 'Steam Deck · ' + (state.deckOn ? 'On' : 'Off');
   if (key === 'bag' && state.bagOpen) return 'Close laptop bag';
-  if (key === 'music' && state.playing) return 'Pause music';
+  if (key === 'music') {
+    if (state.playing) return 'Pause music';
+    if (audio.muted) return 'Play music · Turns sound on';
+  }
   if (key === 'coffee' && state.empty) return 'Refill coffee';
   return targets[key][0];
 }
@@ -562,10 +576,10 @@ function tooltip(key, x, y) {
   }
 }
 const buttons = [];
-for (const [key, [name, x, y]] of Object.entries(targets)) {
+for (const [key, [, x, y]] of Object.entries(targets)) {
   const btn = document.createElement('button');
   btn.dataset.object = key;
-  btn.setAttribute('aria-label', name);
+  btn.setAttribute('aria-label', label(key));
   btn.onclick = (event) => activate(key, event);
   if (key === 'bag') btn.setAttribute('aria-expanded', 'false');
   btn.onfocus = () => tooltip(key, ...scene.project(key, x, y));

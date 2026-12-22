@@ -58,13 +58,15 @@ test('the homepage stays light, including its images and fonts', async ({
   expect(total).toBeLessThan(100 * 1024);
 });
 
-test('the office remembers a mute after a reload', async ({ page }) => {
+test('the office remembers the sound choice after a reload', async ({
+  page,
+}) => {
   await page.goto('/');
-  await button(page, 'Mute sound').click();
-  await page.reload();
   await button(page, 'Unmute sound').click();
   await page.reload();
-  await expect(button(page, 'Mute sound')).toBeVisible();
+  await button(page, 'Mute sound').click();
+  await page.reload();
+  await expect(button(page, 'Unmute sound')).toBeVisible();
 });
 
 test('keyboard focus stays visible from the office to login and back', async ({

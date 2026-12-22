@@ -170,7 +170,7 @@ test('explores the office without leaving the room', async ({ page }) => {
   await expect(page.locator('#tooltip')).toHaveText('Refill coffee');
   await use('Refill coffee');
   await expect(page.locator('#tooltip')).toHaveText('Sip coffee');
-  await use('Play music');
+  await use('Play music · Turns sound on');
   await expect(page.locator('#toast')).toContainText('After Hours');
   await expect(page.locator('#tooltip')).toHaveText('Pause music');
   await use('Pause music');
@@ -320,6 +320,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
       );
       start.call(this, when);
     };
+    localStorage.setItem('portfolio.office.muted.v1', 'false');
   });
   await page.goto('/');
   await page
@@ -992,21 +993,112 @@ test('the 3D television animates its program and holds the picture with reduced 
   expect(await moving()).toBe(false);
 });
 
-test('muting the office keeps the headphones silent until explicit unmute', async ({
+// Count notes and playback claims, and keep when the last note stops.
+async function listen(page: Page) {
+  await page.addInitScript(() => {
+    const { start, stop } = OscillatorNode.prototype;
+    const heard = { notes: 0, end: 0, contexts: 0, session: { type: 'auto' } };
+    OscillatorNode.prototype.start = function (when) {
+      heard.notes++;
+      start.call(this, when);
+    };
+    OscillatorNode.prototype.stop = function (when = 0) {
+      heard.end = Math.max(heard.end, when - this.context.currentTime);
+      stop.call(this, when);
+    };
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        heard.contexts++;
+      }
+    };
+    Object.defineProperty(navigator, 'audioSession', { value: heard.session });
+    Object.assign(window, { heard });
+  });
+  return () =>
+    page.evaluate(() => {
+      const { notes, end, contexts, session } = (
+        window as unknown as {
+          heard: {
+            notes: number;
+            end: number;
+            contexts: number;
+            session: { type: string };
+          };
+        }
+      ).heard;
+      return { notes, end, contexts, session: session.type };
+    });
+}
+
+test('a first visit stays silent through the room, startup and login', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const heard = await listen(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await pauseOfficeClock(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mute sound', exact: true }).click();
-  const music = page.locator('[data-object=music]');
-  await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Play music');
   await expect(page.locator('#sound')).toHaveAccessibleName('Unmute sound');
-  await expect(page.locator('#toast')).toContainText('Unmute');
-  await page.locator('#sound').click();
+  for (const name of [
+    'Toggle lights',
+    'Robot figurine',
+    'Spin chair with Dedenne',
+  ])
+    await page.getByRole('button', { name }).press('Enter');
+  await page.locator('#enter').click();
+  await page.clock.runFor(3000);
+  await expect(page.locator('#loginButton')).toBeVisible();
+  expect(await heard()).toEqual({
+    notes: 0,
+    end: 0,
+    contexts: 0,
+    session: 'auto',
+  });
+});
+
+test('the startup chord ends within two seconds', async ({ page }) => {
+  const heard = await listen(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.muted.v1', 'false'),
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#enter').click();
+  await expect(page.locator('#loginButton')).toBeVisible();
+  const { notes, end } = await heard();
+  expect(notes).toBeGreaterThan(0);
+  expect(end).toBeLessThanOrEqual(2);
+});
+
+test('the headphones turn sound on, say so first and keep the choice', async ({
+  page,
+}) => {
+  const heard = await listen(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  const speaker = page.locator('#sound');
+  await expect(music).toHaveAccessibleName('Play music · Turns sound on');
   await music.press('Enter');
   await expect(music).toHaveAccessibleName('Pause music');
+  await expect(page.locator('#toast')).toContainText('Sound on');
+  await expect(speaker).toHaveAccessibleName('Mute sound');
+  expect(await heard()).toMatchObject({ contexts: 1, session: 'playback' });
+  await page.reload();
+  await expect(speaker).toHaveAccessibleName('Mute sound');
+  await expect(music).toHaveAccessibleName('Play music');
+  // A mute the visitor chose lasts until they ask for sound again.
+  await speaker.click();
+  await page.reload();
+  await expect(speaker).toHaveAccessibleName('Unmute sound');
+  await expect(music).toHaveAccessibleName('Play music · Turns sound on');
+  await page.getByRole('button', { name: 'Robot figurine' }).press('Enter');
+  expect(await heard()).toMatchObject({ notes: 0, session: 'auto' });
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  // Muting the track releases the playback route.
+  await speaker.click();
+  expect((await heard()).session).toBe('auto');
 });
 
 test('a suspended audio device cannot leave music playing or block a retry', async ({

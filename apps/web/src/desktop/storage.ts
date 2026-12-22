@@ -110,7 +110,7 @@ export const readOfficeMotion = () =>
 export const writeOfficeMotion = (animate: boolean) =>
   writeRecord('office.motion.v1', animate);
 
-// Undefined until the visitor uses the speaker button in the room.
+// Undefined until the visitor turns sound on or off. The room then starts muted.
 export const readOfficeMuted = () =>
   readRecord(
     'office.muted.v1',
