@@ -1,4 +1,5 @@
-export { commands } from './commands.ts';
+export { aliases, commands, usage, type CommandName } from './commands.ts';
+export { closest, commonPrefix } from './suggest.ts';
 export {
   expandWord,
   parseShell,

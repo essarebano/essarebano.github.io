@@ -1,6 +1,8 @@
+import type { CommandName } from '@portfolio/shell';
+import type { ArtName } from './art.ts';
 export type Mood =
   'calm' | 'bright' | 'sleepy' | 'cozy' | 'curious' | 'delighted';
-const topics = {
+export const topics = {
   stack:
     'PortfolioOS uses React and TypeScript, Vite for builds, Tailwind CSS for shared components and Storybook for documentation.',
   files:
@@ -67,6 +69,7 @@ export const normalize = (text: string) =>
     .trim()
     .toLowerCase()
     .replace(/’/g, "'")
+    .replace(/,(?=\s|$)/g, '')
     .replace(/\s+/g, ' ')
     .replace(/[.?!]+$/u, '');
 export const isQuestion = (text: string) =>
@@ -90,19 +93,46 @@ export function intent(input: string) {
     return 'ls -a /portfolio/Projects';
   const letter = q.match(/^(read|open|show me) (the |my )?(postcard|reply)$/);
   if (letter) return 'cat /portfolio/Projects/.' + letter[3];
-  if (
-    /^(who is essa( rebano)?|tell me about essa|what does essa do( (at|for) work)?)$/.test(
-      q,
-    )
-  )
-    return 'whoami';
-  if (/^(what (are|is) (your|essa's) skills|show me (your )?skills)$/.test(q))
-    return 'skills';
-  if (/^(show me |what is )(your |essa's )?(work )?experience$/.test(q))
-    return 'experience';
-  if (/^(where is |show me )(your |essa's )?github$/.test(q)) return 'github';
-  return null;
+  // Work questions get a straight answer in both modes. A shell operator means
+  // the visitor meant a command, so never guess at one from its words.
+  if (/[|<>;&`$]/.test(q)) return null;
+  return workPatterns.find(([, test]) => test.test(q))?.[0] ?? null;
 }
+
+// “Do you know…” starts many questions. Only these make it one about skills.
+const skill =
+  '(react|redux|next(\\.?js)?|vue|angular|svelte|typescript|javascript|ts|js|node(\\.?js)?|html|css|tailwind|python|java|kotlin|swift|go|golang|rust|ruby|php|c\\+\\+|c#|sql|graphql|postgres(ql)?|mongodb|aws|azure|gcp|docker|kubernetes|git|figma|vite|webpack|playwright|testing|how to (code|program))';
+const workPatterns: [CommandName, RegExp][] = [
+  ['resume', /\b(cv|resume|curriculum vitae)\b|résumé/],
+  [
+    'contact',
+    /\b(contact|e-?mail|phone number|linkedin|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
+  ],
+  [
+    'experience',
+    /\b(work history|career|previous (jobs?|roles?)|years of experience|work experience|(your|essa's) (experience|background|job)|where (has|have|does|do|did) (essa|you) work(ed)?|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
+  ],
+  [
+    'skills',
+    new RegExp(
+      "\\b((your|essa's|technical|show me) skills?|skill ?set|essa good at|you good at|strengths|expertise|speciali[sz]e|technologies (does|do) (essa|you))\\b" +
+        '|\\b(does|can) essa (know|use|code|work with|program)\\b|\\b(can|do) you (code|program)$' +
+        '|\\b(can|do) you (know|use|work with|code in|program in) ' +
+        skill +
+        '(?!\\w)' +
+        '|^(?!my\\b).+ skills$|\\b(full|front|back)[ -]?(stack|end) (dev|developer|engineer)\\b',
+    ),
+  ],
+  [
+    'projects',
+    /\b((your|essa's|recent|best|past|sample) (work|projects?)|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|see (your|some|essa's) work|worked on)\b/,
+  ],
+  [
+    'whoami',
+    /^(who('s| is) essa( rebano)?|(tell me )?(more )?about essa( rebano)?|introduce essa|what does essa do( (at|for) work)?|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
+  ],
+  ['github', /\b(github|source code|repo|repository|open source)\b/],
+];
 
 const topicPatterns: [Topic, RegExp][] = [
   [
@@ -114,26 +144,6 @@ const topicPatterns: [Topic, RegExp][] = [
   ['terminal', /\b(terminal|shell|commands?|zsh)\b/],
   ['voice', /\b(sound|chirps?|voice)\b/],
 ];
-
-export function professional(input: string) {
-  const q = normalize(input);
-  if (
-    /^(hello|hi|hey|who are you|what are you|what can (i|you) do( here)?|what are you capable of)$/.test(
-      q,
-    )
-  )
-    return topics.terminal;
-  if (/^(thanks|thank you)$/.test(q)) return 'You’re welcome.';
-  if (/\b(hidden|hint|clue|secret|dotfiles?)\b/.test(q))
-    return 'A filename that starts with a dot is hidden. Try ls -a /portfolio/Projects to include hidden files.';
-  const topic = topicPatterns.find(
-    ([id, test]) => id !== 'voice' && test.test(q),
-  )?.[0];
-  if (topic && /^[\w '\-]+$/.test(q)) return topics[topic];
-  if (isQuestion(input))
-    return 'Try asking about projects, files or the technology stack. Type help to see all commands.';
-  return null;
-}
 
 export function timeMood(hour: number): Mood {
   return hour < 6 || hour >= 22 ? 'sleepy' : hour < 12 ? 'bright' : 'calm';
@@ -186,20 +196,20 @@ const jokes = [
 ];
 const hands = ['rock', 'paper', 'scissors'];
 type Line = string | string[];
-const chat: [RegExp, Mood | null, Line][] = [
+const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [
     /^(what('s| is) your name|who are you|what are you)$/,
     'bright',
     'I’m Dedenne! I live in this terminal and look after the postcards.',
   ],
   [
-    /^(are you (real|an? (ai|bot|robot))|do you think)$/,
+    /^(are you (real|human|alive|(an? )?(ai|bot|robot|human))|do you (think|use ai))$/,
     'curious',
     'I’m a small program with a set of replies. The whiskers are real to me, though.',
   ],
   [/\b(jokes?|make me laugh|something funny)\b/, 'delighted', jokes],
   [
-    /^(ha(ha)+|lol|lmao|that('s| is| was) funny)$/,
+    /^(ha(ha)+|hehe|lol|lmao|(that('s| is| was) )?funny)$/,
     'delighted',
     ['Hehe! I have more. Ask for a joke.', 'You laughed! My ears are up.'],
   ],
@@ -222,7 +232,7 @@ const chat: [RegExp, Mood | null, Line][] = [
     'Me too… Let’s rest our eyes for a minute.',
   ],
   [
-    /^(i('m| am)|i feel|feeling) (\w+ )?(happy|good|great|excited|fine|okay|ok)( today| now| tonight)?$/,
+    /^(i('m| am)|i feel|feeling) (\w+ )?(happy|good|great|excited|fine|okay|ok|well)( today| now| tonight| thanks| thank you)?$|^(pretty |all |doing )?(good|great|fine|well)( thanks| thank you)?$|^not (too )?bad( thanks| thank you)?$/,
     'delighted',
     'Yay! That makes my whiskers buzz.',
   ],
@@ -232,6 +242,104 @@ const chat: [RegExp, Mood | null, Line][] = [
     'Deh-neh, deh-deh, neh! That’s my whole album.',
   ],
   [/^(dance|do a dance)$/, 'delighted', 'Left ear, right ear, spin! Ta-da!'],
+  [
+    /^(tell me a (bedtime )?story|story|read me a story)$/,
+    'cozy',
+    [
+      'Once there was a cursor who was scared of the dark. So I sat beside it, and it blinked. I blinked back. The end.',
+      'A tiny file hid behind a dot. Everyone walked past until one visitor said “show me all”. They became friends.',
+    ],
+  ],
+  [
+    /^(can i (get|have) a hug|hug( me)?|i need a hug|hugs?|boop|cuddle)$/,
+    'cozy',
+    'Come here. Careful, I’m a little static.',
+  ],
+  [
+    /^(show me your face|let me see you|what do you look like|selfie|smile)$/,
+    'bright',
+    'This is my good side!',
+  ],
+  [
+    /\b(my code|a bug|debugging|bugs|it('s| is) broken|does(n't| not) work|compile|deadline)\b/,
+    'curious',
+    [
+      'Explain it to me one line at a time. I nod very well.',
+      'Did you try the smallest thing first? I always check my own tail.',
+      'Bugs hide where we’re sure they aren’t. Take a breath, then read it aloud.',
+    ],
+  ],
+  [
+    /^(i('m| am) (working|coding|studying|busy)|i have to work)( today| now| tonight)?$/,
+    'calm',
+    'Then I’ll be quiet company. Call me when you need a break.',
+    'coffee',
+  ],
+  [
+    /^(i('m| am) (back|home|here)|did you miss me|i missed you)$/,
+    'delighted',
+    'You’re back! I kept your spot warm the whole time.',
+  ],
+  [
+    /^(how old are you|when('s| is) your birthday|when were you born)$/,
+    'curious',
+    'I count in sessions, not years. This one is my favorite so far.',
+  ],
+  [
+    /^(where do you live|where are you( from)?|where('s| is) your home)$/,
+    'cozy',
+    'In a chair in the office, mostly. When it’s quiet I come in here.',
+  ],
+  [
+    /^(what are you doing|watcha doing|sup)$/,
+    'calm',
+    'Counting blinks. The cursor is winning.',
+  ],
+  [
+    /^(tell me a secret|do you have (a )?secrets?)$/,
+    'curious',
+    'The gold cursor on the globe stays lit all night. Type exit and see.',
+  ],
+  [
+    /^(((this|it|that) is|that's|it's|how) )?((so |very |really )?(cool|awesome|amazing|wow|nice|great|neat|beautiful))$/,
+    'delighted',
+    'Right? My ears went straight up!',
+  ],
+  [
+    /^(ok|okay|alright|got it|i see|makes sense|hm+|interesting|yes|yeah|no|nope|sure)$/,
+    null,
+    [
+      'Mhm. I’m listening.',
+      'Okay! Want a joke, a riddle or a story?',
+      'Take your time. I like the quiet too.',
+    ],
+  ],
+  [
+    /^(hola|bonjour|ciao|hallo|kumusta|konnichiwa|namaste|salut|ola|olá)( dedenne)?$/,
+    'bright',
+    'Ooh, a new word for hello! Deh-neh to you too.',
+  ],
+  [
+    /^(happy birthday|merry christmas|happy (new year|holidays|halloween|easter))( dedenne)?$/,
+    'delighted',
+    'And to you! I’m wearing an invisible hat for this.',
+  ],
+  [
+    /^(you('re| are) (so |very )?(annoying|stupid|dumb|ugly|boring|bad)|i hate you|shut up|go away)$/,
+    'sleepy',
+    'Oh… I’ll sit a little further away, then. Type exit if you want some quiet.',
+  ],
+  [
+    /\b(weather|raining|sunny|snowing)\b/,
+    'calm',
+    'I can’t see outside from here. Is it a good day for a window seat?',
+  ],
+  [
+    /\b(coffee|tea)\b/,
+    'bright',
+    'I’ll share if you hold the cup. Tiny paws.',
+    'coffee',
+  ],
   [
     /^(good ?bye|bye|bye bye|see you( later)?|good ?night)( dedenne)?$/,
     'cozy',
@@ -269,14 +377,16 @@ function smallTalk(q: string, turn: number) {
         `I picked ${mine}. ` +
         ['A tie! Again?', 'You win! Rematch?', 'I win! Rematch?'][result],
       mood: (result === 2 ? 'delighted' : 'bright') as Mood,
+      art: undefined,
     };
   }
   const match = chat.find(([test]) => test.test(q));
   if (!match) return;
-  const [, mood, line] = match;
+  const [, mood, line, art] = match;
   return {
     text: typeof line === 'string' ? line : line[turn % line.length],
     mood,
+    art,
   };
 }
 // The first line of each stage also introduces the wording used by the hints.
@@ -307,12 +417,12 @@ export function converse(
   const p = { ...progress, pending: null as Topic | null };
   const close = p.count === 7;
   const stage = close ? 2 : p.count >= 3 ? 1 : 0;
-  const say = (text: string, mood: Mood = base) => ({
-    text,
-    mood,
-    progress: p,
-    portrait: false,
-  });
+  const say = (
+    text: string,
+    mood: Mood = base,
+    art?: ArtName,
+    known = true,
+  ) => ({ text, mood, progress: p, art, known });
   const describe = (id: Topic) => {
     const novel = !p.visited.includes(id);
     p.visited = remember(p.visited, id);
@@ -370,17 +480,18 @@ export function converse(
     return describe(progress.pending);
   if (progress.pending && /^(no|nope|no,? thanks)$/.test(q))
     return say('Okay. What would you like to try instead?');
-  if (/^(hi|hey|hello)( dedenne)?$/.test(q))
+  if (/^((hi|hey|hello|yo|hiya|howdy)( there)?( dedenne)?|dedenne)$/.test(q))
     return say(
       close ? 'Hey, you! I’m all ears.' : 'Hello! I’m listening.',
       close ? 'cozy' : base,
     );
   if (close && /^(pet|scratch)( dedenne)?$/.test(q))
-    return {
-      ...say('Aww… right behind my ears. Thank you!', 'cozy'),
-      portrait: true,
-    };
-  if (/^(thank you|thanks|pet|scratch|i love you)( dedenne)?$/.test(q))
+    return say('Aww… right behind my ears. Thank you!', 'cozy');
+  if (
+    /^((thank you|thanks|thx)( so much| a lot| very much)?|pet|scratch|i love you)( dedenne)?$/.test(
+      q,
+    )
+  )
     return say(
       p.count >= 3
         ? 'Aww… I like exploring with you.'
@@ -400,10 +511,14 @@ export function converse(
         delighted: 'Excited! My whiskers are still tingling.',
       }[base],
     );
-  if (/^(what can you do|what are you capable of)$/.test(q))
+  if (
+    /^(what can (you|i) do( here)?|what are you capable of|(can you )?help me|i need help|i('m| am) lost)$/.test(
+      q,
+    )
+  )
     return describe('terminal');
   const small = smallTalk(q, turn);
-  if (small) return say(small.text, small.mood ?? base);
+  if (small) return say(small.text, small.mood ?? base, small.art);
   const topic = topicPatterns.find(([, test]) => test.test(q))?.[0];
   if (topic) {
     if (
@@ -425,5 +540,5 @@ export function converse(
       'curious',
     );
   }
-  return say(puzzled[stage][turn % 3], 'curious');
+  return say(puzzled[stage][turn % 3], 'curious', undefined, false);
 }

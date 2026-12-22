@@ -34,7 +34,7 @@ pnpm start
 | Unit and packaging | `pnpm test:unit` and `python3 -B -m unittest discover -s tests/release` |
 | One suite | `node --test tests/runtime/windows.test.mjs` or `pnpm test tests/e2e/tiling.spec.ts --project=touch`, which rebuilds first |
 | Another Chromium | Prefix browser tests with `CHROMIUM_PATH=/path/to/chromium` only where the pinned one cannot be installed |
-| Terminal regression | `node --test tests/terminal/discovery.test.mjs` and `pnpm test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/filesystem.spec.ts tests/e2e/file-apps.spec.ts` |
+| Terminal regression | `node --test tests/terminal/*.test.mjs` and `pnpm test tests/e2e/discovery.spec.ts tests/e2e/terminal.spec.ts tests/e2e/filesystem.spec.ts tests/e2e/file-apps.spec.ts` |
 | Motion regression | `pnpm test tests/e2e/motion.spec.ts`. See the [motion contract](docs/portfolio-os/DESIGN.md#window-motion). |
 | Build and inspect | `pnpm build` then `pnpm preview`. Web builds first, then Storybook at `/storybook/`. Running `pnpm build:web` alone cleans both outputs. |
 | Browser checks | `pnpm test` rebuilds and runs desktop Chromium and iPad Mini emulation. See `playwright.config.ts`. |

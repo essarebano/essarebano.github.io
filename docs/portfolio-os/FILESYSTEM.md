@@ -13,7 +13,7 @@ Copy and move can overwrite a file or an empty directory of the same kind when e
 
 Storage errors leave the last known guest tree available in memory. The filesystem reports session-only changes and Terminal displays the warning. The adapter leaves the saved data intact and retries loading it after a page reload. The versioned snapshot can read the prototype fixture and stamps revisions when it next commits. The contract tests cover corrupt data, commit failure, revisions, UTF-8 byte quotas, path rules and persistence. The browser tests exercise the public Terminal entry, including the warning.
 
-Terminal extends the V01 read interface with `pwd`, `cd [path]` and `ls -a [path]`. See [Terminal navigation](TERMINAL.md#navigation) for the Projects shortcut, dotfiles and the session-specific view. Paths preserve case. Quoting, expansion and multiple arguments remain part of S01/S02.
+Terminal extends the V01 read interface with `pwd`, `cd [path]`, `tree [path]` and `ls [-al] [path]`. See [Terminal navigation](TERMINAL.md#navigation) for the Projects shortcut, dotfiles and the session-specific view. Paths preserve case. Quoting, expansion and multiple arguments remain part of S01/S02.
 
 ## V02 integration
 

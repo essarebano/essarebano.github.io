@@ -1,11 +1,20 @@
 import { projectFile } from '../portfolio/demo';
-import { FileError, normalizePath } from '@portfolio/filesystem';
+import { FileError, normalizePath, type FileInfo } from '@portfolio/filesystem';
+import { usage } from '@portfolio/shell';
 import { guestFiles } from '../adapters/guest-files';
+import { operators, unsupported } from './request.ts';
 
 export const home = '/home/guest';
 export const projects = '/portfolio/Projects';
 const postcard = projects + '/.postcard';
 const reply = projects + '/.reply';
+const letter =
+  'I followed the cursor. You were there, asking one more question.\nNow I leave two lights on. One for each of us.';
+
+export const fileCommands = ['ls', 'cat', 'cd', 'tree', 'pwd'] as const;
+export type FileCommand = (typeof fileCommands)[number];
+export const isFileCommand = (name: string): name is FileCommand =>
+  (fileCommands as readonly string[]).includes(name);
 
 export interface FileResult {
   output: string;
@@ -13,11 +22,12 @@ export interface FileResult {
   project?: boolean;
   listPath?: string;
   directory?: string;
+  listing?: { name: string; directory: boolean; detail?: string }[];
   discovery?: 'postcard' | 'reply' | 'projects' | 'listing';
 }
 
 // Keep real guest paths authoritative, even if a visitor creates their own Projects directory.
-async function resolve(path: string, cwd: string) {
+export async function resolve(path: string, cwd: string) {
   const target = normalizePath(path, cwd);
   if (cwd === home && (path === 'Projects' || path.startsWith('Projects/'))) {
     try {
@@ -29,6 +39,52 @@ async function resolve(path: string, cwd: string) {
     }
   }
   return target;
+}
+
+// A long listing without invented owners or dates. The filesystem has neither.
+function detail(entry: Pick<FileInfo, 'kind' | 'writable' | 'size'>) {
+  return (
+    (entry.kind === 'directory' ? 'd' : '-') +
+    (entry.writable ? 'rw' : 'r-') +
+    (entry.kind === 'directory' ? 'x' : '-') +
+    String(entry.size).padStart(7)
+  );
+}
+
+const treeLimit = 200;
+async function drawTree(root: string) {
+  const lines: string[] = [];
+  let folders = 0,
+    files = 0;
+  async function walk(path: string, indent: string) {
+    const entries = (await guestFiles.list(path)).filter(
+      (entry) => !entry.name.startsWith('.'),
+    );
+    for (const [i, entry] of entries.entries()) {
+      if (lines.length >= treeLimit) return;
+      const last = i === entries.length - 1;
+      const folder = entry.kind === 'directory';
+      lines.push(
+        indent + (last ? '└── ' : '├── ') + entry.name + (folder ? '/' : ''),
+      );
+      if (folder) {
+        folders++;
+        await walk(entry.path, indent + (last ? '    ' : '│   '));
+      } else files++;
+    }
+  }
+  await walk(root, '');
+  const total = (n: number, one: string, many: string) =>
+    n + ' ' + (n === 1 ? one : many);
+  return [
+    root,
+    ...lines,
+    '',
+    (lines.length >= treeLimit ? 'Stopped at ' : '') +
+      total(folders, 'folder', 'folders') +
+      ', ' +
+      total(files, 'file', 'files'),
+  ].join('\n');
 }
 
 async function recoveryDirectory(path: string) {
@@ -45,23 +101,18 @@ async function recoveryDirectory(path: string) {
 }
 
 export async function fileCommand(
-  name: string,
+  name: FileCommand,
   arg: string,
   cwd: string,
   count: number | null,
 ): Promise<FileResult> {
   if (name === 'pwd') return { output: cwd };
-  const all = name === 'ls' && (arg === '-a' || arg.startsWith('-a '));
-  const path = all ? arg.slice(2).trimStart() : arg;
+  const flags = name === 'ls' ? (/^-([al]+)(?=\s|$)/.exec(arg)?.[1] ?? '') : '';
+  const all = flags.includes('a');
+  const path = flags ? arg.slice(flags.length + 1).trimStart() : arg;
   if ((name === 'cat' && !path) || path.startsWith('-')) {
     return {
-      output:
-        'Usage: ' +
-        (name === 'ls'
-          ? 'ls [-a] [path]'
-          : name === 'cd'
-            ? 'cd [path]'
-            : 'cat path'),
+      output: 'Usage: ' + usage[name],
       error: true,
     };
   }
@@ -77,13 +128,13 @@ export async function fileCommand(
         discovery: target === projects ? 'projects' : undefined,
       };
     }
+    if (name === 'tree') return { output: await drawTree(target) };
     const close = count === 7;
     if (name === 'cat') {
       // The second letter is a terminal-only response, never written to the guest tree.
       if (target === reply && close)
         return {
-          output:
-            'I followed the cursor. You were there, asking one more question.\nNow I leave two lights on. One for each of us.',
+          output: letter,
           discovery: 'reply',
         };
       const { text } = await guestFiles.readText(target);
@@ -99,12 +150,25 @@ export async function fileCommand(
       return { output: text, project: target === projectFile };
     }
     const entries = await guestFiles.list(target);
-    const names = entries
-      .filter((entry) => all || !entry.name.startsWith('.'))
-      .map((entry) => entry.name + (entry.kind === 'directory' ? '/' : ''));
-    if (target === projects && all && close) names.push('.reply');
+    const shown = entries.filter((entry) => all || !entry.name.startsWith('.'));
+    const listing = shown.map((entry) => ({
+      name: entry.name + (entry.kind === 'directory' ? '/' : ''),
+      directory: entry.kind === 'directory',
+      detail: flags.includes('l') ? detail(entry) : undefined,
+    }));
+    if (target === projects && all && close)
+      listing.push({
+        name: '.reply',
+        directory: false,
+        detail: flags.includes('l')
+          ? detail({ kind: 'file', writable: false, size: letter.length })
+          : undefined,
+      });
     return {
-      output: names.join('\n') || '(empty directory)',
+      output: listing.length ? '' : '(empty directory)',
+      listing,
+      // A new visitor's home is empty, so point to where the files are.
+      listPath: !listing.length && target === home ? '/portfolio' : undefined,
       discovery:
         target === projects ? (all ? 'listing' : 'projects') : undefined,
     };
@@ -113,7 +177,12 @@ export async function fileCommand(
       const missing = error.path;
       return {
         output:
-          'Couldn’t find ' + missing + '. Check spelling and capitalization.',
+          'Couldn’t find ' +
+          missing +
+          '. ' +
+          (operators.test(path)
+            ? unsupported
+            : 'Check spelling and capitalization.'),
         error: true,
         listPath: await recoveryDirectory(missing),
       };
