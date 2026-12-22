@@ -30,6 +30,7 @@ import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
+import landscape from '../desktop/coast.svg?no-inline';
 import { createArcade } from './arcade';
 
 const $ = (s) => document.querySelector(s);
@@ -753,6 +754,7 @@ function login() {
 
 function showLogin() {
   leaveRoom();
+  fetchDesktop();
   phase = 'login';
   $('#boot').hidden = true;
   $('#skip').hidden = true;
@@ -760,6 +762,14 @@ function showLogin() {
   $('#scene').hidden = true;
   $('#login').hidden = false;
   focusNext('#loginButton');
+}
+
+// Fetch what comes next during the zoom. The build lists the desktop's files
+// in an inert template, which is empty after the first call.
+function fetchDesktop() {
+  new Image().src = landscape;
+  const files = $('#desktop-files');
+  if (files) document.head.append(files.content);
 }
 
 // Stop everything the room is doing before another screen takes over.
@@ -802,6 +812,7 @@ function enter() {
   }
   phase = 'boot';
   leaveRoom();
+  fetchDesktop();
   // Unlock audio on the user gesture, then sound the chord when the display powers up.
   audio.startAudio();
   if (state.reduceMotion) {

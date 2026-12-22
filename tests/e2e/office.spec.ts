@@ -1189,6 +1189,64 @@ test('blocked storage repeats the first trip without failing', async ({
   }
 });
 
+test('the desktop downloads once, after Start computer', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  const requested = new Set<string>();
+  page.on('request', (request) =>
+    requested.add(new URL(request.url()).pathname),
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const files = await page
+    .locator('#desktop-files')
+    .evaluate((template: HTMLTemplateElement) =>
+      [...template.content.querySelectorAll('link')].map(
+        (link) =>
+          new URL(link.getAttribute('href')!, document.baseURI).pathname,
+      ),
+    );
+  expect(files.length).toBeGreaterThan(3);
+  // The office shares its storage module with the desktop.
+  const own = files.filter((file) => !requested.has(file));
+  expect(own).toContainEqual(expect.stringMatching(/desktop-[^/]+\.js$/));
+  expect(own).toContainEqual(expect.stringMatching(/desktop-[^/]+\.css$/));
+  await page.getByRole('button', { name: 'Robot figurine' }).press('Enter');
+  await page.waitForLoadState('networkidle');
+  for (const file of [...own, 'coast-'])
+    expect([...requested].join(' ')).not.toContain(file);
+
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+  await expect
+    .poll(() => own.filter((file) => !requested.has(file)))
+    .toEqual([]);
+  await page.waitForLoadState('networkidle');
+  await guest(page).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Applications' }),
+  ).toBeVisible();
+  const loaded = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((entry) => entry as PerformanceResourceTiming)
+      .filter(({ name }) => /\.(js|css)$/.test(name))
+      .map(({ name, transferSize }) => ({
+        file: new URL(name).pathname,
+        transferSize,
+      })),
+  );
+  expect(loaded.map(({ file }) => file).sort()).toEqual([...files].sort());
+  for (const { file, transferSize } of loaded) {
+    // The preview server asks browsers to check for changes. An unchanged
+    // file counts as 300 bytes of headers. GitHub Pages skips even that.
+    expect(transferSize, file).toBeLessThanOrEqual(300);
+  }
+  expect(problems).toEqual([]);
+});
+
 // Count notes and playback claims, and keep when the last note stops.
 async function listen(page: Page) {
   await page.addInitScript(() => {

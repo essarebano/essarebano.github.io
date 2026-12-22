@@ -10,6 +10,8 @@ Login is a visual transition. It needs no account and collects no credentials. I
 
 After the first visit, starting the computer opens the desktop at once. The device remembers this in `portfolio.office.guest.v1`. Clearing site data, or a browser that blocks storage, brings back the first trip.
 
+The first start also fetches the desktop’s scripts, styles and landscape, so the desktop opens from the browser’s cache. The build lists those files in an inert `<template id="desktop-files">` on the homepage. Visitors who never start the computer do not download them.
+
 Login adds one history entry and keeps the address at `/`. **Back to office**, Escape and the browser’s Back all return through it, and a second Back leaves the site. The desktop then takes login’s place, so Back from the desktop shows the office.
 
 ## Looking around
