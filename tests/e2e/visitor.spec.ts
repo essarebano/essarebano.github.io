@@ -111,6 +111,10 @@ for (const width of [320, 390])
       await expect(apps.getByRole('button')).toHaveCount(7);
       for (const icon of await apps.getByRole('button').all())
         await expect(icon).toBeInViewport({ ratio: 1 });
+      // One row of apps leaves the start card on a landscape phone's screen.
+      await expect(
+        page.getByRole('region', { name: 'Start here' }),
+      ).toBeInViewport({ ratio: 1 });
       await button(page, 'Portfolio').press('Enter');
       const links = page.getByRole('navigation', { name: 'Portfolio links' });
       await expect(links.getByRole('button')).toHaveText([
