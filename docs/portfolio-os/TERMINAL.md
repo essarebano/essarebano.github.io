@@ -44,7 +44,9 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys.
+Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed.
+
+The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
 `theme` lists Dracula, Nord, Gruvbox, Phosphor and Paper. A unit test keeps their text at a contrast of 4.5:1 or better.
 
@@ -52,14 +54,17 @@ Known commands turn green as you type. A failed command shows its status beside 
 
 | Say | Standard prompt | With Dedenne open |
 | --- | --- | --- |
-| “Can I see your CV?”, “Are you open to work?” | Runs the matching command with a link. If something isn’t published, it says so. | Same answer |
+| “Can I see your CV?”, “are you open to work”, “tell me about yourself” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
+| “expected salary”, “where are you based”, “notice period” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Dedenne. |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | Dedenne’s own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
-Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command. A longer line gets a conversational answer. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Dedenne open too. Beside Dedenne, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+
+Work, contact and CV questions run a command in both modes. No email address is published, so `contact` says that and links to GitHub and the profile page. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
 ## Navigation
 

@@ -93,24 +93,41 @@ export function intent(input: string) {
     return 'ls -a /portfolio/Projects';
   const letter = q.match(/^(read|open|show me) (the |my )?(postcard|reply)$/);
   if (letter) return 'cat /portfolio/Projects/.' + letter[3];
-  // Work questions get a straight answer in both modes. A shell operator means
-  // the visitor meant a command, so never guess at one from its words.
-  if (/[|<>;&`$]/.test(q)) return null;
-  return workPatterns.find(([, test]) => test.test(q))?.[0] ?? null;
+  // Work questions get a straight answer in both modes. A shell operator or
+  // another shell’s command means a command was meant, so don’t guess from it.
+  if (/[|<>;&`$]/.test(q) || otherShell.test(q)) return null;
+  const spelled = q.includes(' ')
+    ? misspelled.reduce((line, [wrong, word]) => line.replace(wrong, word), q)
+    : q;
+  return workPatterns.find(([, test]) => test.test(spelled))?.[0] ?? null;
 }
+
+const otherShell =
+  /^(sudo|su|rm|mv|cp|mkdir|rmdir|touch|chmod|chown|ln|vim?|nvim|nano|emacs|npm|npx|pnpm|yarn|curl|wget|ssh)\b|^git (add|clone|commit|diff|init|log|pull|push|status)\b|^(grep|sed|awk) \S|^(find|head|tail) (-|\S*[./~])/;
+// Common slips in a question. A lone mistyped word stays a mistyped command,
+// so these apply only to longer lines.
+const misspelled: [RegExp, string][] = [
+  [/\b(resumee|resme|reusme)\b/g, 'resume'],
+  [/\b(emial|emali|e-mial)\b/g, 'email'],
+  [/\b(conatct|contcat|contanct|cotnact)\b/g, 'contact'],
+  [/\b(expirience|experiance|experince|expereince|exprience)\b/g, 'experience'],
+  [/\b(skils|sklls)\b/g, 'skills'],
+  [/\b(protfolio|portfoilo|porfolio|portfolo)\b/g, 'portfolio'],
+  [/\b(projcts|porjects|projets)\b/g, 'projects'],
+];
 
 // “Do you know…” starts many questions. Only these make it one about skills.
 const skill =
   '(react|redux|next(\\.?js)?|vue|angular|svelte|typescript|javascript|ts|js|node(\\.?js)?|html|css|tailwind|python|java|kotlin|swift|go|golang|rust|ruby|php|c\\+\\+|c#|sql|graphql|postgres(ql)?|mongodb|aws|azure|gcp|docker|kubernetes|git|figma|vite|webpack|playwright|testing|how to (code|program))';
 const workPatterns: [CommandName, RegExp][] = [
-  ['resume', /\b(cv|resume|curriculum vitae)\b|résumé/],
+  ['resume', /\b(cv|curriculum vitae)\b|\br[eé]sum[eé](?![a-z])/],
   [
     'contact',
-    /\b(contact|e-?mail|phone number|linkedin|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
+    /\b(contact|e-?mail|phone number|your number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|when can (you|essa) start|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
   ],
   [
     'experience',
-    /\b(work history|career|previous (jobs?|roles?)|years of experience|work experience|(your|essa's) (experience|background|job)|where (has|have|does|do|did) (essa|you) work(ed)?|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
+    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you) work(ed)?|how long (has|have) (essa|you) been (coding|programming|developing|working)|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
   ],
   [
     'skills',
@@ -120,18 +137,26 @@ const workPatterns: [CommandName, RegExp][] = [
         '|\\b(can|do) you (know|use|work with|code in|program in) ' +
         skill +
         '(?!\\w)' +
-        '|^(?!my\\b).+ skills$|\\b(full|front|back)[ -]?(stack|end) (dev|developer|engineer)\\b',
+        '|^(?!my\\b).+ skills$|\\b(full|front|back)[ -]?(stack|end) (dev|developer|engineer)\\b' +
+        '|\\bwhat (programming )?(languages?|tech|technologies|tools|frameworks?|libraries|stack) (do|does|can) (you|essa) (use|know|work with|code in|program in)\\b' +
+        "|\\b(your|essa's) (tech(nical)? )?stack\\b" +
+        '|\\b(are you|is essa) (good|great|strong|experienced|familiar|comfortable|proficient) (with|at|in) ' +
+        skill +
+        '(?!\\w)',
     ),
   ],
   [
     'projects',
-    /\b((your|essa's|recent|best|past|sample) (work|projects?)|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|see (your|some|essa's) work|worked on)\b/,
+    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
   ],
   [
     'whoami',
-    /^(who('s| is) essa( rebano)?|(tell me )?(more )?about essa( rebano)?|introduce essa|what does essa do( (at|for) work)?|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
+    /^((can|could) you )?(who('?s| is) essa( rebano)?|(tell me )?(more )?about (essa( rebano)?|me|you|yourself)|introduce essa|what (do you|does essa) do( (at|for) (a )?(work|living))?|what('?s| is) (your|essa's) (role|job title|title|position|profession)|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
   ],
-  ['github', /\b(github|source code|repo|repository|open source)\b/],
+  [
+    'github',
+    /\b(github|git hub|source code|repo|repository|open source|(see|show me|view|read) (your|essa's) code|code (samples?|examples?))\b/,
+  ],
 ];
 
 const topicPatterns: [Topic, RegExp][] = [
@@ -197,7 +222,7 @@ const jokes = [
 type Line = string | string[];
 const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [
-    /^(what('s| is) your name|who are you|what are you)$/,
+    /^(what('s| is) your name|who are you|what are you|introduce yourself)$/,
     'bright',
     'I’m Dedenne! I live in this terminal and look after the postcards.',
   ],
@@ -504,7 +529,7 @@ export function converse(
   const topic = topicPatterns.find(([, test]) => test.test(q))?.[0];
   if (topic) {
     if (
-      /^(what (is this built with|is the tech stack)|how do i (read|open) a file|how does your voice work|stack|files|voice)$/.test(
+      /^(what (is this built with|is the tech stack)|how do i (read|open) a file|how does your voice work|(tech )?stack|files|voice)$/.test(
         q,
       )
     )

@@ -176,8 +176,8 @@ function Help() {
         </section>
       ))}
       <p>
-        You can also ask in plain words, like “Can I see your CV?” or “What is
-        this built with?”
+        You can also ask in plain words, like “Can I see your CV?”, “Are you
+        open to work?” or “What is this built with?”
       </p>
     </div>
   );
@@ -252,14 +252,11 @@ export function CommandOutput({
             </strong>
           )}
           <span>
-            {partial === undefined ? (
-              entry.output
-            ) : (
-              <>
-                <span aria-hidden="true">{partial}</span>
-                <span className="sr-only">{entry.output}</span>
-              </>
-            )}
+            {partial !== undefined && <span aria-hidden="true">{partial}</span>}
+            {/* Stays mounted, so the live log reads the reply once. */}
+            <span className={partial === undefined ? undefined : 'sr-only'}>
+              {entry.output}
+            </span>
           </span>
           {entry.links?.map((href) => (
             <span key={href}>
@@ -325,6 +322,8 @@ export function CommandOutput({
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>
           </a>
+          . The rest of what is published is on the profile page:{' '}
+          <PageLink href="/about/" />
         </p>
       );
     case 'github':
