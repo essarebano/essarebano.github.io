@@ -136,3 +136,11 @@ export function chairSound(kind) {
     );
   });
 }
+
+// Quiet notes that sink with the breath as Dedenne nods off.
+export function sigh() {
+  if (!startAudio()) return;
+  [466, 415, 349, 294].forEach((frequency, i) =>
+    tone(frequency, 0.7 + i * 0.13, 0.34, 0.03, 'sine', master, 0.08),
+  );
+}

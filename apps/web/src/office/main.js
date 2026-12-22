@@ -14,6 +14,7 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
+import { moodAt, plushPose, touchdown } from './dedenne/mood';
 import {
   readPreferences,
   readOfficeView,
@@ -425,6 +426,19 @@ let lastPush = -Infinity;
 let pushPoint;
 let chairStep = 0;
 let chairTimer;
+let moodTimer;
+document.body.dataset.dedenne = 'asleep';
+// Dedenne reacts, recovers and dozes off again on its own schedule.
+function followMood() {
+  const { mood, next } = moodAt(state.push, performance.now());
+  if (document.body.dataset.dedenne !== mood) {
+    document.body.dataset.dedenne = mood;
+    if (mood === 'sigh' && phase === 'room' && !document.hidden) audio.sigh();
+    scene.restChair();
+  }
+  clearTimeout(moodTimer);
+  if (next) moodTimer = setTimeout(followMood, next);
+}
 function spinChair(event) {
   if (state.motion?.kind === 'flight') return;
   const now = performance.now();
@@ -433,7 +447,11 @@ function spinChair(event) {
     event.target === scene.canvas ? [event.clientX, event.clientY] : null;
   lastPush = now;
   const kind = ['nudge', 'spin', 'flight'][chairStep - 1];
-  state.motion = beginMotion(state.motion, kind);
+  const { mood, age, from } = moodAt(state.push, now);
+  state.push = { kind, start: now, from: plushPose(mood, age, from) };
+  // The push remembers its motion, so dust can hang after the chair stops.
+  state.motion = state.push.motion = beginMotion(state.motion, kind);
+  followMood();
   document.body.dataset.chair = kind;
   audio.chairSound(kind);
   if (state.reduceMotion)
@@ -444,9 +462,12 @@ function spinChair(event) {
         flight: 'Liftoff!',
       }[kind],
     );
+  if (kind === 'flight')
+    setTimeout(() => {
+      if (phase === 'room' && !document.hidden) audio.chairSound('land');
+    }, touchdown);
   clearTimeout(chairTimer);
   chairTimer = setTimeout(() => {
-    if (kind === 'flight' && phase === 'room') audio.chairSound('land');
     state.motion = null;
     document.body.dataset.chair = 'still';
     scene.restChair();

@@ -30,6 +30,22 @@ Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illu
 
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+
+### Dedenne and the chair
+
+Dedenne sleeps on the seat and turns with the chair in both views.
+
+| Push | Reaction |
+| --- | --- |
+| Nudge | Startled, then blinks |
+| Spin | Startled, briefly dizzy, then blinks |
+| Flight | Braces on the armrests, lands dizzy, then blinks |
+
+Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and dust marks the landing. The chair respects the sound and motion settings. With reduced motion, Dedenne changes expression but nothing moves.
+
+`dedenne/model.js` defines the plush once and `dedenne/mood.js` holds its poses and timing. The 3D room draws the model directly. After changing either file, run `pnpm sprites` to render the 2D sprite sheet again. A unit test fails if the sheet is out of date.
+
+### Music
 
 Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. The choice is remembered on the device. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.

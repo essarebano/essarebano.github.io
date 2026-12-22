@@ -1,7 +1,7 @@
-import plushURL from './dedenne.webp';
+import sheetURL from './dedenne/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
-import { W, H, start, glow, tint, rect, oval } from './pixel';
+import { W, H, start, glow, tint, rect, oval, glyph } from './pixel';
 import { shell, windowView, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
@@ -22,7 +22,9 @@ import {
   laptopBag,
 } from './desk';
 import { monitor, mainScreen, sideScreen } from './screens';
-import { chair, chairPose } from './chair';
+import { chair, chairPose, seat } from './chair';
+import { plushAt, plushPose, spriteCell } from './dedenne/mood';
+import { effects, marks } from './effects';
 import { dragToLook, every, nearby, watchSize } from './view';
 
 // The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
@@ -42,7 +44,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const layers = [];
   let seconds = 0;
   // Pixel sprites sit on parallel planes. Z separates the walls, props and foreground.
-  function layer(name, z, draw) {
+  function layer(name, z, draw, whole = z >= 60) {
     const source = document.createElement('canvas');
     source.width = W;
     source.height = H;
@@ -73,7 +75,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       if (!state.lights && z < 60 && ![4, 14, 24, 25].includes(z))
         tint(state.time === 'night' ? '#23195391' : '#45265344');
       // Crop the plane to opaque artwork once, avoiding full-screen overdraw per prop.
-      if (!cropped && z < 60) {
+      if (!cropped && !whole) {
         const rgba = ctx.getImageData(0, 0, W, H).data;
         let l = W,
           r = 0,
@@ -92,7 +94,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
           plane.visible = false;
           return;
         }
-        const pad = 10;
+        // The chair's shadow is narrower if it is first drawn in the air.
+        const pad = name === 'chair' ? 20 : 10;
         l = Math.max(l - pad, 0);
         r = Math.min(r + pad, W - 1);
         t = Math.max(t - (name === 'chair' ? 145 : pad), 0);
@@ -147,20 +150,65 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   layer('coffee', 30, () => state.time === 'morning' && coffee(state.empty));
   layer('music', 31, headphones);
   layer('bag', 34, () => laptopBag(state.bagOpen));
-  const toy = new Image();
+  const sheet = new Image();
+  const plush = () => plushAt(state, performance.now());
+  // Smoke billows behind and in front of the chair. Everything else around
+  // Dedenne stays in front.
+  const drift = (behind) => () => {
+    if (state.reduceMotion) return;
+    const now = performance.now();
+    const { puffs, sparks } = effects(state.push?.motion, now);
+    const [x, y] = seat;
+    const spot = ({ u, d, h }) => [x + u, y + d / 2 - h];
+    for (const p of puffs) {
+      if (p.d < 0 !== behind) continue;
+      const [a, b] = spot(p);
+      const r = Math.round(p.size);
+      if (!r) rect(a, b, 1, 1, p.color);
+      else {
+        oval(Math.round(a), Math.round(b), r, r, p.shade);
+        oval(Math.round(a), Math.round(b) - 1, r - 1, r - 1, p.color);
+      }
+    }
+    for (const p of sparks)
+      if (p.d < 0 === behind) rect(...spot(p), p.size, p.size, p.color);
+    if (behind) return;
+    const pose = state.motion && chairPose(state.motion, now);
+    for (const { rows, u, h, color } of marks(plush()))
+      glyph(
+        rows,
+        x + u + (pose ? pose.offset : 0),
+        y - 45 - h - (pose ? pose.lift - pose.sink : 0),
+        color,
+      );
+  };
+  const smokeBehind = layer(null, 44, drift(true), true);
   const chairLayer = layer('chair', 45, (ctx) => {
+    const moment = plush();
     const pose =
       state.motion && !state.reduceMotion
         ? chairPose(state.motion, performance.now())
         : undefined;
-    chair(ctx, toy, pose);
+    chair(
+      ctx,
+      sheet,
+      spriteCell(moment.mood, moment.age, pose?.angle),
+      state.reduceMotion ? 0 : plushPose(moment.mood, moment.age).hop,
+      pose,
+    );
   });
+  const smokeFront = layer(null, 46, drift(false), true);
   function restChair() {
     chairLayer.paint();
+    smokeBehind.plane.visible =
+      !state.reduceMotion && plush().mood !== 'asleep';
+    smokeFront.plane.visible = !state.reduceMotion;
+    for (const smoke of [smokeBehind, smokeFront])
+      if (smoke.plane.visible) smoke.paint();
     dirty = true;
   }
-  toy.onload = restChair;
-  toy.src = plushURL;
+  sheet.onload = restChair;
+  sheet.src = sheetURL;
   const lightLayer = layer(null, 60, () => {
     if (state.time === 'morning') {
       glow(84, 110, 76, '#ffdd69', 0.41);
@@ -367,7 +415,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       ctx.drawImage(source.canvas, left, top);
     }
   }
-  const chairDue = every(1000 / 36),
+  const wakingDue = every(1000 / 24),
+    dozingDue = every(1000 / 8),
     outsideDue = every(1000 / 6, 10),
     mainDue = every(1000 / 12),
     sideDue = every(1000 / 12, 21),
@@ -377,10 +426,11 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     previous = 0;
   function animate(t) {
     seconds = t / 1000;
-    if (state.motion && chairDue(t)) {
-      chairLayer.paint();
-      dirty = true;
-    }
+    // Follow every frame of a push, then ease off as Dedenne settles.
+    const dozing = plush().mood === 'asleep';
+    const waking = wakingDue(t),
+      breathing = dozingDue(t);
+    if (state.motion || (dozing ? breathing : waking)) restChair();
     // Stepped animation on the native pixel grid. Wake only the visible
     // programs, with a slower cadence for the distant scenery.
     if (outsideDue(t)) {

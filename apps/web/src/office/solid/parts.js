@@ -2,6 +2,10 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { start } from '../pixel';
 
+// At 45 degrees azimuth and 30 degrees elevation this scale projects the
+// room onto the same 2:1 pixel grid used by the Canvas fallback.
+export const heightScale = Math.sqrt(2 / 3);
+
 export function group(parent, name = '', x = 0, y = 0, z = 0) {
   const g = new T.Group();
   g.position.set(x, y, z);

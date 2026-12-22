@@ -9,52 +9,126 @@ import {
   oval,
   ink,
   metal,
-  rand,
-} from './pixel';
+} from './pixel.js';
+import { anchor, cell, columns, restYaw, touchdown } from './dedenne/mood.js';
 
 export const seat = P(141, 0, 115);
 const turn = 2 * Math.PI;
-const durations = { nudge: 460, spin: 1140, flight: 4000 };
+const durations = { nudge: 760, spin: 1500, flight: 4000 };
+export const launch = 330;
+const coasting = 160;
+const hover = 114;
 
+const clamp = (n) => Math.min(1, Math.max(0, n));
+const ease = (n) => {
+  const t = clamp(n);
+  return t * t * t * (t * (6 * t - 15) + 10);
+};
+// A single smooth swell, used to wind up and to overshoot without a jolt.
+const swell = (t, from, to) =>
+  Math.sin(Math.PI * clamp((t - from) / (to - from))) ** 2;
+const wobble = (t, period, decay) =>
+  t < 0 ? 0 : Math.sin((turn * t) / period) * Math.exp(-t / decay);
+
+function height(t) {
+  if (t < launch || t >= touchdown + 190) return 0;
+  // Two small hops of the gas spring once the casters touch the carpet.
+  if (t >= touchdown) return 5 * swell(t, touchdown, touchdown + 190);
+  const up = clamp((t - launch) / 1050);
+  const rise = 1 - (1 - up * up * (3 - 2 * up)) ** 2;
+  const drop = clamp((t - 2850) / (touchdown - 2850)) ** 2;
+  return (hover + 4 * Math.sin((t - launch) / 210) * rise) * rise * (1 - drop);
+}
+
+/** Turn, height, slide and seat compression of the chair at a moment. */
 export function chairPose(motion, now) {
-  const p = Math.min(
-    1,
-    Math.max(0, (now - motion.start) / durations[motion.kind]),
-  );
-  const angle = motion.angle;
-  if (motion.kind === 'nudge') {
+  const { kind, duration } = motion;
+  const t = Math.min(duration, Math.max(0, now - motion.start));
+  // Fractional timestamps can round to just short of the end.
+  if (duration - t < 0.01) return { angle: 0, lift: 0, offset: 0, sink: 0 };
+  // Speed left from the previous push bleeds off instead of stopping dead.
+  const glide = motion.speed * coasting * (1 - Math.exp(-t / coasting));
+  const start = motion.angle + motion.speed * coasting;
+  const travel = (part) =>
+    motion.angle + glide + (motion.target - start) * part;
+  const slide = motion.offset * Math.exp(-t / 70),
+    spring = motion.sink * Math.exp(-t / 70);
+  const settle = 1 - (t / duration) ** 3;
+  if (kind === 'nudge') {
+    const sway = wobble(t, 430, 210) * settle;
     return {
-      angle: 0.25 * Math.sin(turn * p) * (1 - p),
+      angle: travel(ease(t / 600)) + 0.34 * sway,
       lift: 0,
-      offset: Math.round(6 * Math.sin(turn * p) * (1 - p)),
+      offset: slide + 8 * sway,
+      sink: spring + 1.5 * swell(t, 0, 260),
     };
   }
-  if (motion.kind === 'spin') {
-    const ease = 1 - (1 - p) ** 2;
-    return { angle: angle + (turn - angle) * ease, lift: 0, offset: 0 };
-  }
-  // The swivel coasts while airborne, then loses speed as the casters land.
-  const rise = Math.min(1, p * 4);
-  const fall = Math.max(0, (p - 0.72) / 0.24);
-  const height = 114 * (1 - (1 - rise) ** 2 - Math.min(1, fall) ** 2);
-  const bounce = p > 0.96 ? 4 * Math.sin(((p - 0.96) * Math.PI) / 0.04) : 0;
+  if (kind === 'spin')
+    return {
+      // Lean back, whip round, run slightly past and rock into place.
+      angle:
+        travel(ease((t - 90) / 1010)) -
+        0.24 * swell(t, 0, 300) +
+        0.2 * swell(t, 890, 1250) -
+        0.07 * swell(t, 1170, 1490),
+      lift: 0,
+      offset: slide,
+      sink: spring + 2 * swell(t, 0, 320),
+    };
   return {
-    angle: angle + (10 * turn - angle) * (p + 0.8 * p * p * (1 - p)),
-    lift: Math.round(
-      height + (5 * Math.sin(6 * Math.PI * p) * height) / 114 + bounce,
-    ),
-    offset: 0,
+    angle:
+      travel(ease((t - launch) / (touchdown - launch - 60))) +
+      0.13 * swell(t, touchdown - 160, touchdown + 160) -
+      0.06 * swell(t, touchdown + 80, duration),
+    lift: height(t),
+    offset: slide + (t < launch ? Math.sin(t / 9) * clamp(t / launch) : 0),
+    // The seat squats before launch and soaks up the landing.
+    sink:
+      spring +
+      6 * ease(t / 240) * (1 - ease((t - launch) / 130)) +
+      8 * wobble(t - touchdown, 330, 130) * settle,
   };
 }
 
 export function beginMotion(previous, kind) {
   const start = performance.now();
-  const angle = previous ? chairPose(previous, start).angle : 0;
-  return { kind, start, angle, duration: durations[kind] };
+  let angle = 0,
+    speed = 0,
+    offset = 0,
+    sink = 0;
+  if (previous && start < previous.start + previous.duration) {
+    const now = chairPose(previous, start),
+      before = chairPose(previous, start - 8);
+    angle = now.angle - turn * Math.round(now.angle / turn);
+    speed = (now.angle - before.angle) / 8;
+    offset = now.offset;
+    sink = now.sink;
+  }
+  // Always finish facing the room, and never by turning back on a fast spin.
+  const ahead = (angle + speed * coasting) / turn;
+  const turns = {
+    nudge: speed > 0.004 ? Math.ceil(ahead - 0.1) : Math.round(ahead),
+    spin: Math.ceil(ahead + 0.6),
+    flight: Math.ceil(ahead + 3.6),
+  }[kind];
+  return {
+    kind,
+    start,
+    angle,
+    speed,
+    offset,
+    sink,
+    target: turns * turn,
+    duration: durations[kind],
+  };
 }
 
-export function chair(ctx, image, pose = { angle: 0, lift: 0, offset: 0 }) {
-  const { angle, lift, offset } = pose;
+const still = { angle: 0, lift: 0, offset: 0, sink: 0 };
+/** Draw the chair, with one cell of Dedenne's sprite sheet on the cushion. */
+export function chair(ctx, sheet, frame, hop = 0, pose = still) {
+  const { angle, sink } = pose;
+  const lift = Math.round(pose.lift),
+    offset = Math.round(pose.offset);
   const [x, y] = seat;
   const radius = 48 - Math.round(lift / 6);
   oval(x + 3, y + 3, radius + 5, Math.round(radius * 0.46), '#39183242');
@@ -71,18 +145,18 @@ export function chair(ctx, image, pose = { angle: 0, lift: 0, offset: 0 }) {
 
   // Rotate every part above the post in the same local coordinate system.
   // Positive depth is towards the front edge of the cushion.
-  const yaw = angle + 0.32;
+  const yaw = angle + restYaw;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   const at = (u, depth, h) => [
     x + u * c + depth * s,
-    y - h + (depth * c - u * s) / 2,
+    y - h + sink + (depth * c - u * s) / 2,
   ];
   const near = s > 0 ? -1 : 1;
   if (c >= 0) backrest(at, c);
   armrest(at, -near);
   cushion(at);
-  if (image.naturalWidth) plush(ctx, image, at, s);
+  if (sheet.naturalWidth) plush(ctx, sheet, frame, hop, at);
   if (c < 0) backrest(at, c);
   armrest(at, near);
   ctx.restore();
@@ -106,6 +180,88 @@ function base() {
   oval(x, y - 14, 9, 4, '#514356', ink);
 }
 
+// Replace each corner with a short curve.
+function round(points, r) {
+  return points.flatMap(([x, y], i) => {
+    const toward = ([u, v]) => {
+      const n = Math.hypot(u - x, v - y);
+      const k = Math.min(r, n / 2) / n;
+      return [x + (u - x) * k, y + (v - y) * k];
+    };
+    const [a, b] = toward(points.at(i - 1));
+    const [c, d] = toward(points[(i + 1) % points.length]);
+    return [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const p = (1 - t) ** 2,
+        q = 2 * t * (1 - t),
+        w = t * t;
+      return [p * a + q * x + w * c, p * b + q * y + w * d];
+    });
+  });
+}
+const padOutline = round(
+  [
+    [-32, -20],
+    [32, -20],
+    [32, 23],
+    [-32, 23],
+  ],
+  11,
+);
+const shellOutline = round(
+  [
+    [-19, 32],
+    [-31, 88],
+    [31, 88],
+    [19, 32],
+  ],
+  12,
+);
+const meshOutline = round(
+  [
+    [-16, 37],
+    [-26, 83],
+    [26, 83],
+    [16, 37],
+  ],
+  9,
+);
+const headOutline = round(
+  [
+    [-20, 85],
+    [-20, 104],
+    [20, 104],
+    [20, 85],
+  ],
+  8,
+);
+const headPad = round(
+  [
+    [-16, 88],
+    [-16, 101],
+    [16, 101],
+    [16, 88],
+  ],
+  5,
+);
+const pillowOutline = round(
+  [
+    [-23, 35],
+    [-25, 71],
+    [25, 71],
+    [23, 35],
+  ],
+  11,
+);
+const armOutline = round(
+  [
+    [-5, -10],
+    [5, -10],
+    [5, 11],
+    [-5, 11],
+  ],
+  5,
+);
+
 // Draw the thickness between paired outlines, including in profile.
 function paddedPanel(points, front, back, fill, edge) {
   const rim = points.map(([u, v]) => front(u, v));
@@ -124,74 +280,28 @@ function backrest(at, cosine) {
   const side = front ? 1 : -1;
   const surface = (d) => (u, h) => at(u, -18 - (h - 33) * 0.1 + d, h);
   const t = surface(3 * side);
-  const shell = [
-    [-19, 33],
-    [-25, 41],
-    [-30, 76],
-    [-28, 83],
-    [-22, 87],
-    [22, 87],
-    [28, 83],
-    [30, 76],
-    [25, 41],
-    [19, 33],
-  ];
-  paddedPanel(shell, t, surface(-4 * side), '#342b46', '#19192e');
+  paddedPanel(shellOutline, t, surface(-4 * side), '#342b46', '#19192e');
   const shape = (points, color, stroke) =>
     poly(
       points.map(([u, h]) => t(u, h)),
       color,
       stroke,
     );
-  shape(
-    [
-      [-17, 38],
-      [-22, 44],
-      [-26, 76],
-      [-23, 82],
-      [23, 82],
-      [26, 76],
-      [22, 44],
-      [17, 38],
-    ],
-    '#63516a',
-    ink,
-  );
-  if (Math.abs(cosine) > 0.12) {
-    for (let i = 0; i < 480; i++)
-      rect(...t(rand() * 42 - 21, rand() * 32 + 47), 1, 1, '#211c3569');
-  }
-  path([t(-27, 73), t(-25, 81), t(-21, 84), t(21, 84)], '#a88a94', 2);
+  shape(meshOutline, '#63516a', ink);
+  // Upright ribs keep their place in the weave as the chair turns.
+  if (Math.abs(cosine) > 0.2)
+    for (let u = -20; u <= 20; u += 4)
+      line(t(u * 0.86, 50), t(u, 80), '#4d3d57');
+  path([t(-28, 77), t(-25, 83), t(-20, 86), t(20, 86)], '#a88a94', 2);
   paddedPanel(
-    [
-      [-15, 86],
-      [-19, 90],
-      [-19, 99],
-      [-15, 103],
-      [15, 103],
-      [19, 99],
-      [19, 90],
-      [15, 86],
-    ],
+    headOutline,
     surface(5 * side),
     surface(-5 * side),
     '#493954',
     '#252037',
   );
-  shape(
-    [
-      [-14, 89],
-      [-16, 92],
-      [-16, 99],
-      [-12, 101],
-      [13, 101],
-      [16, 98],
-      [16, 92],
-      [13, 89],
-    ],
-    '#725d72',
-  );
-  line(t(-12, 100), t(12, 100), '#ab8d96', 2);
+  shape(headPad, '#725d72');
+  line(t(-11, 100), t(11, 100), '#ab8d96', 2);
   if (!front) {
     // Rigid Y-shaped brace on the rear shell.
     for (const u of [-19, 19]) {
@@ -203,24 +313,10 @@ function backrest(at, cosine) {
     oval(...t(1, 57), 3, 3, '#51405b', ink);
     return;
   }
-  const pillow = [
-    [-20, 36],
-    [-24, 42],
-    [-22, 55],
-    [-25, 67],
-    [-21, 71],
-    [-5, 69],
-    [20, 71],
-    [24, 67],
-    [22, 55],
-    [24, 41],
-    [20, 36],
-    [0, 38],
-  ];
-  paddedPanel(pillow, surface(8), t, '#ed7955', '#aa4143');
+  paddedPanel(pillowOutline, surface(8), t, '#ed7955', '#aa4143');
   const seam = surface(8);
   path(
-    [seam(-22, 64), seam(-20, 69), seam(-5, 67), seam(19, 69)],
+    [seam(-23, 62), seam(-20, 68), seam(-14, 69), seam(18, 69)],
     '#ffc381',
     2,
   );
@@ -231,18 +327,7 @@ function backrest(at, cosine) {
 }
 
 function cushion(at) {
-  const pad = [
-    [-31, -11],
-    [-25, -19],
-    [24, -19],
-    [31, -12],
-    [31, 13],
-    [25, 21],
-    [16, 23],
-    [-16, 23],
-    [-25, 21],
-    [-31, 13],
-  ];
+  const pad = padOutline;
   const level = (h) => (u, d) => at(u, d, h);
   const top = level(43);
   paddedPanel(pad, level(37), level(31), '#57405a', '#281f37');
@@ -265,28 +350,23 @@ function armrest(at, side) {
   const post = [at(u * 0.8, 2, 34), at(u, 2, 37), at(u, 2, 54)];
   path(post, ink, 5);
   path(post, '#8d7581', 2);
-  const outline = [
-    [-5, -7],
-    [-3, -10],
-    [3, -10],
-    [5, -7],
-    [5, 8],
-    [3, 11],
-    [-3, 11],
-    [-5, 8],
-  ];
   const level = (h) => (dx, d) => at(u + dx, d + 2, h);
-  paddedPanel(outline, level(57), level(53), '#67556d', '#392e46');
+  paddedPanel(armOutline, level(57), level(53), '#67556d', '#392e46');
   line(at(u - 3, -4, 57), at(u - 3, 9, 57), '#a38a98');
 }
 
-function plush(ctx, image, at, sine) {
-  // Carry the existing sprite on the seat and turn its profile with the chair.
-  const [x, y] = at(0, 9, 44).map(Math.round);
-  oval(x, y, 19, 5, '#532239aa');
-  ctx.save();
-  ctx.translate(x, y);
-  if (sine < 0) ctx.scale(-1, 1);
-  ctx.drawImage(image, -24, -43, 48, 48);
-  ctx.restore();
+function plush(ctx, sheet, frame, hop, at) {
+  const [x, y] = at(0, 4, 43).map(Math.round);
+  oval(x, y, 18 - Math.round(hop / 2), 7, '#532239aa');
+  ctx.drawImage(
+    sheet,
+    (frame % columns) * cell,
+    Math.floor(frame / columns) * cell,
+    cell,
+    cell,
+    x - anchor[0],
+    y - anchor[1] - Math.round(hop),
+    cell,
+    cell,
+  );
 }
