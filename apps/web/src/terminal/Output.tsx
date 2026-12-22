@@ -174,8 +174,8 @@ function Help() {
         </section>
       ))}
       <p>
-        You can also ask in plain words, like “Can I see your CV?” or “What is
-        this built with?”
+        You can also ask in plain words, like “Can I see your CV?”, “Are you
+        open to work?” or “What is this built with?”
       </p>
     </div>
   );
@@ -344,6 +344,8 @@ export function CommandOutput({
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>
           </a>
+          . The rest of what is published is on the profile page:{' '}
+          <PageLink href="/about/" />
         </p>
       );
     case 'github':

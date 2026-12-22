@@ -58,6 +58,9 @@ export function TerminalActions({
             >
               Show hidden files
             </button>
+            <a href="/projects/" target="_blank" rel="noopener">
+              Projects page<span className="sr-only"> (new tab)</span>
+            </a>
           </>
         )}
         {discovery === 'listing' && (

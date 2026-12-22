@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { parsePortfolio } from '../../apps/web/build/content';
 import { outputMeter } from './output-meter';
 
 const key = 'portfolio.terminal.discovery.v1';
@@ -449,6 +451,154 @@ test('Dedenne has a moving face that follows the mood, the prompt and a pause', 
   await page.waitForTimeout(400);
   expect(await face.innerHTML()).toBe(paused);
   await expect(input(page)).toBeInViewport({ ratio: 1 });
+});
+
+// Every answer is checked against the published file, so it cannot drift into
+// a career fact that isn’t there.
+const content = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
+const github = 'https://github.com/essarebano';
+const contact = [
+  'No email address or availability is published here yet.',
+  github,
+] as const;
+const cv = [content.CV, '/resume/'] as const;
+const about = [`${content.name} · ${content.Role}`, '/about/'] as const;
+const experience = [content.Experience, '/experience/'] as const;
+const skills = [content.Skills, '/about/'] as const;
+const project = [content['Case study'], '/projects/portfolio-os/'] as const;
+const source = ['github.com/essarebano', github] as const;
+const unpublished = ['That isn’t published here', '/about/'] as const;
+const questions: [string, readonly [string, string]][] = [
+  ['contact', contact],
+  ['email', contact],
+  ['hire', contact],
+  ['how can i contact you', contact],
+  ['whats your emial', contact],
+  ['are you open to work', contact],
+  ['we are hiring', contact],
+  ['can we set up a call', contact],
+  ['when can you start', contact],
+  ['send me your linkedin', contact],
+  ['i have a job for you', contact],
+  ['cv', cv],
+  ['resume', cv],
+  ['can i see your resumee', cv],
+  ['got a resume i can look at', cv],
+  ['about', about],
+  ['about me', about],
+  ['tell me about yourself', about],
+  ['what do you do', about],
+  ['whats your job title', about],
+  ['work experience', experience],
+  ['where have you worked', experience],
+  ['your expirience', experience],
+  ['how long have you been coding', experience],
+  ['are you a senior developer', experience],
+  ['what are your skills', skills],
+  ['do you know react', skills],
+  ['what tech do you use', skills],
+  ['are you good with css', skills],
+  ['what have you built', project],
+  ['side projects', project],
+  ['your protfolio', project],
+  ['show me your projects', ['PortfolioOS.txt', '/projects/']],
+  ['whats your github', source],
+  ['can i see your code', source],
+  ['where are you based', unpublished],
+  ['expected salary', unpublished],
+  ['do you need visa sponsorship', unpublished],
+  ['notice period', unpublished],
+];
+
+async function openDedenne(page: Page) {
+  await run(page, 'cat /portfolio/Projects/.postcard');
+  await button(page, 'Open Dedenne').click();
+}
+
+for (const entry of ['standalone', 'desktop'])
+  for (const dedenne of ['closed', 'open'])
+    test(`recruiter phrases get an answer with a working link, ${entry} with Dedenne ${dedenne}`, async ({
+      page,
+    }) => {
+      test.slow();
+      await silence(page);
+      if (entry === 'desktop') await open(page);
+      else await page.goto('/terminal.html');
+      if (dedenne === 'open') await openDedenne(page);
+      const terminal = page.locator('.terminal');
+      for (const [question, [answer, href]] of questions) {
+        await run(page, 'clear');
+        await run(page, question);
+        await expect(last(page), question).toContainText(answer);
+        await expect(
+          terminal.locator(`a[href="${href}"]`).first(),
+          question,
+        ).toBeVisible();
+      }
+      for (const href of new Set(questions.map(([, [, link]]) => link)))
+        if (href.startsWith('/'))
+          expect((await page.request.get(href)).status(), href).toBe(200);
+    });
+
+const misses = [
+  'xyzzy',
+  'gti status',
+  'hlep',
+  'cat',
+  'cat nothing.txt',
+  'cd nowhere',
+  'ls /portfolio/README.txt/x',
+  'echo hi > note.txt',
+  'man nothing',
+  'theme sparkle',
+  'art sparkle',
+  'play chess',
+  'help me please now ok | cat',
+];
+
+for (const dedenne of ['closed', 'open'])
+  test(`every miss offers two next steps, with Dedenne ${dedenne}`, async ({
+    page,
+  }) => {
+    await silence(page);
+    await page.goto('/terminal.html');
+    if (dedenne === 'open') await openDedenne(page);
+    const choices = page.locator(
+      '.terminal > .terminal-choices button:visible',
+    );
+    for (const miss of misses) {
+      await run(page, 'clear');
+      await run(page, miss);
+      await expect(last(page).locator('.error'), miss).toBeVisible();
+      await expect
+        .poll(async () => new Set(await choices.allTextContents()).size, {
+          message: miss,
+        })
+        .toBeGreaterThanOrEqual(2);
+    }
+    for (const typo of ['xyzzy', 'gti status', 'lss', 'cd..x', 'conatct']) {
+      await run(page, typo);
+      await expect(last(page)).toContainText(/^Command not found: /);
+    }
+    await run(page, 'xyzzy');
+    await choices.filter({ hasText: 'See all commands' }).click();
+    await expect(last(page)).toContainText('List available commands');
+  });
+
+test('exit closes Dedenne, and its buttons say what they do', async ({
+  page,
+}) => {
+  await silence(page);
+  await page.goto('/terminal.html');
+  await openDedenne(page);
+  const panel = page.getByRole('region', { name: 'Terminal companion' });
+  await expect(button(page, 'Close Dedenne')).toBeVisible();
+  await button(page, 'Turn sound on').click();
+  await expect(button(page, 'Mute Dedenne')).toBeVisible();
+  await run(page, 'exit');
+  await expect(last(page)).toContainText('back at the prompt');
+  await expect(panel.locator('.dedenne')).toHaveCount(0);
+  await expect(button(page, 'Open Dedenne')).toBeVisible();
 });
 
 for (const [name, viewport] of Object.entries({

@@ -155,3 +155,74 @@ test('the voice preserves all four calls, timing, breaks and deterministic varia
   assert(render(cue).every((a) => Math.abs(a) < 0.5));
   assert.equal(scoreReply('Hi', 'sleepy', 3, 0, 0).pre.kind, 'hm');
 });
+
+test('recruiters reach an answer however they type the question', () => {
+  for (const [command, lines] of Object.entries({
+    contact: [
+      'hire',
+      'we are hiring',
+      'can we set up a call',
+      'when can you start',
+      'linked in',
+      'whats your emial',
+      'i have a job for you',
+      'are you interested in a role',
+    ],
+    resume: [
+      'résumé',
+      'resumé',
+      'can i see your resumee',
+      'got a resume i can look at',
+    ],
+    whoami: [
+      'about me',
+      'tell me about yourself',
+      'what do you do',
+      'what is your role',
+      'whats your job title',
+    ],
+    experience: [
+      'how long have you been coding',
+      'your expirience',
+      'past jobs',
+      'how many years of exp do you have',
+      'are you a senior developer',
+    ],
+    skills: [
+      'what tech do you use',
+      'what languages do you know',
+      'what frameworks do you use',
+      'are you good with css',
+      'your skils',
+    ],
+    projects: [
+      'portfolio',
+      'side projects',
+      'your protfolio',
+      'any examples of your work',
+    ],
+    github: ['code samples', 'can i see your code'],
+  }))
+    for (const line of lines) assert.equal(intent(line), command, line);
+});
+
+test('broad phrases do not swallow other shells’ commands or remarks', () => {
+  for (const line of [
+    'rm resume',
+    'npm run resume',
+    'find . -name cv',
+    'grep cv README.txt',
+    'sudo hire me',
+    'code .',
+    'my code is broken',
+    'what a nice website',
+    'what languages do you speak',
+    'do you use cookies?',
+    'how do i read a file',
+    'call me sam',
+    'i have to work',
+    'resme',
+    'conatct',
+  ])
+    assert.equal(intent(line), null, line);
+});

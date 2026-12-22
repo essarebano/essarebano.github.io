@@ -454,6 +454,8 @@ test('a phone reaches the portfolio and completes text without a keyboard', asyn
   for (const name of ['projects', 'skills', 'experience'])
     await strip.getByRole('button', { name }).tap();
   await expect(log.locator('.output')).toHaveCount(3);
+  // Focusing the prompt here would open the keyboard over the answer.
+  await expect(input).not.toBeFocused();
   await input.fill('cat /portfolio/Pr');
   await strip.getByRole('button', { name: 'Complete' }).tap();
   await expect(input).toHaveValue('cat /portfolio/Projects/');

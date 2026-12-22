@@ -85,7 +85,7 @@ export function manual(name: string, role: string): Printed {
     return {
       output: 'No manual entry for ' + name + '.',
       error: true,
-      next: [{ label: 'See all commands', run: 'help' }],
+      next: recovery,
     };
   const command = page as CommandName;
   return {
@@ -113,6 +113,8 @@ const files: Choice = {
   run: 'tree /portfolio',
 };
 const source: Choice = { label: 'Find the source code', run: 'github' };
+/** Where to go after anything that failed without its own suggestions. */
+export const recovery = [help, files];
 
 // Habits from a real shell. Each reply says what is true here and never claims
 // to change anything on the visitor's device.

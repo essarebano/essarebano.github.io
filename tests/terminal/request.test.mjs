@@ -10,7 +10,9 @@ import {
   introduction,
   newContext,
   playGame,
+  readsAsCommand,
   startGame,
+  unpublished,
 } from '../../apps/web/src/terminal/chat.ts';
 import {
   converse,
@@ -195,4 +197,44 @@ test('echo refuses to chain commands but prints quoted operators', () => {
   for (const line of ['echo hi; ls', 'echo hi&&ls', 'echo a || b'])
     assert.match(echo(line, {}).output, /aren’t available/, line);
   assert.equal(echo('echo "a; b && c"', {}).output, 'a; b && c');
+});
+
+test('work questions about me get a straight answer in both modes', () => {
+  for (const line of [
+    'where are you based',
+    'whats your salary expectation',
+    'expected salary',
+    'notice period',
+    'do you need visa sponsorship',
+    'are you open to remote',
+    'where did you study',
+  ])
+    for (const companion of [false, true])
+      assert.match(
+        unpublished(line, companion)?.text ?? '',
+        /isn’t published/,
+        line,
+      );
+  // With the companion open these ask about Dedenne.
+  for (const line of ['how old are you', 'where do you live'])
+    assert.equal(unpublished(line, true), null, line);
+});
+
+test('only lines shaped like commands count as a miss beside Dedenne', () => {
+  for (const line of [
+    'xyzzy',
+    'gti status',
+    'foo --bar -v now',
+    'contact | cat',
+    'blorp ~/x y z',
+  ])
+    assert.ok(readsAsCommand(line), line);
+  for (const line of [
+    'miss you',
+    'introduce yourself',
+    'what a lovely day',
+    'is it cold?',
+    '🙂',
+  ])
+    assert.ok(!readsAsCommand(line), line);
 });

@@ -28,6 +28,7 @@ import {
   introduction,
   newContext,
   playGame,
+  readsAsCommand,
   startGame,
   starters,
   unpublished,
@@ -65,7 +66,7 @@ import {
   unsupported,
   type Call,
 } from './request';
-import { echo, habit, manual } from './system';
+import { echo, habit, manual, recovery } from './system';
 import { TerminalActions } from './TerminalActions';
 import { isTheme, readTheme, saveTheme, themeNames } from './themes';
 import { useCompanion } from './useCompanion';
@@ -92,6 +93,12 @@ const argumentValues = {
   play: gameNames,
   man: ['essa', ...listed],
 };
+
+// The command that was meant, and one other place to go.
+const useInstead = (name: string, run: string): Choice[] => [
+  { label: 'Use ' + name, run },
+  starters[name === 'help' ? 0 : 2],
+];
 
 const clock = (now: Date) =>
   String(now.getHours()).padStart(2, '0') +
@@ -184,6 +191,7 @@ export default function Terminal({
     [],
   );
   function add(entry: Entry) {
+    if (entry.error) entry.next ??= recovery;
     setEntries((current) => [...current.slice(-99), entry]);
   }
   function edit(value: string) {
@@ -218,6 +226,10 @@ export default function Terminal({
     recall.current = null;
     inputRef.current?.focus();
   }
+  function focusPrompt() {
+    // On touch this would open the keyboard over the reply.
+    if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
+  }
   function openCompanion(next?: Choice[]) {
     const id = nextId.current++;
     game.current = null;
@@ -232,7 +244,7 @@ export default function Terminal({
         next,
         ...stamp(),
       });
-    inputRef.current?.focus();
+    focusPrompt();
   }
 
   useLayoutEffect(() => {
@@ -460,7 +472,7 @@ export default function Terminal({
           assurance(submitted))
         : null;
     if (plain) return answer(plain);
-    if (enabled && (!typo || known)) {
+    if (enabled && (known || (!typo && !readsAsCommand(submitted)))) {
       const reply = companion.talk(submitted, id);
       if (reply) {
         // Several of these lines offer a joke, so “yes” should tell one.
@@ -489,7 +501,7 @@ export default function Terminal({
             ? `Usage: ${usage[command as CommandName]}`
             : `${command} doesn’t take anything after it.`,
         error: true,
-        next: [{ label: 'Use ' + command, run: command }, ...starters.slice(2)],
+        next: useInstead(command, command),
       };
     return {
       command: 'unknown',
@@ -500,15 +512,12 @@ export default function Terminal({
           ? `Did you mean ${typo}?`
           : 'Type help to see what’s available, or ask in plain words.'),
       next: typo
-        ? [
-            {
-              label: 'Use ' + typo,
-              run: Object.hasOwn(usage, typo)
-                ? typo + submitted.slice(first.length)
-                : typo,
-            },
-            ...starters.slice(2),
-          ]
+        ? useInstead(
+            typo,
+            Object.hasOwn(usage, typo)
+              ? typo + submitted.slice(first.length)
+              : typo,
+          )
         : starters,
     };
   }
@@ -550,7 +559,14 @@ export default function Terminal({
       onRead(result);
       setEntries((items) =>
         items.map((item) =>
-          item.id === entry.id ? { ...item, ...result, cwd: from } : item,
+          item.id === entry.id
+            ? {
+                ...item,
+                ...result,
+                cwd: from,
+                next: result.error ? recovery : undefined,
+              }
+            : item,
         ),
       );
     });
@@ -802,8 +818,12 @@ export default function Terminal({
   function runShortcut(command: string) {
     if (command === 'cat') {
       if (!input) edit('cat ');
-    } else runCommand(command, true);
-    inputRef.current?.focus();
+      // This one only prepares the prompt, so the path needs typing.
+      inputRef.current?.focus();
+    } else {
+      runCommand(command, true);
+      focusPrompt();
+    }
   }
 
   return (
@@ -948,11 +968,7 @@ export default function Terminal({
             openCompanion={() => openCompanion()}
             toggleSound={() => companion.toggleSound(nextId.current++)}
             forget={forget}
-            focusPrompt={() => {
-              // On touch this would reopen the keyboard over the reply.
-              if (window.matchMedia('(pointer: fine)').matches)
-                inputRef.current?.focus();
-            }}
+            focusPrompt={focusPrompt}
           />
           {last?.listPath && (
             <div className="terminal-choices">
