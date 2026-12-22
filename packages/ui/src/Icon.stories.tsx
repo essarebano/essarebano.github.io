@@ -3,9 +3,9 @@ import { Icon, iconNames } from './Icon';
 const meta = {
   component: Icon,
   title: 'Desktop/Icon',
-  args: { name: 'desktop' },
+  args: { name: 'terminal' },
   render: (args) => (
-    <div className="size-14">
+    <div className="size-16">
       <Icon {...args} />
     </div>
   ),
@@ -27,13 +27,10 @@ export const SizeComparison: StoryObj<typeof meta> = {
           {iconNames.map((name) => (
             <div key={name} className="flex items-center gap-2 p-1 text-sm">
               <span className="w-24">{name}</span>
-              <span className="size-6 bg-selected">
+              <span className="size-8 bg-selected">
                 <Icon name={name} />
               </span>
-              <span className="size-7">
-                <Icon name={name} />
-              </span>
-              <span className="size-14">
+              <span className="size-16">
                 <Icon name={name} />
               </span>
             </div>

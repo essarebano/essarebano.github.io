@@ -21,17 +21,17 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
               ? 'active'
               : 'running')
       }
-      className={`group flex cursor-pointer items-center border-0 text-ink bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
+      className={`group flex cursor-pointer items-center border-0 text-ink bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-12 gap-1.5 px-2 pb-1.5 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
       {...props}
     >
       <span
         aria-hidden="true"
-        className={action ? 'size-6 shrink-0' : 'size-14'}
+        className={action ? 'size-8 shrink-0' : 'size-16'}
       >
         {icon}
         {action && action !== 'Open' && (
           <span
-            className={`absolute bottom-0.5 left-2 box-border h-1.5 w-6 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
+            className={`absolute bottom-0.5 left-2 box-border h-1 w-8 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
           />
         )}
       </span>

@@ -60,7 +60,7 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 
 The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings groups its controls into Appearance, Windows and Data. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
-The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with the app names. Terminal uses the self-hosted Fira Code font under its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
+The icons are drawn on the logo’s 16-pixel grid and shown at 64px on the launcher and 32px in the taskbar. When a floating window opens, the bottom taskbar shows the same icons with the app names. Terminal uses the self-hosted Fira Code font under its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
 
 The monitor logo opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu and the quick links open Profile and Projects in their windows. The menu also has **Profile web page (new tab)** for people who want a plain page. A link that leaves the desktop says so, so drafts stay intact. Window lists open apps on larger screens and acts on the active one: move, resize, snap, maximize or restore. View changes the theme and, on larger screens, the window layout in two clicks, with a tick on the current choice. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport.
 
@@ -70,7 +70,7 @@ Each destination has one name everywhere: Profile and Projects, on icons, window
 
 ## Shared controls
 
-Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. Start with Foundations → Colors and switch the toolbar theme. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
+Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. It opens on an introduction. Foundations shows the colors, type, spacing, frames, motion, logo and icons. Switch the theme in the toolbar. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
 
 | Component | Contract |
 | --- | --- |
@@ -81,7 +81,7 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 | AppLoading | Indeterminate activity and a polite status while a code chunk is pending. The reduced-motion story shows the static state. |
 | Button | Native button on the shared `.action` classes, 44px minimum height, explicit submit, neutral/primary/danger tones, disabled state and a native confirmation example |
 | FieldRow | One visible label wrapping one native control |
-| Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
+| Icon | Decorative artwork on a 16-pixel grid. Show it at 32 or 64px. Supply the name through its surrounding action. |
 | Shortcut | Launcher or taskbar button. The name is visible. Open, Focus, Restore and Minimize are for assistive technology. |
 
 Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP. Its fragments `#morning`, `#sunset` and `#night` change the palette. The desktop uses the default and night, and the office login uses all four.

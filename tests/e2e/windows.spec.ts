@@ -1018,6 +1018,31 @@ test('the taskbar shows app names while its buttons name the action', async ({
   }
 });
 
+test('icons stay on whole pixels and clear of their state marks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  const boxes = (area: string) =>
+    page.locator(area + ' .app-icon').evaluateAll((icons) =>
+      icons.map((icon) => {
+        const box = icon.getBoundingClientRect();
+        return [box.width, box.height, box.x % 1, box.y % 1];
+      }),
+    );
+  for (const box of await boxes('.desk-launcher'))
+    expect(box).toEqual([64, 64, 0, expect.any(Number)]);
+  await control(page, 'Settings').click();
+  const taskbar = await boxes('.desk-status');
+  expect(taskbar.length).toBeGreaterThan(4);
+  for (const [width, height] of taskbar)
+    expect([width, height]).toEqual([32, 32]);
+  const entry = control(page, 'Minimize Settings');
+  const icon = (await entry.locator('.app-icon').boundingBox())!;
+  const mark = (await entry.locator('[aria-hidden] > span').boundingBox())!;
+  expect(mark.y).toBeGreaterThanOrEqual(icon.y + icon.height);
+});
+
 test('the corner grip fits its pointer and leaves Terminal usable', async ({
   page,
 }, info) => {
