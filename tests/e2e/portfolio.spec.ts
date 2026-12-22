@@ -78,7 +78,9 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByText('cat /portfolio/Projects/PortfolioOS.txt'),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: /View source/ })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Source (new tab)' }),
+  ).toHaveAttribute(
     'href',
     'https://github.com/essarebano/essarebano.github.io',
   );
@@ -107,4 +109,121 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
       .getByRole('heading', { name: 'Button', exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+const repository = 'https://github.com/essarebano/essarebano.github.io';
+const guide = repository + '/blob/main/docs/portfolio-os/ARCHITECTURE.md';
+
+test.describe('evidence on the project page', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+  test('links to source, architecture, decisions and Storybook', async ({
+    page,
+  }) => {
+    await page.goto('/projects/portfolio-os/');
+    await expect(
+      page.getByRole('heading', { name: 'Look under the hood' }),
+    ).toBeVisible();
+    const row = page.locator('.evidence').getByRole('link');
+    await expect(row).toHaveText([
+      'Source (new tab)',
+      'Architecture (new tab)',
+      'Decisions (new tab)',
+      'Storybook (new tab)',
+    ]);
+    expect(
+      await row.evaluateAll((links) =>
+        links.map((link) => link.getAttribute('href')),
+      ),
+    ).toEqual([
+      repository,
+      guide,
+      repository + '/tree/main/docs/decisions',
+      '/storybook/',
+    ]);
+    for (const link of await row.all())
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(
+      page.getByRole('link', { name: 'Open Architecture' }),
+    ).toHaveAttribute('href', guide);
+    expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
+      320,
+    );
+  });
+});
+
+test('the projects window opens Architecture and Decisions in place', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/desktop.html');
+  const projects = page.locator('#window-projects');
+  const architecture = page.locator('#window-architecture');
+  const open = () => page.locator('#launch-projects').click();
+  await open();
+  const row = projects.locator('.evidence');
+  await expect(
+    row.getByRole('link', { name: 'Source (new tab)' }),
+  ).toHaveAttribute('href', repository);
+  await expect(
+    row.getByRole('link', { name: 'Storybook (new tab)' }),
+  ).toHaveAttribute('href', '/storybook/');
+
+  await row.getByRole('button', { name: 'Decisions' }).click();
+  await expect(architecture).toBeFocused();
+  await expect(
+    architecture.getByRole('heading', { name: 'Decisions' }),
+  ).toBeVisible();
+  const first = architecture.getByRole('button', { name: /^ADR 0001:/ });
+  await first.press('Enter');
+  await expect(
+    architecture.getByRole('heading', { name: /^ADR 0001:/ }),
+  ).toBeFocused();
+
+  // Asking again moves the open window to the right document. A small screen
+  // hides the projects window by now, so the click goes straight to the button.
+  for (const button of [
+    row.locator('button', { hasText: 'Architecture' }),
+    projects.locator('button', { hasText: 'Open Architecture' }),
+  ]) {
+    await architecture
+      .getByRole('combobox', { name: 'Document' })
+      .selectOption('decisions');
+    await button.dispatchEvent('click');
+    await expect(
+      architecture.getByRole('heading', { name: 'How this desktop works' }),
+    ).toBeVisible();
+    await expect(architecture).toBeFocused();
+  }
+});
+
+test('the demo file adds to the project page and ends with a next step', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const sentences = (text: string) =>
+    text
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((sentence) =>
+        sentence
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]/g, '')
+          .trim(),
+      )
+      .filter((sentence) => sentence.split(' ').length > 2);
+  await page.goto('/projects/portfolio-os/');
+  const shown = sentences(await page.getByRole('main').innerText());
+  expect(shown.length).toBeGreaterThan(3);
+
+  await page.goto('/terminal.html?demo=project');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  const output = page.getByRole('log').locator('.file-output');
+  await expect(output).toContainText('engineering notes');
+  const text = await output.innerText();
+  expect(sentences(text).length).toBeGreaterThan(5);
+  expect(sentences(text).filter((one) => shown.includes(one))).toEqual([]);
+  expect(text.trim().split('\n').at(-1)).toMatch(/^Next step: /);
+  // The step it names is there.
+  await expect(
+    page.getByRole('link', { name: 'How this file is read (new tab)' }),
+  ).toBeVisible();
 });

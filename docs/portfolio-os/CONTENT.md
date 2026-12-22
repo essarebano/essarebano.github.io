@@ -48,6 +48,7 @@ Demo: <optional https address>
 - Jobs and projects appear in the order of the file, so put the newest first.
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
+- The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
 - Links go in `Source` and `Demo`. Bold, italics, code marks, nested lists and links inside the text fail the build, because visitors would see the symbols.
 - A project page lives at `/projects/<slug>/`. Keep the slug of a published project. `portfolio-os` must stay, because Terminal and shared links use it.
 

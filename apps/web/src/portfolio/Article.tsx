@@ -50,23 +50,115 @@ function Notes({ blocks, level }: { blocks: Block[]; level: number }) {
   );
 }
 
+export type ArchitectureView = 'overview' | 'decisions';
+type OpenArchitecture = (view: ArchitectureView) => void;
+const architectureGuide =
+  'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md';
+const decisions =
+  'https://github.com/essarebano/essarebano.github.io/tree/main/docs/decisions';
+
+/** Turns “Open Architecture” in the summary of this site into a real link. */
+function Summary({
+  project: { slug, summary },
+  onArchitecture,
+}: {
+  project: Project;
+  onArchitecture?: OpenArchitecture;
+}) {
+  const words = 'Open Architecture';
+  const at = slug === demoSlug ? summary.indexOf(words) : -1;
+  if (at < 0) return <p>{summary}</p>;
+  return (
+    <p>
+      {summary.slice(0, at)}
+      {onArchitecture ? (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => onArchitecture('overview')}
+        >
+          {words}
+        </button>
+      ) : (
+        <a href={architectureGuide}>{words}</a>
+      )}
+      {summary.slice(at + words.length)}
+    </p>
+  );
+}
+
+function UnderTheHood({
+  source,
+  level,
+  onArchitecture,
+}: {
+  source?: string;
+  level: number;
+  onArchitecture?: OpenArchitecture;
+}) {
+  return (
+    <section>
+      <Heading level={level} className="section-title">
+        Look under the hood
+      </Heading>
+      {/* Safari drops the list role when the bullets are hidden. */}
+      <ul className="evidence" role="list">
+        {source && (
+          <li>
+            <NewTab href={source}>Source</NewTab>
+          </li>
+        )}
+        {(
+          [
+            ['Architecture', 'overview', architectureGuide],
+            ['Decisions', 'decisions', decisions],
+          ] as const
+        ).map(([label, view, href]) => (
+          <li key={view}>
+            {onArchitecture ? (
+              <button type="button" onClick={() => onArchitecture(view)}>
+                {label}
+              </button>
+            ) : (
+              <NewTab href={href}>{label}</NewTab>
+            )}
+          </li>
+        ))}
+        <li>
+          <NewTab href="/storybook/">Storybook</NewTab>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 function ProjectDetails({
   project,
   level,
   onDemo,
+  onArchitecture,
 }: {
   project: Project;
   level: number;
   onDemo?: () => void;
+  onArchitecture?: OpenArchitecture;
 }) {
+  const thisSite = project.slug === demoSlug;
   return (
     <>
-      <p>{project.summary}</p>
+      <Summary project={project} onArchitecture={onArchitecture} />
+      {thisSite && (
+        <UnderTheHood
+          source={project.source}
+          level={level}
+          onArchitecture={onArchitecture}
+        />
+      )}
       <Heading level={level} className="section-title">
         Project notes
       </Heading>
       <Notes blocks={project.notes} level={level + 1} />
-      {project.slug === demoSlug && (
+      {thisSite && (
         <section className="demo">
           <Heading level={level} className="section-title">
             Try it
@@ -96,7 +188,7 @@ function ProjectDetails({
           <NewTab href={project.demo}>Open the {project.title} demo</NewTab>
         </p>
       )}
-      {project.source && (
+      {project.source && !thisSite && (
         <p>
           <NewTab href={project.source}>
             View source
@@ -190,11 +282,13 @@ export function Article({
   route,
   embedded = false,
   onDemo,
+  onArchitecture,
 }: {
   content: Content;
   route: string;
   embedded?: boolean;
   onDemo?: () => void;
+  onArchitecture?: OpenArchitecture;
 }) {
   const level = embedded ? 2 : 1;
   const project = content.Projects.find((item) => projectRoute(item) === route);
@@ -240,9 +334,10 @@ export function Article({
                   project={item}
                   level={level + 2}
                   onDemo={onDemo}
+                  onArchitecture={onArchitecture}
                 />
               ) : (
-                <p>{item.summary}</p>
+                <Summary project={item} />
               )}
             </li>
           ))}

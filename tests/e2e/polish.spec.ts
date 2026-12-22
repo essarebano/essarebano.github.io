@@ -132,7 +132,7 @@ test('Terminal leads to the project in two choices and links its pages', async (
   await button(page, 'Browse projects').click();
   await button(page, 'Read PortfolioOS.txt').click();
   const log = page.getByRole('log');
-  await expect(log).toContainText('A browser desktop that started');
+  await expect(log).toContainText('engineering notes');
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('projects');
   await input.press('Enter');

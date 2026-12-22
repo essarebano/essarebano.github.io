@@ -3,27 +3,9 @@ One pnpm workspace produces a static GitHub Pages site. React subscribes to a Zu
 
 ## Current system
 
-```mermaid
-flowchart TD
-  Visitor --> Office[Office homepage]
-  Office --> Desktop[React desktop host]
-  Visitor --> Desktop
-  Visitor --> Pages[Static portfolio pages]
-  Desktop --> Runtime[Window runtime]
-  Runtime --> Zustand[Zustand vanilla store]
-  Desktop --> UI[Shared controls]
-  Desktop --> Apps[Portfolio and Architecture]
-  Desktop --> Terminal
-  Terminal --> Commands[Shell command catalog]
-  Terminal --> Handler[File commands]
-  Handler --> Files[Virtual filesystem]
-  Files --> Adapter[Guest storage adapter]
-  Adapter --> DB[(IndexedDB)]
-  Markdown[Portfolio Markdown] --> Build[Vite build]
-  Build --> Pages
-  Build --> Apps
-  Build --> Terminal
-```
+![System diagram from the visitor through the office, desktop, pages and Terminal to browser storage](diagrams/system.svg)
+
+A visitor can start in the office, on the desktop, on a static page or in Terminal. The [diagram source](diagrams/system.mmd) lists every connection as text.
 
 ## Current layout
 
@@ -86,9 +68,11 @@ No analytics service is wired into the desktop. The proposed allowlist covers pa
 
 ## Architecture application
 
-The desktop loads this guide and the decision records with the Architecture window. Overview describes the running system. Window launch and Read a file trace interactions to their source. The roadmap shows the target dependencies separately.
+The desktop loads this guide and the decision records with the Architecture window. Overview opens with the system diagram and describes the running system. Window launch and Read a file trace interactions to their source. The roadmap shows the target dependencies separately.
 
-The document picker also opens the build and release workflow and the issue dependency map. Each diagram has a full-size image, a text version of its connections, and expandable, downloadable Mermaid source. The [diagrams directory](diagrams/) keeps each `.mmd` file beside its PNG export. Update the source and regenerate its PNG together when the release workflow or issue dependencies change. The current PNGs use Mermaid 11.17.2 with HTML labels disabled.
+The document picker also opens the system diagram on its own, the build and release workflow and the issue dependency map. Decisions lists every record. Project explorer opens Architecture on the overview or on that list. Each diagram has a full-size image, a text version of its connections, and expandable, downloadable Mermaid source. **Full screen** opens a diagram at actual size, so its labels can be read on a phone. Zooming keeps the same part in view, with the buttons or a pinch.
+
+The [diagrams directory](diagrams/) keeps each Mermaid `.mmd` file beside its SVG image. After changing a source, run `pnpm diagrams`. A new box or arrow also needs a place in the layouts in [render-diagrams.mjs](../../scripts/render-diagrams.mjs), and the command stops until it has one. A unit test fails when a source and its image differ.
 
 ## Interpreting the diagrams
 

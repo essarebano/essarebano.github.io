@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="796" height="656" viewBox="0 0 796 656" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#192633">
+<title>Portfolio OS system diagram</title>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#192633"/></marker></defs>
+<rect width="796" height="656" fill="#fffdf4"/>
+<g fill="none" stroke="#192633" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)">
+<path data-from="Visitor" data-to="Office" d="M224 63L116 63L116 138"/>
+<path data-from="Visitor" data-to="Desktop" d="M304 94L304 244"/>
+<path data-from="Visitor" data-to="Pages" d="M384 63L492 63L492 138"/>
+<path data-from="Visitor" data-to="Terminal" d="M304 32L304 16L782 16L782 369L760 369"/>
+<path data-from="Office" data-to="Desktop" d="M116 200L116 275L224 275"/>
+<path data-from="Desktop" data-to="UI" d="M304 306L304 328L116 328L116 350"/>
+<path data-from="Desktop" data-to="Runtime" d="M304 306L304 350"/>
+<path data-from="Desktop" data-to="FileApps" d="M304 306L304 328L492 328L492 350"/>
+<path data-from="Desktop" data-to="Apps" d="M384 275L412 275"/>
+<path data-from="Desktop" data-to="Terminal" d="M304 306L304 328L650 328L650 350"/>
+<path data-from="Desktop" data-to="Settings" d="M304 306L304 328L14 328L14 487L36 487"/>
+<path data-from="Runtime" data-to="Zustand" d="M304 412L304 456"/>
+<path data-from="Terminal" data-to="Commands" d="M760 393L772 393L772 593L760 593"/>
+<path data-from="Terminal" data-to="Handler" d="M680 412L680 456"/>
+<path data-from="Handler" data-to="Files" d="M600 487L572 487"/>
+<path data-from="FileApps" data-to="Files" d="M492 412L492 456"/>
+<path data-from="Files" data-to="Adapter" d="M492 518L492 562"/>
+<path data-from="Adapter" data-to="DB" d="M412 593L384 593"/>
+<path data-from="Markdown" data-to="Build" d="M680 94L680 138"/>
+<path data-from="Build" data-to="Pages" d="M600 169L572 169"/>
+<path data-from="Build" data-to="Apps" d="M650 200L650 275L572 275"/>
+<path data-from="Build" data-to="Terminal" d="M680 200L680 350"/>
+</g>
+<rect x="224" y="32" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="304" data-node="Visitor"><tspan x="304" y="68.25">Visitor</tspan></text>
+<rect x="600" y="32" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="680" data-node="Markdown"><tspan x="680" y="58.75">Portfolio and</tspan><tspan x="680" y="77.75">docs Markdown</tspan></text>
+<rect x="36" y="138" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="116" data-node="Office"><tspan x="116" y="174.25">Office homepage</tspan></text>
+<rect x="412" y="138" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="492" data-node="Pages"><tspan x="492" y="164.75">Static portfolio</tspan><tspan x="492" y="183.75">pages</tspan></text>
+<rect x="600" y="138" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="680" data-node="Build"><tspan x="680" y="174.25">Vite build</tspan></text>
+<rect x="224" y="244" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="304" data-node="Desktop"><tspan x="304" y="270.75">React desktop</tspan><tspan x="304" y="289.75">host</tspan></text>
+<rect x="412" y="244" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="492" data-node="Apps"><tspan x="492" y="270.75">Portfolio and</tspan><tspan x="492" y="289.75">Architecture</tspan></text>
+<rect x="36" y="350" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="116" data-node="UI"><tspan x="116" y="386.25">Shared controls</tspan></text>
+<rect x="224" y="350" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="304" data-node="Runtime"><tspan x="304" y="386.25">Window runtime</tspan></text>
+<rect x="412" y="350" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="492" data-node="FileApps"><tspan x="492" y="376.75">File explorer</tspan><tspan x="492" y="395.75">and Text editor</tspan></text>
+<rect x="600" y="350" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="680" data-node="Terminal"><tspan x="680" y="386.25">Terminal</tspan></text>
+<rect x="36" y="456" width="160" height="62" rx="16" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="116" data-node="Settings"><tspan x="116" y="492.25">Local storage</tspan></text>
+<rect x="224" y="456" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="304" data-node="Zustand"><tspan x="304" y="482.75">Zustand vanilla</tspan><tspan x="304" y="501.75">store</tspan></text>
+<rect x="412" y="456" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="492" data-node="Files"><tspan x="492" y="482.75">Virtual</tspan><tspan x="492" y="501.75">filesystem</tspan></text>
+<rect x="600" y="456" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="680" data-node="Handler"><tspan x="680" y="492.25">File commands</tspan></text>
+<rect x="224" y="562" width="160" height="62" rx="16" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="304" data-node="DB"><tspan x="304" y="598.25">IndexedDB</tspan></text>
+<rect x="412" y="562" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="492" data-node="Adapter"><tspan x="492" y="588.75">Guest storage</tspan><tspan x="492" y="607.75">adapter</tspan></text>
+<rect x="600" y="562" width="160" height="62" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="680" data-node="Commands"><tspan x="680" y="588.75">Shell command</tspan><tspan x="680" y="607.75">catalog</tspan></text>
+</svg>

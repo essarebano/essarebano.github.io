@@ -687,7 +687,10 @@ test('the drawings stop while the desktop window is minimized', async ({
   const frames = () => page.locator('html').getAttribute('data-frames');
   const before = await frames();
   await expect.poll(frames).not.toBe(before);
-  await page.getByRole('button', { name: /^Minimize/ }).click();
+  await page
+    .locator('.desk-title')
+    .getByRole('button', { name: /^Minimize/ })
+    .click();
   await page.waitForTimeout(500);
   const resting = await frames();
   await page.waitForTimeout(500);

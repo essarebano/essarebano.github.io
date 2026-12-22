@@ -1,0 +1,23 @@
+flowchart TD
+  Visitor --> Office["Office homepage"]
+  Visitor --> Desktop["React desktop host"]
+  Visitor --> Pages["Static portfolio pages"]
+  Visitor --> Terminal
+  Office --> Desktop
+  Desktop --> UI["Shared controls"]
+  Desktop --> Runtime["Window runtime"]
+  Desktop --> FileApps["File explorer and Text editor"]
+  Desktop --> Apps["Portfolio and Architecture"]
+  Desktop --> Terminal
+  Desktop --> Settings[("Local storage")]
+  Runtime --> Zustand["Zustand vanilla store"]
+  Terminal --> Commands["Shell command catalog"]
+  Terminal --> Handler["File commands"]
+  Handler --> Files["Virtual filesystem"]
+  FileApps --> Files
+  Files --> Adapter["Guest storage adapter"]
+  Adapter --> DB[("IndexedDB")]
+  Markdown["Portfolio and docs Markdown"] --> Build["Vite build"]
+  Build --> Pages
+  Build --> Apps
+  Build --> Terminal

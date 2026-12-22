@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="370" height="1152" viewBox="0 0 370 1152" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#192633">
+<title>Build and release workflow</title>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#192633"/></marker></defs>
+<rect width="370" height="1152" fill="#fffdf4"/>
+<g fill="none" stroke="#192633" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)">
+<path data-from="Checkout" data-to="Setup" d="M132 100L132 134"/>
+<path data-from="Setup" data-to="Checks" d="M132 202L132 236"/>
+<path data-from="Checks" data-to="Build" d="M132 304L132 338"/>
+<path data-from="Build" data-to="Review" d="M132 406L132 440"/>
+<path data-from="Review" data-to="PR" d="M132 508L132 542"/>
+<path data-from="PR" data-to="Main" d="M132 610L132 644"/>
+<path data-from="Main" data-to="Archive" d="M132 712L132 746"/>
+<path data-from="Archive" data-to="Approval" d="M132 814L132 848"/>
+<path data-from="Approval" data-to="Pages" d="M132 916L132 950"/>
+<path data-from="Pages" data-to="Smoke" d="M132 1018L132 1052"/>
+<path data-from="Archive" data-to="Pages" stroke-dasharray="5 4" d="M248 780L314 780L314 984L248 984"/>
+</g>
+<rect x="258" y="851.5" width="100" height="61" fill="#fffdf4"/><text x="308" font-style="italic"><tspan x="308" y="868.25">Approved</tspan><tspan x="308" y="887.25">restore if</tspan><tspan x="308" y="906.25">needed</tspan></text>
+<rect x="16" y="32" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Checkout"><tspan x="132" y="71.25">Scoped branch</tspan></text>
+<rect x="16" y="134" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Setup"><tspan x="132" y="173.25">Pinned Node.js and pnpm</tspan></text>
+<rect x="16" y="236" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Checks"><tspan x="132" y="265.75">Format, lint, types, unit</tspan><tspan x="132" y="284.75">and release tests</tspan></text>
+<rect x="16" y="338" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Build"><tspan x="132" y="367.75">Vite production build and</tspan><tspan x="132" y="386.75">Playwright</tspan></text>
+<rect x="16" y="440" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Review"><tspan x="132" y="469.75">Review the diff and test</tspan><tspan x="132" y="488.75">evidence</tspan></text>
+<rect x="16" y="542" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="PR"><tspan x="132" y="581.25">Pull request</tspan></text>
+<rect x="16" y="644" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Main"><tspan x="132" y="683.25">Reviewed merge to main</tspan></text>
+<rect x="16" y="746" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Archive"><tspan x="132" y="766.25">Rebuild, retest and</tspan><tspan x="132" y="785.25">retain a SHA-tagged</tspan><tspan x="132" y="804.25">archive</tspan></text>
+<rect x="16" y="848" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Approval"><tspan x="132" y="877.75">Owner approves the</tspan><tspan x="132" y="896.75">waiting release</tspan></text>
+<rect x="16" y="950" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Pages"><tspan x="132" y="979.75">Automatic GitHub Pages</tspan><tspan x="132" y="998.75">deployment</tspan></text>
+<rect x="16" y="1052" width="232" height="68" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="132" data-node="Smoke"><tspan x="132" y="1072.25">Verify HTTPS, entry</tspan><tspan x="132" y="1091.25">points, assets and nested</tspan><tspan x="132" y="1110.25">404</tspan></text>
+</svg>
