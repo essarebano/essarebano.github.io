@@ -170,3 +170,12 @@
 .app-notice a {
   color: var(--focus);
 }
+
+/* Contrast themes replace backgrounds, so outline whatever is selected. */
+@media (forced-colors: active) {
+  .menu-panel [aria-current],
+  .desk-title[data-active] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

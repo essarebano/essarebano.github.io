@@ -1,6 +1,7 @@
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
 import type { Mood } from './dialogue';
+import { demoCommand } from '../portfolio/demo';
 
 const faces: Record<Mood, string> = {
   calm: 'o.o',
@@ -16,6 +17,7 @@ interface Props {
   openCompanion: () => void;
   toggleSound: () => void;
   forget: () => void;
+  focusPrompt: () => void;
   discovery: FileResult['discovery'];
 }
 export function TerminalActions({
@@ -24,6 +26,7 @@ export function TerminalActions({
   openCompanion,
   toggleSound,
   forget,
+  focusPrompt,
   discovery,
 }: Props) {
   const { progress, enabled, speech, mood } = companion;
@@ -38,6 +41,9 @@ export function TerminalActions({
       <div className="terminal-choices">
         {discovery === 'projects' && (
           <>
+            <button type="button" onClick={() => runShortcut(demoCommand)}>
+              Read PortfolioOS.txt
+            </button>
             <button type="button" onClick={() => runShortcut('projects')}>
               Project details
             </button>
@@ -108,7 +114,13 @@ export function TerminalActions({
                     Pet Dedenne
                   </button>
                 )}
-                <button type="button" onClick={companion.leave}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    companion.leave();
+                    focusPrompt();
+                  }}
+                >
                   Standard mode
                 </button>
               </>
@@ -117,7 +129,13 @@ export function TerminalActions({
               Forget discovery
             </button>
             {enabled && speech.partial && (
-              <button type="button" onClick={speech.stop}>
+              <button
+                type="button"
+                onClick={() => {
+                  speech.stop();
+                  focusPrompt();
+                }}
+              >
                 Show full reply
               </button>
             )}

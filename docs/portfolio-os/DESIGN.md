@@ -20,7 +20,7 @@ The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 wit
 
 The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal continues to use the self-hosted Fira Code font and its bundled license.
 
-The computer mark opens About PortfolioOS. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
+The computer mark opens About PortfolioOS, with a same-tab link back to the office. The Portfolio menu labels each destination as opening in a new tab so visitors can return to a running desktop with their drafts intact. Quick links on an empty desktop open in the same tab. Window lists open apps on larger screens. A filled mark indicates a running app, a hollow mark indicates a minimized app and the active app has a selected background. The desktop menu shows local time when space permits. The menu hides the date while the on-screen keyboard shrinks the viewport. File explorer and Text editor are hidden from the launcher and taskbar.
 
 ## Shared controls
 

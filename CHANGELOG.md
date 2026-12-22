@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Reduced the homepage plush image from 499 KB to 31 KB and added a check on homepage image and font size.
+- Added a description, canonical address and link preview text to every page. A preview image is still to come.
+- Made keyboard focus visible on the office controls by day, after starting the computer and on login. Escape and camera drags now dismiss office labels, and focus stays on or near a control after it reaches its limit or closes.
+- The office remembers a mute. Room settings fit landscape phones, and Back to office no longer covers Log In on small screens.
+- Terminal keeps its hint visible until you type, links the pages it mentions and offers the project file directly after Browse projects.
+- Kept the wallpaper in proportion, matched the 404 page and the desktop loading screen to the current palette, and added a link from the desktop back to the office.
+- Added print styles, larger link targets and a one-row menu on phones to the portfolio pages. Selected items stay visible in high contrast themes.
+
 - Added a remembered 2D/3D switch to the office. Both views turn when dragged from anywhere, hold their angle and recenter with a double tap.
 - Improved the office on tablets with finger-sized targets, positions that follow the visible scene, fewer animation layers and recovery from a lost graphics context. An Animations setting can override the system’s reduced motion in the room.
 - Fixed taps in the 2D office landing beside an object while the view was shifted.

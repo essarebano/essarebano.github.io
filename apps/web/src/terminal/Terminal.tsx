@@ -80,6 +80,16 @@ function Banner() {
   );
 }
 
+// Opens beside the Terminal so its transcript and draft stay in place.
+function PageLink({ href }: { href: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener">
+      {href}
+      <span className="sr-only"> (new tab)</span>
+    </a>
+  );
+}
+
 function CommandOutput({ entry, partial }: { entry: Entry; partial?: string }) {
   switch (entry.command) {
     case 'answer':
@@ -136,13 +146,21 @@ function CommandOutput({ entry, partial }: { entry: Entry; partial?: string }) {
       return (
         <p>
           {__PORTFOLIO__.Project} · {__PORTFOLIO__['Case study']}{' '}
-          /projects/portfolio-os/
+          <PageLink href="/projects/portfolio-os/" />
         </p>
       );
     case 'skills':
-      return <p>{__PORTFOLIO__.Skills} /about/</p>;
+      return (
+        <p>
+          {__PORTFOLIO__.Skills} <PageLink href="/about/" />
+        </p>
+      );
     case 'experience':
-      return <p>{__PORTFOLIO__.Experience} /experience/</p>;
+      return (
+        <p>
+          {__PORTFOLIO__.Experience} <PageLink href="/experience/" />
+        </p>
+      );
     case 'github':
       return (
         <p>
@@ -553,6 +571,11 @@ export default function Terminal({
               openCompanion={openCompanion}
               toggleSound={() => companion.toggleSound(nextId.current++)}
               forget={forget}
+              focusPrompt={() => {
+                // On touch this would reopen the keyboard over the reply.
+                if (window.matchMedia('(pointer: fine)').matches)
+                  inputRef.current?.focus();
+              }}
             />
             {last?.listPath && (
               <div className="terminal-choices">

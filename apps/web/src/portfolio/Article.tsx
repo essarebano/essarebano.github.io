@@ -35,6 +35,7 @@ export function Article({
         <>
           <p className="role">{content.Role}</p>
           <a
+            className="standalone"
             href="https://github.com/essarebano"
             target="_blank"
             rel="noopener noreferrer"
@@ -61,7 +62,9 @@ export function Article({
         <>
           <p>{content.Overview}</p>
           {route === '/projects/' && !embedded ? (
-            <a href="/projects/portfolio-os/">View project notes</a>
+            <a className="standalone" href="/projects/portfolio-os/">
+              View project notes
+            </a>
           ) : (
             <>
               <Subheading>Project notes</Subheading>
@@ -93,6 +96,7 @@ export function Article({
                 )}
               </p>
               <a
+                className="standalone"
                 href="https://github.com/essarebano/essarebano.github.io"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -106,6 +110,7 @@ export function Article({
       {embedded && (
         <p>
           <a
+            className="standalone"
             href={project ? '/projects/portfolio-os/' : '/about/'}
             target="_blank"
             rel="noopener noreferrer"
@@ -116,7 +121,9 @@ export function Article({
       )}
       {!embedded && !about && (
         <p>
-          <a href="/about/">About {content.name}</a>
+          <a className="standalone" href="/about/">
+            About {content.name}
+          </a>
         </p>
       )}
     </article>

@@ -167,9 +167,22 @@ a {
   }
 }
 
+/* Match the desktop while its script loads. Links appear only if it is late. */
 .desktop-fallback {
   display: grid;
   min-height: 100dvh;
   place-items: center;
   padding: 1.5rem;
+  background: var(--wallpaper, #aeced6);
+  color: var(--ink, #192633);
+  font-family: system-ui, sans-serif;
+}
+.desktop-fallback :is(h1, a) {
+  color: var(--ink, #192633);
+}
+@media (scripting: enabled) {
+  .desktop-fallback a {
+    visibility: hidden;
+    animation: show-recovery 0s 4s forwards;
+  }
 }

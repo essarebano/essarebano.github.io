@@ -32,4 +32,4 @@ Tap the TV or controller pegboard to cycle through News, Reality Show, Series an
 
 The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight. The cushion, armrests and back swivel around the post, carrying the plush. The chair respects the sound and motion settings.
 
-Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+Select the headphones to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. The choice is remembered on the device. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.

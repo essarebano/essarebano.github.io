@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --paper: #f8f7f1;
-  --ink: #232520;
-  --focus: #2658a0;
-  --wallpaper: #bfc5bc;
-  --pattern: #939b90;
-  --hover: #e4e6df;
+  --paper: #fffdf4;
+  --ink: #192633;
+  --focus: #124eb3;
+  --wallpaper: #aeced6;
+  --pattern: #7497a6;
+  --hover: #e0e9e6;
   font-family: system-ui, sans-serif;
   color: var(--ink);
   background: var(--wallpaper);
@@ -93,11 +93,11 @@ a:focus-visible {
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --paper: #303632;
-    --ink: #f5f4eb;
-    --focus: #b4caff;
-    --wallpaper: #242a27;
-    --pattern: #4d5750;
-    --hover: #414943;
+    --paper: #212f3c;
+    --ink: #fffdf4;
+    --focus: #ffcb6a;
+    --wallpaper: #203e55;
+    --pattern: #365572;
+    --hover: #31475c;
   }
 }
