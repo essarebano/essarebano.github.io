@@ -112,6 +112,11 @@
   font-size: 0.875rem;
   text-decoration: none;
 }
+/* “CV” is too narrow to tap, so widen its target without moving the others. */
+.profile-link[href='/resume/'] {
+  margin-inline: -0.875rem;
+  padding-inline: 0.875rem;
+}
 .profile-link:hover {
   color: var(--accent);
 }
@@ -519,7 +524,7 @@
 .command-field input {
   position: relative;
   width: 100%;
-  min-height: 2.65rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0;
   border: 0;
   outline: none;

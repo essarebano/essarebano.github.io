@@ -26,7 +26,7 @@ import {
   parse,
   phrase,
 } from '../../apps/web/src/terminal/request.ts';
-import { echo, habit } from '../../apps/web/src/terminal/system.ts';
+import { echo, habit, manual } from '../../apps/web/src/terminal/system.ts';
 import { commands } from '../../packages/shell/src/index.ts';
 
 const now = new Date(2026, 11, 22, 14);
@@ -237,4 +237,16 @@ test('only lines shaped like commands count as a miss beside Dedenne', () => {
     '🙂',
   ])
     assert.ok(!readsAsCommand(line), line);
+});
+
+test('habits from other shells get their own replies and change nothing', () => {
+  const replies = ['sudo ls', 'vim', 'rm resume', 'git log', 'npm test'].map(
+    (line) => habit(line).output,
+  );
+  assert.equal(new Set(replies).size, replies.length);
+  for (const reply of [...replies, manual('essa', 'Engineer').output])
+    assert.doesNotMatch(
+      reply,
+      /\b(deleted|removed|installed|created|saved|updated|sent)\b/i,
+    );
 });

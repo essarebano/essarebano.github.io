@@ -1096,7 +1096,7 @@ export default function Terminal({
           <div className="touch-keys" role="group" aria-label="Terminal keys">
             <button
               type="button"
-              aria-label="Complete"
+              aria-label="Tab, complete"
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => (ghost ? acceptGhost() : complete(1, false))}
             >

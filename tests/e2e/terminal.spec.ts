@@ -436,6 +436,14 @@ test('the welcome and the prompt fit a short screen, with direct links', async (
   await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
   if (info.project.name === 'touch') return;
+  // The default desktop window opens at the welcome's first line.
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  await expect(page.locator('.welcome .globe')).toBeInViewport();
+  expect(
+    await page.locator('.terminal').evaluate((pane) => pane.scrollTop),
+  ).toBe(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
@@ -461,6 +469,18 @@ test('a phone reaches the portfolio and completes text without a keyboard', asyn
   await expect(input).toHaveValue('cat /portfolio/Projects/');
   await strip.getByRole('button', { name: 'Previous command' }).tap();
   await expect(input).toHaveValue('experience');
+  // The name starts with what the key shows, and it is large enough to tap.
+  await expect(
+    strip.getByRole('button', { name: 'Complete' }),
+  ).toHaveAccessibleName(/^Tab\b/);
+  for (const target of [
+    input,
+    page.getByRole('link', { name: 'CV', exact: true }),
+  ]) {
+    const box = (await target.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(390);
 });
 
