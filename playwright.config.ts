@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const ci = !!process.env.CI;
+// Separate worktrees can test at the same time on different ports.
+const port = process.env.E2E_PORT || '4186';
+const origin = 'http://127.0.0.1:' + port;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -11,15 +14,14 @@ export default defineConfig({
     ? [['dot'], ['github'], ['html', { open: 'never' }]]
     : [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4186',
+    baseURL: origin,
     screenshot: 'only-on-failure',
     // Set this only where the pinned Playwright browser cannot be installed.
     launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
   },
   webServer: {
-    command:
-      'node apps/web/node_modules/vite/bin/vite.js preview apps/web --host 127.0.0.1 --port 4186 --strictPort --bypass-lock',
-    url: 'http://127.0.0.1:4186',
+    command: `node apps/web/node_modules/vite/bin/vite.js preview apps/web --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
+    url: origin,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
   },
   projects: [
