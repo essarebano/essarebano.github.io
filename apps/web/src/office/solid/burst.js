@@ -68,14 +68,14 @@ export function burst(root, state, [x, y, z]) {
     }
     mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }
-  return () => {
+  return (occupied) => {
     const now = performance.now();
     const still = state.reduceMotion;
     const { puffs, sparks } = effects(still ? null : state.push?.motion, now);
     fill(clouds, puffs, Math.SQRT1_2);
     fill(embers, sparks, Math.SQRT1_2);
     const pose = !still && state.motion && chairPose(state.motion, now);
-    const list = still ? [] : marks(plushAt(state, now));
+    const list = still || !occupied ? [] : marks(plushAt(state, now));
     signs.forEach((sprite, i) => {
       sprite.visible = Boolean(list[i]);
       if (!sprite.visible) return;

@@ -740,6 +740,55 @@ for (const view of ['3d', '2d'] as const) {
   });
 }
 
+test('Dedenne changes expression in 3D and a flight survives a switch to 2D', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const model = page.waitForResponse(/\/plush-[^/]+\.js$/);
+  await loadDiorama(page);
+  await model;
+  const body = page.locator('body');
+  // The chair itself keeps still with reduced motion, so only Dedenne can
+  // change these pixels.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(body).toHaveClass(/reduce-motion/);
+  const push = () =>
+    page
+      .locator('[data-object=chair]')
+      .evaluate((button: HTMLButtonElement) => button.click());
+  const [x, y] = await hotspot(page, 'chair');
+  const seat = async () => {
+    await page.clock.fastForward(100);
+    return page.screenshot({
+      clip: { x: x - 45, y: y - 45, width: 90, height: 90 },
+    });
+  };
+  const asleep = await seat();
+  expect(asleep.equals(await seat())).toBe(true);
+  await push();
+  await expect(body).toHaveAttribute('data-dedenne', 'startled');
+  expect(asleep.equals(await seat())).toBe(false);
+  await page.clock.fastForward(9000);
+  await expect(body).toHaveAttribute('data-dedenne', 'asleep');
+  expect(asleep.equals(await seat())).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(body).not.toHaveClass(/reduce-motion/);
+  for (let i = 0; i < 3; i++) {
+    await push();
+    await page.clock.fastForward(150);
+  }
+  await page.clock.fastForward(1000);
+  await page.getByRole('button', { name: 'Switch to 2D view' }).click();
+  await expect(body).toHaveAttribute('data-view', '2d');
+  await expect(body).toHaveAttribute('data-dedenne', 'braced');
+  await page.clock.fastForward(3000);
+  await expect(body).toHaveAttribute('data-chair', 'still');
+  await expect(body).toHaveAttribute('data-dedenne', 'dizzy');
+  expect(errors).toEqual([]);
+});
+
 test('the view switch swaps rooms in place and is remembered', async ({
   page,
 }) => {

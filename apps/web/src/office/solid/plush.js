@@ -5,7 +5,7 @@ import { heightScale } from './parts';
 
 // One room unit spans this many sprite pixels, so both views agree on size.
 const pixel = Math.SQRT1_2;
-const capacity = 14000;
+export const capacity = 14000;
 // The lamp's amber light would otherwise turn cream felt brown.
 const pale = new Set([palette.cream, palette.belly, palette.white]);
 
@@ -22,8 +22,8 @@ export function plush(parent, x, y, z) {
   // Picking only needs a loose bound around every pose.
   geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 24, 0), 60);
   geometry.boundingBox = new T.Box3(
-    new T.Vector3(-18, 0, -16),
-    new T.Vector3(18, 48, 20),
+    new T.Vector3(-36, -2, -28),
+    new T.Vector3(36, 56, 28),
   );
   const mesh = new T.Mesh(
     geometry,
@@ -48,9 +48,13 @@ export function plush(parent, x, y, z) {
       color,
     };
   }
-  let asleep, shown;
+  let asleep, shown, last;
   return ({ mood, age, from }) => {
     const pose = plushPose(mood, age, from);
+    mesh.position.y = y + pose.hop;
+    // The chair turns at full speed, but limbs need only 30 shapes a second.
+    if (last?.mood === mood && age >= last.age && age < last.age + 30) return;
+    last = { mood, age };
     // Dedenne sleeps most of the time. A breath only stretches the plush, so
     // scale one sleeping shape instead of rebuilding and uploading it all day.
     const dozing = mood === 'asleep' && age > 200;
@@ -61,7 +65,6 @@ export function plush(parent, x, y, z) {
     // Undo the room's flattened height, or a turning plush looks squashed.
     const wide = pixel / Math.sqrt(swell);
     mesh.scale.set(wide, (pixel / heightScale) * swell, wide);
-    mesh.position.y = y + pose.hop;
     if (next === shown) return;
     shown = next;
     for (const [name, attribute] of Object.entries(geometry.attributes)) {

@@ -44,13 +44,15 @@ function height(t) {
 export function chairPose(motion, now) {
   const { kind, duration } = motion;
   const t = Math.min(duration, Math.max(0, now - motion.start));
-  if (t === duration) return { angle: 0, lift: 0, offset: 0, sink: 0 };
+  // Fractional timestamps can round to just short of the end.
+  if (duration - t < 0.01) return { angle: 0, lift: 0, offset: 0, sink: 0 };
   // Speed left from the previous push bleeds off instead of stopping dead.
   const glide = motion.speed * coasting * (1 - Math.exp(-t / coasting));
   const start = motion.angle + motion.speed * coasting;
   const travel = (part) =>
     motion.angle + glide + (motion.target - start) * part;
-  const slide = motion.offset * Math.exp(-t / 70);
+  const slide = motion.offset * Math.exp(-t / 70),
+    spring = motion.sink * Math.exp(-t / 70);
   const settle = 1 - (t / duration) ** 3;
   if (kind === 'nudge') {
     const sway = wobble(t, 430, 210) * settle;
@@ -58,7 +60,7 @@ export function chairPose(motion, now) {
       angle: travel(ease(t / 600)) + 0.34 * sway,
       lift: 0,
       offset: slide + 8 * sway,
-      sink: 1.5 * swell(t, 0, 260),
+      sink: spring + 1.5 * swell(t, 0, 260),
     };
   }
   if (kind === 'spin')
@@ -71,7 +73,7 @@ export function chairPose(motion, now) {
         0.07 * swell(t, 1170, 1490),
       lift: 0,
       offset: slide,
-      sink: 2 * swell(t, 0, 320),
+      sink: spring + 2 * swell(t, 0, 320),
     };
   return {
     angle:
@@ -82,6 +84,7 @@ export function chairPose(motion, now) {
     offset: slide + (t < launch ? Math.sin(t / 9) * clamp(t / launch) : 0),
     // The seat squats before launch and soaks up the landing.
     sink:
+      spring +
       6 * ease(t / 240) * (1 - ease((t - launch) / 130)) +
       8 * wobble(t - touchdown, 330, 130) * settle,
   };
@@ -91,13 +94,15 @@ export function beginMotion(previous, kind) {
   const start = performance.now();
   let angle = 0,
     speed = 0,
-    offset = 0;
+    offset = 0,
+    sink = 0;
   if (previous && start < previous.start + previous.duration) {
     const now = chairPose(previous, start),
       before = chairPose(previous, start - 8);
     angle = now.angle - turn * Math.round(now.angle / turn);
     speed = (now.angle - before.angle) / 8;
     offset = now.offset;
+    sink = now.sink;
   }
   // Always finish facing the room, and never by turning back on a fast spin.
   const ahead = (angle + speed * coasting) / turn;
@@ -112,6 +117,7 @@ export function beginMotion(previous, kind) {
     angle,
     speed,
     offset,
+    sink,
     target: turns * turn,
     duration: durations[kind],
   };

@@ -56,7 +56,7 @@ export function seat(root, state, repaint) {
       poseToy = plush(swivel, 0, 43, 6);
       repaint();
     })
-    .catch(() => {});
+    .catch((error) => console.error('Dedenne could not load', error));
   const drift = burst(root, state, [141, 2, 115]);
   return () => {
     const now = performance.now();
@@ -70,6 +70,6 @@ export function seat(root, state, repaint) {
     shade.scale.setScalar(1 - lift / 350);
     shade.material.opacity = 0.58 - lift * 0.003;
     poseToy?.(plushAt(state, now));
-    drift();
+    drift(Boolean(poseToy));
   };
 }

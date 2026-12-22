@@ -433,7 +433,7 @@ function followMood() {
   const { mood, next } = moodAt(state.push, performance.now());
   if (document.body.dataset.dedenne !== mood) {
     document.body.dataset.dedenne = mood;
-    if (mood === 'sigh' && phase === 'room') audio.sigh();
+    if (mood === 'sigh' && phase === 'room' && !document.hidden) audio.sigh();
     scene.restChair();
   }
   clearTimeout(moodTimer);
@@ -464,7 +464,7 @@ function spinChair(event) {
     );
   if (kind === 'flight')
     setTimeout(() => {
-      if (phase === 'room') audio.chairSound('land');
+      if (phase === 'room' && !document.hidden) audio.chairSound('land');
     }, touchdown);
   clearTimeout(chairTimer);
   chairTimer = setTimeout(() => {

@@ -94,7 +94,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
           plane.visible = false;
           return;
         }
-        const pad = 10;
+        // The chair's shadow is narrower if it is first drawn in the air.
+        const pad = name === 'chair' ? 20 : 10;
         l = Math.max(l - pad, 0);
         r = Math.min(r + pad, W - 1);
         t = Math.max(t - (name === 'chair' ? 145 : pad), 0);

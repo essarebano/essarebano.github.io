@@ -2,15 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { renderSheet, sheetPath } from '../../scripts/render-dedenne.mjs';
+import {
+  colors,
+  renderSheet,
+  sheetPath,
+} from '../../scripts/render-dedenne.mjs';
 import { beginMotion, chairPose } from '../../apps/web/src/office/chair.js';
 import { effects, marks } from '../../apps/web/src/office/effects.js';
+import { dedenne } from '../../apps/web/src/office/dedenne/model.js';
 import {
   cell,
   cells,
   headings,
   moodAt,
   plushAt,
+  plushPose,
   spriteCell,
   touchdown,
 } from '../../apps/web/src/office/dedenne/mood.js';
@@ -21,10 +27,13 @@ const from = (kind, previous) => beginMotion(previous, kind);
 test('the committed sprite sheet matches the 3D model', () => {
   const file = readFileSync(sheetPath);
   const data = [];
+  let colours;
   for (let at = 8; at < file.length;) {
     const size = file.readUInt32BE(at);
     if (file.toString('latin1', at + 4, at + 8) === 'IDAT')
       data.push(file.subarray(at + 8, at + 8 + size));
+    if (file.toString('latin1', at + 4, at + 8) === 'PLTE')
+      colours = [...file.subarray(at + 8, at + 8 + size)];
     at += size + 12;
   }
   const rows = inflateSync(Buffer.concat(data));
@@ -33,12 +42,17 @@ test('the committed sprite sheet matches the 3D model', () => {
     [file.readUInt32BE(16), file.readUInt32BE(20)],
     [width, height],
   );
-  let different = 0;
+  assert.deepEqual(colours, colors.flat(), 'Colours differ. Run pnpm sprites.');
+  const different = new Map();
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++)
-      if (rows[y * (width + 1) + 1 + x] !== pixels[y * width + x]) different++;
+      if (rows[y * (width + 1) + 1 + x] !== pixels[y * width + x]) {
+        const frame = `${Math.floor(x / cell)}, ${Math.floor(y / cell)}`;
+        different.set(frame, (different.get(frame) ?? 0) + 1);
+      }
   // Allow for rounding in another JavaScript engine's trigonometry.
-  assert.ok(different < 40, `${different} pixels differ. Run pnpm sprites.`);
+  for (const [frame, count] of different)
+    assert.ok(count < 3, `Frame ${frame} differs. Run pnpm sprites.`);
 });
 
 test('no frame is clipped by its cell', () => {
@@ -66,6 +80,10 @@ test('every push ends at rest facing the room without a jump', () => {
       last = pose;
     }
     assert.deepEqual(last, { angle: 0, lift: 0, offset: 0, sink: 0 });
+    for (let i = 0; i < 500; i++) {
+      const start = 1234 + i * 0.7131;
+      assert.equal(chairPose({ ...motion, start }, start + duration).angle, 0);
+    }
   }
 });
 
@@ -77,6 +95,7 @@ test('a quick second push takes over from the current angle', () => {
   const after = chairPose(spin, spin.start);
   assert.ok(Math.abs(after.angle - before.angle) < 0.05);
   assert.ok(Math.abs(after.offset - before.offset) < 0.5);
+  assert.ok(Math.abs(after.sink - before.sink) < 0.1);
   assert.equal(spin.target, turn);
 });
 
@@ -145,4 +164,18 @@ test('particles belong to launch and landing and fade out', () => {
       puffs: [],
       sparks: [],
     });
+});
+
+test('every pose fits the 3D buffers and stays finite', () => {
+  const source = readFileSync(
+    new URL('../../apps/web/src/office/solid/plush.js', import.meta.url),
+    'utf8',
+  );
+  const capacity = Number(source.match(/capacity = (\d+)/)[1]);
+  for (const mood of new Set(cells.map((c) => c.mood)))
+    for (const age of [0, 640, 1000, 2800]) {
+      const { position, normal } = dedenne(plushPose(mood, age));
+      assert.ok(position.length / 3 <= capacity, `${mood} at ${age}`);
+      assert.ok([...position, ...normal].every(Number.isFinite));
+    }
 });
