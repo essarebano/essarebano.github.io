@@ -1,4 +1,48 @@
 import { test, expect } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
+
+// About a tenth above today's first visit. docs/portfolio-os/TESTING.md has
+// the breakdown.
+const homepageBudget = 256 * 1024;
+
+test('a first visit to the homepage stays within its download budget', async ({
+  page,
+}) => {
+  const loaded = new Map<string, number>();
+  function add(url: string, body: Buffer, type: string) {
+    // GitHub Pages compresses text. Images and fonts arrive as they are.
+    const text = /^text\/|javascript|json|svg|xml/.test(type);
+    loaded.set(
+      new URL(url).pathname,
+      text ? gzipSync(body).length : body.length,
+    );
+  }
+  const pending: Promise<void>[] = [];
+  page.on('response', (response) => {
+    pending.push(
+      response
+        .body()
+        .then((body) =>
+          add(response.url(), body, response.headers()['content-type']!),
+        ),
+    );
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.locator('#scene canvas')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  // Test browsers skip the tab icon that visitors' browsers fetch.
+  const icon = await page.request.get('/favicon.svg');
+  await add(icon.url(), await icon.body(), icon.headers()['content-type']!);
+  await Promise.all(pending);
+
+  const files = [...loaded]
+    .sort(([, a], [, b]) => b - a)
+    .map(([path, bytes]) => `${bytes} ${path}`);
+  const total = [...loaded.values()].reduce((sum, bytes) => sum + bytes, 0);
+  // The office must load without waiting for the desktop.
+  expect(files.join()).not.toContain('desktop');
+  expect(total, files.join('\n')).toBeLessThanOrEqual(homepageBudget);
+});
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({
   page,
