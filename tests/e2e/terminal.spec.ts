@@ -484,6 +484,51 @@ test('a phone reaches the portfolio and completes text without a keyboard', asyn
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(390);
 });
 
+test('a tapped step that goes away leaves focus at the line it ran', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'touch', 'Needs a coarse pointer.');
+  await page.goto('/terminal.html');
+  const { input, log } = terminal(page);
+  const at = () =>
+    page.evaluate(() => {
+      const el = document.activeElement!;
+      return el.closest('.entry:last-child') && el.textContent;
+    });
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).tap();
+  // Welcome choices stay, so they keep the focus.
+  await tap('Browse projects');
+  await expect(
+    page.getByRole('button', { name: 'Browse projects' }),
+  ).toBeFocused();
+  for (const [name, line] of [
+    ['Show hidden files', 'Show hidden files'],
+    ['Read .postcard', 'Read the postcard'],
+  ]) {
+    await tap(name);
+    await expect.poll(at, name).toContain(line);
+  }
+  await tap('Open Dedenne');
+  await expect.poll(at).toContain('Open Dedenne');
+  await input.fill('theme');
+  await input.press('Enter');
+  await tap('Use nord');
+  await expect.poll(at).toContain('theme nord');
+  await input.fill('do you like react');
+  await input.press('Enter');
+  await input.blur();
+  await tap('No thanks');
+  await expect.poll(at).toContain('No thanks');
+  await expect(input).not.toBeFocused();
+  page.once('dialog', (dialog) => dialog.accept());
+  await tap('Forget discovery');
+  await expect(log.locator('.output')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'help' }).first(),
+  ).toBeFocused();
+});
+
 test('keeps sentences and failed paths out of saved history', async ({
   page,
 }) => {

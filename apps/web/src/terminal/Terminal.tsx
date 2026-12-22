@@ -154,6 +154,7 @@ export default function Terminal({
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
+  const pressed = useRef<Element | null>(null);
   const nextId = useRef(0);
   const companion = useCompanion(active, reduced);
   const { progress, enabled, speech } = companion;
@@ -273,6 +274,21 @@ export default function Terminal({
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }
   }, [entries, speech.partial, enabled, embedded, active, demoRequest, menu]);
+
+  // A press can remove its own button. On touch nothing else takes the focus,
+  // so keep a screen reader's place at the line that ran, before its reply.
+  useLayoutEffect(() => {
+    if (!pressed.current || pressed.current.isConnected) return;
+    pressed.current = null;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    const find = (selector: string) =>
+      terminalRef.current?.querySelector<HTMLElement>(selector);
+    if (lost)
+      (find('.entry:last-child .echo') ?? find('.welcome .hint button'))?.focus(
+        { preventScroll: true },
+      );
+  });
 
   // The colored copy sits behind the input, so drop it once the input scrolls.
   useLayoutEffect(() => {
@@ -484,7 +500,7 @@ export default function Terminal({
           output: reply.text,
           mood: reply.mood,
           art: reply.art,
-          next: reply.known ? undefined : starters,
+          next: reply.lost ? starters : undefined,
         };
       }
     }
@@ -858,6 +874,9 @@ export default function Terminal({
         className="window"
         data-terminal-theme={theme}
         aria-label="Essa’s portfolio terminal"
+        onClickCapture={({ target }) => {
+          pressed.current = (target as Element).closest('button');
+        }}
       >
         <div className="terminal" ref={terminalRef} onClick={focusFromClick}>
           {welcome && (
@@ -901,7 +920,7 @@ export default function Terminal({
           <div className="transcript" role="log" aria-label="Command output">
             {entries.map((entry) => (
               <div className="entry" key={entry.id}>
-                <div className="echo">
+                <div className="echo" tabIndex={-1}>
                   <Prompt
                     cwd={entry.cwd}
                     user={entry.user}

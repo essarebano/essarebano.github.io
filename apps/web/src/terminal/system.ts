@@ -7,7 +7,7 @@ import {
   type CommandName,
 } from '@portfolio/shell';
 import type { Choice } from './chat.ts';
-import { isQuestion } from './dialogue.ts';
+import { isQuestion, remark } from './dialogue.ts';
 import { operators, unsupported } from './request.ts';
 
 export interface Printed {
@@ -182,7 +182,7 @@ const habits: [RegExp, string, Choice[]][] = [
 ];
 export function habit(input: string): Printed | null {
   const line = input.trim().toLowerCase();
-  if (isQuestion(input)) return null;
+  if (isQuestion(input) || remark.test(line)) return null;
   if (line === 'uname' || line === 'uname -a')
     return { output: 'PortfolioOS browser, a desktop in a web page' };
   const match = habits.find(([test]) => test.test(line));

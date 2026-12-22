@@ -705,12 +705,12 @@ export function unpublished(input: string, companion = false): Reply | null {
   const q = normalize(input);
   const you = /\b(essa|you|your)\b/.test(q);
   const work =
-    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|remote(ly)?|notice period|time ?zone)\b/;
+    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b/;
   const personal =
     /\b(how old|age|live|lives|nationality|married|hobbies|birthday|languages? do(es)? (you|essa) speak)\b/;
   // Recruiters also type these as headings, without “you”.
   const heading =
-    /^(what('?s| is) )?(the |your )?(expected |desired )?(salary|compensation|day rate|notice period|visa|location)( (expectations?|requirements?|sponsorship|status))?$/;
+    /^(what('?s| is) )?(the |your )?(expected |desired )?(salary|compensation|day rate|notice period|visa|location)( (expectations?|requirements?|sponsorship|status))?$|^((what('?s| is| are| about)|any|show me|tell me about) )?(the |your )?(academic |educational |professional |work |home |postal )?(education|degrees?|university|qualifications?|certificat(es?|ions?)|references?|referees?|testimonials?|relocation|remote work|address|age|nationality|hobbies)( please)?$/;
   if (!(
     heading.test(q) ||
     (you && work.test(q)) ||
