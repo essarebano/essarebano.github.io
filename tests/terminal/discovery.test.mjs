@@ -9,6 +9,7 @@ import {
   validProgress,
   newProgress,
 } from '../../apps/web/src/terminal/dialogue.ts';
+import { typing } from '../../apps/web/src/terminal/typing.ts';
 import { scoreReply, render } from '../../apps/web/src/terminal/voice.ts';
 
 test('only explicit phrases map to trusted commands', () => {
@@ -67,6 +68,38 @@ test('adaptive dialogue has bounded clues and resumable offers', () => {
     assert.ok(validProgress(state));
   }
   assert.deepEqual(p, newProgress());
+});
+
+test('small talk answers in character and unknown questions vary', () => {
+  const ask = (q, turn = 0) => converse(q, newProgress(), 'calm', turn);
+  for (const [line, mood, reply] of [
+    ['What is your name?', 'bright', /Dedenne/],
+    ['Tell me a joke', 'delighted', /./],
+    ['I am sad today', 'cozy', /sorry/],
+    ['I’m so tired', 'sleepy', /rest/],
+    ['play', 'delighted', /Rock, paper or scissors/],
+    ['good night', 'cozy', /Bye/],
+  ]) {
+    const { text, mood: feeling } = ask(line);
+    assert.match(text, reply);
+    assert.equal(feeling, mood, line);
+    assert.doesNotMatch(text, /give me a (clue|hint)/);
+  }
+  assert.match(ask('rock', 0).text, /rock.*tie/);
+  assert.match(ask('paper', 0).text, /rock.*You win/);
+  assert.match(ask('scissors', 0).text, /rock.*I win/);
+  assert.equal(new Set([0, 1, 2].map((t) => ask('zxcv?', t).text)).size, 3);
+  assert.equal(intent('What does Essa do at work?'), 'whoami');
+});
+
+test('silent replies keep every letter and pause after punctuation', () => {
+  const letters = typing('Hi! 🇵🇭', 'calm');
+  assert.deepEqual(
+    letters.map((l) => l.g),
+    ['H', 'i', '!', ' ', '🇵🇭'],
+  );
+  const gaps = letters.slice(1).map((l, i) => l.when - letters[i].when);
+  assert.ok(gaps[2] > gaps[0] * 4);
 });
 
 test('return greetings preserve friendship, open offers and the local clock', () => {

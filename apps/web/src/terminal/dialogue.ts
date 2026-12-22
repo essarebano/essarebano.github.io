@@ -90,7 +90,11 @@ export function intent(input: string) {
     return 'ls -a /portfolio/Projects';
   const letter = q.match(/^(read|open|show me) (the |my )?(postcard|reply)$/);
   if (letter) return 'cat /portfolio/Projects/.' + letter[3];
-  if (/^(who is essa( rebano)?|tell me about essa|what does essa do)$/.test(q))
+  if (
+    /^(who is essa( rebano)?|tell me about essa|what does essa do( (at|for) work)?)$/.test(
+      q,
+    )
+  )
     return 'whoami';
   if (/^(what (are|is) (your|essa's) skills|show me (your )?skills)$/.test(q))
     return 'skills';
@@ -173,6 +177,126 @@ export const wantsHint = (q: string) =>
   /^(?:what('s| is) (wrong|up|that|hidden|the matter)|what (did you hear|did you find|was that|next|now)|why did you chirp|(?:give me |another |one more |a )?(hint|clue)( please)?|tell me more|i give up)$/.test(
     q,
   );
+// Small talk stays inside the character. It never states facts about Essa.
+const jokes = [
+  'What do I call a slow terminal? A shell with a snail in it!',
+  'Why did the cursor blink? It was up all night waiting for you.',
+  'I told the folder a secret. Now it’s a hidden file.',
+  'My favorite key? Tab. It finishes my… sentences.',
+];
+const hands = ['rock', 'paper', 'scissors'];
+type Line = string | string[];
+const chat: [RegExp, Mood | null, Line][] = [
+  [
+    /^(what('s| is) your name|who are you|what are you)$/,
+    'bright',
+    'I’m Dedenne! I live in this terminal and look after the postcards.',
+  ],
+  [
+    /^(are you (real|an? (ai|bot|robot))|do you think)$/,
+    'curious',
+    'I’m a small program with a set of replies. The whiskers are real to me, though.',
+  ],
+  [/\b(jokes?|make me laugh|something funny)\b/, 'delighted', jokes],
+  [
+    /^(ha(ha)+|lol|lmao|that('s| is| was) funny)$/,
+    'delighted',
+    ['Hehe! I have more. Ask for a joke.', 'You laughed! My ears are up.'],
+  ],
+  [
+    /^(play|play with me|let('s|s) play|play a game|i('m| am) bored|bored)$/,
+    'delighted',
+    'Yes! Rock, paper or scissors? Type one and I’ll pick mine.',
+  ],
+  [
+    /^(i('m| am)|i feel|feeling) (\w+ )?(sad|down|lonely|upset|anxious|stressed|unhappy)( today| now| tonight)?$/,
+    'cozy',
+    [
+      'I’m sorry it’s a heavy day. I can sit here with you for a bit.',
+      'That sounds hard. No rush, I’m right here.',
+    ],
+  ],
+  [
+    /^(i('m| am)|i feel|feeling) (\w+ )?(tired|sleepy|exhausted)( today| now| tonight)?$/,
+    'sleepy',
+    'Me too… Let’s rest our eyes for a minute.',
+  ],
+  [
+    /^(i('m| am)|i feel|feeling) (\w+ )?(happy|good|great|excited|fine|okay|ok)( today| now| tonight)?$/,
+    'delighted',
+    'Yay! That makes my whiskers buzz.',
+  ],
+  [
+    /^(sing|sing( me)? (a )?song|sing for me|make a (sound|noise)|say something|chirp)$/,
+    'delighted',
+    'Deh-neh, deh-deh, neh! That’s my whole album.',
+  ],
+  [/^(dance|do a dance)$/, 'delighted', 'Left ear, right ear, spin! Ta-da!'],
+  [
+    /^(good ?bye|bye|bye bye|see you( later)?|good ?night)( dedenne)?$/,
+    'cozy',
+    'Bye for now! I’ll keep the cursor warm.',
+  ],
+  [
+    /^good (morning|afternoon|evening)( dedenne)?$/,
+    'bright',
+    'Hello to you too! What are we exploring?',
+  ],
+  [
+    /^(what do you (eat|like to eat)|are you hungry|do you want (a )?snacks?)$/,
+    'delighted',
+    'A little electricity and a lot of snacks. Sweet potato, please!',
+  ],
+  [
+    /^(what do you like|what('s| is) your favou?rite \w+)$/,
+    'cozy',
+    'Warm lamps, hidden files and the sound of typing.',
+  ],
+  [
+    /^(good (job|work|boy|girl)|(you('re| are)|so) (so |very )?(cute|sweet|funny|smart|adorable|nice|cool))( dedenne)?$/,
+    'cozy',
+    ['Hehe… you’ll make my cheeks spark.', 'Aww. You’re kind to say that.'],
+  ],
+  [/^(sorry|i('m| am) sorry)$/, 'cozy', 'All forgiven. Snack?'],
+];
+function smallTalk(q: string, turn: number) {
+  const mine = hands[turn % 3];
+  const yours = hands.indexOf(q);
+  if (yours >= 0) {
+    const result = (yours - (turn % 3) + 3) % 3;
+    return {
+      text:
+        `I picked ${mine}. ` +
+        ['A tie! Again?', 'You win! Rematch?', 'I win! Rematch?'][result],
+      mood: (result === 2 ? 'delighted' : 'bright') as Mood,
+    };
+  }
+  const match = chat.find(([test]) => test.test(q));
+  if (!match) return;
+  const [, mood, line] = match;
+  return {
+    text: typeof line === 'string' ? line : line[turn % line.length],
+    mood,
+  };
+}
+// The first line of each stage also introduces the wording used by the hints.
+const puzzled = [
+  [
+    'I’m not sure yet. Can you give me a clue?',
+    'That one’s new to me. Try asking about projects or files.',
+    'Hmm… my whiskers can’t find that. Want a joke instead?',
+  ],
+  [
+    'You’ve got me curious. Can you give me a hint?',
+    'I don’t know that one yet. We could play a game, though.',
+    'My ears heard you, but I don’t have an answer. Try the tech stack?',
+  ],
+  [
+    'You stumped me! One tiny hint?',
+    'No idea, friend! Tell me more, or ask for a joke.',
+    'I looked everywhere and came back with lint. Try another?',
+  ],
+];
 export function converse(
   input: string,
   progress: Progress,
@@ -182,6 +306,7 @@ export function converse(
   const q = normalize(input);
   const p = { ...progress, pending: null as Topic | null };
   const close = p.count === 7;
+  const stage = close ? 2 : p.count >= 3 ? 1 : 0;
   const say = (text: string, mood: Mood = base) => ({
     text,
     mood,
@@ -275,12 +400,10 @@ export function converse(
         delighted: 'Excited! My whiskers are still tingling.',
       }[base],
     );
-  if (
-    /^(who are you|what are you|what can you do|what are you capable of)$/.test(
-      q,
-    )
-  )
+  if (/^(what can you do|what are you capable of)$/.test(q))
     return describe('terminal');
+  const small = smallTalk(q, turn);
+  if (small) return say(small.text, small.mood ?? base);
   const topic = topicPatterns.find(([, test]) => test.test(q))?.[0];
   if (topic) {
     if (
@@ -302,12 +425,5 @@ export function converse(
       'curious',
     );
   }
-  return say(
-    close
-      ? 'You stumped me! One tiny hint?'
-      : p.count >= 3
-        ? 'You’ve got me curious. Can you give me a hint?'
-        : 'I’m not sure yet. Can you give me a clue?',
-    'curious',
-  );
+  return say(puzzled[stage][turn % 3], 'curious');
 }

@@ -16,3 +16,14 @@ export async function resumeAudio(audio: AudioContext) {
     window.clearTimeout(timeout);
   }
 }
+
+// iPad and iPhone silence web audio in silent mode unless the page declares
+// playback. Request it only for sound the visitor asked for, then release it.
+const playing = new Set<string>();
+export function claimPlayback(owner: string, on: boolean) {
+  if (on) playing.add(owner);
+  else playing.delete(owner);
+  const session = (navigator as { audioSession?: { type: string } })
+    .audioSession;
+  if (session) session.type = playing.size ? 'playback' : 'auto';
+}

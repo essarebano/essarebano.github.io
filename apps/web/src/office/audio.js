@@ -1,4 +1,4 @@
-import { resumeAudio } from '../resumeAudio';
+import { claimPlayback, resumeAudio } from '../resumeAudio';
 
 // Original synth patches. Audio starts only on a user gesture.
 let context, master, bus, timer, step, resuming, musicFailed;
@@ -34,6 +34,7 @@ export function startAudio() {
 }
 export function mute(off) {
   muted = off;
+  claimPlayback('music', Boolean(timer) && !off);
   if (!context) return;
   master.gain.setTargetAtTime(off ? 0 : 0.58, context.currentTime, 0.035);
 }
@@ -91,6 +92,8 @@ function bar() {
   });
 }
 export function music(play, onFailure) {
+  // Claim before starting so the context opens on the right route.
+  claimPlayback('music', play && !muted);
   if (timer) {
     clearInterval(timer);
     const old = bus;
@@ -100,7 +103,10 @@ export function music(play, onFailure) {
     musicFailed = null;
   }
   if (play) {
-    if (!startAudio()) return false;
+    if (!startAudio()) {
+      claimPlayback('music', false);
+      return false;
+    }
     musicFailed = onFailure;
     bus = context.createGain();
     bus.connect(master);

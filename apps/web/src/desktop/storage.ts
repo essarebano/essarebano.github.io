@@ -92,6 +92,24 @@ export function writePreferences(preferences: Preferences) {
   writeRecord('preferences.v2', preferences);
 }
 
+// The Office remembers its view and an explicit motion choice on this device.
+// Without a choice, motion follows the system and desktop settings.
+export type OfficeView = '2d' | '3d';
+export const readOfficeView = () =>
+  readRecord(
+    'office.view.v1',
+    (value): value is OfficeView => value === '2d' || value === '3d',
+  ) ?? '3d';
+export const writeOfficeView = (view: OfficeView) =>
+  writeRecord('office.view.v1', view);
+export const readOfficeMotion = () =>
+  readRecord(
+    'office.motion.v1',
+    (value): value is boolean => typeof value === 'boolean',
+  );
+export const writeOfficeMotion = (animate: boolean) =>
+  writeRecord('office.motion.v1', animate);
+
 export const historyLimit = 100;
 export const desktopHistory = {
   read() {

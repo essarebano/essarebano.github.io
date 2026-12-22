@@ -1,9 +1,20 @@
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
+import type { Mood } from './dialogue';
+
+const faces: Record<Mood, string> = {
+  calm: 'o.o',
+  bright: '^.^',
+  sleepy: '-.-',
+  cozy: 'u.u',
+  curious: 'o.O',
+  delighted: '>w<',
+};
 interface Props {
   companion: ReturnType<typeof useCompanion>;
   runShortcut: (command: string) => void;
   openCompanion: () => void;
+  toggleSound: () => void;
   forget: () => void;
   discovery: FileResult['discovery'];
 }
@@ -11,10 +22,11 @@ export function TerminalActions({
   companion,
   runShortcut,
   openCompanion,
+  toggleSound,
   forget,
   discovery,
 }: Props) {
-  const { progress, enabled, speech } = companion;
+  const { progress, enabled, speech, mood } = companion;
   return (
     <>
       {!progress && companion.temporary && (
@@ -65,6 +77,14 @@ export function TerminalActions({
               </button>
             ) : (
               <>
+                <span
+                  className="companion-face"
+                  data-mood={mood}
+                  data-talking={speech.partial ? '' : undefined}
+                  aria-hidden="true"
+                >
+                  (o){faces[mood]}(o)
+                </span>
                 <span>
                   {progress.count === 7
                     ? 'Close friend'
@@ -76,9 +96,7 @@ export function TerminalActions({
                 <button
                   type="button"
                   aria-pressed={speech.sound}
-                  onClick={() =>
-                    speech.sound ? speech.mute() : speech.enable()
-                  }
+                  onClick={toggleSound}
                 >
                   Sound {speech.sound ? 'on' : 'off'}
                 </button>
@@ -98,6 +116,11 @@ export function TerminalActions({
             <button type="button" onClick={forget}>
               Forget discovery
             </button>
+            {enabled && speech.partial && (
+              <button type="button" onClick={speech.stop}>
+                Show full reply
+              </button>
+            )}
           </div>
           {enabled && (
             <>
@@ -105,11 +128,6 @@ export function TerminalActions({
                 <p role="status">
                   Sound is unavailable. You can keep reading replies here.
                 </p>
-              )}
-              {speech.partial && (
-                <button type="button" onClick={speech.stop}>
-                  Show full reply
-                </button>
               )}
               {progress.pending && (
                 <div className="terminal-choices">

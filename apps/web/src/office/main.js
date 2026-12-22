@@ -14,7 +14,13 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { readPreferences } from '../desktop/storage';
+import {
+  readPreferences,
+  readOfficeView,
+  writeOfficeView,
+  readOfficeMotion,
+  writeOfficeMotion,
+} from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
@@ -22,11 +28,18 @@ import * as audio from './audio';
 
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+// A choice made in the room wins over the system setting.
+function reducesMotion() {
+  const animate = readOfficeMotion();
+  return animate === undefined
+    ? reduced.matches || readPreferences().reduceMotion
+    : !animate;
+}
 const initialTime = new Date();
 const period = timeOfDay(initialTime);
 const state = {
   now: initialTime,
-  reduceMotion: reduced.matches || readPreferences().reduceMotion,
+  reduceMotion: reducesMotion(),
   time: period,
   channel: tvMode(period),
   ps4: false,
@@ -40,8 +53,12 @@ const state = {
   bagOpen: false,
   empty: false,
 };
-const scene = createRoom($('#scene'), state);
-const detail = createDetail($('#detail'), scene, state);
+let scene = createRoom($('#scene'), state, readOfficeView(), loseRoom);
+const detail = createDetail(
+  $('#detail'),
+  (...anchor) => scene.project(...anchor),
+  state,
+);
 const tip = $('#tooltip');
 const touch = matchMedia('(pointer:coarse)').matches;
 const monitorHint = touch
@@ -132,17 +149,18 @@ function icons() {
     .querySelectorAll('[data-icon]')
     .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 }
+// Stars twinkle in a few groups. Animating each one separately costs a layer apiece.
+const constellations = Array.from({ length: 6 }, (_, i) => {
+  const group = document.createElement('div');
+  group.style.animationDelay = -i * 0.9 + 's';
+  $('#sky').append(group);
+  return group;
+});
 for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
   const s = document.createElement('b');
   s.style.cssText =
-    'left:' +
-    Math.random() * 100 +
-    '%;top:' +
-    Math.random() * 100 +
-    '%;animation-delay:-' +
-    Math.random() * 5 +
-    's';
-  $('#sky').append(s);
+    'left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%';
+  constellations[i % constellations.length].append(s);
 }
 function sound() {
   audio.mute(!audio.muted);
@@ -504,7 +522,9 @@ function tooltip(key, x, y) {
     tip.textContent =
       key === 'computer' && !state.sleeping ? monitorHint : label(key);
     const edge = tip.offsetWidth / 2 + 8;
-    tip.style.left = Math.max(edge, Math.min(innerWidth - edge, x)) + 'px';
+    tip.style.left =
+      Math.max(edge, Math.min(document.documentElement.clientWidth - edge, x)) +
+      'px';
     tip.style.top = Math.max(60, y - 18) + 'px';
   }
 }
@@ -542,13 +562,13 @@ function place() {
     b.style.top = v + 'px';
   });
   const [right, top] = scene.project('tvNotice', 441, 204);
-  $('#tvNotice').style.right = Math.max(8, innerWidth - right) + 'px';
+  $('#tvNotice').style.right =
+    Math.max(8, document.documentElement.clientWidth - right) + 'px';
   $('#tvNotice').style.top = top + 'px';
   detail.place();
 }
-place();
-window.addEventListener('resize', place);
-scene.onOrbit?.(place);
+// Fingers cover more than the pixel under them.
+let reach = touch ? 14 : 2;
 function objectAt(x, y) {
   // A swivel can move the armrest or headrest away between taps.
   if (
@@ -557,15 +577,8 @@ function objectAt(x, y) {
     Math.hypot(x - pushPoint[0], y - pushPoint[1]) <= 12
   )
     return 'chair';
-  return scene.hit(x, y);
+  return scene.hit(x, y, reach);
 }
-scene.canvas.onpointermove = (e) => {
-  if (e.pointerType === 'touch') return;
-  const key = objectAt(e.clientX, e.clientY);
-  scene.canvas.style.cursor = key ? 'pointer' : 'default';
-  tooltip(key, e.clientX, e.clientY);
-};
-scene.canvas.onpointerleave = () => (tip.hidden = true);
 function activate(key, event) {
   if (phase !== 'room') return;
   detail.hide();
@@ -584,10 +597,65 @@ function activate(key, event) {
     } else pin(row > 0 ? 2 : row > -13 ? 3 : 0);
   } else targets[key][3](event);
 }
-scene.canvas.onclick = (e) => {
+let floorTap = -Infinity;
+function connectRoom() {
+  const { canvas } = scene;
+  canvas.onpointerdown = (e) => (reach = e.pointerType === 'mouse' ? 2 : 14);
+  canvas.onpointermove = (e) => {
+    if (e.pointerType === 'touch') return;
+    const key = objectAt(e.clientX, e.clientY);
+    canvas.style.cursor = key ? 'pointer' : 'default';
+    tooltip(key, e.clientX, e.clientY);
+  };
+  canvas.onpointerleave = () => (tip.hidden = true);
+  canvas.onclick = (e) => {
+    tip.hidden = true;
+    const key = objectAt(e.clientX, e.clientY);
+    // Two taps on empty space face the room forward again.
+    const now = performance.now();
+    if (!key && now - floorTap <= 480) scene.recenter();
+    floorTap = key ? -Infinity : now;
+    activate(key, e);
+  };
+  scene.onOrbit(place);
+  place();
+  document.body.dataset.view = scene.solid ? '3d' : '2d';
+  const next = scene.solid ? '2D' : '3D';
+  $('#view').textContent = next;
+  $('#view').title = 'Switch to ' + next + ' view';
+  $('#view').setAttribute('aria-label', $('#view').title);
+}
+function showRoom(view) {
+  detail.hide();
   tip.hidden = true;
-  activate(objectAt(e.clientX, e.clientY), e);
+  scene.dispose();
+  scene = createRoom($('#scene'), state, view, loseRoom);
+  connectRoom();
+}
+// Without a working graphics context the 2D room keeps everything usable.
+let roomLost = false;
+function loseRoom() {
+  if (phase !== 'room') {
+    roomLost = true;
+    return;
+  }
+  roomLost = false;
+  showRoom('2d');
+  toast('Switched to 2D');
+}
+$('#view').onclick = () => {
+  const view = scene.solid ? '2d' : '3d';
+  showRoom(view);
+  audio.chirp(440, scene.solid ? 660 : 330);
+  if (scene.solid !== (view === '3d')) {
+    $('#view').hidden = true;
+    return toast('3D is unavailable on this device');
+  }
+  writeOfficeView(view);
 };
+// Nothing to switch to when the browser could not start the 3D room.
+$('#view').hidden = !scene.solid && readOfficeView() === '3d';
+connectRoom();
 
 for (const event of ['pointerdown', 'pointermove', 'keydown'])
   document.addEventListener(event, resetIdle, { capture: true });
@@ -689,6 +757,7 @@ function back() {
     $('#room').classList.remove('zoom');
     $('#room').inert = false;
     phase = 'room';
+    if (roomLost) loseRoom();
     resetIdle();
     $('#enter').focus({ focusVisible: false });
   }
@@ -708,22 +777,27 @@ document.addEventListener('keydown', (e) => {
 });
 
 function updateMotion() {
-  const preference = reduced.matches || readPreferences().reduceMotion;
+  const preference = reducesMotion();
+  $('#motion').setAttribute('aria-pressed', !preference);
   if (state.reduceMotion !== preference) {
     state.reduceMotion = preference;
     scene.refresh();
   }
-  $('.hint span').textContent =
-    scene.orbit && !state.reduceMotion
-      ? touch
-        ? 'Tap or drag'
-        : 'Click or drag to explore'
-      : touch
-        ? 'Tap objects to interact'
-        : 'Click objects to interact';
+  $('.hint span').textContent = !state.reduceMotion
+    ? touch
+      ? 'Tap or drag'
+      : 'Click or drag to explore'
+    : touch
+      ? 'Tap objects · Motion is off'
+      : 'Click objects · Motion is off';
   document.body.classList.toggle('reduce-motion', state.reduceMotion);
   if (state.reduceMotion && phase === 'boot') login();
 }
+$('#motion').onclick = () => {
+  writeOfficeMotion(state.reduceMotion);
+  updateMotion();
+  audio.chirp();
+};
 reduced.addEventListener('change', updateMotion);
 window.addEventListener('storage', updateMotion);
 window.addEventListener('pageshow', updateMotion);

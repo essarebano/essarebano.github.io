@@ -152,6 +152,10 @@ body[data-time='night'] #sky::after {
   background: currentColor;
   width: 2px;
   height: 2px;
+}
+#sky div {
+  position: absolute;
+  inset: 0;
   animation: twinkle 5s infinite alternate steps(5);
 }
 #sky b:nth-child(3n) {
@@ -207,7 +211,10 @@ body:is([data-time='morning'], [data-time='day']) #scene::before {
 }
 #scene canvas {
   position: relative;
-  touch-action: manipulation;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 header,
 footer {
@@ -291,6 +298,9 @@ footer button {
 .panel {
   height: 46px;
   min-width: 46px;
+}
+#view {
+  font-size: 24px;
 }
 #time {
   padding: 0 16px;
@@ -382,7 +392,8 @@ footer button {
   content: '◆';
   font-size: 14px;
 }
-#lamp {
+#lamp,
+#motion {
   border-top: 2px dashed #bc875a;
 }
 #lighting button:focus-visible,
@@ -520,14 +531,6 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   }
   .brand {
     font-size: 26px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  #sky::before,
-  #sky::after {
-    animation: none !important;
-    transition: none !important;
   }
 }
 #scene canvas {
@@ -740,4 +743,22 @@ body.reduce-motion #sky::before,
 body.reduce-motion #sky::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Keep the name on one line beside the view switch. */
+.brand {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .brand i {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .brand {
+    font-size: 21px;
+  }
+  .controls {
+    gap: 7px;
+  }
 }
