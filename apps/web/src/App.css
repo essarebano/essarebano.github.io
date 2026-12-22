@@ -276,9 +276,6 @@
 .command-field input::placeholder {
   color: var(--muted);
 }
-.command-field input:focus::placeholder {
-  color: transparent;
-}
 
 .run-button {
   min-height: 44px;

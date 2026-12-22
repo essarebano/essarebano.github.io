@@ -64,7 +64,7 @@
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   border: 2px solid var(--ink);
   background: var(--paper);
-  box-shadow: 3px 4px 6px #23252044;
+  box-shadow: 3px 4px 6px #19263344;
   container-type: inline-size;
 }
 .desk-frame[hidden] {
@@ -129,6 +129,10 @@
   cursor: nwse-resize;
   padding: 0 0.8rem;
   border-left: 1px solid;
+}
+.desk-grip button:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 @media (pointer: fine) {
   .desk-grip button {
@@ -321,6 +325,9 @@
   min-height: 2.75rem;
   margin-block: 0.2rem;
   padding-inline: 0.45rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -340,6 +347,7 @@
 
 .desk[data-compact] .desk-content {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .desk[data-keyboard-viewport] .embedded-terminal .status-bar {

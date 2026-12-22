@@ -64,7 +64,7 @@ export function Settings({
       </p>
       <Button
         tone="danger"
-        disabled={resetting}
+        aria-disabled={resetting}
         onClick={async () => setStatus(await reset())}
       >
         Reset guest files

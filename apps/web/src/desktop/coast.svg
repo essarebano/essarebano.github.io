@@ -1,4 +1,4 @@
-<svg id="night" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" shape-rendering="crispEdges" preserveAspectRatio="none">
+<svg id="night" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid slice">
   <style>
     #night:target {--tone0:#11213e;--tone1:#223862;--tone2:#435986;--tone3:#976c90;--tone4:#fdf2cb;--tone5:#435b82;--tone6:#526192;--tone7:#394b76;--tone8:#b5cde1;--tone9:#20375f;--tone10:#244869;--tone11:#9cc7dc;--tone12:#35608a;--tone13:#152c4c;--tone14:#0f203b;--tone15:#08162c}
     .stars {display:none}

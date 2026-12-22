@@ -61,9 +61,9 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'skills');
       await run(page, 'experience');
       await expect(log.locator('.output')).toHaveText([
-        'Portfolio OS · The full case study is in preparation. /projects/portfolio-os/',
-        'Skills examples are in preparation. /about/',
-        'Work history is in preparation. /experience/',
+        'Portfolio OS · The full case study is in preparation. /projects/portfolio-os/ (new tab)',
+        'Skills examples are in preparation. /about/ (new tab)',
+        'Work history is in preparation. /experience/ (new tab)',
       ]);
     });
 
