@@ -247,7 +247,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await expect(html).toHaveAttribute('data-starts', '1');
   await minimizeButton(page, 'Terminal').click();
   await expect(html).toHaveAttribute('data-stops', '1');
-  await button(page, 'Restore Terminal').click();
+  await button(page, 'Terminal').click();
   await holdNextRead(page);
   await run(page, 'ls /portfolio/Projects');
   await expect(html).toHaveAttribute('data-held', 'yes');
@@ -256,7 +256,7 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await expect(
     page.getByRole('log', { includeHidden: true }).locator('.output').last(),
   ).toContainText('PortfolioOS.txt');
-  await button(page, 'Restore Terminal').click();
+  await button(page, 'Terminal').click();
   await expect(page.getByText('Deh-neh? A clue in Projects.')).toBeVisible();
   await expect(html).toHaveAttribute('data-voice-workers', '1');
   await button(page, 'Mute Dedenne').click();

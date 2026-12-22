@@ -83,12 +83,14 @@ test.describe('with JavaScript disabled', () => {
     ).toBeVisible();
     const desktop = page.getByRole('link', { name: 'Open desktop' });
     await expect(desktop).toHaveAttribute('href', '/desktop.html');
-    await expect(
-      page.getByRole('link', { name: 'Browse projects' }),
-    ).toHaveAttribute('href', '/projects/');
-    await expect(
-      page.getByRole('link', { name: 'About Essa' }),
-    ).toHaveAttribute('href', '/about/');
+    await expect(page.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+      'href',
+      '/projects/',
+    );
+    await expect(page.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/about/',
+    );
     await expect(
       page.getByRole('link', { name: 'Open standalone Terminal' }),
     ).toHaveAttribute('href', '/terminal.html');

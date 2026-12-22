@@ -91,7 +91,7 @@ test('falls back to the active app when minimum sizes cannot fit, then tiles aga
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Window layout').selectOption('tiled');
-  for (const name of ['Terminal', 'Profile & CV', 'Architecture']) {
+  for (const name of ['Terminal', 'Profile', 'Architecture']) {
     await page
       .getByRole('button', { name: 'Open ' + name, exact: true })
       .click();

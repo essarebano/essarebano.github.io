@@ -35,7 +35,7 @@ export const Switcher: Story = {
         aria-current
       />
       <Shortcut
-        label="Project explorer"
+        label="Projects"
         icon={<Icon name="projects" />}
         action="Focus"
       />

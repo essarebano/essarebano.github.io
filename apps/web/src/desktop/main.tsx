@@ -1,6 +1,6 @@
 import { apps, launcherApps, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
-import { Icon, Shortcut, Menu, AppLoading } from '@portfolio/ui';
+import { AppLoading, Button, Icon, Menu, Shortcut } from '@portfolio/ui';
 import {
   type ComponentType,
   lazy,
@@ -93,27 +93,51 @@ function setMobileHistory(id: string) {
   else history.pushState({ portfolioApp: id }, '');
 }
 
-const destinations = [
-  ['About', '/about/'],
-  ['Projects', '/projects/'],
-  ['GitHub', 'https://github.com/essarebano'],
-];
-
-function PortfolioLinks({ menu = false }: { menu?: boolean }) {
+function PortfolioLinks({
+  menu = false,
+  launch,
+}: {
+  menu?: boolean;
+  launch: (id: string) => void;
+}) {
   return (
     <nav aria-label={menu ? 'Portfolio links' : 'Quick links'}>
-      {destinations.map(([label, href]) =>
-        menu ? (
-          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
-            {label} (new tab)
-          </a>
-        ) : (
-          <a key={href} href={href}>
-            {label}
-          </a>
-        ),
+      <button onClick={() => launch('profile')}>Profile</button>
+      <button onClick={() => launch('projects')}>Projects</button>
+      {menu && (
+        <a href="/about/" target="_blank" rel="noopener noreferrer">
+          Profile web page (new tab)
+        </a>
       )}
+      <a
+        href="https://github.com/essarebano"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub (new tab)
+      </a>
     </nav>
+  );
+}
+
+// Part of the wallpaper. Windows cover it and nothing about it is saved.
+function StartCard({ launch }: { launch: (id: string) => void }) {
+  return (
+    <section className="desk-start" aria-labelledby="start-here">
+      <h2 id="start-here">Start here</h2>
+      <div>
+        <Button tone="primary" onClick={() => launch('profile')}>
+          View profile
+        </Button>
+        <Button onClick={() => launch('projects')}>See projects</Button>
+      </div>
+      <p id="about-terminal">
+        <strong>Terminal</strong> answers questions about the work.
+      </p>
+      <p id="about-architecture">
+        <strong>Architecture</strong> shows how this site is built.
+      </p>
+    </section>
   );
 }
 
@@ -482,9 +506,7 @@ function Desktop() {
             Essa’s interactive portfolio runs in your browser. Refresh to start
             with an empty desktop.
           </p>
-          <button onClick={() => launch('architecture')}>
-            Explore architecture
-          </button>
+          <button onClick={() => launch('architecture')}>Architecture</button>
           <a href="/storybook/" target="_blank" rel="noopener">
             Storybook (new tab)
           </a>
@@ -492,7 +514,7 @@ function Desktop() {
         </Menu>
         <h1>Essa’s desktop</h1>
         <Menu label="Portfolio">
-          <PortfolioLinks menu />
+          <PortfolioLinks menu launch={launch} />
         </Menu>
         {!fullScreen && (
           <Menu label="Window">
@@ -530,21 +552,25 @@ function Desktop() {
         )}
       </header>
       <div className="desk-area" ref={stage}>
-        <nav
-          className="desk-launcher"
-          aria-label="Applications"
-          inert={Boolean(active)}
-        >
-          {launcherApps.map((app) => (
-            <Shortcut
-              key={app.id}
-              id={'launch-' + app.id}
-              label={app.title}
-              icon={<Icon name={app.id} />}
-              onClick={(event) => launch(app.id, event.currentTarget)}
-            />
-          ))}
-        </nav>
+        <div className="desk-home" inert={Boolean(active)}>
+          <nav className="desk-launcher" aria-label="Applications">
+            {launcherApps.map((app) => (
+              <Shortcut
+                key={app.id}
+                id={'launch-' + app.id}
+                label={app.title}
+                icon={<Icon name={app.id} />}
+                aria-describedby={
+                  app.id === 'terminal' || app.id === 'architecture'
+                    ? 'about-' + app.id
+                    : undefined
+                }
+                onClick={(event) => launch(app.id, event.currentTarget)}
+              />
+            ))}
+          </nav>
+          <StartCard launch={launch} />
+        </div>
         {apps.map((app) => {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
@@ -653,16 +679,19 @@ function Desktop() {
         <footer className="desk-status">
           {showSwitcher && (
             <>
-              <span>
+              <span data-empty={!windows.length || undefined}>
                 {windows.length === 0
                   ? 'No open windows'
                   : windows.length +
                     (windows.length === 1 ? ' window' : ' windows')}
               </span>
-              {!windows.length && <PortfolioLinks />}
+              {(fullScreen || !windows.length) && (
+                <PortfolioLinks launch={launch} />
+              )}
               {launcherApps.map((app) => {
+                // The launcher above a full-screen switcher has these icons.
+                if (fullScreen || !windows.length) return null;
                 const win = windows.find((window) => window.id === app.id);
-                if (!win && (fullScreen || !windows.length)) return null;
                 const current = active?.id === app.id;
                 const action = !win
                   ? 'Open'

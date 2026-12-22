@@ -258,7 +258,7 @@ export function Article({
       {embedded && (
         <p>
           <NewTab href={route}>
-            Open {profile ? 'profile' : 'projects'} page
+            {profile ? 'Profile' : 'Projects'} web page
           </NewTab>
         </p>
       )}

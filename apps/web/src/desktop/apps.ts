@@ -5,13 +5,13 @@ import type { IconName } from '@portfolio/ui';
 export const apps = [
   {
     id: 'profile',
-    title: 'Profile & CV',
+    title: 'Profile',
     initial: { x: 60, y: 45, width: 530, height: 575 },
     minimum: { width: 300, height: 250 },
   },
   {
     id: 'projects',
-    title: 'Project explorer',
+    title: 'Projects',
     initial: { x: 155, y: 88, width: 580, height: 560 },
     minimum: { width: 310, height: 250 },
   },
@@ -72,8 +72,8 @@ export function recoveryLink(
         href: demoRequested ? projectDemoUrl : '/terminal.html',
       };
     case 'projects':
-      return { label: 'Project notes', href: '/projects/portfolio-os/' };
+      return { label: 'Projects web page', href: '/projects/' };
     case 'profile':
-      return { label: 'About Essa', href: '/about/' };
+      return { label: 'Profile web page', href: '/about/' };
   }
 }
