@@ -873,6 +873,10 @@ body.reduce-motion #sky::after {
 
 /* Windows contrast themes drop the drawn panels and the icons inside them. */
 @media (forced-colors: active) {
+  #lighting button[aria-pressed='true']::after {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
   .panel,
   .primary {
     forced-color-adjust: none;

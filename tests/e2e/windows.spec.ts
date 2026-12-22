@@ -1043,6 +1043,36 @@ test('icons stay on whole pixels and clear of their state marks', async ({
   expect(mark.y).toBeGreaterThanOrEqual(icon.y + icon.height);
 });
 
+test('state marks survive a contrast theme', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  const entry = (name: string) =>
+    page.locator('.desk-status').getByRole('button', { name, exact: true });
+  await control(page, 'Settings').click();
+  await entry('Minimize Settings').click();
+  await launcher(page, 'Projects').click();
+  const fill = (name: string) =>
+    entry(name)
+      .locator('[aria-hidden] > span')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  // Running is filled and minimized is hollow.
+  expect(await fill('Restore Settings')).toBe('rgba(0, 0, 0, 0)');
+  expect(await fill('Minimize Projects')).toBe(
+    await entry('Minimize Projects').evaluate(
+      (el) => getComputedStyle(el).color,
+    ),
+  );
+  await page.goto('/');
+  await page.locator('#time').click();
+  const chosen = page.getByRole('button', { name: 'Local time' });
+  const mark = await chosen.evaluate((el) => [
+    getComputedStyle(el, '::after').backgroundColor,
+    getComputedStyle(el).color,
+  ]);
+  expect(mark[0]).toBe(mark[1]);
+});
+
 test('the corner grip fits its pointer and leaves Terminal usable', async ({
   page,
 }, info) => {

@@ -51,6 +51,12 @@
   border-top-color: currentColor;
   border-bottom: 0;
 }
+@media (forced-colors: active) {
+  .desk-menu .menu-trigger:not(:has(.desk-mark))::after {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+}
 .desk-date {
   margin-inline-start: auto;
   font: var(--lettering-s);

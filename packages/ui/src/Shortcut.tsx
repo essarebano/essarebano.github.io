@@ -31,7 +31,7 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
         {icon}
         {action && action !== 'Open' && (
           <span
-            className={`absolute bottom-0.5 left-2 box-border h-1 w-8 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
+            className={`forced-color-adjust-none forced-colors:text-[ButtonText] absolute bottom-0.5 left-2 box-border h-1 w-8 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
           />
         )}
       </span>
