@@ -114,6 +114,81 @@ test('Back to office stays clear of the guest panel on a short narrow screen', a
   expect(back.y).toBeGreaterThanOrEqual(login.y + login.height);
 });
 
+for (const [width, height, text] of [
+  [430, 320, 16],
+  [421, 400, 16],
+  [390, 664, 24],
+  [390, 844, 32],
+  [1366, 650, 32],
+  [430, 525, 16],
+  [600, 521, 16],
+  [320, 521, 16],
+  [320, 256, 16],
+  [320, 568, 32],
+  [640, 360, 16],
+  [844, 390, 16],
+  [844, 390, 24],
+  [1280, 800, 32],
+  [390, 844, 16],
+  [768, 1024, 16],
+  [1440, 900, 16],
+])
+  test(`login keeps both ways on in reach at ${width}x${height} with ${text}px text`, async ({
+    page,
+  }) => {
+    // A browser's own text size, which also counts in media queries.
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setFontSizes', {
+      fontSizes: { standard: text, fixed: text },
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.locator('#enter').dispatchEvent('click');
+    const guest = page.getByRole('link', { name: 'Continue as guest' });
+    const back = page.getByRole('button', { name: 'Back to office' });
+    await expect(guest).toBeVisible();
+    const box = (selector: string) =>
+      page.locator(selector).evaluate((el) => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        return { left, top, right, bottom };
+      });
+    const parts = await Promise.all(
+      ['.lock-time', '.account', '.back'].map(box),
+    );
+    parts.forEach((a, i) => {
+      expect(a.left).toBeGreaterThanOrEqual(0);
+      expect(a.right).toBeLessThanOrEqual(width);
+      for (const b of parts.slice(i + 1))
+        expect(
+          a.right <= b.left ||
+            b.right <= a.left ||
+            a.bottom <= b.top ||
+            b.bottom <= a.top,
+          JSON.stringify([a, b]),
+        ).toBe(true);
+    });
+    for (const control of [guest, back, page.locator('.lock-time')]) {
+      await control.scrollIntoViewIfNeeded();
+      // Rounding can leave a hundredth of a pixel outside.
+      await expect(control).toBeInViewport({ ratio: 0.99 });
+    }
+    // Ordinary screens show everything at once, with Back in its corner.
+    if (text === 16 && (height > 640 || width > 800)) {
+      expect(
+        await page
+          .locator('#login')
+          .evaluate((el) => el.scrollHeight - el.clientHeight),
+      ).toBe(0);
+      const { left, bottom } = await box('.back');
+      expect([left, height - bottom]).toEqual(
+        height > 520 ? [24, 24] : [10, 12],
+      );
+    }
+    await back.click();
+    await expect(page.locator('#room')).toBeVisible();
+  });
+
 test('room settings show every option on a landscape phone', async ({
   page,
 }) => {
