@@ -212,7 +212,9 @@ test('links that leave say so and stay real links', async ({
     route.fulfill({ body: 'GitHub' }),
   );
   await page.goto('/desktop.html');
+  await expect(button(page, 'Commands')).toBeVisible();
   await page.keyboard.press('Control+k');
+  await expect(field(page)).toBeFocused();
   const links = palette(page)
     .getByRole('group', { name: 'Links' })
     .getByRole('option');
