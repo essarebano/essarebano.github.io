@@ -26,11 +26,16 @@ import {
   hasStorageWarning,
   readGeometry,
   readPreferences,
+  readWallpaperOptions,
+  readWallpaperView,
   subscribeToStorage,
   writeGeometry,
   writePreferences,
+  writeWallpaperOptions,
+  writeWallpaperView,
   type Preferences,
 } from './storage';
+import { Wallpaper } from './Wallpaper';
 import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
@@ -114,6 +119,8 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [wallpaper, setWallpaper] = useState(readWallpaperView);
+  const [scene, setScene] = useState(readWallpaperOptions);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -462,6 +469,15 @@ function Desktop() {
         )}
       </header>
       <div className="desk-area" ref={stage}>
+        <Wallpaper
+          theme={preferences.theme}
+          view={wallpaper}
+          options={scene}
+          reduced={reduceMotion}
+          covered={Boolean(
+            active && (singleWindow || (active.maximized && !tiled)),
+          )}
+        />
         <nav
           className="desk-launcher"
           aria-label="Applications"
@@ -543,6 +559,16 @@ function Desktop() {
                   reset={resetFiles}
                   resetting={resetting}
                   change={changePreferences}
+                  wallpaper={wallpaper}
+                  changeWallpaper={(view) => {
+                    writeWallpaperView(view);
+                    setWallpaper(view);
+                  }}
+                  options={scene}
+                  changeOptions={(options) => {
+                    writeWallpaperOptions(options);
+                    setScene(options);
+                  }}
                 />
               );
           }
