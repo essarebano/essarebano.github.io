@@ -363,7 +363,13 @@ function setPlaying(playing) {
   refreshLabel('music');
   scene.refresh('music');
 }
+// Show music as paused while the device keeps it silent.
+audio.onMusicHeard((heard) => {
+  if (state.playing !== heard) setPlaying(heard);
+});
 function play() {
+  // This tap already restarted the music, so it should not pause it again.
+  if (audio.musicReturned()) return toast('♫  After Hours');
   if (!state.playing && audio.muted) return toast('Unmute sound to play music');
   function unavailable() {
     setPlaying(false);
@@ -1004,10 +1010,11 @@ function enter() {
   $('#toast').textContent = '';
   $('#room').inert = true;
   $('#room').classList.add('zoom');
+  // Interrupted music shows as paused, but would return with the next tap.
+  audio.music(false);
   if (state.playing) {
     state.playing = false;
     refreshLabel('music');
-    audio.music(false);
     if (state.reduceMotion) scene.refresh();
   }
   // Unlock audio on the user gesture, then sound the chord when the display powers up.

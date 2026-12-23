@@ -2,23 +2,41 @@ import { claimPlayback, resumeAudio } from '../resumeAudio';
 
 // Original synth patches. Audio starts only on a user gesture.
 let context, master, bus, timer, step, resuming, musicFailed;
+let musicHeard = () => {};
 export let muted = false;
 export function startAudio() {
   if (muted) return false;
+  // An interrupted context restarts only in a tap or key press. Trying at any
+  // other time would time out and end the music.
+  if (
+    context &&
+    context.state !== 'running' &&
+    navigator.userActivation?.isActive === false
+  )
+    return false;
   try {
+    // Claim before opening the context, so that it starts on the right route.
+    claimPlayback('office', true);
     if (!context) {
       context = new AudioContext();
       master = context.createGain();
       master.gain.value = 0.58;
       master.connect(context.destination);
+      const opened = context;
+      opened.onstatechange = () => {
+        if (opened === context && timer) musicHeard(opened.state === 'running');
+      };
     }
-    if (context.state !== 'running' && !resuming) {
+    // Every tap must ask for itself. Only the first one starts the timeout.
+    if (resuming) void context.resume().catch(() => {});
+    else if (context.state !== 'running') {
       resuming = resumeAudio(context)
         .catch(() => {
           const notify = musicFailed;
           music(false);
           void context.close().catch(() => {});
           context = null;
+          claimPlayback('office', false);
           notify?.();
         })
         .finally(() => {
@@ -29,12 +47,28 @@ export function startAudio() {
   } catch {
     // Sound may be unavailable in a browser with restricted media access.
     context = null;
+    claimPlayback('office', false);
     return false;
   }
 }
+// Leaving the page or locking the screen interrupts sound on an iPad, and it can
+// stay that way. Music and the hum last, so the next tap or key brings them back.
+let returned = -Infinity;
+function recover() {
+  if (!context || context.state === 'running' || !(timer || air)) return;
+  if (startAudio() && timer) returned = performance.now();
+}
+for (const type of ['touchend', 'click', 'keydown'])
+  document.addEventListener(type, recover, { capture: true, passive: true });
+/** Whether the current tap has just brought the music back. */
+export const musicReturned = () => performance.now() - returned < 700;
+/** Report when music that is playing stops or starts being heard. */
+export function onMusicHeard(listener) {
+  musicHeard = listener;
+}
 export function mute(off) {
   muted = off;
-  claimPlayback('music', Boolean(timer) && !off);
+  if (off) claimPlayback('office', false);
   if (!context) return;
   master.gain.setTargetAtTime(off ? 0 : 0.58, context.currentTime, 0.035);
 }
@@ -92,8 +126,6 @@ function bar() {
   });
 }
 export function music(play, onFailure) {
-  // Claim before starting so the context opens on the right route.
-  claimPlayback('music', play && !muted);
   if (timer) {
     clearInterval(timer);
     const old = bus;
@@ -103,16 +135,17 @@ export function music(play, onFailure) {
     musicFailed = null;
   }
   if (play) {
-    if (!startAudio()) {
-      claimPlayback('music', false);
-      return false;
-    }
+    if (!startAudio()) return false;
     musicFailed = onFailure;
     bus = context.createGain();
     bus.connect(master);
     step = 0;
     bar();
-    timer = setInterval(bar, 3200);
+    // The clock of an interrupted context stands still. Bars added meanwhile
+    // would all sound at once when it restarts.
+    timer = setInterval(() => {
+      if (context.state === 'running') bar();
+    }, 3200);
   }
   return true;
 }
@@ -207,7 +240,9 @@ export function hum(kind) {
     gain.gain.setTargetAtTime(0, gain.context.currentTime, 0.18);
     for (const source of sources) source.stop(gain.context.currentTime + 1);
   }
-  if (!kind || !startAudio()) return;
+  if (!kind || muted) return;
+  // Without a tap it waits in an interrupted context and starts with the rest.
+  if (!startAudio() && !context) return;
   const cold = kind === 'aircon';
   const gain = context.createGain(),
     filter = context.createBiquadFilter(),

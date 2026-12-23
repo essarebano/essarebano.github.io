@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound that stops when you leave the page returns with the next tap, without old notes piling up.
+
 - Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
 - Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.
 - Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.

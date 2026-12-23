@@ -115,3 +115,5 @@ He is an original character. Keep him that way: do not add characters, names, so
 ### Music
 
 Select the headphones on their stand to play or pause **After Hours**. **Mute sound** silences music, effects and the startup chord. The choice is remembered on the device. Select **Unmute sound** before starting a track. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+
+On an iPad or iPhone, every office sound asks for the playback audio session, so silent mode does not hide it. This can interrupt audio from another app, and **Mute sound** releases it. Leaving the page or locking the screen can interrupt sound. The headphones then show as paused, and the next tap or key press brings back the music and the hum.
