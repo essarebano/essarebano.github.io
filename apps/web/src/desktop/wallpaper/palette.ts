@@ -35,6 +35,12 @@ export const parts = [
 ] as const;
 
 /** Turns progress through the parts, from 0 to 5, into an hour of the day. */
+/**
+ * Where each theme starts, and where it stays under Reduce motion, counted in
+ * parts of the day from sunrise. Light is mid-morning and dark is early evening.
+ */
+export const starts = { light: 1.4, dark: 4.15 };
+
 export function hourAt(progress: number) {
   const { from, to } = parts[Math.floor(progress) % parts.length];
   return mix(from, to, progress % 1) % 24;

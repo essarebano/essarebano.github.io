@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
+import { Gradient } from './Gradient';
 import type { Preferences, WallpaperView } from './storage';
 import {
   dayOf,
@@ -10,16 +17,11 @@ import {
 } from './wallpaper/calendar';
 import { createFlat, height, width } from './wallpaper/flat';
 import { isHeld, optionKeys, type WallpaperOptions } from './wallpaper/options';
-import { parts } from './wallpaper/palette';
+import { parts, starts } from './wallpaper/palette';
 import type { Solid } from './wallpaper/solid';
 import { createWorld } from './wallpaper/world';
 
 const frame = 1000 / 12;
-/**
- * Where each theme starts, and where it stays under Reduce motion, counted in
- * parts of the day from sunrise. Light is mid-morning and dark is early evening.
- */
-const starts = { light: 1.4, dark: 4.15 };
 const day = parts.length;
 /** Seconds that one picture takes to dissolve into another moment */
 const dissolve = 0.9;
@@ -59,20 +61,38 @@ function fit(canvas: HTMLCanvasElement) {
   ] as const;
 }
 
-/** Living pixel art of Makati. Decorative, so it has no name. */
+/** The picture behind the desktop. Its time of day survives a new style. */
 export function Wallpaper({
+  view,
+  ...rest
+}: Omit<ComponentProps<typeof Makati>, 'last' | 'view'> & {
+  view: WallpaperView;
+}) {
+  const last = useRef<number>(undefined);
+  return view === 'gradient' ? (
+    <Gradient {...rest} last={last} />
+  ) : (
+    <Makati {...rest} view={view} last={last} />
+  );
+}
+
+/** Living pixel art of Makati. Decorative, so it has no name. */
+function Makati({
   theme,
   view,
   options,
   reduced,
   covered,
+  last,
 }: {
   theme: Preferences['theme'];
-  view: WallpaperView;
+  view: '2d' | '3d';
   options: WallpaperOptions;
   reduced: boolean;
   /** A full-size window hides the picture, so it can wait. */
   covered: boolean;
+  /** The time of day that the other wallpaper continues from */
+  last: RefObject<number | undefined>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // Every visit gets its own people, traffic and events.
@@ -134,6 +154,7 @@ export function Wallpaper({
     const clocked = options.time === 'clock';
     const held = isHeld(options);
     const draw = () => {
+      last.current = now.progress % day;
       const picture = world.draw(now.progress, now.seconds);
       const [wide, tall] = solid ? fit(element) : [width, height];
       if (element.width !== wide) element.width = wide;
@@ -208,7 +229,12 @@ export function Wallpaper({
       else if (reduced || first || reduced !== now.reduced)
         // A still picture shows an ordinary day unless the visitor chose an
         // event. The first random one can come on the day after it.
-        jump(starts[theme] + (reduced ? 0 : day), soft);
+        jump(
+          reduced
+            ? starts[theme]
+            : day + ((first && last.current) || starts[theme]),
+          soft,
+        );
       else if (
         event !== before?.event &&
         event !== 'random' &&
@@ -243,16 +269,16 @@ export function Wallpaper({
       };
     }
 
-    let last = performance.now();
+    let latest = performance.now();
     let frames = 0;
     let spent = 0;
     let waited = 0;
     // Animation frames stop by themselves while the page is hidden.
     let request = requestAnimationFrame(function tick(time) {
       request = requestAnimationFrame(tick);
-      const passed = time - last;
+      const passed = time - latest;
       if (passed < frame) return;
-      last = time;
+      latest = time;
       // Carry on from the same place after a pause or a slow frame.
       const seconds = Math.min(passed, frame * 3) / 1000;
       const sweep = now.ahead * Math.min(1, seconds * 2);
@@ -290,7 +316,7 @@ export function Wallpaper({
         setSolid(false);
     });
     return () => cancelAnimationFrame(request);
-  }, [world, solid, theme, options, reduced, covered, arrival]);
+  }, [world, solid, theme, options, reduced, covered, arrival, last]);
 
   // This runs after the frames above have stopped.
   useEffect(() => {

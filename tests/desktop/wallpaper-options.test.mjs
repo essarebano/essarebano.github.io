@@ -20,6 +20,11 @@ import {
   isWallpaperOptions,
   optionKeys,
 } from '../../apps/web/src/desktop/wallpaper/options.ts';
+import {
+  aquaSplash,
+  gradientAt,
+  paintOf,
+} from '../../apps/web/src/desktop/wallpaper/gradient.ts';
 import { createWorld } from '../../apps/web/src/desktop/wallpaper/world.ts';
 
 const pick = (more) => ({ ...defaultOptions, ...more });
@@ -153,4 +158,23 @@ test('calm streets are emptier and decorations follow the choice', () => {
   assert.ok(
     count({ christmas: 'on' }).boxes > count({ christmas: 'off' }).boxes,
   );
+});
+
+test('the pastel gradient follows the day without a jump', () => {
+  const light = (hour) =>
+    gradientAt(hour)
+      .flat()
+      .reduce((a, b) => a + b) / 9;
+  assert.match(paintOf(gradientAt(9)), /rgb\(133 206 209\)/, aquaSplash);
+  for (const hour of [6, 9, 14, 17.5])
+    assert.ok(light(hour) > 185, `${hour} is pastel`);
+  assert.ok(light(22) < 110, 'night is dark');
+  for (let hour = 0; hour < 24; hour += 0.05) {
+    const after = gradientAt((hour + 0.05) % 24);
+    gradientAt(hour).forEach((color, i) =>
+      color.forEach((channel, j) =>
+        assert.ok(Math.abs(channel - after[i][j]) < 9, `jump at ${hour}`),
+      ),
+    );
+  }
 });

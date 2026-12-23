@@ -53,13 +53,15 @@ The browser remembers these choices. A change dissolves into the new scene over 
 
 | Wallpaper setting | Choices, with the default first |
 | --- | --- |
-| Style | 3D or 2D pixel art |
+| Style | 3D pixel art, 2D pixel art or a plain pastel gradient |
 | Time of day | Day and night cycle, the visitor’s local time, or one held part of the day. The city keeps moving at a held hour, without small encounters. Random events change every five minutes. The theme only moves the cycle. |
 | Length of a day | 5, 10, 20 or 60 minutes, for the cycle only |
 | Weather | Changing, clear, rain, or rain and flood |
 | Event | Random, none or one event. In the cycle, a chosen event starts right away and comes back, with a rest between races and between repairs. |
 | Streets | Busy or calm |
 | Christmas decorations | In season, always or never |
+
+The gradient starts from Aqua Splash, PANTONE 14-4812, Pantone’s Color of the Year 2027. The code uses `#85ced1`, a widely listed match, because Pantone does not publish a hex value openly. The colors follow the same day and night cycle, local time or held hour, so only those two settings show with it. Moving between styles keeps the time of day in the cycle.
 
 | Hour | On the street |
 | --- | --- |
@@ -88,6 +90,7 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
 | `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and copies each frame to the canvas |
+| `Gradient.tsx`, `wallpaper/gradient.ts` | The pastel gradient and its colors for each hour |
 | `wallpaper/options.ts` | The choices in Settings and their defaults |
 | `wallpaper/calendar.ts` | Hours, events, weather, what the visitor chose and what it means for the street |
 | `wallpaper/life.ts` | Traffic, enforcers and people in motion, without pictures |

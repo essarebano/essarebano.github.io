@@ -107,12 +107,13 @@ export const readOfficeView = () =>
   ) ?? '3d';
 export const writeOfficeView = (view: OfficeView) =>
   writeRecord('office.view.v1', view);
-// The desktop wallpaper has its own 2D and 3D pictures.
-export type WallpaperView = '2d' | '3d';
+// The desktop shows Makati in 3D or 2D, or a plain gradient.
+export type WallpaperView = '2d' | '3d' | 'gradient';
 export const readWallpaperView = () =>
   readRecord(
     'wallpaper.view.v1',
-    (value): value is WallpaperView => value === '2d' || value === '3d',
+    (value): value is WallpaperView =>
+      value === '2d' || value === '3d' || value === 'gradient',
   ) ?? '3d';
 export const writeWallpaperView = (view: WallpaperView) =>
   writeRecord('wallpaper.view.v1', view);

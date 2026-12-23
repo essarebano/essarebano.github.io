@@ -62,6 +62,7 @@ export function Settings({
   resetting: boolean;
 }) {
   const [status, setStatus] = useState('');
+  const plain = wallpaper === 'gradient';
   return (
     <div className="desk-settings">
       <FieldRow label="Theme">
@@ -116,14 +117,17 @@ export function Settings({
           <select
             value={wallpaper}
             onChange={(event) =>
-              changeWallpaper(event.currentTarget.value === '2d' ? '2d' : '3d')
+              changeWallpaper(event.currentTarget.value as WallpaperView)
             }
           >
             <option value="3d">3D pixel art</option>
             <option value="2d">2D pixel art</option>
+            <option value="gradient">Pastel gradient</option>
           </select>
         </FieldRow>
         {optionKeys.map((key) => {
+          // A gradient has hours, but no streets or weather.
+          if (plain && key !== 'time' && key !== 'minutes') return;
           const [label, ...names] = texts[key];
           return (
             <FieldRow key={key} label={label}>
@@ -148,10 +152,10 @@ export function Settings({
           );
         })}
         <p>
-          In the cycle, a chosen event starts right away and the theme picks
-          morning or evening. Some events need their own hour: concerts and
-          marathons fill the evening, a fiesta the afternoon and Car-Free Sunday
-          the morning. Reduce motion shows one still picture.
+          {plain
+            ? 'The gradient starts from Aqua Splash, Pantone’s Color of the Year 2027. In the cycle, the theme picks morning or evening.'
+            : 'In the cycle, a chosen event starts right away and the theme picks morning or evening. Some events need their own hour: concerts and marathons fill the evening, a fiesta the afternoon and Car-Free Sunday the morning.'}{' '}
+          Reduce motion shows one still picture.
         </p>
         <Button
           onClick={() => {

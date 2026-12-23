@@ -11,10 +11,11 @@ const picture = (page: Page) =>
     let sum = 0;
     let print = 0;
     for (let i = 0; i < data.length; i++) {
-      sum += data[i];
+      // Alpha is always full, so it would hide how dark the picture is.
+      if (i % 4 < 3) sum += data[i];
       print = (print * 31 + data[i]) | 0;
     }
-    return { light: sum / data.length, print };
+    return { light: sum / (data.length * 0.75), print };
   });
 
 async function chooseTheme(page: Page, theme: 'Light' | 'Dark') {
@@ -191,4 +192,36 @@ test('unknown wallpaper settings fall back to the defaults', async ({
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Time of day')).toHaveValue('cycle');
   await expect(page.getByLabel('Event')).toHaveValue('random');
+});
+
+test('a pastel gradient replaces the city and keeps day and night', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Style').selectOption('gradient');
+  const wallpaper = page.locator('.desk-wallpaper');
+  await expect(wallpaper).toHaveAttribute('data-view', 'gradient');
+  await expect(page.getByLabel('Weather')).toHaveCount(0);
+  await expect(page.getByLabel('Length of a day')).toBeEnabled();
+  /** The average brightness of the colors */
+  const light = () =>
+    wallpaper.evaluate((element) => {
+      const colors =
+        getComputedStyle(element).backgroundImage.match(/\d+(?=[,) ])/g)!;
+      return colors.reduce((sum, one) => sum + Number(one), 0) / colors.length;
+    });
+  expect(await light()).toBeGreaterThan(170);
+  await page.getByLabel('Theme').selectOption('Dark');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(light, { timeout: 15_000 }).toBeLessThan(110);
+  await page.getByLabel('Time of day').selectOption('Morning');
+  await expect.poll(light, { timeout: 15_000 }).toBeGreaterThan(170);
+
+  await page.reload();
+  await expect(wallpaper).toHaveAttribute('data-view', 'gradient');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Style').selectOption('2d');
+  await expect(wallpaper).toHaveAttribute('data-view', '2d');
+  await expect(page.getByLabel('Weather')).toHaveCount(1);
 });
