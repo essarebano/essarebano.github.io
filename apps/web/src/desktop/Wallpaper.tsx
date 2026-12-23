@@ -36,6 +36,8 @@ const trial = 40;
 const slack = 1.35;
 /** Only a device that struggles from the start changes to 2D. */
 const trials = 5;
+/** Milliseconds to wait for a browser to say that its shaders are ready */
+const patience = 8000;
 
 /** A context on a real graphics card. Drawing 3D in software is too slow. */
 function graphics() {
@@ -143,16 +145,25 @@ function Makati({
       return;
     }
     let gone = false;
-    const drop = () => {
-      if (!gone) setSolid(false);
+    let failed = false;
+    const drop = (reason: unknown) => {
+      if (gone || failed) return;
+      failed = true;
+      console.warn('The 3D wallpaper stopped. Showing 2D.', reason);
+      setSolid(false);
     };
     setSolid(undefined);
     import('./wallpaper/solid')
       .then(async ({ createSolid }) => {
         if (gone) return;
         const made = createSolid(world, context, drop);
-        await made.warm().catch(drop);
-        if (gone) made.dispose();
+        // Some browsers may never answer. The first picture then waits instead.
+        await Promise.race([
+          made.warm().catch(drop),
+          new Promise((resolve) => setTimeout(resolve, patience)),
+        ]);
+        // A context that was lost meanwhile would only show a blank picture.
+        if (gone || failed) made.dispose();
         else setSolid(made);
       })
       .catch(drop);

@@ -28,6 +28,7 @@ import {
   readPreferences,
   readWallpaperOptions,
   readWallpaperView,
+  reducesMotion,
   subscribeToStorage,
   writeGeometry,
   writePreferences,
@@ -125,7 +126,9 @@ function Desktop() {
     subscribeToMotion,
     () => reducedMotion.matches,
   );
-  const reduceMotion = systemReduced || preferences.reduceMotion;
+  const reduceMotion = reducesMotion(preferences, systemReduced);
+  // Without this note, a still desktop looks broken.
+  const heldBySystem = reduceMotion && !preferences.reduceMotion;
   const [editor, setEditor] = useState<{ id: number; request: FileRequest }>();
   const editorSequence = useRef(0);
   const editorDirty = useRef(false);
@@ -196,7 +199,7 @@ function Desktop() {
     };
     const timer = window.setTimeout(finish, 650);
     function followMotion() {
-      if (reducedMotion.matches) finish();
+      if (reducesMotion(readPreferences(), reducedMotion.matches)) finish();
     }
     reducedMotion.addEventListener('change', followMotion);
     return () => {
@@ -555,6 +558,7 @@ function Desktop() {
             case 'settings':
               content = (
                 <Settings
+                  systemReduced={systemReduced}
                   preferences={preferences}
                   reset={resetFiles}
                   resetting={resetting}
@@ -604,6 +608,9 @@ function Desktop() {
       </div>
       {(showSwitcher || warning) && (
         <footer className="desk-status">
+          {showSwitcher && heldBySystem && !windows.length && (
+            <button onClick={() => launch('settings')}>Motion is off</button>
+          )}
           {showSwitcher && (
             <>
               <span>

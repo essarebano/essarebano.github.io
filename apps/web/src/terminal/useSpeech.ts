@@ -103,10 +103,7 @@ export function useSpeech(active: boolean, reduced: boolean) {
     stop();
     const audio = context.current;
     if (!active || document.hidden) return;
-    const animate =
-      !cue &&
-      !reduced &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate = !cue && !reduced;
     if (!audio) {
       if (animate) type(id, text, mood);
       return;

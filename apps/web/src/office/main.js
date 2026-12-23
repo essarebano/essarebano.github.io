@@ -26,6 +26,7 @@ import {
 } from './hamster/routine';
 import {
   readPreferences,
+  reducesMotion as followsDesktop,
   readOfficeView,
   writeOfficeView,
   readOfficeMotion,
@@ -48,7 +49,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function reducesMotion() {
   const animate = readOfficeMotion();
   return animate === undefined
-    ? reduced.matches || readPreferences().reduceMotion
+    ? followsDesktop(readPreferences(), reduced.matches)
     : !animate;
 }
 const initialTime = new Date();

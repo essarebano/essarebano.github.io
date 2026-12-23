@@ -43,6 +43,7 @@ const texts: Record<keyof WallpaperOptions, [string, ...string[]]> = {
 };
 
 export function Settings({
+  systemReduced,
   preferences,
   change,
   wallpaper,
@@ -52,6 +53,7 @@ export function Settings({
   reset,
   resetting,
 }: {
+  systemReduced: boolean;
   preferences: Preferences;
   change: (preferences: Preferences) => void;
   wallpaper: WallpaperView;
@@ -94,22 +96,41 @@ export function Settings({
           <option value="tiled">Tiled</option>
         </select>
       </FieldRow>
-      <FieldRow label="Reduce motion">
-        <input
-          type="checkbox"
-          checked={preferences.reduceMotion}
-          onChange={(event) =>
+      <FieldRow label="Motion">
+        <select
+          value={
+            preferences.reduceMotion
+              ? 'reduce'
+              : preferences.animate
+                ? 'animate'
+                : 'system'
+          }
+          aria-describedby={systemReduced ? 'motion-note' : undefined}
+          onChange={(event) => {
+            const choice = event.currentTarget.value;
             change({
               ...preferences,
-              reduceMotion: event.currentTarget.checked,
-            })
-          }
-        />
+              reduceMotion: choice === 'reduce',
+              animate: choice === 'animate',
+            });
+          }}
+        >
+          <option value="system">Same as this device</option>
+          <option value="reduce">Reduce motion</option>
+          <option value="animate">Always animate</option>
+        </select>
       </FieldRow>
+      {systemReduced && (
+        <p id="motion-note">
+          This device asks for reduced motion.{' '}
+          {preferences.animate
+            ? 'You chose to animate the desktop anyway.'
+            : 'The wallpaper, its events and windows stay still unless you choose Always animate.'}
+        </p>
+      )}
       <p>
         This browser remembers your settings. Window layout applies on larger
-        screens. Small screens show one app at a time. System motion preferences
-        also apply.
+        screens. Small screens show one app at a time.
       </p>
       <fieldset>
         <legend>Wallpaper</legend>

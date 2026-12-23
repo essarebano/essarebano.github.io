@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
 - Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound that stops when you leave the page returns with the next tap, without old notes piling up.
 
 - Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
