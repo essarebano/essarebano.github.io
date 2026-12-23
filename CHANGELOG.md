@@ -22,6 +22,10 @@
 
 - Terminal answers more recruiter questions and common misspellings, and says when a detail isn’t published. Every failed line offers a way to carry on, and screen readers hear each reply once. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
 - On touch screens, Terminal buttons no longer open the keyboard over the answer. [#80](https://github.com/essarebano/essarebano.github.io/issues/80)
+- Terminal shows its greeting and prompt on small and landscape phones, and keeps the prompt and the end of the reply above the keyboard. [#79](https://github.com/essarebano/essarebano.github.io/issues/79)
+
+- Apps on phones have one slim bar with **Home**, a menu named after the app, View and Commands. Buttons are at least 44px, and bars and menus keep clear of notches and larger browser text. [#79](https://github.com/essarebano/essarebano.github.io/issues/79)
+- The desktop asks before you leave while text is unsaved or saved for the session only. Choices made in two tabs no longer undo each other.
 
 - Every pull request scans all pages and main screens for WCAG 2.2 A and AA failures, and keeps the first homepage visit within 256 KiB. [#83](https://github.com/essarebano/essarebano.github.io/issues/83)
 

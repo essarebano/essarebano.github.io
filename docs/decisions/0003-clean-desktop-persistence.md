@@ -13,6 +13,6 @@ The owner approved links in [issue #81](https://github.com/essarebano/essarebano
 
 Links name only registered apps and documents. They never hold file names, text or commands, and any other address opens an empty desktop. The reason for a clean launch still holds, because a linked Terminal starts without the last visitor’s transcript.
 
-To get back to an empty desktop, choose Close all windows in the About PortfolioOS menu, on any screen. Show desktop, and Home on a phone, put the windows away and clear the address too, so the next refresh starts empty.
+To get back to an empty desktop, choose Close all windows, in the About PortfolioOS menu or in Commands on any screen. Show desktop, and Home on a phone, put the windows away and clear the address too, so the next refresh starts empty.
 
 On a phone, an app opened from a linked one leaves the link in place, so Back returns to the linked app and then to where the visitor came from. Home and Close all windows still clear the address.
