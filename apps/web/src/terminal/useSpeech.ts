@@ -9,6 +9,7 @@ import { typing } from './typing';
 export function useSpeech(active: boolean, reduced: boolean) {
   const revision = useRef(0);
   const context = useRef<AudioContext | null>(null);
+  const slept = useRef(false);
   const playback = useRef<AbortController | null>(null);
   const [sound, setSound] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -33,7 +34,9 @@ export function useSpeech(active: boolean, reduced: boolean) {
   }
   useLayoutEffect(() => {
     const hide = () => {
-      if (document.hidden) stop();
+      if (!document.hidden) return;
+      slept.current = true;
+      stop();
     };
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -54,6 +57,7 @@ export function useSpeech(active: boolean, reduced: boolean) {
       claimPlayback('voice', true);
       const audio = new AudioContext();
       context.current = audio;
+      slept.current = false;
       setSound(true);
       setFailed(false);
       void resumeAudio(audio).catch(() => {
@@ -101,8 +105,18 @@ export function useSpeech(active: boolean, reduced: boolean) {
     cue = false,
   ) {
     stop();
-    const audio = context.current;
     if (!active || document.hidden) return;
+    // After an iPad sleeps, its old context may not resume, or say that it is
+    // running and stay silent.
+    if (
+      context.current &&
+      (slept.current || context.current.state === 'interrupted')
+    ) {
+      void context.current.close().catch(() => {});
+      context.current = null;
+      enable();
+    }
+    const audio = context.current;
     const animate = !cue && !reduced;
     if (!audio) {
       if (animate) type(id, text, mood);

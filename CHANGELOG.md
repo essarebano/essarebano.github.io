@@ -4,7 +4,7 @@
 
 - Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
 - Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
-- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound that stops when you leave the page returns with the next tap, without old notes piling up.
+- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
 
 - Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
 - Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.

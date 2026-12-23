@@ -309,6 +309,50 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await expect(last(page)).toContainText('Storybook for documentation.');
 });
 
+test('Hammy is heard again after the device sleeps', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      asleep = false;
+      constructor() {
+        super();
+        Object.assign(window, {
+          sleep: async () => {
+            const hide = (hidden: boolean) => {
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value: hidden,
+              });
+              document.dispatchEvent(new Event('visibilitychange'));
+            };
+            hide(true);
+            this.asleep = true;
+            await super.suspend();
+            hide(false);
+          },
+        });
+      }
+      // WebKit can call a context running although it stays silent.
+      get state(): AudioContextState {
+        return this.asleep ? 'running' : super.state;
+      }
+      resume() {
+        return this.asleep ? Promise.resolve() : super.resume();
+      }
+    };
+  });
+  await open(page);
+  const peak = await outputMeter(page);
+  await discover(page);
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.evaluate(() =>
+    (window as unknown as { sleep(): Promise<void> }).sleep(),
+  );
+  await expect.poll(peak).toBeLessThan(0.0001);
+  await run(page, 'Tell me a joke');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
 test('a stalled audio device restores the full reply and permits another attempt', async ({
   page,
 }) => {
