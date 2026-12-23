@@ -315,7 +315,11 @@ export type Pose =
   /** One arm up, to hold traffic */
   | 'halt'
   /** One arm swings, to let traffic through */
-  | 'direct';
+  | 'direct'
+  /** Sits and waves with one hand */
+  | 'wave'
+  /** Leans forward with both arms, behind a car */
+  | 'push';
 export interface Place {
   x: number;
   y?: number;
@@ -342,14 +346,16 @@ export function drawPerson(
   const turn = phase * Math.PI * 2;
   const swing = Math.sin(turn);
   const running = pose === 'run';
-  const moving = running || pose === 'walk';
+  const pushing = pose === 'push';
+  const seated = pose === 'sit' || pose === 'wave';
+  const moving = running || pushing || pose === 'walk';
   const hop = running ? Math.abs(swing) * 0.9 : 0;
   const leg = 4.6 * tall;
-  const hip = pose === 'sit' ? 1.4 : pose === 'ride' ? 5.2 : leg + hop;
+  const hip = seated ? 1.4 : pose === 'ride' ? 5.2 : leg + hop;
   const cloth = wear.skirt ? skin : legs;
   list.at(x, y, z, heading, slant);
   for (const side of [-1, 1])
-    if (pose === 'sit') {
+    if (seated) {
       list.slope(1.8, hip - 1.1, side, 4, 1.4, 1.4, cloth, 0.96, 0.9);
       list.box(3.9, hip - 1.1, side, 1, 1.9, 1.3, wear.shoes);
     } else if (pose === 'ride') {
@@ -377,10 +383,10 @@ export function drawPerson(
       );
       list.box(step + 0.45, lift, side * 0.95, 2.2, 0.9, 1.3, wear.shoes);
     }
-  if (wear.skirt && pose !== 'sit' && pose !== 'ride')
+  if (wear.skirt && !seated && pose !== 'ride')
     list.slope(0, hip - 1.6, 0, 3.3, 2.4, 4, legs, 0.72, 0.8);
   const body = 3.9 * tall;
-  const bend = pose === 'ride' ? 1.1 : running ? 0.7 : 0;
+  const bend = pushing ? 1.8 : pose === 'ride' ? 1.1 : running ? 0.7 : 0;
   // Narrow at the waist and wide at the shoulders
   list.slope(0, hip, 0, 2.1, body, 2.9, top, 1.1, 1.4, bend);
   const neck = hip + body;
@@ -393,6 +399,22 @@ export function drawPerson(
       const up = shoulder + 1.8 + swing * 0.7;
       list.bar(bend, shoulder, z, 0.5, up, side * 2.9, 1.1, top);
       list.bar(0.5, up, side * 2.9, 0.8, up + 2.1, side * 2.4, 0.9, skin);
+    } else if (pose === 'wave' && side < 0) {
+      const wave = side * 3 + swing * 1.6;
+      list.bar(bend, shoulder, z, 0.4, shoulder + 1.6, side * 3, 1.1, top);
+      list.bar(0.4, shoulder + 1.6, side * 3, 0.6, shoulder + 4, wave, 1, skin);
+    } else if (pushing) {
+      list.bar(bend, shoulder, z, 3, shoulder - 0.8, side * 2, 1.1, top);
+      list.bar(
+        3,
+        shoulder - 0.8,
+        side * 2,
+        4.8,
+        shoulder - 0.6,
+        side * 2,
+        1,
+        skin,
+      );
     } else if (pose === 'ride') {
       list.bar(bend, shoulder, z, 1.9, shoulder - 1.7, z, 1.1, top);
       list.bar(
@@ -545,13 +567,13 @@ export function drawPerson(
     );
   }
   if (cover === 'raincoat') {
-    const from = hip - (pose === 'sit' || pose === 'ride' ? 0 : 2);
+    const from = hip - (seated || pose === 'ride' ? 0 : 2);
     list.slope(0, from, 0, 3.5, neck - from + 0.2, 4.6, gold, 0.8, 0.95, bend);
     if (pose !== 'ride')
       list.ball(head - 0.4, neck - 0.1, 0, 2.9, 3.4, 3.1, gold);
   } else if (cover === 'bag')
     list.box(0.4, neck + 3.6, 0, 3.8, 1.3, 3.2, wear.accent);
-  else if (cover === 'umbrella' && pose !== 'sit' && pose !== 'ride')
+  else if (cover === 'umbrella' && !seated && !pushing && pose !== 'ride')
     drawUmbrella(
       list,
       neck,

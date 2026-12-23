@@ -1,6 +1,5 @@
 import {
   clamp,
-  flood,
   paradeAt,
   paradeSeconds,
   raceHour,
@@ -1084,43 +1083,6 @@ export function drawCarFree(now: Now) {
       2.4,
       bunting[(i * 2) % 5],
     );
-}
-
-/** Brown water covers the avenue. It goes over the wheels, under the people. */
-export function drawFlood({ list, moment, seconds }: Now) {
-  const depth = flood(moment);
-  if (!depth) return;
-  list.at(0, 0, 0);
-  const water = packed('#7d8783');
-  const wide = 66 * Math.min(1, depth * 1.6);
-  const level = 0.4 + depth * 2;
-  list.box(86, level - 0.6, ayala.near - wide / 2, 732, 0.6, wide, water);
-  for (let i = 0; i < 90; i++) {
-    const x = wrap(chance(i) * 732 + seconds * 5, 732) - 280;
-    const z = ayala.near - chance(i + 50) * wide;
-    if (Math.sin(seconds * 2 + i) > -0.2)
-      list.box(x, level, z, 7 + chance(i + 9) * 8, 0.2, 0.9, packed('#b9c4c4'));
-  }
-}
-
-/** Streaks and splashes. The drops are drawn close to the ground they hit. */
-export function drawRain({ list, rain, seconds }: Now) {
-  if (!rain) return;
-  list.at(0, 0, 0);
-  const color = packed('#b6c6d4');
-  for (let i = 0; i < 620 * rain; i++) {
-    const speed = 170 + chance(i) * 90;
-    const y = 170 - wrap(chance(i + 500) * 190 + seconds * speed, 190);
-    const x = chance(i + 900) * 760 - 40 - (170 - y) * 0.15;
-    const z = 40 - chance(i + 300) * 430;
-    if (y > 0) list.box(x, y, z, 0.7, 7 + chance(i + 40) * 5, 0.7, color, 0.15);
-  }
-  for (let i = 0; i < 220 * rain; i++) {
-    const beat = Math.floor(seconds * 5 + chance(i) * 9);
-    const x = chance(i * 3 + beat) * 700 - 20;
-    const z = 30 - chance(i * 5 + beat) * 290;
-    list.box(x, 2, z, 2.2, 0.6, 1, color, 0.2);
-  }
 }
 
 /** Star lanterns, lights in the trees and carolers */

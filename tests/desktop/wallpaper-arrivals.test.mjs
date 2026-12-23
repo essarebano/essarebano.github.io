@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { placeOf } from '../../apps/web/src/desktop/wallpaper/life.ts';
 import { progressAt } from '../../apps/web/src/desktop/wallpaper/calendar.ts';
 import { boxSize } from '../../apps/web/src/desktop/wallpaper/list.ts';
 import {
@@ -59,7 +60,7 @@ const atHoist = ({ x, z }) =>
   Math.hypot(x - 410, z + 404) < 9 || (x > 600 && z < -270);
 
 const days = [
-  [plan('ordinary', { rain: { from: 13, to: 16.5 } })],
+  [plan('ordinary', { rain: { from: 13, to: 16.5, heavy: true } })],
   [plan('roadwork')],
   [plan('concert')],
   [plan('marathon'), plan('ordinary', { before: 'marathon' })],
@@ -85,7 +86,22 @@ for (const plans of days)
       );
       seen = Math.max(seen, now.size);
       const fair = (place) =>
-        !inView(place) || atDoor(place) || atRide(place) || atHoist(place);
+        !inView(place) ||
+        atDoor(place) ||
+        atRide(place) ||
+        atHoist(place) ||
+        inCar(place);
+      // Two people get out of a car with a drowned engine to push it.
+      const inCar = ({ x, y, z }) =>
+        y < -1 &&
+        world.life.lanes[3].movers.some((mover) => {
+          const car = placeOf(world.life.lanes[3], mover.along);
+          return (
+            mover.drowned &&
+            Math.abs(x - car.x - mover.long / 2) < mover.long / 2 &&
+            Math.abs(z - car.z) < 5
+          );
+        });
       // Cyclists and joggers who leave the avenue at 10:00 keep their place.
       const joined = ({ y, z }) => y < 1 && z < -186 && z > -252;
       if (before) {

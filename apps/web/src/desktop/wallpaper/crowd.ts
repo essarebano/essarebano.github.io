@@ -69,6 +69,10 @@ export interface Walker extends Position {
   prop?: Prop;
   key?: string;
   gone?: boolean;
+  /** Set out in a flood, with rolled trousers and the shoes in one hand */
+  barefoot?: boolean;
+  /** Has someone on their back who would rather stay dry */
+  carries?: boolean;
 }
 
 /** A bus, a jeepney or a train with its doors open */
@@ -89,6 +93,8 @@ export interface Street {
   shoppers: number;
   rain: number;
   sun: number;
+  /** Water on the avenue, from 0 to 1 */
+  flood: number;
   /** People may start to cross the avenue now */
   crossing: boolean;
   /** A race or a parade is in the way for a long time */
@@ -246,6 +252,9 @@ export function createCrowd(start = 1) {
       placeOfDoor(from),
       8.5 + chance(who + 0.4) * 4,
     );
+    one.barefoot = street.flood > 0.3 && chance(who + 0.47) < 0.6;
+    one.carries =
+      one.barefoot && role === 'casual' && chance(who + 0.93) < 0.14;
     people.push(one);
     if (riding) {
       one.state = 'aboard';
@@ -386,11 +395,8 @@ export function createCrowd(start = 1) {
           return false;
         }
       }
-      const speed = to.cross
-        ? Math.max(22, one.speed)
-        : wet
-          ? Math.max(22, one.speed)
-          : one.speed;
+      const quick = to.cross || wet ? Math.max(22, one.speed) : one.speed;
+      const speed = quick * (isWading(one, street.flood) ? 0.62 : 1);
       const reach = speed * left;
       turn(one, dx, dz, left);
       if (long > reach) {
@@ -568,6 +574,10 @@ export function createCrowd(start = 1) {
   };
 }
 export type Crowd = ReturnType<typeof createCrowd>;
+
+/** Whether someone stands in the water on Ayala Avenue */
+export const isWading = ({ y, z }: Position, flood: number) =>
+  flood > 0.6 && y < 1.4 && z < -166 && z > -262;
 
 const commuters: Role[] = ['student', 'office', 'nurse', 'casual', 'child'];
 export const poseOf = (one: Walker): Pose =>

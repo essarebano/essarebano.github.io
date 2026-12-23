@@ -73,6 +73,12 @@ export const cafe = [
 ];
 
 /** EDSA dips under Ayala Avenue. */
+/** The top of the water in the underpass, from empty to flooded */
+export const poolLevel = (depth: number) => -22.4 + depth * 17.6;
+/** Where traffic stops for the water, on both sides, and where it ends */
+export const shore = { north: -340, south: -104, edge: -124 };
+/** The flooded path beside the settlement, next to EDSA */
+export const flooded = { x: 588, from: -172, to: 14 };
 export const edsaHeight = (z: number) =>
   -22 * Math.min(ramp(-z, 110, 172), 1 - ramp(-z, 268, 335));
 

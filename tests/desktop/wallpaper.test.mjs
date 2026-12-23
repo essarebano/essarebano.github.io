@@ -268,7 +268,7 @@ test('a marathon starts at midnight and ends after sunrise', () => {
 });
 
 test('rain falls first and the flood drains after it', () => {
-  const wet = plan('ordinary', { rain: { from: 13, to: 16 } });
+  const wet = plan('ordinary', { rain: { from: 13, to: 16, heavy: true } });
   assert.equal(rainfall(at(12.9, wet)), 0);
   assert.equal(rainfall(at(14.5, wet)), 1);
   assert.equal(flood(at(13.2, wet)), 0);

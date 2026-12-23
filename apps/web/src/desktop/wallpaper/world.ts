@@ -6,6 +6,7 @@ import {
   rainfall,
   rulesFor,
   type Calendar,
+  underpass,
 } from './calendar.ts';
 import {
   chase,
@@ -14,9 +15,7 @@ import {
   drawConcert,
   drawEncounters,
   drawFiesta,
-  drawFlood,
   drawMarathon,
-  drawRain,
   drawRoadwork,
 } from './events.ts';
 import { drawHomes } from './homes.ts';
@@ -27,11 +26,12 @@ import {
   stallHours,
   sweepers,
   traffic,
+  pushers,
   trainAt,
   walkers,
   working,
 } from './life.ts';
-import { poseOf, type Prop } from './crowd.ts';
+import { poseOf, type Prop, type Walker } from './crowd.ts';
 import { chance, createList, packed, wrap } from './list.ts';
 import {
   ayala,
@@ -76,6 +76,15 @@ import {
   type Now,
 } from './props.ts';
 import { drawVehicle, type Vehicle } from './vehicles.ts';
+import {
+  drawCastaway,
+  drawFlood,
+  drawPuddles,
+  drawRain,
+  drawUnderpass,
+  drawWake,
+  floating,
+} from './water.ts';
 
 const geared: Role[] = ['child', 'dogStroller', 'dogWalker', 'taho', 'cyclist'];
 
@@ -137,7 +146,22 @@ export function createWorld({
           place.z += shift;
           const steer =
             Math.sign(shift) * Math.min(1, Math.abs(shift) / 5) * 0.42;
-          const slant = place.heading === 0 ? -steer : steer;
+          let slant = place.heading === 0 ? -steer : steer;
+          const lost = mover === life.brave();
+          if (lost) {
+            const drift = floating(now, place.z);
+            place.x += drift.x;
+            place.y = drift.y;
+            place.z += drift.z;
+            slant = drift.slant;
+            drawCastaway(
+              now,
+              place,
+              slant,
+              drift.free > 0.6,
+              kind === 'suv' ? 9.5 : 8.8,
+            );
+          }
           drawVehicle(
             list,
             kind as Vehicle,
@@ -147,10 +171,11 @@ export function createWorld({
               dark,
               braking,
               seconds,
-              hazard: stalled,
+              hazard: stalled || mover.drowned,
               wet: rain > 0.3,
             },
           );
+          if (place.heading < 2) drawWake(now, mover, place);
           if (stalled) {
             // Smoke over a vehicle that will not start
             list.at(place.x + long / 2 - 6, 8, place.z);
@@ -201,7 +226,25 @@ export function createWorld({
       const { role, seed: who } = one;
       const over = one.post?.cart ? undefined : cover(role, who);
       const phase = one.paced / (one.speed > 15 ? 12 : 7);
-      const wear = dressed(role, who);
+      const usual = dressed(role, who);
+      // Rolled trousers and bare feet
+      const wear = one.barefoot
+        ? { ...usual, skirt: true, shoes: usual.skin }
+        : usual;
+      if (one.barefoot && !geared.includes(role)) {
+        list.at(one.x, one.y, one.z, one.heading, one.slant);
+        for (const shoe of [0, 1])
+          list.box(
+            0.6 + shoe * 0.3,
+            2 + shoe * 0.7,
+            -3.2,
+            2,
+            0.8,
+            1,
+            usual.shoes,
+          );
+      }
+      if (one.carries) drawRide(now, one, who);
       drawPerson(
         list,
         wear,
@@ -864,6 +907,55 @@ export function createWorld({
     list.tube(6, 0.4 + 2 * food, 2, 1.4, 0.9 * food, 1.4, white, 'y', 0.4);
   }
 
+  /** Someone on the back of a friend, high above the water */
+  function drawRide({ list }: Now, at: Walker, who: number) {
+    const { x, y, z, heading, slant = 0 } = at;
+    const [fx, fz] = [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+    ][heading];
+    const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
+    drawPerson(
+      list,
+      dressed('student', who + 0.5),
+      {
+        x: x - (fx * ahead - fz * right) * 1.9,
+        y: y + 3.4,
+        z: z - (fx * right + fz * ahead) * 1.9,
+        heading,
+        slant,
+      },
+      'sit',
+    );
+  }
+
+  /** Two people push a car with a drowned engine out of the flood. */
+  function drawPushers(now: Now) {
+    const mover = life.towed();
+    if (!mover) return;
+    const back = placeOf(life.lanes[3], mover.along);
+    pushers.forEach((who, i) => {
+      const side = i ? 1 : -1;
+      now.person(
+        'casual',
+        who,
+        { x: back.x - 4.6, y: 0, z: back.z + side * 2.6, heading: 0 },
+        mover.speed > 0.5 ? 'push' : 'stand',
+        mover.along / 7 + i * 0.5,
+        {
+          // Out of the car, around it and back in
+          way: [
+            [back.x + 10, -4, back.z + side * 2],
+            [back.x + 10, 0, back.z + side * 6],
+            [back.x - 4, 0, back.z + side * 6],
+          ],
+        },
+      );
+    });
+  }
+
   /** A woven basket with a handle over it */
   function drawBasket(x: number, y: number, z: number, size: number) {
     const weave = packed('#c98f52');
@@ -939,8 +1031,11 @@ export function createWorld({
     drawFiesta(now);
     drawCarFree(now);
     drawChristmas(now);
+    drawPuddles(now);
     drawFlood(now);
+    drawUnderpass(now, life.drained());
     drawMovers(now);
+    drawPushers(now);
     drawEncounters(now);
     drawRain(now);
     crowd.end();
@@ -990,7 +1085,14 @@ export function createWorld({
     scene(total: number) {
       const moment = momentAt(plans, total, tempo);
       const { event, stage, before, patched } = moment.plan;
-      return [event, stage, before, patched, rainfall(moment)].join();
+      return [
+        event,
+        stage,
+        before,
+        patched,
+        rainfall(moment),
+        underpass(moment),
+      ].join();
     },
   };
 }

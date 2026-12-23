@@ -332,10 +332,17 @@ export function drawVehicle(
       const coat = wet ? 'raincoat' : undefined;
       for (let i = 0; i < (shared ? 2 : 1); i++) {
         const back = i ? 3.6 : shared ? -0.8 : 0;
+        const [fx, fz] = [
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+          [0, 1],
+        ][heading];
+        const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
         const place = {
-          x: x + (heading === 1 ? back : heading === 0 ? -back : 0),
+          x: x - (fx * ahead - fz * right) * back,
           y: y + i * 0.5,
-          z: z + (heading === 2 ? back : heading === 3 ? -back : 0),
+          z: z - (fx * right + fz * ahead) * back,
           heading,
           slant,
         };

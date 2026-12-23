@@ -1,9 +1,13 @@
 import {
+  flood,
   heat,
+  impassable,
+  isStorm,
   rainfall,
   repair,
   rulesFor,
   since,
+  underpass,
   type Moment,
   type Rules,
 } from './calendar.ts';
@@ -17,6 +21,7 @@ import {
   edsaHeight,
   paths,
   railway,
+  shore,
 } from './makati.ts';
 import { curve } from './palette.ts';
 import type { Role } from './people.ts';
@@ -137,6 +142,8 @@ export interface Mover {
   shift: number;
   /** Broken down, with the hazard lights on */
   stalled: boolean;
+  /** The engine drowned. It waits with the hazard lights on, or is pushed. */
+  drowned?: boolean;
   /** Seconds left at the bus stop. Undefined until it gets there. */
   dwell?: number;
   /** People who can still get on and off */
@@ -263,6 +270,10 @@ const speeds: Record<Foot, number> = {
   ride: 13,
 };
 
+/** Where the floating car ends up, in front of the underpass */
+export const adrift = { lane: 5, z: -146 };
+/** The two people who push a drowned car */
+export const pushers = [930, 931];
 /** The digger and the mixer work here, at the end of the closed stretch. */
 export const workSpot = repair.to - 16;
 const trainDoors = [-404, -393, -371, -360, -349, -327, -316, -305];
@@ -360,6 +371,16 @@ export function createLife(start = 1) {
   let today = -1;
   let broken: { mover: Mover; until: number } | undefined;
   let handled: object | undefined;
+  /** The one driver who thought that the water was not that deep */
+  let brave: Mover | undefined;
+  /** A car with a drowned engine on the avenue, and when the next one stops */
+  let towed: Mover | undefined;
+  let nextTow = 0;
+  let pushing = false;
+  /** Water covers the lowest part of EDSA. */
+  let blocked = false;
+  /** It rains too hard for the drains. */
+  let storm = false;
   /** Seconds until the next driver lets someone in */
   const patience = [0, 0, 0, 0];
 
@@ -405,17 +426,23 @@ export function createLife(start = 1) {
     const gang = id === 3 ? wanted : undefined;
     const busway = busways.includes(id);
     // In a jam, each lane of EDSA rolls for a while and then stops again.
-    const jam = closed || busway ? 0 : Math.max(0, (full - 0.7) / 0.3);
-    const rolling = main || Math.sin(clock * 0.42 + id * 1.9) > -0.35;
+    // Past the water the road is empty, and the last ones hurry out of it.
+    const leaving = !main && blocked;
+    const jam =
+      closed || busway || leaving ? 0 : Math.max(0, (full - 0.7) / 0.3);
+    const rolling =
+      main || leaving || Math.sin(clock * 0.42 + id * 1.9) > -0.35;
     const top = main ? 56 : 74;
     const cruise =
       (main && directed
         ? 50
         : rolling
           ? top - jam * (main ? 22 : 40)
-          : top - jam * (top - 3)) * rules.pace;
+          : top - jam * (top - 3)) *
+      (leaving ? Math.max(0.7, rules.pace) : rules.pace);
     const lines: number[] = [];
     if (main && !closed && !goes(id)) lines.push(stopLine(id));
+    if (!main && blocked) lines.push(waterLine(id < 7));
 
     // Beside a blocked lane, drivers take turns and let one vehicle in.
     const beside = main ? lanes[id ^ 1] : undefined;
@@ -430,8 +457,14 @@ export function createLife(start = 1) {
       const ahead = movers[i - 1];
       let gap = ahead ? ahead.along - front : Infinity;
       let limit = Infinity;
-      for (const line of lines)
-        if (front <= line) limit = Math.min(limit, line);
+      if (mover === brave) limit = adrift.z - north + mover.long / 2;
+      // Whoever is ahead of it still gets through.
+      else if (!brave || id !== adrift.lane || mover.along < brave.along)
+        for (const line of lines)
+          if (front <= line) limit = Math.min(limit, line);
+      if (mover === towed) limit = Math.min(limit, alongNear(436));
+      // Leave room for the people behind it.
+      if (ahead && ahead === towed) gap -= 9;
       if (id === 3 && !isCrew(mover) && rules.block) {
         const wall = alongNear(rules.block.from);
         if (front <= wall) limit = Math.min(limit, wall);
@@ -461,12 +494,16 @@ export function createLife(start = 1) {
       const hole = alongNear(repair.hole) - front;
       const careful =
         id === 3 && road.damage > 1 && !rules.block && hole > -40 && hole < 26;
-      const target = mover.stalled
-        ? 0
-        : Math.min(
-            Math.max(3, cruise * pace) * (careful ? 0.3 : 1),
-            Math.max(0, gap - (limit - front === gap ? 1 : 5)) * 1.6,
-          );
+      const helped = pushers.every((who) => crowd.here('casual' + who));
+      const target =
+        mover.stalled || (mover === towed && !(helped && pushing))
+          ? 0
+          : mover === towed
+            ? Math.min(6, Math.max(0, gap - 5))
+            : Math.min(
+                Math.max(3, cruise * pace) * (careful ? 0.3 : 1),
+                Math.max(0, gap - (limit - front === gap ? 1 : 5)) * 1.6,
+              );
       mover.braking = target < mover.speed - 1 || target < 2;
       mover.speed +=
         (target - mover.speed) * Math.min(1, seconds * (gap < 8 ? 6 : 2.5));
@@ -532,13 +569,16 @@ export function createLife(start = 1) {
     const spread = busway
       ? 420
       : (150 * Math.max(0.04, 1 - full)) / rules.traffic;
-    const wait = heavy ? 6 : 9 + chance(seed) * spread;
+    const daring =
+      id === adrift.lane && blocked && storm && !brave ? 'car' : undefined;
+    const wait = heavy || daring ? 6 : 9 + chance(seed) * spread;
     if (!closed && room > wait && (!main || isClear(id))) {
       if (heavy) convoy = convoy.slice(1);
       const from = main ? fleet : highway;
       enter(
         lanes[id],
         heavy ??
+          daring ??
           (busway ? 'bus' : from[Math.floor(chance(seed + 0.5) * from.length)]),
         cruise,
       );
@@ -555,8 +595,13 @@ export function createLife(start = 1) {
     const line =
       main && !beside.some((id) => rules.closed.includes(id) || goes(id))
         ? stopLine(beside[0])
-        : Infinity;
-    const top = (main ? 50 : 62) * (1 - full * 0.25) * rules.pace;
+        : !main && blocked
+          ? waterLine(x < edsa.middle)
+          : Infinity;
+    const top =
+      (main ? 50 : 62) *
+      (1 - full * 0.25) *
+      (!main && blocked ? Math.max(0.7, rules.pace) : rules.pace);
     movers.forEach((mover, i) => {
       const front = mover.along + mover.long;
       const ahead = movers[i - 1];
@@ -582,6 +627,9 @@ export function createLife(start = 1) {
       enter(target, chance(seed + 0.5) > 0.75 ? 'delivery' : 'motorcycle', top);
   }
 
+  /** Where traffic from the north or from the south stops for the water */
+  const waterLine = (southbound: boolean) =>
+    southbound ? shore.north - north : south - shore.south;
   const stopLine = (id: number) =>
     id < 2 ? alongFar(crossing + 16) : alongNear(crossing - 16);
   /** The lights, or the enforcers, first give people a turn. */
@@ -700,7 +748,10 @@ export function createLife(start = 1) {
       broken = undefined;
     }
 
-    const full = traffic(hour) * rules.traffic;
+    wade(moment, rules);
+    const water = Math.max(flood(moment), underpass(moment));
+    // Everyone is on the road at once when it floods.
+    const full = Math.max(traffic(hour), water * 0.96) * rules.traffic;
     const rain = rainfall(moment);
     const sun = heat(moment);
     const stops = [stopAt(3, 'busAvenue'), stopAt(4, 'busTerminal')];
@@ -718,7 +769,11 @@ export function createLife(start = 1) {
       stops: [...stops, ...railway.tracks.map(platform)].filter(
         (stop) => stop !== undefined,
       ),
-      shut: rules.closed.includes(3) || rules.block ? ['busAvenue'] : [],
+      flood: flood(moment),
+      shut: [
+        ...(rules.closed.includes(3) || rules.block ? ['busAvenue'] : []),
+        ...(blocked && !stops[1] ? ['busTerminal'] : []),
+      ],
     };
     lanes.forEach((target, id) => {
       const { use, movers } = target;
@@ -745,6 +800,59 @@ export function createLife(start = 1) {
     resident.step(seconds, lanes[0], rules);
     if (!instant) crowd.step(seconds, street);
     return street;
+  }
+
+  /** What the water does to the traffic */
+  function wade(moment: Moment, rules: Rules) {
+    const depth = underpass(moment);
+    const { rain } = moment.plan;
+    const raining =
+      rain === 'flood' ||
+      (typeof rain === 'object' && since(moment, rain.to) < 0);
+    storm = isStorm(moment) && raining && rainfall(moment) > 0;
+    if (brave && !lanes[adrift.lane].movers.includes(brave)) brave = undefined;
+    if (!brave && storm && depth > impassable)
+      // The first car in line drives on. Nobody follows it.
+      brave = lanes[adrift.lane].movers.find(
+        ({ kind, along, long }) =>
+          (kind === 'car' || kind === 'suv') &&
+          along + long < waterLine(true) &&
+          along > -long,
+      );
+    blocked = depth > impassable;
+    if (brave) {
+      brave.drowned =
+        depth > impassable &&
+        brave.along + brave.long / 2 > adrift.z - north - 2;
+      if (!storm && depth <= impassable) brave = undefined;
+    }
+
+    const deep = flood(moment);
+    if (towed && pushing) {
+      const gone = !lanes[3].movers.includes(towed);
+      const front = towed.along + towed.long;
+      if (deep < 0.3 || gone || front > alongNear(430)) {
+        pushing = false;
+        // They get back in before the engine starts.
+        nextTow = clock + 4;
+      }
+      return;
+    }
+    if (clock < nextTow) return;
+    if (towed) {
+      towed.drowned = false;
+      towed = undefined;
+      nextTow = clock + 25;
+      return;
+    }
+    if (deep < 0.6 || rules.block || rules.closed.length) return;
+    towed = lanes[3].movers.find(
+      ({ kind, along, long }) =>
+        (kind === 'car' || kind === 'taxi') &&
+        along > alongNear(crossing + 14) &&
+        along + long < alongNear(busStops.avenue - 60),
+    );
+    if (towed) towed.drowned = pushing = true;
   }
 
   /** Brings the digger or the mixer when there is work for it. */
@@ -836,6 +944,23 @@ export function createLife(start = 1) {
     step: (seconds: number, moment: Moment) => void step(seconds, moment),
     /** Seconds on the clock that the trains keep */
     time: () => clock,
+    /** The car that floats in the underpass, and the one that is pushed */
+    brave: () => (brave?.drowned ? brave : undefined),
+    towed: () => (pushing ? towed : undefined),
+    /** Whether the last car has left the road in front of the water */
+    drained: () =>
+      blocked &&
+      lanes.every(
+        ({ use, way, movers }, id) =>
+          (use !== 'drive' && use !== 'filter') ||
+          way[0][2] !== north ||
+          movers.every(
+            (mover) =>
+              mover === brave ||
+              mover.along + mover.long <= waterLine(true) + 1 ||
+              id < 4,
+          ),
+      ),
     /** Whether vehicles have a red light and people may cross */
     crossing: () => signal() === 'stop',
     /** Whether enforcers direct the crossing, and the lane that they let go */
@@ -843,7 +968,9 @@ export function createLife(start = 1) {
     /** Fills the picture as if this moment had been going on for a while. */
     settle(moment: Moment) {
       for (const target of lanes) target.movers = [];
-      broken = undefined;
+      broken = brave = towed = undefined;
+      nextTow = 0;
+      pushing = false;
       road.damage = 0;
       road.parked = undefined;
       today = -1;

@@ -80,12 +80,15 @@ The gradient starts from Aqua Splash, PANTONE 14-4812, Pantone’s Color of the 
 | Marathon | The start arch goes up in the afternoon. The race starts at midnight and closes the near lanes until after sunrise. |
 | Fiesta | A parade with a band, dancers and giants closes the near lanes in the afternoon. |
 | Car-Free Sunday | People walk, run and cycle on the avenue from 6:00 to 10:00. |
-| Rain | Umbrellas and raincoats come out, some people run with a bag overhead, and the avenue floods. |
+| Rain | Umbrellas and raincoats come out, some people run with a bag overhead, and puddles stay until they dry. |
+| Heavy rain, about half of the showers | Water covers the avenue and closes the EDSA underpass until it drains. |
 | Christmas season | Lanterns, a tree and carolers show from September to 10 January by the visitor’s clock. |
 
 A big event comes about every other day. Small encounters, such as a loose dog or a jeepney that breaks down, fill the days between. Each visit gets different people, vehicles and events.
 
 Traffic keeps to the right and never overlaps within a lane. Motorcycles squeeze between the lanes and wait at the front. In heavy traffic the lights only blink. Four enforcers let one lane at a time pour through the crossing, which Filipinos call *buhos*, and then let people cross. Some people push a dog in a baby stroller. A guard always patrols the lawn, so nobody flies a kite.
+
+The flood tells a story, which the owner chose on 23 December 2026. The underpass fills first. Once the water is deep, all traffic on EDSA stops in a long line on each side and enforcers put up barriers. The first car in line drives in anyway, floats and turns slowly while its driver waves from the roof under an umbrella. A truck backs up to the water, lays its hoses and pumps. On the avenue, traffic crawls, two people get out and push a car with a drowned engine, some walk barefoot with their shoes in one hand, and a few carry a friend. Riders wait under the railway. Children float on old tires beside the settlement while a grown-up watches. When the water is gone, the driver climbs back in and everyone leaves the way they came.
 
 The shapes are few but right: `box`, `slope` for anything that narrows or leans, `bar` between two points, and round `tube` and `ball`. Wheels are round and stand on the road. People have a round head, shoulders wider than the waist, and legs and arms that swing from the hip and the shoulder. They turn step by step, and vehicles steer into the next lane.
 
@@ -105,6 +108,7 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 | `wallpaper/list.ts` | The shared list of shapes, lights and leaves |
 | `wallpaper/makati.ts`, `homes.ts` | The city, the village and the settlement |
 | `wallpaper/world.ts`, `events.ts`, `props.ts`, `people.ts`, `vehicles.ts` | Everything that moves or changes |
+| `wallpaper/water.ts` | Rain, puddles, the flood and everyone who deals with it |
 | `wallpaper/palette.ts`, `sky.ts` | Colors for each hour and the sky |
 | `wallpaper/flat.ts`, `solid.ts` | The 2D picture and the 3D picture. Only `solid.ts` loads three.js. |
 
