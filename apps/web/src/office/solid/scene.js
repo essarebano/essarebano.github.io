@@ -60,11 +60,16 @@ function enlarger() {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
   scene.add(quad);
   let art, width, height;
+  // Nothing to blend when the page itself enlarges the art by a whole number
+  let direct = false;
   return {
     resize(renderer, columns, rows, w, h) {
       renderer.setSize(w, h, false);
       [width, height] = [w, h];
       art?.dispose();
+      art = null;
+      direct = w === columns && h === rows;
+      if (direct) return;
       art = new T.FramebufferTexture(columns, rows);
       art.magFilter = art.minFilter = T.LinearFilter;
       uniforms.map.value = art;
@@ -72,6 +77,10 @@ function enlarger() {
       uniforms.zoom.value.set(w / columns, h / rows);
     },
     render(renderer, room, view) {
+      if (direct) {
+        renderer.render(room, view);
+        return;
+      }
       const { x, y } = uniforms.size.value;
       renderer.setViewport(0, 0, x, y);
       renderer.setScissor(0, 0, x, y);
@@ -273,7 +282,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     // Within reach of a whole number of screen pixels, frame the room to match.
     const screen = h * devicePixelRatio;
     const exact = screen / Math.max(1, Math.round(screen / pixels));
-    if (exact >= pixels * 0.97 && exact <= pixels * 1.03) pixels = exact;
+    const fits = exact >= pixels * 0.97 && exact <= pixels * 1.03;
+    if (fits) pixels = exact;
     height = pixels / Math.SQRT2;
     const columns = Math.round(pixels * aspect),
       rows = Math.round(pixels);
@@ -281,8 +291,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       renderer,
       columns,
       rows,
-      Math.max(columns, Math.round(w * devicePixelRatio)),
-      Math.max(rows, Math.round(screen)),
+      fits ? columns : Math.max(columns, Math.round(w * devicePixelRatio)),
+      fits ? rows : Math.max(rows, Math.round(screen)),
     );
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.

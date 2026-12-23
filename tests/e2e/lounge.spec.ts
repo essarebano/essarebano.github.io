@@ -79,15 +79,17 @@ test('the 3D room turns a quarter at a time with buttons and arrow keys', async 
   expect(errors).toEqual([]);
 });
 
-test('the far side of the 3D room takes taps, and the login leads back to the desk', async ({
-  page,
-}) => {
-  const errors = await open(page, '3d');
+async function turnRound(page: Page) {
   const right = page.getByRole('button', { name: 'Rotate right' });
   await right.press('Enter');
   await right.press('Enter');
-  await page.clock.runFor(1500);
+  await page.clock.runFor(800);
   await facing(page, 2);
+}
+
+test('the far side of the 3D room takes taps', async ({ page }) => {
+  const errors = await open(page, '3d');
+  await turnRound(page);
 
   // The far side answers to taps where its objects are drawn.
   await tap(page, ...((await at(page, 'cabinet')) as [number, number]));
@@ -97,13 +99,25 @@ test('the far side of the 3D room takes taps, and the login leads back to the de
 
   await tap(page, ...((await at(page, 'bag')) as [number, number]));
   await expect(object(page, 'bag')).toHaveAttribute('aria-expanded', 'true');
+  expect(errors).toEqual([]);
+});
 
+test('the login leads back to the desk from the far side of the 3D room', async ({
+  page,
+}) => {
+  const errors = await open(page, '3d');
+  // Turn at once. Another test covers the movement.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('body')).toHaveClass(/reduce-motion/);
+  await turnRound(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('body')).not.toHaveClass(/reduce-motion/);
   // Starting the computer from behind still ends at the login.
   await page.locator('#enter').press('Enter');
   await page.clock.runFor(2500);
   await expect(page.locator('#loginButton')).toBeVisible();
   await page.locator('.back').press('Enter');
-  await page.clock.runFor(1500);
+  await page.clock.runFor(700);
   await facing(page, 0);
   expect(errors).toEqual([]);
 });
