@@ -1,5 +1,5 @@
 import { chairPose, launch } from './chair.js';
-import { breath, dizzyLoop, touchdown } from './dedenne/mood.js';
+import { breath, dizzyLoop, touchdown } from './hamster/mood.js';
 
 // Particles are a pure function of time, so both rooms show the same burst
 // and a paused or late frame never loses count. Positions are room pixels
@@ -128,6 +128,7 @@ export function effects(motion, now) {
 
 const star = ['..#..', '..#..', '#####', '.###.', '.#.#.'];
 const smallStar = ['.#.', '###', '.#.'];
+const temper = ['.#.#.', '##.##', '.....', '##.##', '.#.#.'];
 const z = ['####', '..#.', '.#..', '####'];
 const smallZ = ['###', '.#.', '###'];
 const breathOut = [
@@ -147,7 +148,7 @@ export function marks({ mood, age }) {
     ]) {
       const p = ((age / breath + 1 - start) % 1) / 0.5;
       if (age / breath > start && p < 1)
-        add(rows, 21 + 6 * p + 2 * sin(p * 7), 38 + 20 * p, '#fff1c4');
+        add(rows, 20 + 6 * p + 2 * sin(p * 7), 36 + 20 * p, '#fff1c4');
     }
   if (mood === 'startled' && age < 520) {
     const reach = 5 * out(Math.min(1, age / 200));
@@ -158,6 +159,9 @@ export function marks({ mood, age }) {
     ])
       add(rows, u + Math.sign(u) * reach, h + reach, '#fff3a8');
   }
+  // His temper throbs over one ear while he stamps.
+  if (mood === 'cross' && age < 2640)
+    add(temper, 19, 41 + (age % 440 < 220 ? 1 : 0), '#ff5f56');
   if (mood === 'dizzy')
     for (let i = 0; i < 3; i++) {
       const a = 2 * PI * ((age / dizzyLoop) * 0.8 + i / 3);
@@ -177,7 +181,7 @@ export function marks({ mood, age }) {
         add(
           p > 0.7 ? breathOut[2] : rows,
           13 + 20 * out(p),
-          17 - 3 * p,
+          20 - 3 * p,
           '#fff4dc',
         );
     });

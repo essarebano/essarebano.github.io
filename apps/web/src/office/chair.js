@@ -10,7 +10,7 @@ import {
   ink,
   metal,
 } from './pixel.js';
-import { anchor, cell, columns, restYaw, touchdown } from './dedenne/mood.js';
+import { anchor, cell, columns, restYaw, touchdown } from './hamster/mood.js';
 
 export const seat = P(141, 0, 115);
 const turn = 2 * Math.PI;
@@ -124,7 +124,7 @@ export function beginMotion(previous, kind) {
 }
 
 const still = { angle: 0, lift: 0, offset: 0, sink: 0 };
-/** Draw the chair, with one cell of Dedenne's sprite sheet on the cushion. */
+/** Draw the chair, with one cell of the hamster's sprite sheet on the cushion. */
 export function chair(ctx, sheet, frame, hop = 0, pose = still) {
   const { angle, sink } = pose;
   const lift = Math.round(pose.lift),

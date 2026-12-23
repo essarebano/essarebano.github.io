@@ -328,28 +328,28 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   const body = page.locator('body');
   const chair = (kind: string) =>
     expect(body).toHaveAttribute('data-chair', kind);
-  const dedenne = (mood: string) =>
-    expect(body).toHaveAttribute('data-dedenne', mood);
-  await dedenne('asleep');
+  const hamster = (mood: string) =>
+    expect(body).toHaveAttribute('data-hamster', mood);
+  await hamster('asleep');
   await interact(page, 256, 236);
   await chair('nudge');
-  await dedenne('startled');
+  await hamster('startled');
   await page.clock.fastForward(150);
   await interact(page, 250, 201);
   await chair('spin');
-  await dedenne('startled');
+  await hamster('startled');
   await page.clock.fastForward(200);
   await interact(page, 256, 236);
   await chair('flight');
-  await dedenne('braced');
+  await hamster('braced');
   await page.clock.fastForward(1600);
   // With the seat in the air the same hotspot is now above the desk.
   await page.mouse.move(...point(page, 252, 121));
   await expect(page.locator('#tooltip')).toContainText('Spin chair');
   await page.clock.fastForward(1999);
-  await dedenne('braced');
+  await hamster('braced');
   await page.clock.fastForward(1);
-  await dedenne('dizzy');
+  await hamster('dizzy');
   await page.clock.fastForward(399);
   await chair('flight');
   await page.clock.fastForward(1);
@@ -364,23 +364,23 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   }
   await page.clock.fastForward(4000);
   await chair('still');
-  await dedenne('dizzy');
+  await hamster('dizzy');
   await page.clock.fastForward(3000);
-  await dedenne('awake');
+  await hamster('cross');
   await page.clock.fastForward(3400);
-  await dedenne('sigh');
+  await hamster('sigh');
   await page.clock.fastForward(1800);
-  await dedenne('asleep');
+  await hamster('asleep');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(body).toHaveClass(/reduce-motion/);
   await interact(page, 256, 236);
   await chair('nudge');
   await expect(page.locator('#toast')).toContainText('nudge');
-  await dedenne('startled');
+  await hamster('startled');
   await page.clock.fastForward(1100);
-  await dedenne('awake');
+  await hamster('cross');
   await page.clock.fastForward(5200);
-  await dedenne('asleep');
+  await hamster('asleep');
   await expect(body).toHaveAttribute('data-tones', '18');
 });
 
@@ -624,7 +624,7 @@ test('office animation stays inside powered screens and follows reduced motion',
   expect(Object.values(await changes())).not.toContain(true);
 });
 
-test('the chair and Dedenne swivel above stationary casters and settle back at rest', async ({
+test('the chair and Hammy swivel above stationary casters and settle back at rest', async ({
   page,
 }) => {
   await page.clock.install({ time: new Date(2026, 5, 1, 9) });
@@ -640,7 +640,7 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
     await page.clock.fastForward(ms);
     return sampleRoom(page, {
       headrest: [232, 192, 30, 14],
-      dedenne: [240, 226, 28, 34],
+      hamster: [240, 226, 28, 34],
       wheels: [215, 286, 74, 30],
     });
   };
@@ -651,11 +651,11 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
   const spinning = await capture(300);
   expect(spinning.wheels).toEqual(still.wheels);
   expect(spinning.headrest).not.toEqual(still.headrest);
-  expect(spinning.dedenne).not.toEqual(still.dedenne);
+  expect(spinning.hamster).not.toEqual(still.hamster);
   const settled = await capture(1250);
   expect(settled.wheels).toEqual(still.wheels);
   // Startled fur fills the same spot with a different face.
-  expect(settled.dedenne).not.toEqual(still.dedenne);
+  expect(settled.hamster).not.toEqual(still.hamster);
   // Once the dizzy stars clear, the chair is back where it started.
   const asleep = await capture(9000);
   expect(asleep.headrest).toEqual(still.headrest);
@@ -666,7 +666,7 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
   await expect(page.locator('body')).toHaveClass(/reduce-motion/);
   const startled = await capture(100);
   expect(await capture(400)).toEqual(startled);
-  expect((await capture(9000)).dedenne).not.toEqual(startled.dedenne);
+  expect((await capture(9000)).hamster).not.toEqual(startled.hamster);
 });
 
 async function loadDiorama(page: Page) {
@@ -798,7 +798,7 @@ for (const view of ['3d', '2d'] as const) {
   });
 }
 
-test('Dedenne changes expression in 3D and a flight survives a switch to 2D', async ({
+test('Hammy changes expression in 3D and a flight survives a switch to 2D', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -807,7 +807,7 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   await loadDiorama(page);
   await model;
   const body = page.locator('body');
-  // The chair itself keeps still with reduced motion, so only Dedenne can
+  // The chair itself keeps still with reduced motion, so only Hammy can
   // change these pixels.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(body).toHaveClass(/reduce-motion/);
@@ -825,10 +825,10 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   const asleep = await seat();
   expect(asleep.equals(await seat())).toBe(true);
   await push();
-  await expect(body).toHaveAttribute('data-dedenne', 'startled');
+  await expect(body).toHaveAttribute('data-hamster', 'startled');
   expect(asleep.equals(await seat())).toBe(false);
   await page.clock.fastForward(9000);
-  await expect(body).toHaveAttribute('data-dedenne', 'asleep');
+  await expect(body).toHaveAttribute('data-hamster', 'asleep');
   expect(asleep.equals(await seat())).toBe(true);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -840,10 +840,10 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   await page.clock.fastForward(1000);
   await page.getByRole('button', { name: 'Switch to 2D view' }).click();
   await expect(body).toHaveAttribute('data-view', '2d');
-  await expect(body).toHaveAttribute('data-dedenne', 'braced');
+  await expect(body).toHaveAttribute('data-hamster', 'braced');
   await page.clock.fastForward(3000);
   await expect(body).toHaveAttribute('data-chair', 'still');
-  await expect(body).toHaveAttribute('data-dedenne', 'dizzy');
+  await expect(body).toHaveAttribute('data-hamster', 'dizzy');
   expect(errors).toEqual([]);
 });
 

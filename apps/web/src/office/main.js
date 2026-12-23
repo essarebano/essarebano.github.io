@@ -14,7 +14,7 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { moodAt, plushPose, touchdown } from './dedenne/mood';
+import { moodAt, plushPose, touchdown } from './hamster/mood';
 import {
   readPreferences,
   readOfficeView,
@@ -435,13 +435,16 @@ let pushPoint;
 let chairStep = 0;
 let chairTimer;
 let moodTimer;
-document.body.dataset.dedenne = 'asleep';
-// Dedenne reacts, recovers and dozes off again on its own schedule.
+document.body.dataset.hamster = 'asleep';
+// The hamster reacts, complains and dozes off again on its own schedule.
 function followMood() {
   const { mood, next } = moodAt(state.push, performance.now());
-  if (document.body.dataset.dedenne !== mood) {
-    document.body.dataset.dedenne = mood;
-    if (mood === 'sigh' && phase === 'room' && !document.hidden) audio.sigh();
+  if (document.body.dataset.hamster !== mood) {
+    document.body.dataset.hamster = mood;
+    if (phase === 'room' && !document.hidden) {
+      if (mood === 'cross') audio.scold();
+      if (mood === 'sigh') audio.sigh();
+    }
     scene.restChair();
   }
   clearTimeout(moodTimer);
@@ -526,7 +529,7 @@ const targets = {
   gamepad: ['Game controller', ...gamepadCenter, playRace],
   ps4: ['Play on PS4', ...consoleCenter, playRace],
   handheld: ['Steam Deck', ...handheld, toggleDeck],
-  chair: ['Spin chair with Dedenne', seat[0], seat[1] - 60, spinChair],
+  chair: ['Spin chair with Hammy', seat[0], seat[1] - 60, spinChair],
 };
 const deskDevices = ['computer', 'laptop', 'keyboard', 'portrait'];
 function label(key) {

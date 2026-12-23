@@ -109,7 +109,7 @@ async function seedGuestFiles(page: Page) {
   );
 }
 
-test('a guest Projects folder takes precedence and its postcard cannot unlock Dedenne', async ({
+test('a guest Projects folder takes precedence and its postcard cannot unlock Hammy', async ({
   page,
 }) => {
   await seedGuestFiles(page);
@@ -117,7 +117,7 @@ test('a guest Projects folder takes precedence and its postcard cannot unlock De
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   const output = page.getByRole('log').locator('.output').last();
-  const companion = page.getByRole('button', { name: 'Open Dedenne' });
+  const companion = page.getByRole('button', { name: 'Open Hammy' });
   await input.fill('cat Projects/.postcard');
   await input.press('Enter');
   await expect(output).toHaveText('Visitor note');

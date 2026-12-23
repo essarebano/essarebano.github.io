@@ -1,16 +1,16 @@
-// Render apps/web/src/office/dedenne/sheet.png from the plush's 3D model.
+// Render the sprite sheet and login portrait in apps/web/src/office/hamster/ from the hamster's 3D model.
 // Run `pnpm sprites` after changing model.js or the poses in mood.js.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync, crc32 } from 'node:zlib';
-import { dedenne, palette } from '../apps/web/src/office/dedenne/model.js';
+import { hamster, palette } from '../apps/web/src/office/hamster/model.js';
 import {
   anchor,
   cell,
   cells,
   columns,
   plushPose,
-} from '../apps/web/src/office/dedenne/mood.js';
+} from '../apps/web/src/office/hamster/mood.js';
 
 const samples = 4;
 // The room looks down at 30 degrees, so height shrinks and depth moves down.
@@ -22,8 +22,8 @@ const light = [-0.42, 0.78, 0.46];
 const names = Object.keys(palette);
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((n, i) => Math.round(n + (b[i] - n) * t));
-const shadow = [124, 34, 60],
-  shine = [255, 226, 120];
+const shadow = [92, 40, 72],
+  shine = [255, 214, 150];
 // Every colour gets a shaded, plain and lit tone, plus a crease line.
 export const colors = [
   [0, 0, 0],
@@ -32,39 +32,37 @@ export const colors = [
     const [shade, glint] =
       name === 'coal'
         ? [
-            [38, 22, 44],
-            [190, 176, 190],
+            [24, 16, 34],
+            [168, 150, 176],
           ]
         : [shadow, shine];
-    return [mix(base, shade, 0.34), base, mix(base, glint, 0.34)];
+    return [
+      mix(base, shade, name === 'milk' ? 0.22 : 0.34),
+      base,
+      mix(base, glint, name === 'milk' ? 0.1 : 0.3),
+    ];
   }),
   rgb(palette.ink),
-  mix(rgb(palette.fur), shadow, 0.72),
+  mix(rgb(palette.brown), shadow, 0.6),
 ];
 // Facial features seen from the front, drawn on whole pixels. Seen from the
 // side they fall back to the model's own artwork.
 const glyphs = {
-  closed: ['#....#', '##..##', '.####.'],
-  blink: ['######'],
-  half: ['#####', '.###.'],
-  open: ['.##.', '#w##', '####', '####', '.##.'],
-  wide: [
-    '..###..',
-    '.#www#.',
-    '#wwwww#',
-    '#ww#ww#',
-    '#wwwww#',
-    '.#www#.',
-    '..###..',
-  ],
-  squeezed: ['##...', '..##.', '....#', '..##.', '##...'],
-  smile: ['#.#.#', '.#.#.'],
-  happy: ['#.....#', '.#www#.', '.#ttt#.', '..###..'],
+  closed: ['#...#', '.###.'],
+  blink: ['#####'],
+  half: ['####', '.#w#'],
+  open: ['.##.', '##w#', '####', '.##.'],
+  wide: ['.####.', '#wwww#', '#w##w#', '#w##w#', '#wwww#', '.####.'],
+  squeezed: ['##..', '..##', '##..'],
+  frown: ['.##.', '#..#'],
+  shout: ['.###.', '#w#w#', '#ttt#', '.###.'],
   gasp: ['.##.', '#rr#', '#rr#', '.##.'],
   sigh: ['.#.', '#r#', '.#.'],
   grit: ['#######', '#w#w#w#', '#######'],
   wavy: ['.##..##', '#..##..'],
-  nose: ['##'],
+  nose: ['ppp', '.p.'],
+  cross: ['##..', '..##'],
+  up: ['.##.', '#..#'],
 };
 const outline = colors.length - 2,
   crease = colors.length - 1;
@@ -76,7 +74,7 @@ export function renderCell({ mood, age, yaw }) {
   const owner = new Int16Array(size * size).fill(-1);
   const lit = new Float32Array(size * size);
   const pose = { ...plushPose(mood, age), hop: 0, tremble: 0 };
-  const { position, normal, parts, features } = dedenne(pose);
+  const { position, normal, parts, features } = hamster(pose);
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   const turned = (list, i) => [
@@ -87,15 +85,24 @@ export function renderCell({ mood, age, yaw }) {
   const stamps = [];
   for (const [name, at] of Object.entries(features)) {
     const kind =
-      name === 'nose' ? name : name === 'mouth' ? pose.mouth : pose.eyes;
+      name === 'nose'
+        ? name
+        : name === 'mouth'
+          ? pose.mouth
+          : /Brow/.test(name)
+            ? pose.brow
+            : pose.eyes;
     const [x, y, z] = turned(at, 0);
+    // Paws cover his nose while he washes.
+    if (mood === 'groom' && name === 'nose' && pose.hands[0] < 7) continue;
     const aside = Math.atan2(at[0], at[2]) + yaw;
     if (glyphs[kind] && Math.cos(aside) > 0.55)
       stamps.push({
         name,
-        // Eyes squeeze towards the nose, so mirror one of them.
+        kind,
+        // Eyes and brows angle towards the nose, so mirror one of each.
         rows: glyphs[kind].map((row) =>
-          name === 'left' && kind === 'squeezed'
+          /^left/.test(name) && ['squeezed', 'cross'].includes(kind)
             ? [...row].reverse().join('')
             : row,
         ),
@@ -172,7 +179,8 @@ export function renderCell({ mood, age, yaw }) {
       const i = x + y * cell;
       const l = best.l / best.n;
       const name = names.find((key) => palette[key] === part.color);
-      const plain = part.group === 'face' || ['ink', 'cheek'].includes(name);
+      const plain =
+        part.group === 'face' || name === 'ink' || part.group === 'strap';
       const tone = plain ? 1 : l < 0.12 ? 0 : l > 0.8 ? 2 : 1;
       out[i] = 1 + names.indexOf(name) * 3 + tone;
       group[i] = part.flat ? 'body' : part.group;
@@ -183,19 +191,37 @@ export function renderCell({ mood, age, yaw }) {
     w: 'white',
     r: 'mouth',
     t: 'tongue',
+    p: 'pink',
   };
-  for (const { rows, x, y } of stamps)
-    rows.forEach((row, v) =>
-      [...row].forEach((mark, u) => {
-        if (mark === '.') return;
-        const i =
+  const plain = (name) => 2 + names.indexOf(name) * 3;
+  const black = [-1, 0, 1].map((tone) => plain('coal') + tone);
+  const thin = ['closed', 'blink', 'squeezed', 'cross', 'up'];
+  for (const { name, kind, rows, x, y } of stamps) {
+    const marks = rows.flatMap((row, v) =>
+      [...row].flatMap((mark, u) => {
+        if (mark === '.') return [];
+        const at =
           Math.round(x - row.length / 2) +
           u +
           (Math.round(y - rows.length / 2) + v) * cell;
-        out[i] = 2 + names.indexOf(inks[mark]) * 3;
-        group[i] = 'body';
+        return [[at, mark]];
       }),
     );
+    // Ink vanishes on the black patch, so lines there are brown and an open
+    // eye gets a brown rim.
+    const patch = /^left/.test(name);
+    if (patch && !thin.includes(kind))
+      for (const [at] of marks)
+        for (const near of [at - 1, at + 1, at - cell, at + cell])
+          if (black.includes(out[near])) out[near] = plain('brown') + 1;
+    for (const [at, mark] of marks) {
+      out[at] =
+        patch && thin.includes(kind) && black.includes(out[at])
+          ? plain('brown') + 1
+          : plain(inks[mark]);
+      group[at] = 'body';
+    }
+  }
   const base = out.slice();
   const around = [
     [1, 0],
@@ -268,11 +294,38 @@ export function encodePng({ width, height, pixels }) {
   ]);
 }
 
-export const sheetPath = fileURLToPath(
-  new URL('../apps/web/src/office/dedenne/sheet.png', import.meta.url),
-);
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const png = encodePng(renderSheet());
-  writeFileSync(sheetPath, png);
-  console.log(`${cells.length} frames, ${(png.length / 1024).toFixed(1)} KB`);
+/** The login portrait. Large square pixels stay crisp at any size. */
+export function renderPortrait() {
+  const sprite = renderCell({ mood: 'cross', age: 0, yaw: 0.12 });
+  const size = 60,
+    scale = 8,
+    left = anchor[0] - size / 2,
+    top = anchor[1] - 42;
+  const width = size * scale;
+  const pixels = Uint8Array.from(
+    { length: width * width },
+    (_, i) =>
+      sprite[
+        left +
+          Math.floor((i % width) / scale) +
+          (top + Math.floor(i / width / scale)) * cell
+      ],
+  );
+  return { width, height: width, pixels };
 }
+
+const file = (name) =>
+  fileURLToPath(
+    new URL(`../apps/web/src/office/hamster/${name}.png`, import.meta.url),
+  );
+export const sheetPath = file('sheet'),
+  portraitPath = file('portrait');
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  for (const [path, image] of [
+    [sheetPath, renderSheet()],
+    [portraitPath, renderPortrait()],
+  ]) {
+    const png = encodePng(image);
+    writeFileSync(path, png);
+    console.log(`${path}, ${(png.length / 1024).toFixed(1)} KB`);
+  }

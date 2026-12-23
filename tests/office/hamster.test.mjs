@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import {
   colors,
+  portraitPath,
+  renderPortrait,
   renderSheet,
   sheetPath,
-} from '../../scripts/render-dedenne.mjs';
+} from '../../scripts/render-hamster.mjs';
 import { beginMotion, chairPose } from '../../apps/web/src/office/chair.js';
 import { effects, marks } from '../../apps/web/src/office/effects.js';
-import { dedenne } from '../../apps/web/src/office/dedenne/model.js';
+import { hamster } from '../../apps/web/src/office/hamster/model.js';
 import {
   cell,
   cells,
@@ -19,13 +21,13 @@ import {
   plushPose,
   spriteCell,
   touchdown,
-} from '../../apps/web/src/office/dedenne/mood.js';
+} from '../../apps/web/src/office/hamster/mood.js';
 
 const turn = 2 * Math.PI;
 const from = (kind, previous) => beginMotion(previous, kind);
 
-test('the committed sprite sheet matches the 3D model', () => {
-  const file = readFileSync(sheetPath);
+function readPng(path) {
+  const file = readFileSync(path);
   const data = [];
   let colours;
   for (let at = 8; at < file.length;) {
@@ -36,23 +38,41 @@ test('the committed sprite sheet matches the 3D model', () => {
       colours = [...file.subarray(at + 8, at + 8 + size)];
     at += size + 12;
   }
-  const rows = inflateSync(Buffer.concat(data));
-  const { width, height, pixels } = renderSheet();
-  assert.deepEqual(
-    [file.readUInt32BE(16), file.readUInt32BE(20)],
-    [width, height],
-  );
-  assert.deepEqual(colours, colors.flat(), 'Colours differ. Run pnpm sprites.');
-  const different = new Map();
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      if (rows[y * (width + 1) + 1 + x] !== pixels[y * width + x]) {
-        const frame = `${Math.floor(x / cell)}, ${Math.floor(y / cell)}`;
-        different.set(frame, (different.get(frame) ?? 0) + 1);
-      }
-  // Allow for rounding in another JavaScript engine's trigonometry.
-  for (const [frame, count] of different)
-    assert.ok(count < 3, `Frame ${frame} differs. Run pnpm sprites.`);
+  return {
+    size: [file.readUInt32BE(16), file.readUInt32BE(20)],
+    colours,
+    rows: inflateSync(Buffer.concat(data)),
+  };
+}
+
+test('the committed sprite sheet and portrait match the 3D model', () => {
+  for (const [path, image, block] of [
+    [sheetPath, renderSheet(), cell],
+    // The portrait repeats each pixel 8 times in both directions.
+    [portraitPath, renderPortrait(), 8],
+  ]) {
+    const { size, colours, rows } = readPng(path);
+    const { width, height, pixels } = image;
+    assert.deepEqual(size, [width, height]);
+    assert.deepEqual(
+      colours,
+      colors.flat(),
+      'Colours differ. Run pnpm sprites.',
+    );
+    const different = new Map();
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        if (rows[y * (width + 1) + 1 + x] !== pixels[y * width + x]) {
+          const frame = `${Math.floor(x / block)}, ${Math.floor(y / block)}`;
+          different.set(frame, (different.get(frame) ?? 0) + 1);
+        }
+    // Allow for rounding in another JavaScript engine's trigonometry.
+    if (path === portraitPath)
+      assert.ok(different.size < 3, 'Portrait differs. Run pnpm sprites.');
+    else
+      for (const [frame, count] of different)
+        assert.ok(count < 3, `Frame ${frame} differs. Run pnpm sprites.`);
+  }
 });
 
 test('no frame is clipped by its cell', () => {
@@ -99,7 +119,7 @@ test('a quick second push takes over from the current angle', () => {
   assert.equal(spin.target, turn);
 });
 
-test('Dedenne reacts, recovers and falls asleep again with a sigh', () => {
+test('the hamster reacts, complains and falls asleep again with a sigh', () => {
   const moods = (kind) => {
     const seen = [];
     let next = 0;
@@ -110,18 +130,26 @@ test('Dedenne reacts, recovers and falls asleep again with a sigh', () => {
     }
     return seen;
   };
-  assert.deepEqual(moods('nudge'), ['startled', 'awake', 'sigh', 'asleep']);
+  assert.deepEqual(moods('nudge'), [
+    'startled',
+    'cross',
+    'groom',
+    'sigh',
+    'asleep',
+  ]);
   assert.deepEqual(moods('spin'), [
     'startled',
     'dizzy',
-    'awake',
+    'cross',
+    'groom',
     'sigh',
     'asleep',
   ]);
   assert.deepEqual(moods('flight'), [
     'braced',
     'dizzy',
-    'awake',
+    'cross',
+    'groom',
     'sigh',
     'asleep',
   ]);
@@ -139,7 +167,7 @@ test('the sprite turns through every heading with the chair', () => {
     assert.equal(seen.size, headings);
     for (const i of seen) assert.equal(cells[i].mood, mood);
   }
-  for (const mood of ['asleep', 'dizzy', 'awake', 'sigh'])
+  for (const mood of ['asleep', 'dizzy', 'cross', 'groom', 'sigh'])
     for (let age = 0; age < 9000; age += 37)
       assert.equal(cells[spriteCell(mood, age)].mood, mood);
 });
@@ -173,8 +201,8 @@ test('every pose fits the 3D buffers and stays finite', () => {
   );
   const capacity = Number(source.match(/capacity = (\d+)/)[1]);
   for (const mood of new Set(cells.map((c) => c.mood)))
-    for (const age of [0, 640, 1000, 2800]) {
-      const { position, normal } = dedenne(plushPose(mood, age));
+    for (const age of [0, 110, 330, 640, 1000, 2800]) {
+      const { position, normal } = hamster(plushPose(mood, age));
       assert.ok(position.length / 3 <= capacity, `${mood} at ${age}`);
       assert.ok([...position, ...normal].every(Number.isFinite));
     }

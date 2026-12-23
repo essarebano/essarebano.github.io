@@ -1,4 +1,4 @@
-import { Dedenne } from './Dedenne';
+import { Hamster } from './Hamster';
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
 import type { Duel } from './hands-art';
@@ -14,9 +14,9 @@ interface Props {
   discovery: FileResult['discovery'];
   play: boolean;
   controls: boolean;
-  /** Letters in the prompt, which Dedenne watches. */
+  /** Letters in the prompt, which Hammy watches. */
   typed: number;
-  /** The latest throw, while a match with Dedenne is on. */
+  /** The latest throw, while a match with Hammy is on. */
   duel?: Duel;
   counting: boolean;
 }
@@ -82,7 +82,7 @@ export function TerminalActions({
       {progress && (
         <section className="companion-panel" aria-label="Terminal companion">
           {enabled && (
-            <Dedenne
+            <Hamster
               mood={mood}
               play={play}
               controls={controls}
@@ -96,7 +96,7 @@ export function TerminalActions({
             <div className="terminal-choices">
               {!enabled ? (
                 <button type="button" onClick={openCompanion}>
-                  Open Dedenne
+                  Open Hammy
                 </button>
               ) : (
                 <>
@@ -109,14 +109,14 @@ export function TerminalActions({
                     · {progress.count}/7
                   </span>
                   <button type="button" onClick={toggleSound}>
-                    {speech.sound ? 'Mute Dedenne' : 'Turn sound on'}
+                    {speech.sound ? 'Mute Hammy' : 'Turn sound on'}
                   </button>
                   {progress.count === 7 && (
                     <button
                       type="button"
-                      onClick={() => runShortcut('Pet Dedenne')}
+                      onClick={() => runShortcut('Pet Hammy')}
                     >
-                      Pet Dedenne
+                      Pet Hammy
                     </button>
                   )}
                   <button
@@ -126,7 +126,7 @@ export function TerminalActions({
                       focusPrompt();
                     }}
                   >
-                    Close Dedenne
+                    Close Hammy
                   </button>
                 </>
               )}
@@ -172,7 +172,7 @@ export function TerminalActions({
                   <div className="terminal-choices">
                     {progress.hint ? (
                       <>
-                        <span>Deh-neh? A clue in Projects.</span>
+                        <span>Squeak? A clue in Projects.</span>
                         <button
                           type="button"
                           onClick={() =>

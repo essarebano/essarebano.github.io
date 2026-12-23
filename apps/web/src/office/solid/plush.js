@@ -1,15 +1,15 @@
 import * as T from 'three';
-import { dedenne, palette } from '../dedenne/model';
-import { plushPose } from '../dedenne/mood';
+import { hamster, palette } from '../hamster/model';
+import { plushPose } from '../hamster/mood';
 import { heightScale } from './parts';
 
 // One room unit spans this many sprite pixels, so both views agree on size.
 const pixel = Math.SQRT1_2;
 export const capacity = 14000;
-// The lamp's amber light would otherwise turn cream felt brown.
-const pale = new Set([palette.cream, palette.belly, palette.white]);
+// The lamp's amber light would otherwise turn white fur brown.
+const pale = new Set([palette.milk, palette.white]);
 
-/** Dedenne as a soft solid. Call the result to pose it for a moment. */
+/** The hamster as a soft solid. Call the result to pose it for a moment. */
 export function plush(parent, x, y, z) {
   const geometry = new T.BufferGeometry();
   for (const name of ['position', 'normal', 'color'])
@@ -34,7 +34,7 @@ export function plush(parent, x, y, z) {
   parent.add(mesh);
   const tint = new T.Color();
   function shape(pose) {
-    const { position, normal, parts } = dedenne(pose);
+    const { position, normal, parts } = hamster(pose);
     const color = new Float32Array(position.length);
     for (const part of parts) {
       tint.set(part.color);
@@ -55,7 +55,7 @@ export function plush(parent, x, y, z) {
     // The chair turns at full speed, but limbs need only 30 shapes a second.
     if (last?.mood === mood && age >= last.age && age < last.age + 30) return;
     last = { mood, age };
-    // Dedenne sleeps most of the time. A breath only stretches the plush, so
+    // The hamster sleeps most of the time. A breath only stretches the plush, so
     // scale one sleeping shape instead of rebuilding and uploading it all day.
     const dozing = mood === 'asleep' && age > 200;
     const next = dozing

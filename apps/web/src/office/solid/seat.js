@@ -1,5 +1,5 @@
 import { chairPose } from '../chair';
-import { plushAt } from '../dedenne/mood';
+import { plushAt } from '../hamster/mood';
 import { group, box, rod, drum, shadow, ball } from './parts';
 import { burst } from './burst';
 
@@ -49,14 +49,14 @@ export function seat(root, state, repaint) {
   }
   box(back, 0, 11, -4, 5, 25, 4, chrome, 1.5);
   shadow(swivel, 0, 43, 5, 36, 24);
-  // Draw the room first. Dedenne's model hops onto the seat once it arrives.
+  // Draw the room first. The hamster hops onto the seat once it arrives.
   let poseToy;
   import('./plush')
     .then(({ plush }) => {
       poseToy = plush(swivel, 0, 43, 6);
       repaint();
     })
-    .catch((error) => console.error('Dedenne could not load', error));
+    .catch((error) => console.error('The hamster could not load', error));
   const drift = burst(root, state, [141, 2, 115]);
   return () => {
     const now = performance.now();

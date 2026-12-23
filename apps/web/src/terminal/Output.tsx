@@ -52,7 +52,7 @@ export function Prompt({
       <span className="prompt-path" title={cwd}>
         {label}
       </span>
-      {companion && <span className="prompt-mode">dedenne</span>}
+      {companion && <span className="prompt-mode">hammy</span>}
       <span className="prompt-symbol">%</span>
     </span>
   );
@@ -205,7 +205,7 @@ function Neofetch({ entry }: { entry: Entry }) {
   );
 }
 
-/** Whether Dedenne is still saying the count before a throw. */
+/** Whether Hammy is still saying the count before a throw. */
 export const isCounting = (duel?: Duel, partial?: string) =>
   Boolean(duel?.mine && partial !== undefined && partial.length < chant.length);
 
@@ -228,7 +228,7 @@ export function CommandOutput({
     case 'cancelled':
       return null;
     case 'answer':
-      // Dedenne plays in its own drawing. Otherwise two hands do.
+      // Hammy plays in his own drawing. Otherwise two hands do.
       if (entry.duel && !entry.mood)
         return (
           <div className="terminal-answer">
@@ -244,7 +244,7 @@ export function CommandOutput({
           {entry.art && <Art text={gallery[entry.art].join('\n')} />}
           {entry.mood && (
             <strong>
-              Dedenne
+              Hammy
               {/* Its mood would give the throw away. */}
               {!isCounting(entry.duel, partial) && ' · ' + entry.mood}{' '}
             </strong>

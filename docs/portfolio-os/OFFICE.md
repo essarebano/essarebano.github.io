@@ -30,7 +30,7 @@ Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illu
 
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The TV briefly confirms the power change. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. Tap the chair or hamster once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
 
 ### The racing game
 
@@ -45,19 +45,21 @@ Nothing moves until you choose **Start**, including with reduced motion. The rac
 
 `race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
 
-### Dedenne and the chair
+### Hammy and the chair
 
-Dedenne sleeps on the seat and turns with the chair in both views.
+Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big round body, a small face, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. He naps on the seat and turns with the chair in both views. [Watch him](evidence/office/hammy.gif).
 
 | Push | Reaction |
 | --- | --- |
-| Nudge | Startled, then blinks |
-| Spin | Startled, briefly dizzy, then blinks |
-| Flight | Braces on the armrests, lands dizzy, then blinks |
+| Nudge | Startled, then cross |
+| Spin | Startled, briefly dizzy, then cross |
+| Flight | Braces on the armrests, lands dizzy, then cross |
 
-Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and dust marks the landing. The chair respects the sound and motion settings. With reduced motion, Dedenne changes expression but nothing moves.
+When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and dust marks the landing. The chair and his squeaks respect the sound and motion settings. With reduced motion, he changes expression but nothing moves.
 
-`dedenne/model.js` defines the plush once and `dedenne/mood.js` holds its poses and timing. The 3D room draws the model directly. After changing either file, run `pnpm sprites` to render the 2D sprite sheet again. A unit test fails if the sheet is out of date.
+`hamster/model.js` defines his body once and `hamster/mood.js` holds his poses and timing. The 3D room draws the model directly. After changing either file, run `pnpm sprites` to render the 2D sprite sheet and login portrait again. A unit test fails if either is out of date.
+
+He is an original character. Keep him that way: do not add characters, names, sounds or artwork that belong to someone else, including fan art of them.
 
 ### Music
 

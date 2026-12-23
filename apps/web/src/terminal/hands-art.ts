@@ -22,7 +22,7 @@ export const reveal = beat * 3;
 /** When a throw, or getting ready for one, comes to rest. */
 export const settled = (duel: Duel) => (duel.mine ? reveal + 2000 : beat * 2);
 export const count = ['Rock…', 'Rock… paper…', 'Rock… paper… scissors!'];
-/** Dedenne says the count before its reply, which holds back the reveal. */
+/** Hammy says the count before his reply, which holds back the reveal. */
 export const chant = count[2] + ' ';
 
 const { abs, floor, hypot, max, min, PI, round, sin, cos, sqrt } = Math;
@@ -195,7 +195,7 @@ export function hands({ yours, mine, won }: Duel, t: number): Run<Role>[][] {
   return art.runs();
 }
 
-/** The visitor’s side only. Dedenne plays the other one. */
+/** The visitor’s side only. Hammy plays the other one. */
 export function yourHand({ yours, won }: Duel, t: number): Run<Role>[][] {
   const art = canvas<Role>(single, height, 'air', false);
   draw(art, single, handPose(yours, won, t), 'you');

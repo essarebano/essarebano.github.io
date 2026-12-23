@@ -17,7 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:unit": "node --test 'tests/**/*.test.mjs'",
-    "sprites": "node scripts/render-dedenne.mjs",
+    "sprites": "node scripts/render-hamster.mjs",
     "build:web": "pnpm --filter @portfolio/web build",
     "build:storybook": "pnpm --filter @portfolio/ui build",
     "storybook": "pnpm --filter @portfolio/ui storybook",

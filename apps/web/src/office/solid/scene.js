@@ -3,7 +3,7 @@ import { group, bake, heightScale } from './parts';
 import { wall, pegboard, interior } from './interior';
 import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
-import { plushAt } from '../dedenne/mood';
+import { plushAt } from '../hamster/mood';
 import { lighting, particles } from './lighting';
 import { dragToLook, every, nearby, watchSize } from '../view';
 
@@ -220,7 +220,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
         tilt += (targetTilt - tilt) * blend;
         move(zoom);
       }
-      // Follow every frame of a push, then ease off as Dedenne settles.
+      // Follow every frame of a push, then ease off as the hamster settles.
       const waking = wakingDue(t);
       const dozing = plushAt(state, performance.now()).mood === 'asleep';
       if (state.motion) restChair();

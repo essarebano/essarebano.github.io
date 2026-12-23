@@ -1,4 +1,4 @@
-import sheetURL from './dedenne/sheet.png';
+import sheetURL from './hamster/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
 import { W, H, start, glow, tint, rect, oval, glyph } from './pixel';
@@ -23,7 +23,7 @@ import {
 } from './desk';
 import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose, seat } from './chair';
-import { plushAt, plushPose, spriteCell } from './dedenne/mood';
+import { plushAt, plushPose, spriteCell } from './hamster/mood';
 import { effects, marks } from './effects';
 import { dragToLook, every, nearby, watchSize } from './view';
 
@@ -153,7 +153,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const sheet = new Image();
   const plush = () => plushAt(state, performance.now());
   // Smoke billows behind and in front of the chair. Everything else around
-  // Dedenne stays in front.
+  // The hamster stays in front.
   const drift = (behind) => () => {
     if (state.reduceMotion) return;
     const now = performance.now();
@@ -426,7 +426,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     previous = 0;
   function animate(t) {
     seconds = t / 1000;
-    // Follow every frame of a push, then ease off as Dedenne settles.
+    // Follow every frame of a push, then ease off as the hamster settles.
     const dozing = plush().mood === 'asleep';
     const waking = wakingDue(t),
       breathing = dozingDue(t);

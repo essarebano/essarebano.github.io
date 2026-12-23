@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { chairPose } from '../chair';
 import { effects, marks } from '../effects';
-import { plushAt } from '../dedenne/mood';
+import { plushAt } from '../hamster/mood';
 import { heightScale } from './parts';
 
 const capacity = 120;
@@ -27,7 +27,7 @@ function texture(rows) {
   return textures.get(rows);
 }
 
-/** Launch smoke, landing dust and the signs over Dedenne's head. */
+/** Launch smoke, landing dust and the signs over the hamster's head. */
 export function burst(root, state, [x, y, z]) {
   const batch = (geometry, material) => {
     const mesh = new T.InstancedMesh(geometry, material, capacity);
