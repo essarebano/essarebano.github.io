@@ -243,51 +243,65 @@ test('Terminal keeps its colors inside its frame, under the site header', async 
   }
 });
 
-test('late lettering moves nothing on the page', async ({ page }) => {
-  // The widest time in the system font.
-  await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 0));
-  let deliver = () => {};
-  await page.route('**/jersey-10-latin.woff2', async (route) => {
-    await new Promise<void>((resolve) => (deliver = resolve));
-    await route.continue();
+// The system font is a little wider or narrower on every device.
+for (const adjust of [92, 94, 95])
+  test(`late lettering moves nothing on the page after a ${adjust}% system font`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      const css = await response.text();
+      await route.fulfill({
+        response,
+        body: css.replace(/size-adjust:\s*94%/, `size-adjust: ${adjust}%`),
+      });
+    });
+    // The widest time in the system font.
+    await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 0));
+    let deliver = () => {};
+    await page.route('**/jersey-10-latin.woff2', async (route) => {
+      await new Promise<void>((resolve) => (deliver = resolve));
+      await route.continue();
+    });
+    const font = () =>
+      page.evaluate(
+        () =>
+          [...document.fonts].find((face) =>
+            face.family.includes('Jersey Grid'),
+          )?.status,
+      );
+    const boxes = () =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'main, header, footer, h1, h2, p, nav a, button',
+          ),
+        ].map((el) => {
+          const box = el.getBoundingClientRect();
+          return [box.top, box.height];
+        }),
+      );
+    for (const width of [1440, 480, 412, 390, 360, 320])
+      for (const path of [...pages, '/', '/desktop.html', '/terminal.html']) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(path, { waitUntil: 'commit' });
+        await expect.poll(font).toBe('loading');
+        // Text already shows in the system font.
+        await expect(
+          path === '/'
+            ? page.locator('#enter')
+            : page.getByRole('heading', { level: 1 }).first(),
+        ).toBeVisible();
+        await page.waitForFunction(() => document.readyState !== 'loading');
+        if (path === '/desktop.html')
+          await expect(page.locator('.desk-launcher')).toBeVisible();
+        const before = await boxes();
+        deliver();
+        await expect.poll(font).toBe('loaded');
+        expect(await boxes(), path + ' at ' + width).toEqual(before);
+      }
   });
-  const font = () =>
-    page.evaluate(
-      () =>
-        [...document.fonts].find((face) => face.family.includes('Jersey Grid'))
-          ?.status,
-    );
-  const boxes = () =>
-    page.evaluate(() =>
-      [
-        ...document.querySelectorAll(
-          'main, header, footer, h1, h2, p, nav a, button',
-        ),
-      ].map((el) => {
-        const box = el.getBoundingClientRect();
-        return [box.top, box.height];
-      }),
-    );
-  for (const width of [1440, 412, 390, 360])
-    for (const path of [...pages, '/', '/desktop.html', '/terminal.html']) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(path, { waitUntil: 'commit' });
-      await expect.poll(font).toBe('loading');
-      // Text already shows in the system font.
-      await expect(
-        path === '/'
-          ? page.locator('#enter')
-          : page.getByRole('heading', { level: 1 }).first(),
-      ).toBeVisible();
-      await page.waitForFunction(() => document.readyState !== 'loading');
-      if (path === '/desktop.html')
-        await expect(page.locator('.desk-launcher')).toBeVisible();
-      const before = await boxes();
-      deliver();
-      await expect.poll(font).toBe('loaded');
-      expect(await boxes(), path + ' at ' + width).toEqual(before);
-    }
-});
 
 test('the missing page draws its lettering, because its policy allows no font', async ({
   page,

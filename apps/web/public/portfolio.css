@@ -166,7 +166,7 @@
 }
 
 /* Two rows. Leaves room for one menu row even when the system font is a wide one. */
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .portfolio-page {
     padding-inline: 0.75rem;
   }
@@ -177,6 +177,20 @@
   }
   .portfolio-header nav a {
     padding-inline: 0.6rem;
+  }
+  /* One each row. Two would only fit in some fonts, and move the page late. */
+  .portfolio .evidence {
+    flex-direction: column;
+  }
+  .portfolio .evidence .action {
+    box-sizing: border-box;
+    width: 100%;
+  }
+}
+/* The name fits one line in every font. */
+@media (max-width: 340px) {
+  .portfolio > :first-child {
+    font: var(--lettering-m);
   }
 }
 
