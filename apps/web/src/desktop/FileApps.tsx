@@ -228,12 +228,15 @@ export function TextEditor({
   resetting,
   active,
   changed,
+  savedForSession,
   busy,
 }: {
   request?: FileRequest;
   resetting: boolean;
   active: boolean;
   changed: (dirty: boolean) => void;
+  /** A save that lasts only until the page is left. */
+  savedForSession: () => void;
   busy: (busy: boolean) => void;
 }) {
   const [path, setPath] = useState(request?.path ?? home + '/Untitled.txt');
@@ -256,6 +259,9 @@ export function TextEditor({
   const focusContent = useRef(false);
   const shortcut = useRef(() => {});
   const activeWindow = useRef(active);
+
+  // A crash takes the text with it, so nothing is left to warn about.
+  useLayoutEffect(() => () => changed(false), []);
 
   useLayoutEffect(() => {
     if (!focusSaveAction.current) return;
@@ -345,6 +351,7 @@ export function TextEditor({
       );
       updateConflict(false);
       changed(false);
+      if (saved.persistence !== 'durable') savedForSession();
     } catch (error) {
       if (error instanceof FileError && error.code === 'CONFLICT') {
         if (mode !== 'copy') {
@@ -412,7 +419,7 @@ export function TextEditor({
       ref={form}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!conflict) void save('edit');
+        void save(conflict ? 'copy' : 'edit');
       }}
     >
       <div className="file-app-bar">
@@ -459,10 +466,7 @@ export function TextEditor({
               onChange={(event) => setCopyPath(event.target.value)}
             />
           </label>
-          <Button
-            disabled={saving || resetting}
-            onClick={() => void save('copy')}
-          >
+          <Button type="submit" disabled={saving || resetting}>
             Save copy
           </Button>
         </div>

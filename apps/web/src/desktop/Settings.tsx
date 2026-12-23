@@ -47,7 +47,7 @@ export function Settings({
   unsaved,
 }: {
   preferences: Preferences;
-  change: (preferences: Preferences) => void;
+  change: (change: Partial<Preferences>) => void;
   reset: () => Promise<string>;
   resetting: boolean;
   /** Whether Text editor holds changes that a reset would lose. */
@@ -65,7 +65,7 @@ export function Settings({
           label="Theme"
           options={themes}
           value={preferences.theme}
-          onChange={(theme) => change({ ...preferences, theme })}
+          onChange={(theme) => change({ theme })}
         />
         <p>Auto is light by day and dark from 5 PM to 5 AM.</p>
         <FieldRow label="Reduce motion">
@@ -73,10 +73,7 @@ export function Settings({
             type="checkbox"
             checked={preferences.reduceMotion}
             onChange={(event) =>
-              change({
-                ...preferences,
-                reduceMotion: event.currentTarget.checked,
-              })
+              change({ reduceMotion: event.currentTarget.checked })
             }
           />
         </FieldRow>
@@ -88,7 +85,7 @@ export function Settings({
           label="Desktop window layout"
           options={layouts}
           value={preferences.layout}
-          onChange={(layout) => change({ ...preferences, layout })}
+          onChange={(layout) => change({ layout })}
         />
         <p>Small screens always show one app at a time.</p>
       </section>
@@ -99,6 +96,7 @@ export function Settings({
           browser.
         </p>
         <Button
+          id="reset-desktop"
           tone="danger"
           aria-disabled={resetting}
           onClick={() => {
