@@ -730,8 +730,7 @@ body:is([data-time='morning'], [data-time='day'])
     opacity: 0;
   }
 }
-#skip,
-.back {
+#skip {
   position: fixed;
   inset: auto auto 24px 24px;
 }
@@ -743,10 +742,18 @@ body:is([data-time='morning'], [data-time='day'])
   background: var(--wallpaper) var(--landscape) center / 100% 100% no-repeat;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: clamp(22px, 11dvh, 140px) 12px clamp(86px, 13dvh, 180px);
+  padding: clamp(22px, 11dvh, 140px) 12px 24px;
   flex-direction: column;
+  overflow: auto;
   animation: appear 0.4s;
+}
+#login > * {
+  flex: none;
+}
+/* Below the card in the corner. The screen scrolls when they don't all fit. */
+.back {
+  align-self: flex-start;
+  margin: clamp(18px, 13dvh - 68px, 112px) 0 0 12px;
 }
 body[data-time='morning'] #login {
   --landscape: url('../desktop/coast.svg?no-inline#morning');
@@ -767,12 +774,16 @@ body[data-time='night'] #login {
 #date {
   font: var(--lettering-m);
 }
+.lock-time {
+  padding-bottom: 12px;
+}
 /* Eight screen pixels to one of the letters, then six and four. */
 #login time {
   display: block;
   font: 400 8rem/1 var(--font-title);
 }
 .account {
+  margin-top: auto;
   width: min(300px, 100%);
   color: var(--ink);
   background: var(--paper);
@@ -806,12 +817,13 @@ body[data-time='night'] #login {
   font: var(--type-m) / 1.3 var(--font-text);
   margin: 0 0 16px;
 }
-@media (max-height: 800px) {
+/* In em, so larger text counts as a smaller screen. */
+@media (max-height: 50em) {
   #login time {
     font-size: 6rem;
   }
 }
-@media (max-height: 640px) {
+@media (max-height: 40em) {
   #login time {
     font-size: 4rem;
   }
@@ -824,9 +836,9 @@ body[data-time='night'] #login {
     max-width: 110px;
   }
 }
-@media (max-height: 520px) {
+@media (max-height: 32.5em) {
   #login {
-    padding: 16px 10px;
+    padding: 16px 10px 12px;
   }
   #date {
     font: var(--lettering-s);
@@ -847,8 +859,26 @@ body[data-time='night'] #login {
     margin-bottom: 8px;
   }
   .back {
-    left: 10px;
-    bottom: 12px;
+    margin: 12px 0 0;
+  }
+}
+/* Side by side where there is width for it. */
+@media (max-height: 32.5em) and (min-width: 40em) {
+  #login {
+    display: grid;
+    grid-template: auto 1fr / 1fr auto 1fr;
+  }
+  .lock-time,
+  .account {
+    grid-column: 2;
+    justify-self: center;
+  }
+  .account {
+    width: 300px;
+  }
+  .back {
+    grid-area: 2 / 1;
+    place-self: end start;
   }
 }
 
@@ -888,20 +918,6 @@ body.reduce-motion #sky::after {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 350px;
-  }
-}
-
-/* Keep Back to office clear of the guest panel when the screen is short and narrow. */
-@media (max-height: 520px) and (max-width: 420px) {
-  #login {
-    overflow: auto;
-    justify-content: flex-start;
-    gap: 12px;
-    padding-bottom: 12px;
-  }
-  #login .back {
-    position: static;
-    flex: none;
   }
 }
 

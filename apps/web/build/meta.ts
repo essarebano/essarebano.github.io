@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { demoSlug, projectRoute } from '../src/portfolio/demo.ts';
 import type { Content } from './content.ts';
@@ -9,6 +10,9 @@ export const tokens = resolve(
   import.meta.dirname,
   '../../../packages/ui/src/tokens.css',
 );
+/** The missing page's policy refuses fonts, so its copy never asks for one. */
+export const plainTokens = () =>
+  readFileSync(tokens, 'utf8').replace(/@font-face \{[^}]*\}\n/g, '');
 
 /** Pages that only say their content is on the way. They stay out of the
  * sitemap and search results until portfolio.md holds the real entries. */

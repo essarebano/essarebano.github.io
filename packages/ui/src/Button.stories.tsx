@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from './Button';
 
@@ -15,37 +15,37 @@ type Story = StoryObj<typeof meta>;
 export const Primary: Story = { args: { tone: 'primary' } };
 export const Neutral: Story = { args: { children: 'Cancel' } };
 export const Danger: Story = {
-  args: { children: 'Reset guest files', tone: 'danger' },
+  args: { children: 'Discard changes', tone: 'danger' },
 };
 export const Disabled: Story = { args: { disabled: true } };
 
-function GuestResetExample() {
+function ResetExample() {
   const [status, setStatus] = useState('');
-  const pending = status === 'Clearing guest files…';
+  const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <Button
-        tone="danger"
-        disabled={pending}
-        onClick={async () => {
-          if (
-            !window.confirm(
-              'Delete guest files and discard any open text edits?',
-            )
-          ) {
-            setStatus('Reset canceled.');
-            return;
-          }
-          setStatus('Clearing guest files…');
-          await new Promise((resolve) => window.setTimeout(resolve, 800));
-          setStatus('Guest files cleared.');
-        }}
-      >
-        Reset guest files
+      <Button tone="danger" onClick={() => dialog.current?.showModal()}>
+        Reset this desktop…
       </Button>
       <p role="status">{status}</p>
+      <dialog ref={dialog} aria-labelledby="reset-example">
+        <h2 id="reset-example">Reset this desktop?</h2>
+        <p>You can’t undo this.</p>
+        <div className="flex gap-2">
+          <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+          <Button
+            tone="danger"
+            onClick={() => {
+              dialog.current?.close();
+              setStatus('Desktop reset.');
+            }}
+          >
+            Reset
+          </Button>
+        </div>
+      </dialog>
     </>
   );
 }
-/** The browser handles confirmation and Cancel. This example uses a timer and never touches storage. */
-export const Confirmation: Story = { render: () => <GuestResetExample /> };
+/** A native dialog asks before anything is lost, with the safe choice first. This example never touches storage. */
+export const Confirmation: Story = { render: () => <ResetExample /> };

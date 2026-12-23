@@ -98,7 +98,8 @@ function FullScreen({
   closed: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const view = useZoom(0.25, 4);
+  const [least, setLeast] = useState(1);
+  const view = useZoom(least, 4);
   const latest = useRef(view);
   useLayoutEffect(() => {
     latest.current = view;
@@ -108,8 +109,21 @@ function FullScreen({
     const element = dialog.current!;
     element.showModal();
     latest.current.show(start);
+    try {
+      // Back closes the picture and stays in the app.
+      history.pushState({ ...history.state, picture: true }, '');
+    } catch {
+      // Browsers limit new entries. Back then leaves the app, as elsewhere.
+    }
     return () => element.close();
   }, [start]);
+
+  // Turning a phone changes the size that fits.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => setLeast(fitScale()));
+    observer.observe(view.viewport.current!);
+    return () => observer.disconnect();
+  }, []);
 
   // React listens passively, and a pinch has to stop the page from zooming.
   useEffect(() => {
@@ -148,14 +162,12 @@ function FullScreen({
     };
   }, []);
 
-  function fit() {
+  function fitScale() {
     const area = view.viewport.current!;
-    view.zoomTo(
-      Math.min(
-        1,
-        area.clientWidth / item.width,
-        area.clientHeight / item.height,
-      ),
+    return Math.min(
+      1,
+      area.clientWidth / item.width,
+      area.clientHeight / item.height,
     );
   }
   return (
@@ -163,11 +175,15 @@ function FullScreen({
       ref={dialog}
       className="diagram-dialog"
       aria-label={title + ', full screen'}
-      onClose={closed}
+      onClose={() => {
+        // After Back the entry is already gone.
+        if (history.state?.picture) history.back();
+        closed();
+      }}
     >
       <div className="diagram-bar">
         <button onClick={() => dialog.current!.close()}>Close</button>
-        <ZoomButtons view={view} fit={fit} />
+        <ZoomButtons view={view} fit={() => view.zoomTo(fitScale())} />
       </div>
       <div
         ref={view.viewport}

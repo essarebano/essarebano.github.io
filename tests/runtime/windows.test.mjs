@@ -288,3 +288,19 @@ test('first positions fill portrait tablets and centre on large screens', () => 
   const laptop = { width: 1440, height: 790 };
   assert.deepEqual(placeWindow(app, [], laptop), app.initial);
 });
+
+test('bounds placed without an area return whole on a larger stage', () => {
+  const runtime = createWindowRuntime([app]);
+  const bounds = { x: 40, y: 30, width: 500, height: 450 };
+  runtime.launch('terminal', bounds);
+  const small = { width: 400, height: 300 };
+  runtime.place('terminal', bounds);
+  assert.deepEqual(runtime.getState()[0].bounds, bounds);
+  assert.deepEqual(shownBounds(runtime.getState()[0], app.minimum, small), {
+    x: 0,
+    y: 0,
+    ...small,
+  });
+  runtime.place('terminal', bounds, small);
+  assert.equal(runtime.getState()[0].bounds.height, 300);
+});

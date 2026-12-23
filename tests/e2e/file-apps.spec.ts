@@ -679,3 +679,105 @@ test('file rows and controls are large enough and work by keyboard', async ({
     await expect(page.locator('#window-editor')).toBeFocused();
   else await expect(content(page)).toBeFocused();
 });
+
+/** Whether leaving the page would ask first. */
+const asksToLeave = (page: Page) =>
+  page.evaluate(() => {
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    return leave.defaultPrevented;
+  });
+
+test('leaving asks while a file is saved for the session only', async ({
+  page,
+}) => {
+  await newFile(page, 'kept');
+  await button(page, 'Save').click();
+  await expect(editorStatus(page)).toHaveText('Saved.');
+  expect(await asksToLeave(page)).toBe(false);
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('guest storage is blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.reload();
+  // The refresh opened a blank editor.
+  await content(page).fill('for now');
+  await button(page, 'Save').click();
+  await expect(editorStatus(page)).toHaveText('Saved for this session only.');
+  expect(await asksToLeave(page)).toBe(true);
+
+  // Closing the editor loses nothing, so only leaving the page asks.
+  await (await closeControl(page, 'Text editor')).click();
+  await expect(discard(page)).toHaveCount(0);
+  await expect(page.locator('#window-editor')).toHaveCount(0);
+  expect(await asksToLeave(page)).toBe(true);
+  await show(page, 'files');
+  await button(page, 'My files').click();
+  await row(page, 'Untitled.txt').click();
+  await expect(content(page)).toHaveValue('for now');
+
+  await show(page, 'settings');
+  await button(page, 'Reset this desktop…').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
+  await expect(page.locator('.desk-frame')).toHaveCount(0);
+  expect(await asksToLeave(page)).toBe(false);
+});
+
+test('Enter in the copy path saves the copy', async ({ page }) => {
+  await seed(page, [
+    ['/home/guest/Untitled.txt', { kind: 'file', text: 'first' }],
+  ]);
+  await newFile(page, 'second');
+  await button(page, 'Save').click();
+  const copyPath = page.getByRole('textbox', { name: 'Copy path' });
+  await expect(copyPath).toBeFocused();
+  await copyPath.press('Enter');
+  await expect(editorStatus(page)).toHaveText('Saved.');
+  await expect(
+    page.locator('#window-editor').getByText('/home/guest/Copy of'),
+  ).toBeVisible();
+  await expect(content(page)).toHaveValue('second');
+  await show(page, 'files');
+  await button(page, 'My files').click();
+  await expect(row(page, 'Copy of Untitled.txt')).toBeVisible();
+  await row(page, 'Untitled.txt').click();
+  await expect(content(page)).toHaveValue('first');
+});
+
+test('an editor that crashed no longer warns about its lost text', async ({
+  page,
+}) => {
+  await seed(page, [
+    ['/home/guest/Untitled.txt', { kind: 'file', text: 'first' }],
+  ]);
+  await newFile(page, 'second');
+  // The editor moves focus here while React commits, so this breaks its window.
+  await page.evaluate(() => {
+    const focus = HTMLElement.prototype.focus;
+    HTMLInputElement.prototype.focus = function (options) {
+      if (this.labels?.[0]?.textContent?.startsWith('Copy path')) {
+        HTMLInputElement.prototype.focus = focus;
+        throw new Error('Broken editor');
+      }
+      focus.call(this, options);
+    };
+  });
+  expect(await asksToLeave(page)).toBe(true);
+  await button(page, 'Save').click();
+  await expect(page.getByText('Text editor couldn’t open.')).toBeVisible();
+  expect(await asksToLeave(page)).toBe(false);
+  await button(page, 'Try again').click();
+  await expect(content(page)).toHaveValue('');
+  expect(await asksToLeave(page)).toBe(false);
+  // New text is protected again.
+  await content(page).fill('third');
+  expect(await asksToLeave(page)).toBe(true);
+  await content(page).fill('');
+  await (await closeControl(page, 'Text editor')).click();
+  await expect(discard(page)).toHaveCount(0);
+  await expect(page.locator('#window-editor')).toHaveCount(0);
+});

@@ -499,9 +499,7 @@ test.describe('a diagram on a phone', () => {
     await expect(dialog).toBeVisible();
     await page.goBack();
     await expect(dialog).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Architecture', exact: true }),
-    ).toBeFocused();
+    await expect(open).toBeFocused();
   });
 
   test('zooming the preview keeps the same part in view', async ({ page }) => {
@@ -520,5 +518,104 @@ test.describe('a diagram on a phone', () => {
     }
     await page.getByRole('button', { name: 'Zoom out' }).click();
     await same(area, before);
+  });
+
+  test('Fit shows the whole of a wide diagram on the smallest phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/desktop.html#app=architecture&doc=issue-dependencies');
+    await page.getByRole('button', { name: 'Full screen' }).click();
+    const dialog = page.getByRole('dialog');
+    const area = dialog.getByRole('region', { name: 'Full-screen diagram' });
+    const overflow = () =>
+      area.evaluate((view) => [
+        view.scrollWidth - view.clientWidth,
+        view.scrollHeight - view.clientHeight,
+      ]);
+    expect((await overflow())[0]).toBeGreaterThan(0);
+    await dialog.getByRole('button', { name: 'Fit' }).click();
+    await expect.poll(overflow).toEqual([0, 0]);
+    // That is also as far as the button goes.
+    const zoomOut = dialog.getByRole('button', { name: 'Zoom out' });
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+    await dialog.getByRole('button', { name: 'Zoom in' }).click();
+    await zoomOut.click();
+    await expect.poll(overflow).toEqual([0, 0]);
+  });
+
+  test('Back closes only the picture, and closing it leaves no extra step', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const link = '/desktop.html#app=architecture&doc=issue-dependencies';
+    const open = page.getByRole('button', { name: 'Full screen' });
+    const dialog = page.getByRole('dialog');
+    const picture = () => page.evaluate(() => Boolean(history.state?.picture));
+    const reader = page.getByRole('region', { name: 'Document content' });
+
+    // By link, where the entry below belongs to another page.
+    await page.goto('/about/');
+    await page.goto(link);
+    await open.scrollIntoViewIfNeeded();
+    const place = await reader.evaluate((el) => {
+      el.scrollTop = 40;
+      return el.scrollTop;
+    });
+    await open.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await expect(page).toHaveURL(link);
+    expect(await reader.evaluate((el) => el.scrollTop)).toBe(place);
+    // Forward has no picture to show and stays put.
+    await page.evaluate(() => history.forward());
+    await expect.poll(picture).toBe(false);
+    await expect(dialog).toHaveCount(0);
+
+    for (const close of ['Close', 'Escape']) {
+      await open.click();
+      await expect.poll(picture).toBe(true);
+      if (close === 'Close')
+        await dialog.getByRole('button', { name: 'Close' }).click();
+      else await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(picture).toBe(false);
+      await expect(open).toBeFocused();
+      await expect(page).toHaveURL(link);
+    }
+
+    // A refresh closes the picture and steps off its entry.
+    await open.click();
+    await expect.poll(picture).toBe(true);
+    await page.reload();
+    await expect(open).toBeVisible();
+    await expect.poll(picture).toBe(false);
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(link);
+    await page.goBack();
+    await expect(page).toHaveURL('/about/');
+
+    // From the launcher, Back still leads there afterwards.
+    await page.goto('/desktop.html');
+    const architecture = page.getByRole('button', {
+      name: 'Architecture',
+      exact: true,
+    });
+    await architecture.click();
+    await open.click();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(picture).toBe(false);
+    await open.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeVisible();
+    await page.goBack();
+    await expect(architecture).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/about/');
   });
 });

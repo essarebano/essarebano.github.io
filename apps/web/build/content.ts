@@ -51,16 +51,27 @@ function fail(where: Where, problem: string): never {
 
 const symbols: [RegExp, string][] = [
   [/^#{1,6}(\s|$)/, 'a heading at this level'],
-  [/^(>|\+\s|\d+[.)]\s|\||={3,}$|-{3,}$|\*{3,}$)/, 'a quote, table or rule'],
+  [
+    /^(>|\+\s|\d+[.)]\s|\||={3,}$|-{3,}$|\*{3,}$|(_\s*){3,}$|:?-+:?(\s*\|\s*:?-+:?)+$)/,
+    'a quote, table or rule',
+  ],
+  [/^[-*](\s|$)/, 'a rule, or an empty or nested bullet'],
+  [/~~/, 'strikethrough or code marks'],
+  [/\[\^[^\]]+\]/, 'a footnote'],
   [/<!--/, 'a comment, which would be public'],
   [/`/, 'code marks'],
   [/^\[[ xX]\]\s/, 'a checkbox'],
-  [/\[[^\]]*\][([]|<https?:/, 'a Markdown link'],
+  [/\[[^\]]*\][([]|^\[[^\]]+\]:|<https?:/, 'a Markdown link'],
   [
-    /\*\*|__|(^|[\s(“"])([*_])(?=\S)[^*_]*[^\s*_]\2(?=$|[\s.,;:!?)”"])/,
+    /\*\*|__|(^|[\s(“"])([*_])(?=[^\s.])[^*_]*[^\s*_]\2(?=$|[\s.,;:!?)”"])/,
     'bold or italic marks',
   ],
-  [/\\[\\`*_#[\]<>-]/, 'a backslash escape'],
+  // Inside words too, but a star between numbers is a multiplication.
+  [
+    /(?<!\d)\*(?=[\p{L}\p{N}“"'(])[^*]*[\p{L}\p{N}.,!?”"')]\*(?!\d)/u,
+    'bold or italic marks',
+  ],
+  [/\\([\\`*_#[\]<>-]|$)/, 'a backslash escape or line break'],
 ];
 function plain(where: Where, text: string) {
   for (const [pattern, name] of symbols)
@@ -127,6 +138,7 @@ function readBlocks(where: Where, lines: string[], headings = false) {
     } else if (item) {
       if (/^\s/.test(raw))
         fail(where, `Lists can’t be nested. Found “${line}”`);
+      plain(where, item);
       if (open?.kind === 'list') open.items.push(item);
       else blocks.push((open = { kind: 'list', items: [item] }));
     } else {
@@ -162,6 +174,9 @@ function readPlain(where: Where, lines: string[]) {
   return first.text;
 }
 
+/** Titles that differ only in case or spacing look the same to visitors. */
+const same = (title: string) => title.toLowerCase().replace(/\s+/g, ' ');
+
 /** Returns nothing for a section that holds only plain text. */
 function readEntries(where: Where, lines: string[]) {
   const [before, ...entries] = lines.join('\n').split(/^###(?=\s)/m);
@@ -177,7 +192,7 @@ function readEntries(where: Where, lines: string[]) {
       title,
       where: [...where, title],
       body,
-      repeated: titles.size === titles.add(title).size,
+      repeated: titles.size === titles.add(same(title)).size,
     };
   });
 }
@@ -244,14 +259,23 @@ function readCv(
 }
 
 // These name other pages, so a project can’t use them.
-const taken = ['Profile', 'Projects', 'Experience', 'CV'];
+const taken = [
+  'The Office',
+  'Desktop',
+  'Terminal',
+  'Profile',
+  'Projects',
+  'Experience',
+  'CV',
+  'Page not found',
+];
 
 function readProjects(lines: string[], name: string) {
   const projects = (
     readEntries(['Projects'], lines) ??
     fail(['Projects'], 'Expected at least one “### ” entry')
   ).map(({ title, where, body, repeated }): Project => {
-    if (repeated || title === name || taken.includes(title))
+    if (repeated || [name, ...taken].some((page) => same(page) === same(title)))
       fail(where, 'Another page already has this title');
     const { values, rest } = readFields(
       where,

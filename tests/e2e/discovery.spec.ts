@@ -462,7 +462,7 @@ test('Dedenne has a moving face that follows the mood, the prompt and a pause', 
 const content = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
 const github = 'https://github.com/essarebano';
 const contact = [
-  'No email address or availability is published here yet.',
+  'No email address, phone number or availability is published here yet.',
   github,
 ] as const;
 // A section is one sentence until its real entries are published.
@@ -495,6 +495,10 @@ const questions: [string, readonly [string, string]][] = [
   ['when can you start', contact],
   ['send me your linkedin', contact],
   ['i have a job for you', contact],
+  ['when could you start', contact],
+  ['touch base about a role', contact],
+  ['phone', contact],
+  ['links', contact],
   ['cv', cv],
   ['resume', cv],
   ['can i see your resumee', cv],
@@ -503,9 +507,14 @@ const questions: [string, readonly [string, string]][] = [
   ['about me', about],
   ['tell me about yourself', about],
   ['what do you do', about],
+  ['profile', about],
+  ['bio', about],
   ['whats your job title', about],
   ['work experience', experience],
   ['where have you worked', experience],
+  ['who do you work for', experience],
+  ['where are you working now?', experience],
+  ['how senior are you', experience],
   ['your expirience', experience],
   ['how long have you been coding', experience],
   ['are you a senior developer', experience],
@@ -515,6 +524,7 @@ const questions: [string, readonly [string, string]][] = [
   ['are you good with css', skills],
   ['what have you built', project],
   ['side projects', project],
+  ['projects please', project],
   ['your protfolio', project],
   ['show me your projects', ['PortfolioOS.txt', '/projects/']],
   ['whats your github', source],
@@ -523,6 +533,8 @@ const questions: [string, readonly [string, string]][] = [
   ['expected salary', unpublished],
   ['do you need visa sponsorship', unpublished],
   ['notice period', unpublished],
+  ['education', unpublished],
+  ['do you have references', unpublished],
 ];
 
 async function openDedenne(page: Page) {
@@ -590,6 +602,21 @@ for (const dedenne of ['closed', 'open'])
           message: miss,
         })
         .toBeGreaterThanOrEqual(2);
+    }
+    for (const miss of [
+      'what is your number one tip',
+      'why',
+      'do you like cheese',
+    ]) {
+      await run(page, 'clear');
+      await run(page, miss);
+      await expect(button(page, 'See all commands'), miss).toBeVisible();
+      await expect(last(page), miss).not.toContainText(contact[0]);
+    }
+    if (dedenne === 'open') {
+      await run(page, 'do you like react');
+      await button(page, 'No thanks').click();
+      await expect(button(page, 'See all commands')).toBeVisible();
     }
     for (const typo of ['xyzzy', 'gti status', 'lss', 'cd..x', 'conatct']) {
       await run(page, typo);

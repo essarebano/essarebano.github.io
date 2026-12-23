@@ -29,7 +29,7 @@ test('every surface loads the shared tokens', () => {
     ['apps/web/src/index.css', "@import '@portfolio/ui/tokens.css';"],
     ['apps/web/src/office/style.css', "@import '@portfolio/ui/tokens.css';"],
     ['apps/web/build/pages.tsx', 'href="/tokens.css"'],
-    ['apps/web/public/404.html', 'href="/tokens.css"'],
+    ['apps/web/public/404.html', 'href="/404-tokens.css"'],
     ['packages/ui/.storybook/preview.tsx', "import '../src/tokens.css';"],
   ])
     assert.ok(read(file).includes(line), file);

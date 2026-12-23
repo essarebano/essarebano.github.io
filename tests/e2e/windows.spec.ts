@@ -1149,3 +1149,177 @@ test('the corner grip fits its pointer and leaves Terminal usable', async ({
   const corner = (await control(page, 'Resize Text editor').boundingBox())!;
   expect(text.y + text.height).toBeLessThanOrEqual(corner.y);
 });
+
+const holdsFocus = (page: Page, name: string) =>
+  expect
+    .poll(() =>
+      appWindow(page, name).evaluate((el) =>
+        el.contains(document.activeElement),
+      ),
+    )
+    .toBe(true);
+
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080],
+])
+  test(`double-clicking an icon leaves the keyboard in the window at ${width}×${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Terminal', 'Projects', 'Settings']) {
+      await page.goto('/about/');
+      await page.goto('/desktop.html');
+      await launcher(page, name).dblclick();
+      await expect(appWindow(page, name)).toBeVisible();
+      await expect(appWindow(page, name).locator('.app-loading')).toHaveCount(
+        0,
+      );
+      await holdsFocus(page, name);
+      if (name !== 'Terminal' || info.project.name === 'touch') continue;
+      await page.keyboard.type('help');
+      await expect(prompt(page)).toHaveValue('help');
+    }
+  });
+
+test('double-clicking a taskbar button leaves the keyboard in the window', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/desktop.html');
+  await launcher(page, 'Settings').click();
+  const terminal = page.locator('#switch-terminal');
+  // First a closed app, then a minimized one.
+  for (const text of ['help', 'whoami']) {
+    await terminal.dblclick();
+    await expect(terminal).toHaveAttribute('data-state', 'active');
+    await expect(prompt(page)).toBeVisible();
+    await holdsFocus(page, 'Terminal');
+    if (info.project.name === 'desktop') {
+      await page.keyboard.type(text);
+      await expect(prompt(page)).toHaveValue(text);
+      await prompt(page).fill('');
+    }
+    await terminal.click();
+    await expect(terminal).toHaveAttribute('data-state', 'minimized');
+  }
+});
+
+test('focus moves on when the compact layout removes its control', async ({
+  page,
+}) => {
+  const wide = { width: 1200, height: 800 };
+  const narrow = { width: 500, height: 800 };
+  await page.setViewportSize(wide);
+  await page.goto('/desktop.html');
+  await control(page, 'Window').focus();
+  await page.setViewportSize(narrow);
+  await expect(launcher(page, 'Terminal')).toBeFocused();
+
+  await page.setViewportSize(wide);
+  await launcher(page, 'Settings').click();
+  await control(page, 'Window').press('Enter');
+  await control(page, 'Show desktop').focus();
+  await page.setViewportSize(narrow);
+  await expect(appWindow(page, 'Settings')).toBeFocused();
+
+  await page.setViewportSize(wide);
+  await page.locator('#switch-terminal').focus();
+  await page.setViewportSize(narrow);
+  await expect(appWindow(page, 'Settings')).toBeFocused();
+
+  // A minimized app gets its icon, and a control that stays keeps focus.
+  await page.setViewportSize(wide);
+  await page.locator('#switch-settings').click();
+  await page.locator('#switch-profile').focus();
+  await page.setViewportSize(narrow);
+  await expect(launcher(page, 'Settings')).toBeFocused();
+  await page.setViewportSize(wide);
+  await control(page, 'View').focus();
+  await page.setViewportSize(narrow);
+  await expect(control(page, 'View')).toBeFocused();
+});
+
+test('a contrast theme frames only the active app in the taskbar', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/desktop.html');
+  await launcher(page, 'Settings').click();
+  await page.locator('#switch-projects').click();
+  await page.locator('#switch-terminal').click();
+  await page.locator('#switch-terminal').click();
+  const frames = await page
+    .locator('.desk-status button[data-state]')
+    .evaluateAll((all) =>
+      all.map((button) => {
+        const { content, borderTopWidth } = getComputedStyle(
+          button,
+          '::before',
+        );
+        return [
+          button.getAttribute('data-state'),
+          content === 'none' ? 'none' : borderTopWidth,
+        ];
+      }),
+    );
+  expect(Object.fromEntries(frames)).toEqual({
+    active: '3px',
+    running: 'none',
+    minimized: 'none',
+    closed: 'none',
+  });
+  expect(frames.filter(([, frame]) => frame === '3px')).toHaveLength(1);
+});
+
+test('Restore size returns the full size after a snap on a smaller screen', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Drives a mouse pointer.');
+  const large = { width: 1366, height: 768 };
+  await page.setViewportSize(large);
+  await page.goto('/desktop.html');
+  await launcher(page, 'Profile').click();
+  const frame = appWindow(page, 'Profile');
+  const start = await frame.boundingBox();
+  await page.setViewportSize({ width: 1000, height: 560 });
+  await expect
+    .poll(async () => (await frame.boundingBox())!.height)
+    .toBeLessThan(start!.height);
+  const title = (await control(page, 'Move Profile').boundingBox())!;
+  await page.mouse.move(title.x + 60, title.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(300, 300, { steps: 3 });
+  await page.mouse.move(2, 300, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(async () => (await frame.boundingBox())!.width).toBe(500);
+  await page.setViewportSize(large);
+  await control(page, 'Window').click();
+  await control(page, 'Restore size').click();
+  await expect.poll(() => frame.boundingBox()).toEqual(start);
+});
+
+test('a drag ends when the desktop changes size', async ({ page }, info) => {
+  test.skip(info.project.name === 'touch', 'Drives a mouse pointer.');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/desktop.html');
+  await launcher(page, 'Settings').click();
+  const frame = appWindow(page, 'Settings');
+  const start = await frame.boundingBox();
+  const title = (await control(page, 'Move Settings').boundingBox())!;
+  await page.mouse.move(title.x + 60, title.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(500, 400, { steps: 3 });
+  await expect(frame).toHaveAttribute('data-phase', 'moving');
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await expect(frame).toHaveAttribute('data-phase', 'idle');
+  await page.mouse.move(600, 80, { steps: 3 });
+  const stage = (await page.locator('.desk-area').boundingBox())!;
+  expect((await frame.boundingBox())!.y).toBeGreaterThanOrEqual(stage.y);
+  await page.mouse.up();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(() => frame.boundingBox()).toEqual(start);
+  await expect(page.locator('.geometry-panel')).toHaveCount(0);
+  expect(await savedBounds(page, 'settings')).toBeNull();
+});

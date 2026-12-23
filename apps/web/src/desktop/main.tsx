@@ -11,6 +11,7 @@ import {
 import {
   type ComponentType,
   lazy,
+  type MouseEvent,
   Suspense,
   useEffect,
   useLayoutEffect,
@@ -39,6 +40,7 @@ import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
   desktopHistory,
+  followPreferences,
   hasStorageWarning,
   readGeometry,
   readPreferences,
@@ -132,16 +134,32 @@ function showAddress(address: string) {
   }
 }
 
+// Set while the page itself goes back. What is on screen is already right, so
+// only the address of the entry has to follow it.
+let returning = false;
+function goBack() {
+  returning = true;
+  history.back();
+}
+
 function setMobileHistory(id: string) {
-  if (history.state?.portfolioApp === id) return;
-  if (history.state?.portfolioApp)
-    history.replaceState({ portfolioApp: id }, '');
-  else {
-    // The launcher stays below the app, so its entry names no app.
-    const { href } = location;
-    showAddress('');
-    history.pushState({ portfolioApp: id }, '', href);
+  const { portfolioApp, below, picture } = history.state ?? {};
+  // An open picture keeps the last entry until it closes.
+  if (picture || portfolioApp === id) return;
+  if (portfolioApp) {
+    // The app a visitor arrived at has its own entry to return to.
+    if (below === id) goBack();
+    else history.replaceState({ portfolioApp: id, below }, '');
+    return;
   }
+  const { href } = location;
+  let linked: string | undefined = readLink(location.hash)?.app;
+  if (linked === id) {
+    // Two entries for one app would make Back seem to do nothing.
+    linked = undefined;
+    showAddress('');
+  }
+  history.pushState({ portfolioApp: id, below: linked }, '', href);
 }
 
 function PortfolioLinks({
@@ -288,6 +306,7 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  useEffect(() => followPreferences(setPreferences), []);
   const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
   const theme = resolveTheme(preferences.theme, dark);
   useLayoutEffect(() => applyTheme(theme), [theme]);
@@ -300,6 +319,8 @@ function Desktop() {
   const editorSequence = useRef(0);
   const editorDirty = useRef(false);
   const editorBusy = useRef(false);
+  // Closing the editor keeps these files, but leaving the page loses them.
+  const sessionFiles = useRef(false);
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState('');
@@ -333,6 +354,7 @@ function Desktop() {
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
   const unplaced = useRef(new Set<string>());
+  const focusBefore = useRef<Element | null>(null);
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
   function focusElement(id: string, source?: DOMRect) {
@@ -352,9 +374,10 @@ function Desktop() {
     if (!focusRequest) return;
     const target = document.getElementById(focusRequest.id);
     if (target?.matches('.desk-frame')) focusWindow(target);
-    else target?.focus({ preventScroll: true });
-    if (target?.closest('.desk-launcher'))
-      target.scrollIntoView({ block: 'nearest' });
+    else {
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest' });
+    }
   }, [focusRequest]);
 
   useEffect(() => {
@@ -392,20 +415,10 @@ function Desktop() {
     let wasCompact = compactLayout.matches;
     const fitViewport = () => {
       const isCompact = compactLayout.matches;
-      if (isCompact !== wasCompact) {
-        const current = activeWindow();
-        const focused = document.activeElement;
-        if (current) {
-          if (isCompact) setMobileHistory(current.id);
-          if (
-            focused?.closest('.desk-menu') ||
-            (isCompact && focused?.closest('.desk-status'))
-          ) {
-            focusElement('window-' + current.id);
-          }
-        }
-      }
+      const current = activeWindow();
+      if (isCompact && !wasCompact && current) setMobileHistory(current.id);
       wasCompact = isCompact;
+      focusBefore.current = document.activeElement;
       setCompact(isCompact);
       // Safari can resize only the visual viewport for its touch keyboard.
       const viewportHeight =
@@ -453,6 +466,19 @@ function Desktop() {
     }
   }, [fullScreen, area]);
 
+  // Each layout leaves out some controls, and one of them can have had focus.
+  useLayoutEffect(() => {
+    if (
+      !focusBefore.current ||
+      focusBefore.current === document.body ||
+      (document.activeElement !== document.body &&
+        document.activeElement?.checkVisibility())
+    )
+      return;
+    const last = windows.at(-1)?.id ?? 'terminal';
+    focusElement(active ? 'window-' + active.id : 'launch-' + last);
+  }, [fullScreen]);
+
   // A window needs the measured stage for its first position.
   const measured = area.width > 0;
   useLayoutEffect(() => {
@@ -463,7 +489,9 @@ function Desktop() {
   }, [link, booting, measured]);
 
   const address = active ? linkTo(active.id, architecture.doc) : '';
+  const shownAddress = useRef(address);
   useEffect(() => {
+    shownAddress.current = address;
     if (link) return;
     document.title = active
       ? titleOf(active.id) + ' · Essa’s desktop'
@@ -473,6 +501,8 @@ function Desktop() {
 
   useEffect(() => {
     claimEntry();
+    // A refresh closed the picture that this entry was for.
+    if (history.state.picture) goBack();
     function navigate(event: PopStateEvent) {
       // Nothing behind an open dialog can take focus.
       document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
@@ -481,9 +511,21 @@ function Desktop() {
         claimEntry();
         staleAppEntry.current = false;
       }
+      if (event.state?.picture) {
+        // Forward does not open a closed picture again.
+        goBack();
+        return;
+      }
+      if (returning) {
+        returning = false;
+        return;
+      }
       const next = readLink(location.hash);
       if (next) {
-        setLink(next);
+        // Back from a picture finds its app already open, at the same place.
+        if (location.hash === shownAddress.current)
+          focusElement('window-' + next.app);
+        else setLink(next);
         return;
       }
       // History can bring forward an app that is still running.
@@ -509,6 +551,19 @@ function Desktop() {
     window.addEventListener('popstate', navigate);
     return () => window.removeEventListener('popstate', navigate);
   }, []);
+
+  // The first press of a double-click can open a window and move focus into it.
+  // The second lands on the desktop or a taskbar button, and must leave it there.
+  function keepFocus(event: MouseEvent<HTMLElement>) {
+    const { currentTarget, target } = event;
+    if (
+      event.detail > 1 &&
+      active &&
+      (target === currentTarget ||
+        (target as Element).closest('.desk-status button'))
+    )
+      event.preventDefault();
+  }
 
   function launch(id: string, button?: HTMLButtonElement) {
     if (compact) setMobileHistory(id);
@@ -550,7 +605,7 @@ function Desktop() {
 
   function home() {
     showLauncher();
-    if (history.state?.portfolioApp) history.back();
+    if (history.state?.portfolioApp) goBack();
   }
 
   // Runs the action now, or after the visitor agrees to lose unsaved text.
@@ -581,6 +636,7 @@ function Desktop() {
     try {
       const update = await guestFiles.resetGuest();
       editorDirty.current = false;
+      sessionFiles.current = false;
       return update.persistence;
     } catch {
       return;
@@ -596,7 +652,7 @@ function Desktop() {
     setAdjusting(undefined);
     setDemoRequest(0);
     showDocument('overview');
-    if (compact && history.state?.portfolioApp) history.back();
+    if (compact && history.state?.portfolioApp) goBack();
   }
 
   function closeAll() {
@@ -627,7 +683,12 @@ function Desktop() {
 
   useEffect(() => {
     function protectDraft(event: BeforeUnloadEvent) {
-      if (editorDirty.current || editorBusy.current || resetInProgress.current)
+      if (
+        editorDirty.current ||
+        editorBusy.current ||
+        sessionFiles.current ||
+        resetInProgress.current
+      )
         event.preventDefault();
     }
     window.addEventListener('beforeunload', protectDraft);
@@ -680,14 +741,33 @@ function Desktop() {
         group: 'Theme',
         label: text + ' theme',
         note: theme === preferences.theme ? 'Current' : undefined,
-        run: () => changePreferences({ ...preferences, theme }),
+        run: () => changePreferences({ theme }),
       })),
       ...(fullScreen ? [] : layouts).map(([layout, text]) => ({
         group: 'Window layout',
         label: text + ' layout',
         note: layout === preferences.layout ? 'Current' : undefined,
-        run: () => changePreferences({ ...preferences, layout }),
+        run: () => changePreferences({ layout }),
       })),
+      {
+        group: 'Settings',
+        label: 'Reduce motion',
+        note: preferences.reduceMotion
+          ? 'On'
+          : systemReduced
+            ? 'On, set by your device'
+            : 'Off',
+        run: () =>
+          changePreferences({ reduceMotion: !preferences.reduceMotion }),
+      },
+      {
+        group: 'Settings',
+        label: 'Reset this desktop…',
+        run: () => {
+          launch('settings');
+          focusElement('reset-desktop');
+        },
+      },
       ...[
         {
           label: 'Source on GitHub',
@@ -728,7 +808,7 @@ function Desktop() {
     const next = activeWindow();
     if (compact) {
       if (next) setMobileHistory(next.id);
-      else if (history.state?.portfolioApp) history.back();
+      else if (history.state?.portfolioApp) goBack();
     }
     focusElement(next ? 'window-' + next.id : 'launch-' + id);
   }
@@ -738,9 +818,8 @@ function Desktop() {
     if (win) writeGeometry(id, win.bounds);
   }
 
-  function changePreferences(next: Preferences) {
-    writePreferences(next);
-    setPreferences(next);
+  function changePreferences(change: Partial<Preferences>) {
+    setPreferences(writePreferences(change));
   }
 
   // On phones the menu bar is also the title bar of the open app.
@@ -853,23 +932,21 @@ function Desktop() {
             label="Appearance"
             options={themes}
             value={preferences.theme}
-            onChange={(theme) => changePreferences({ ...preferences, theme })}
+            onChange={(theme) => changePreferences({ theme })}
           />
           {!fullScreen && (
             <MenuOptions
               label="Windows"
               options={layouts}
               value={preferences.layout}
-              onChange={(layout) =>
-                changePreferences({ ...preferences, layout })
-              }
+              onChange={(layout) => changePreferences({ layout })}
             />
           )}
         </Menu>
         <PaletteButton open={openPalette} />
         <DesktopClock />
       </header>
-      <div className="desk-area" ref={stage}>
+      <div className="desk-area" ref={stage} onMouseDown={keepFocus}>
         <div className="desk-home" inert={Boolean(active)}>
           <nav className="desk-launcher" aria-label="Applications">
             {apps.map((app) => (
@@ -949,6 +1026,9 @@ function Desktop() {
                   changed={(dirty) => {
                     editorDirty.current = dirty;
                   }}
+                  savedForSession={() => {
+                    sessionFiles.current = true;
+                  }}
                   busy={(running) => {
                     editorBusy.current = running;
                   }}
@@ -994,7 +1074,9 @@ function Desktop() {
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
               snap={(target) => runtime.snap(win.id, target)}
-              place={(bounds) => runtime.place(win.id, bounds, area)}
+              place={(bounds, exact) =>
+                runtime.place(win.id, bounds, exact ? undefined : area)
+              }
               save={() => save(win.id)}
             >
               {content}
@@ -1003,7 +1085,7 @@ function Desktop() {
         })}
       </div>
       {(showSwitcher || warning || notice) && (
-        <footer className="desk-status">
+        <footer className="desk-status" onMouseDown={keepFocus}>
           {showSwitcher && (
             <>
               <span data-empty={!windows.length || undefined}>

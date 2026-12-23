@@ -80,7 +80,7 @@ export const isQuestion = (text: string) =>
 export function intent(input: string) {
   const q = normalize(input);
   if (
-    /^(?:please |can you )?(?:browse|open|show|list|explore|show me) (?:the |your |all )?projects(?: folder)?$/.test(
+    /^(?:please |can you )?(?:browse|open|show|list|explore|show me) (?:the |your |all )?projects(?: folder)?(?: please)?$/.test(
       q,
     )
   )
@@ -95,12 +95,21 @@ export function intent(input: string) {
   if (letter) return 'cat /portfolio/Projects/.' + letter[3];
   // Work questions get a straight answer in both modes. A shell operator or
   // another shell’s command means a command was meant, so don’t guess from it.
-  if (/[|<>;&`$]/.test(q) || otherShell.test(q)) return null;
+  if (/[|<>;&`$]/.test(q) || (otherShell.test(q) && !remark.test(q)))
+    return null;
   const spelled = q.includes(' ')
     ? misspelled.reduce((line, [wrong, word]) => line.replace(wrong, word), q)
     : q;
-  return workPatterns.find(([, test]) => test.test(spelled))?.[0] ?? null;
+  return (
+    workPatterns.find(([, test]) => test.test(spelled))?.[0] ??
+    headings.find(([, test]) => test.test(spelled))?.[0] ??
+    null
+  );
 }
+
+/** Phrases that only start like another shell’s command. */
+export const remark =
+  /^(touch (base|typing|screens?)|ping (me|you|us|essa))(?=\s|$)/;
 
 const otherShell =
   /^(sudo|su|rm|mv|cp|mkdir|rmdir|touch|chmod|chown|ln|vim?|nvim|nano|emacs|npm|npx|pnpm|yarn|curl|wget|ssh)\b|^git (add|clone|commit|diff|init|log|pull|push|status)\b|^(grep|sed|awk) \S|^(find|head|tail) (-|\S*[./~])/;
@@ -123,11 +132,11 @@ const workPatterns: [CommandName, RegExp][] = [
   ['resume', /\b(cv|curriculum vitae)\b|\br[eé]sum[eé](?![a-z])/],
   [
     'contact',
-    /\b(contact|e-?mail|phone number|your number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|when can (you|essa) start|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
+    /\b(contact|e-?mail|phone number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|(developer|engineer|dev|front[ -]?end) (job|role|position|vacancy|opening)|(you|essa) on the (job )?market|touch base|ping (me|you|essa)|drop (you|essa) a (line|note|message)|(discuss|(talk|speak|chat) (to (you|essa) )?about) (a|an|the|this|our) (\w+ )?(job|role|position|opportunity|vacancy|opening)|(what('?s| is)|have|get|give me|share|send me) (your|essa's) number(?! (one|two|of|in|\d+)\b)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|(when|how soon) (can|could|would|will|might|are|is) (you|essa) (be )?((able|available|free|ready) to )?(start|join|begin)|((your|essa's) (earliest )?|earliest )start date|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
   ],
   [
     'experience',
-    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you) work(ed)?|how long (has|have) (essa|you) been (coding|programming|developing|working)|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
+    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you) ((currently|now) )?work(ed)?|where (are you|is essa) ((currently|now) )?(working|employed)|who (do|does|did|are|is|have|has) (you|essa) ((currently|now) )?work(ed|ing)? (for|with)|(are you|is essa) ((currently|now) )?(employed|working (at|for))|do you have a job(?! for)|how (senior|junior|experienced) (are you|is essa)|what (level|grade)( of seniority)? (are you|is essa)|(your|essa's) (seniority )?level( of (experience|seniority))?$|what level of (experience|seniority)|how long (has|have) (essa|you) been (coding|programming|developing|working)|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
   ],
   [
     'skills',
@@ -147,7 +156,7 @@ const workPatterns: [CommandName, RegExp][] = [
   ],
   [
     'projects',
-    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
+    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
   ],
   [
     'whoami',
@@ -157,6 +166,31 @@ const workPatterns: [CommandName, RegExp][] = [
     'github',
     /\b(github|git hub|source code|repo|repository|open source|(see|show me|view|read) (your|essa's) code|code (samples?|examples?))\b/,
   ],
+];
+
+// Bare headings, and the same words asked for politely.
+const asked = (words: string) =>
+  new RegExp(
+    "^((please|just|show me|show|see|view|open|read|go to|take me to|give me|what('?s| is| are| about)|do you have|i want( to see)?|i('d| would) like( to see)?|(can|could|may) i (see|have|get)) )*((the|your|essa's|a|any|some|all) )*(" +
+      words +
+      ')( (page|section|please|thanks|thank you|now))*$',
+  );
+const headings: [CommandName, RegExp][] = [
+  ['projects', asked('projects?')],
+  ['skills', asked('skills')],
+  [
+    'experience',
+    /^(jobs?|work|employment|background|seniority|experience)( please)?$|^(show me|see|view|read|can i see) (the |your )?(experience|background)( please)?$/,
+  ],
+  [
+    'contact',
+    asked(
+      'contacts?( details)?|links?|socials?( media)?( links| accounts)?|(phone|mobile|telephone|cell)( number)?|twitter|instagram|facebook|bluesky|mastodon',
+    ),
+  ],
+  ['whoami', asked('profile|bio|biography|about( me| you| essa)?')],
+  ['github', asked('github')],
+  ['help', asked('help')],
 ];
 
 const topicPatterns: [Topic, RegExp][] = [
@@ -429,7 +463,8 @@ export function converse(
     mood: Mood = base,
     art?: ArtName,
     known = true,
-  ) => ({ text, mood, progress: p, art, known });
+    lost = !known,
+  ) => ({ text, mood, progress: p, art, known, lost });
   const describe = (id: Topic) => {
     const novel = !p.visited.includes(id);
     p.visited = remember(p.visited, id);
@@ -486,7 +521,13 @@ export function converse(
   )
     return describe(progress.pending);
   if (progress.pending && /^(no|nope|no,? thanks)$/.test(q))
-    return say('Okay. What would you like to try instead?');
+    return say(
+      'Okay. What would you like to try instead?',
+      base,
+      undefined,
+      true,
+      true,
+    );
   if (/^((hi|hey|hello|yo|hiya|howdy)( there)?( dedenne)?|dedenne)$/.test(q))
     return say(
       close ? 'Hey, you! I’m all ears.' : 'Hello! I’m listening.',
@@ -545,6 +586,9 @@ export function converse(
           terminal: 'Want to hear what I can do?',
         }[topic],
       'curious',
+      undefined,
+      true,
+      true,
     );
   }
   return say(puzzled[stage][turn % 3], 'curious', undefined, false);

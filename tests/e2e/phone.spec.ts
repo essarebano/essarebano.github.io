@@ -342,9 +342,12 @@ test('rotating with the keyboard on the menu bar moves it into the app', async (
   await button(page, 'Settings menu').focus();
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect(page.locator('#window-settings')).toBeFocused();
-  await button(page, 'Window').focus();
-  await page.setViewportSize({ width: 390, height: 664 });
-  await expect(page.locator('#window-settings')).toBeFocused();
+  for (const menu of ['Window', 'Portfolio']) {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await button(page, menu).focus();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(page.locator('#window-settings')).toBeFocused();
+  }
 });
 
 for (const text of [20, 24, 32])
