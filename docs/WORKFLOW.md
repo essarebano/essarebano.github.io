@@ -37,7 +37,7 @@ Some cloud containers include a different Chromium and block the download. Point
 | Event | Result |
 | --- | --- |
 | PR opened or updated | `fast` audits dependencies and runs `pnpm check`. `build` makes one build of the site and Storybook. Four `browser` jobs share the Playwright tests and all use that build. `check` passes only if every one of them passed. A new push cancels the older run. |
-| A `browser` job fails | The other three still finish. The run keeps a `playwright-report` artifact for each failed job for 7 days, with a screenshot of each failure. **Re-run failed jobs** repeats only that share on the same build. Download it and run `pnpm exec playwright show-report <folder>`. |
+| A `browser` job fails | The other three still finish. The run keeps a `playwright-report` artifact for each failed job for 7 days, with a screenshot of each failure. Download it and run `pnpm exec playwright show-report <folder>`. **Re-run failed jobs** repeats only that share on the same build. |
 | Merge to `main` | The same checks run again. The build that the browser tests used is saved to [Releases](https://github.com/essarebano/essarebano.github.io/releases) and waits for approval. See [Releasing](RELEASING.md). |
 
 Dependabot groups minor and patch updates into one PR each week. Storybook packages move together, and so do React packages. Upgrade the Node runtime, `.nvmrc` and `@types/node` together when changing major versions.

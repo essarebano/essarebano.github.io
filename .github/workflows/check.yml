@@ -78,7 +78,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           overwrite: true
-          retention-days: 7
+          # GitHub allows a failed job to run again for 30 days.
+          retention-days: 30
 
   browser:
     needs: build
