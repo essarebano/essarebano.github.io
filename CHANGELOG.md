@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replaced the coastal wallpaper with live pixel art of Metro Manila. It cycles through sunrise, morning, afternoon, sunset and evening. Jeepneys and buses fill the avenue at rush hour, joggers and picnics fill the park, and city lights and food stalls take over at night. Reduce motion holds it still.
+
 - Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With Dedenne open, it bounces, throws a paw and reacts to the result.
 - Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.
 

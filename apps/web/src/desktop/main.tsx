@@ -31,6 +31,7 @@ import {
   writePreferences,
   type Preferences,
 } from './storage';
+import { Wallpaper } from './Wallpaper';
 import { WindowFrame } from './WindowFrame';
 import './desktop.css';
 
@@ -462,6 +463,13 @@ function Desktop() {
         )}
       </header>
       <div className="desk-area" ref={stage}>
+        <Wallpaper
+          theme={preferences.theme}
+          reduced={reduceMotion}
+          covered={Boolean(
+            active && (singleWindow || (active.maximized && !tiled)),
+          )}
+        />
         <nav
           className="desk-launcher"
           aria-label="Applications"

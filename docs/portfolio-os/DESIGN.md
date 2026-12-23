@@ -37,9 +37,35 @@ Open `pnpm storybook` for the local catalog. After an approved Pages release the
 | Icon | Decorative 32-unit SVG artwork. Supply the name through its surrounding action. |
 | Shortcut | Launcher or taskbar button. Open, Focus and Restore remain accessible at narrow widths. |
 
-Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and landscape in `apps/web/src/desktop/coast.svg` are original work under the project copyright. The wallpaper is a separate self-hosted file to satisfy CSP.
+Import from `@portfolio/ui`. Keep each component and its typed stories together. Export the component in `src/index.ts` and test keyboard, disabled, dark theme and compact states in its consuming app. Keep storage and application logic in the web host. The pictograms in `packages/ui/src/Icon.tsx` and the wallpaper are original work under the project copyright.
 
 Tiled windows use registry order, so switching focus leaves their positions stable. The last row fills available width. When minimums cannot fit, the active app uses the stage and the switcher remains available. Compact devices continue to use Home and browser Back. Switching to floating restores each window’s previously saved size and position, clamped to the viewport.
+
+## Live wallpaper
+
+The desktop shows pixel art of Metro Manila. The owner asked for it on 23 December 2026 to replace the coastal landscape. It is drawn on a 480 × 270 canvas at 12 frames a second with no image files. The canvas is decorative and hidden from assistive technology.
+
+A day lasts three minutes. Sunrise, morning, afternoon, sunset and evening take 36 seconds each. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
+
+| Hour | On the street |
+| --- | --- |
+| Sunrise | Sweepers, the first joggers, taho vendors and the coffee stall |
+| Morning | Rush hour, students, office workers, picnics, a road crew and builders at the crane |
+| Afternoon | Light traffic, the juice stand, ice cream, and joggers and picnics again once it cools |
+| Sunset | Rush hour, students and office workers going home, barbecue and street food |
+| Evening | Lit windows, billboards, headlights, busy sidewalks and all four stalls |
+
+Jeepneys, buses, taxis, tricycles and motorcycles keep to the right and never overlap within a lane. Traffic enforcers appear when the avenue fills. Some people push a dog in a baby stroller. A security guard always patrols the lawn, so nobody flies a kite.
+
+| File in `apps/web/src/desktop/` | Role |
+| --- | --- |
+| `Wallpaper.tsx` | Runs the clock and copies each frame to the canvas |
+| `wallpaper/palette.ts` | Parts of the day and colors for each hour |
+| `wallpaper/life.ts` | Opening hours, traffic and people in motion, without pixels |
+| `wallpaper/people.ts` | Who walks by at each hour and what they wear |
+| `wallpaper/city.ts`, `sprites.ts`, `scene.ts` | Buildings and park, small pictures as text, and the finished frame |
+
+Reduce motion shows one still picture for each theme. The wallpaper also stops while the page is hidden or a full-size window covers it. Run `node --test tests/desktop/*.test.mjs` and `pnpm test tests/e2e/wallpaper.spec.ts` after a change.
 
 ## Window motion
 

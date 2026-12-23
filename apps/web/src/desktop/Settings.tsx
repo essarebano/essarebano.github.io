@@ -58,9 +58,9 @@ export function Settings({
         />
       </FieldRow>
       <p>
-        This browser remembers your settings. Window layout applies on larger
-        screens. Small screens show one app at a time. System motion preferences
-        also apply.
+        This browser remembers your settings. Reduce motion also holds the
+        wallpaper still. Window layout applies on larger screens. Small screens
+        show one app at a time. System motion preferences also apply.
       </p>
       <Button
         tone="danger"
