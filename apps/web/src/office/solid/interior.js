@@ -44,21 +44,22 @@ export function interior(root, state) {
         floor[(row + Math.floor(x / 9)) % 5],
         0.48,
       );
-      box(room, x + w / 2, 0.05, z + 5.45, w, 0.1, 0.8, '#a75847');
-      box(room, x + w / 2, 0.05, z - 5.45, w, 0.1, 0.65, '#efa468');
+      box(room, x + w / 2, 0.05, z + 5.4, w, 0.1, 1, '#a75847');
+      box(room, x + w / 2, 0.05, z - 5.4, w, 0.1, 1, '#dc8c58');
       box(room, x + 0.36, 0.06, z, 0.75, 0.12, 11, '#a45645');
-      for (let j = 0; j < 4; j++) {
+      // A full unit wide, so that no strip drops out between two pixels
+      for (let j = 0; j < 2; j++) {
         const len = Math.min(w * 0.6, 6 + ((x + row + j * 9) % 24));
         const u = x + len / 2 + (((row + x + j * 13) % 37) / 37) * (w - len);
         box(
           room,
           u,
           0.04,
-          z - 4 + j * 2.4,
+          z - 2.5 + j * 4,
           len,
           0.08,
-          0.65,
-          j % 3 ? '#b7654c' : '#ee9c61',
+          1,
+          j ? '#bd694d' : '#d98654',
         );
       }
       x += w;
@@ -265,20 +266,22 @@ export function wall({ north, west }, state) {
     box(shelf, 10, 127 + h, z, 13, 0.4, 3.5, cream);
     for (const y of [130, 125 + h]) box(shelf, 17.6, y, z, 0.6, 1, 4, brass);
   });
+  // A made-up tin robot with one antenna
   const bot = group(shelf, '', 12, 127, 26);
   bot.rotation.y = 1.05;
   drum(bot, 0, 1, 0, 10, 3, ink);
   for (const side of [-1, 1]) {
     box(bot, side * 3.6, 7, 0, 6, 9, 6, cream, 1);
-    box(bot, side * 4, 4, 2, 7, 4, 10, '#d04435', 1);
-    box(bot, side * 9, 14, 0, 5, 10, 7, '#e2cbab', 1.5);
-    rod(bot, [side * 3, 26, 0], [side * 9, 31, 0], 1.1, gold);
+    box(bot, side * 4, 4, 2, 7, 4, 10, '#e0a94b', 1);
+    box(bot, side * 9, 14, 0, 5, 10, 7, '#e0a45c', 1.5);
   }
-  box(bot, 0, 15, 0, 13, 10, 9, '#2f6891', 1.4);
+  box(bot, 0, 15, 0, 13, 10, 9, '#3f7a78', 1.4);
   box(bot, 0, 24, 0, 14, 10, 10, cream, 1.4);
   box(bot, 0, 24, 5, 12, 4, 2, ink);
   box(bot, 0, 24, 6, 7, 1.8, 1, '#88fffd');
-  box(bot, 0, 17, 4.5, 6, 3, 1, brass);
+  box(bot, 0, 17, 4.5, 6, 3, 1, cream);
+  rod(bot, [0, 28, 0], [0, 34, 0], 0.9, ink);
+  ball(bot, 0, 35, 0, 4, 4, 4, '#e2694a');
   return { dial, date };
 }
 

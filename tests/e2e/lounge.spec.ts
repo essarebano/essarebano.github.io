@@ -301,15 +301,19 @@ test('the desk and the console overlap the right way round from both sides in 2D
   const light = (x: number, y: number) =>
     page.locator('#scene canvas').evaluate(
       (canvas: HTMLCanvasElement, [x, y]) => {
+        const k = Number(canvas.dataset.enlarged);
         const { data } = canvas
           .getContext('2d')!
           .getImageData(
-            Math.round(canvas.width / 2 + x - 206),
-            Math.round(canvas.height / 2 + y - 251),
-            4,
-            3,
+            Math.round(canvas.width / k / 2 + x - 206) * k,
+            Math.round(canvas.height / k / 2 + y - 251) * k,
+            4 * k,
+            3 * k,
           );
-        return data.reduce((sum, v, i) => sum + (i % 4 < 3 ? v : 0), 0) / 36;
+        return (
+          data.reduce((sum, v, i) => sum + (i % 4 < 3 ? v : 0), 0) /
+          (36 * k * k)
+        );
       },
       [x, y],
     );
@@ -319,4 +323,52 @@ test('the desk and the console overlap the right way round from both sides in 2D
   await facing(page, 2);
   await page.clock.runFor(1500);
   expect(await light(142, 394)).toBeGreaterThan(120);
+});
+
+test('each pixel of the art covers the same area of the screen', async ({
+  page,
+}) => {
+  await open(page, '2d', 13);
+  const canvas = page.locator('#scene canvas');
+  for (const [width, height] of [
+    [1280, 860],
+    [1440, 900],
+    [1920, 1080],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(300);
+    // Every row of the art is repeated a whole number of times.
+    const uneven = () =>
+      canvas.evaluate((canvas: HTMLCanvasElement) => {
+        const k = Number(canvas.dataset.enlarged);
+        const { width: w, height: h } = canvas;
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(Math.floor(w / k / 2) * k, 0, k, h);
+        let wrong = Number(!k) + (w % k) + (h % k);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < k; x++)
+            for (let c = 0; c < 4; c++) {
+              const first = Math.floor(y / k) * k * k * 4 + c;
+              if (data[(y * k + x) * 4 + c] !== data[first]) wrong++;
+            }
+        return wrong;
+      });
+    await expect.poll(uneven, { message: `${width} by ${height}` }).toBe(0);
+  }
+});
+
+test('the 3D room is drawn at the full resolution of the screen', async ({
+  page,
+}) => {
+  await open(page, '3d', 13);
+  await page.clock.runFor(300);
+  const size = await page
+    .locator('#scene canvas')
+    .evaluate((canvas: HTMLCanvasElement) => [
+      canvas.height / Math.round(canvas.clientHeight * devicePixelRatio),
+      canvas.width / Math.round(canvas.clientWidth * devicePixelRatio),
+    ]);
+  for (const ratio of size) expect(ratio).toBeGreaterThanOrEqual(1);
 });

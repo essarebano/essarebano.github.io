@@ -75,6 +75,15 @@ export function weaving() {
   // Every other thread catches the light.
   for (let v = 1; v < h; v += 2) rect(0, v, w, 1, '#4d283614');
 }
+/** The room as it appears on the page, from either side. */
+export const silhouette = [
+  P(-7, 161, -7),
+  P(floor.w + 7, 161, -7),
+  P(floor.w + 7, -15, -7),
+  P(floor.w + 7, -15, floor.d + 7),
+  P(-7, -15, floor.d + 7),
+  P(-7, 161, floor.d + 7),
+];
 const point = (back, x, y, z) => {
   const p = back ? across({ x, y, z }) : { x, y, z };
   return P(p.x, p.y, p.z);
@@ -133,12 +142,15 @@ export function fan(state, now, back) {
     // From behind, the motor covers the middle of the blades.
     for (let i = 0; i < 4; i++) {
       const a = -spin + (i * Math.PI) / 2;
-      line(
-        [cx, cy],
-        [cx + rx * 0.8 * Math.cos(a), cy + 16 * Math.sin(a)],
+      const at = (r, b) => [
+        cx + (rx / ry) * r * Math.cos(a + b),
+        cy + r * Math.sin(a + b),
+      ];
+      poly(
+        [at(4, -0.6), at(16, -0.45), at(18, 0), at(16, 0.4), at(4, 0.5)],
         '#3f7f8a',
-        5,
       );
+      line(at(6, -0.4), at(16, -0.4), '#6fb3b8');
     }
   }
   const wires = back ? '#d9cbbd' : '#e9dcc8';
@@ -213,7 +225,7 @@ export function switcher(state, now) {
       P(3, 34, z + 9),
       P(6, 1, z + 3),
       P(18, 0, z - 6),
-      P(places.fan.x - 8, 0, places.fan.z + 13),
+      P(places.fan.x - 3, 0, places.fan.z + 9),
     ],
     '#2c2338',
   );
@@ -234,16 +246,26 @@ export function breeze(state, now, back) {
   for (let i = 0; i < wisps; i++) {
     const wisp = airflow(state, now, i);
     if (!wisp) continue;
+    // Three steps of strength, and no pixel painted twice
+    const drawn = new Set();
     wisp.points.slice(1).forEach((p, j) => {
       const q = wisp.points[j];
-      const alpha = Math.round(
-        230 * wisp.strength * (1 - j / wisp.points.length),
+      const alpha = wisp.strength * (1 - j / wisp.points.length);
+      if (alpha < 0.12) return;
+      const color = wisp.color + ['4d', '99', 'e6'][Math.floor(alpha * 2.99)];
+      const [a, b] = [point(back, q.x, q.y, q.z), point(back, p.x, p.y, p.z)];
+      const n = Math.max(
+        1,
+        Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))),
       );
-      line(
-        point(back, q.x, q.y, q.z),
-        point(back, p.x, p.y, p.z),
-        wisp.color + alpha.toString(16).padStart(2, '0'),
-      );
+      for (let k = 0; k <= n; k++) {
+        const u = Math.round(a[0] + ((b[0] - a[0]) * k) / n),
+          v = Math.round(a[1] + ((b[1] - a[1]) * k) / n);
+        const key = u + ',' + v;
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        dot([u, v], color);
+      }
     });
   }
 }
@@ -292,9 +314,15 @@ export function couch(state, now, back) {
     rail(back, a, 5, 284, 140, 46);
     blanket(state, now, back);
     block(back, a + 5, 5, 318, 130, 53, 13, cloth.base);
-    for (const u of [47, 93])
-      line(P(a + u, 10, 331), P(a + u, 54, 331), cloth.deep[1]);
+    for (const u of [47, 93]) {
+      line(P(a + u, 13, 331), P(a + u, 54, 331), cloth.deep[1]);
+      line(P(a + u + 1, 13, 331), P(a + u + 1, 54, 331), cloth.base[2]);
+      line(P(a + u - 1, 13, 331), P(a + u - 1, 54, 331), cloth.soft[1]);
+    }
+    // Piping along the top, and shade above the rail
+    face(P(a + 6, 54, 331), P(a + 134, 54, 331), 2, cloth.soft[2]);
     line(P(a + 8, 56, 331), P(a + 132, 56, 331), cloth.base[3]);
+    face(P(a + 6, 10, 331), P(a + 135, 10, 331), 3, cloth.deep[1]);
     rail(back, a + 5, 5, 318, 130, 13);
     return;
   }
@@ -358,21 +386,6 @@ function blanket(state, now, back) {
   const a = places.couch.x - 70;
   const colors = ['#fff0cf', '#35507d', '#fff0cf', '#e2765a'];
   const at = (u, h, z) => point(back, a + u, h + lift, z);
-  if (back) {
-    for (let i = 0; i < 7; i++) {
-      const [z0, z1] = [288 + i * 4, 292 + i * 4];
-      const color = colors[i % 4];
-      poly(
-        [at(28, 30, z0), at(28, 30, z1), at(15, 30, z1), at(15, 30, z0)],
-        color,
-      );
-      poly(
-        [at(15, 30, z0), at(15, 30, z1), at(14, 45, z1), at(14, 45, z0)],
-        color,
-      );
-    }
-    outline([at(28, 30, 288), at(15, 30, 288), at(14, 45, 288)]);
-  }
   for (let i = 0; i < 7; i++) {
     const [z0, z1] = [288 + i * 4, 292 + i * 4];
     poly(
@@ -572,10 +585,11 @@ export function floorLamp({ lamp: on, time }, back) {
   rect(u - 1, v - 127, 3, 4, gold);
   line([u + 8, v - 95], [u + 8, v - 86], gold);
   dot([u + 7, v - 86], gold, 3);
-  if (on) {
+  if (!on) return;
+  clip(silhouette, () => {
     glow(u, v - 108, 62, '#ff9e42', 0.62 * strength);
     glow(u, v - 88, 34, '#ffc65c', 0.5 * strength, 0.6);
-  }
+  });
 }
 
 // ---- Only on the far side
@@ -775,15 +789,15 @@ export function door(state, now) {
       [P(2, 0, near), P(3 + 60 * s, 0, far + 60 * c), P(30, 0, near + 16)],
       '#ffcf7a40',
     );
-  panel(0, 0, 60, 137, '#4c8c86', ink);
+  panel(0, 0, 60, 137, '#4f9490', ink);
   line(at(58, 2), at(58, 135), '#8cc9ba', 2);
   for (const [h, t] of [
     [9, 46],
     [67, 62],
   ])
     for (const u of [6, 34]) {
-      panel(u, h, 20, t, '#3a7473', '#2b5b60');
-      panel(u + 3, h + 3, 14, t - 6, '#62a598');
+      panel(u, h, 20, t, '#3b7a7b', '#2f6469');
+      panel(u + 3, h + 3, 14, t - 6, '#74b3a6');
     }
   oval(...at(54, 62), 3, 3, gold, ink);
   dot(add(at(54, 62), -1, -1), '#fff4c0');
@@ -792,8 +806,8 @@ export function door(state, now) {
 // A dark grey denim work jacket on a wooden hanger
 function jacket([x, y], open, sway) {
   // Follow the slope of the door, and lean around the hook as it swings.
-  const slope = -0.5 + open * 0.5;
-  const wide = 1 - open * 0.12;
+  const slope = -0.5 - open * 0.9;
+  const wide = 1 - open * 0.9;
   const at = (u, v) => {
     const a = u * Math.cos(sway) + v * Math.sin(sway),
       b = v * Math.cos(sway) - u * Math.sin(sway);
@@ -894,7 +908,7 @@ export function farShadows() {
       x,
       0,
       x > 99 ? 139 : 282,
-      x > 99 ? 75 : 172,
+      x > 99 ? 75 : 175,
       x > 99 ? 200 : 58,
       '#40183638',
     );
@@ -908,6 +922,20 @@ export function deskBack() {
   for (const z of [15, 186]) block(true, 7, 0, z, 7, 53, 7, darkwood);
   block(true, 7, 32, 20, 5, 19, 166, darkwood);
   block(true, 5, 50, 11, 70, 6, 190, wood);
+  // The same grain as from the front, and shade under what stands on it
+  const top = (x, z) => P(floor.w - x, 56, floor.d - z);
+  for (let i = 0; i < 34; i++) {
+    const x = 9 + ((i * 37) % 64),
+      z = 14 + ((i * 53) % 160);
+    const color = i % 2 ? '#a54a3936' : '#ffdc948c';
+    line(top(x, z), top(x, z + 6 + ((i * 29) % 18)), color);
+  }
+  for (const [x, z, w, d] of [
+    [24, 65, 14, 40],
+    [24, 152, 14, 78],
+    [36, 134, 22, 24],
+  ])
+    tile(floor.w - x, 56, floor.d - z, w, d, '#431c3c4a');
   tile(floor.w - 72, 56, floor.d - 138, 36, 88, '#41384f', '#84515b');
 }
 export function deskTop(state) {
@@ -929,17 +957,32 @@ export function deskTop(state) {
   }
   // The headset stand
   const [x, y] = point(true, 36, 57, 22);
-  oval(x, y - 1, 8, 4, '#eda565', ink);
-  rect(x - 1, y - 27, 3, 26, '#b76040');
-  path(
+  oval(x + 1, y + 1, 11, 5, '#79323f61');
+  oval(x, y, 9, 4, '#91443b', ink);
+  oval(x, y - 1, 8, 3, '#b76040');
+  rect(x - 2, y - 28, 5, 27, ink);
+  rect(x - 1, y - 28, 3, 27, '#b76040');
+  rect(x - 1, y - 28, 1, 27, '#ffcd81');
+  const band = (from, to) =>
     Array.from({ length: 20 }, (_, i) => {
-      const a = Math.PI * (1 + i / 19);
+      const a = Math.PI * (from + ((to - from) * i) / 19);
       return [x + 10 * Math.cos(a), y - 18 + 12 * Math.sin(a)];
-    }),
-    ink,
-    4,
+    });
+  path(band(1, 2), ink, 5);
+  path(
+    band(1, 2).map((p) => add(p, 1, 1)),
+    '#352c44',
+    3,
   );
-  for (const u of [-10, 10]) oval(x + u, y - 14, 4, 7, '#4b3f59', ink);
+  path(
+    band(1.28, 1.72).map((p) => add(p, 1, 1)),
+    '#8b7088',
+  );
+  for (const u of [-10, 11]) {
+    oval(x + u, y - 14, 4, 7, '#4b3f59', ink);
+    oval(x + u - 1, y - 15, 2, 4, '#66587a');
+    rect(x + u - 1, y - 16, 2, 3, gold);
+  }
 }
 export function screenBack(state, side) {
   const [z, w, y, h] = side ? [27, 36, 58, 70] : [76, 72, 81, 43];
@@ -951,20 +994,46 @@ export function screenBack(state, side) {
   }
   block(true, 13, y, z - 2, 6, h, w + 4, metal);
   const back = (v, k) => P(floor.w - 13, y + k, floor.d - z - v);
-  oval(...back(w / 2, h / 2), 7, 6, '#4b4259', ink);
-  for (let i = 0; i < 4; i++)
-    line(
-      back(w / 2 + 6 - i * 3, h - 6),
-      back(w / 2 + 4 - i * 3, h - 6),
-      '#241f35',
-      2,
-    );
+  const panel = (v, k, wide, tall, color, edge) =>
+    face(back(v, k), back(v - wide, k), tall, color, edge);
+  // An inset back in two pieces, with a seam where they meet
+  const low = Math.round(h * 0.34);
+  panel(w + 1, 3, w + 1, h - 6, '#2d2740');
+  panel(w + 1, 3, w + 1, low, '#282239');
+  line(back(w + 1, low + 3), back(0, low + 3), '#1b1729');
+  line(back(w + 1, low + 4), back(0, low + 4), '#4b4259');
+  // The plate of the arm, vents and ports
+  const [m, q] = [w / 2, Math.round(h * 0.52)];
+  panel(m + 7, q - 7, 14, 14, '#383047', ink);
+  for (const u of [-4, 4])
+    for (const v of [-4, 4]) dot(back(m + u, q + v), '#8f8092');
+  for (let i = 0; i < 5; i++)
+    if (h - 6 - i * 2 > q + 8)
+      line(back(m + 10, h - 6 - i * 2), back(m - 10, h - 6 - i * 2), '#1b1729');
+  for (let i = 0; i < 3; i++)
+    dot(back(m - 10 - i * 4, 9), i ? '#17131f' : '#58a9b4', 2);
 }
 export function mediaBack() {
   for (const x of [90, 230])
     for (const z of [12, 37]) block(true, x, 0, z, 9, 7, 8, darkwood);
   block(true, 84, 5, 5, 163, 28, 46, darkwood);
+  // Recessed panels, two cable holes and a cable on its way to the outlet
+  const f = (u, v) => P(floor.w - 247 + u, v, floor.d - 5);
+  for (const u of [6, 59, 112]) {
+    face(f(u, 8), f(u + 45, 8), 21, '#6b3337', '#4a2636');
+    line(f(u + 1, 28), f(u + 44, 28), '#9a4d44');
+  }
+  for (const u of [55, 108]) oval(...f(u, 18), 3, 3, '#2e2034', ink);
+  line(f(55, 17), f(56, 2), '#241f35', 2);
   block(true, 82, 32, 3, 167, 5, 50, wood);
+  const top = (x, z) => P(floor.w - x, 37, floor.d - z);
+  for (let i = 0; i < 26; i++) {
+    const x = 88 + ((i * 47) % 140),
+      z = 6 + ((i * 31) % 42);
+    const color = i % 2 ? '#ffeeb23d' : '#93394533';
+    line(top(x, z), top(x + 5 + ((i * 7) % 12), z), color);
+  }
+  tile(floor.w - 240, 37, floor.d - 21, 96, 9, '#6c314366');
   for (const x of [131, 236]) block(true, x, 37, 13, 10, 20, 12, metal);
   block(true, 90, 37, 25, 40, 20, 6, metal);
 }
@@ -974,6 +1043,17 @@ export function tvBack(state) {
     glow(...point(true, 192, 66, 34), 62, '#8f7bff', 0.3, 0.8);
   block(true, 144, 43, 13, 96, 55, 5, metal);
   const f = (u, v) => P(floor.w - 240 + u, 43 + v, floor.d - 13);
+  face(f(3, 3), f(93, 3), 49, '#322b46');
+  face(f(3, 3), f(93, 3), 18, '#2b253d');
+  line(f(3, 21), f(93, 21), '#1b1729');
+  line(f(3, 22), f(93, 22), '#4b4259');
+  for (const [u, v] of [
+    [7, 6],
+    [88, 6],
+    [7, 48],
+    [88, 48],
+  ])
+    dot(f(u, v), '#8f8092');
   face(f(24, 8), f(72, 8), 24, '#2a2438', ink);
   for (let u = 28; u < 70; u += 4) line(f(u, 11), f(u, 28), '#4b4259');
   star(...f(48, 40), '#6d6280', 1);

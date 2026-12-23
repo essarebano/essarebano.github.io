@@ -694,13 +694,14 @@ function sampleRoom(page: Page, regions: Record<string, number[]>) {
     .locator('#scene canvas')
     .evaluate((canvas: HTMLCanvasElement, rects) => {
       const ctx = canvas.getContext('2d')!;
+      const k = Number(canvas.dataset.enlarged);
       return Object.fromEntries(
         Object.entries(rects).map(([name, [x, y, w, h]]) => {
           const pixels = ctx.getImageData(
-            Math.round(canvas.width / 2 + x - 206),
-            Math.round(canvas.height / 2 + y - 251),
-            w,
-            h,
+            Math.round(canvas.width / k / 2 + x - 206) * k,
+            Math.round(canvas.height / k / 2 + y - 251) * k,
+            w * k,
+            h * k,
           ).data;
           return [name, String.fromCharCode(...pixels)];
         }),

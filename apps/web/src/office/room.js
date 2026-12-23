@@ -369,6 +369,7 @@ export function landscapeView(time, t, pan) {
   }
   if (morning) glow(97, 103, 48, '#ffd954', 0.63);
 }
+/** What is outside, and the light in the panes. */
 export function windowView(time, t, pan) {
   const morning = time === 'morning';
   const f = (z, h) => P(1, h, z);
@@ -377,14 +378,11 @@ export function windowView(time, t, pan) {
     landscapeView(time, t, pan);
   });
 
-  for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);
-  for (const h of [43, 89, 139]) box(0, h - 2, 72, 4, 4, 127, darkwood);
   for (const z of [77, 139]) face(f(z, 96), f(z + 54, 96), 41, '#ffd59a0d');
   for (const z of [90, 152]) {
     let a = f(z, 137);
     poly([a, add(a, 6, -3), add(a, -15, 45), add(a, -21, 48)], '#ffffff1f');
   }
-  box(0, 40, 69, 12, 5, 134, wood);
   // Motes in the sunlit panes move past the foliage and behind the desk.
   if (morning || time === 'sunset') {
     for (let i = 0; i < 19; i++) {
@@ -398,7 +396,13 @@ export function windowView(time, t, pan) {
       }
     }
   }
-  // linen drapes
+}
+/** The frame, sill and linen drapes, which dim with the rest of the room. */
+export function windowFrame() {
+  const f = (z, h) => P(1, h, z);
+  for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);
+  for (const h of [43, 89, 139]) box(0, h - 2, 72, 4, 4, 127, darkwood);
+  box(0, 40, 69, 12, 5, 134, wood);
   for (let side of [0, 1]) {
     const z = side ? 74 : 197,
       k = side ? -1 : 1,

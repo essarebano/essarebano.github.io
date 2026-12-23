@@ -133,13 +133,12 @@ export const miniCenter = [128, 177];
 export const kvmCenter = [177, 162];
 
 export function macMini(active) {
-  const silver = ['#e4dfdf', '#9693a4', '#bebdce', '#fff6e8'];
+  const silver = ['#e4dfdf', '#bebdce', '#9693a4', '#fff6e8'];
   oval(128, 185, 17, 5, '#57284079');
   box(13, 56, 110, 17, 2, 17, metal);
   box(12, 58, 109, 19, 7, 19, silver);
-  // Subtle engraved mark, front ports and power indicator
-  oval(129, 173, 3, 2, '#6d6978');
-  rect(131, 169, 2, 2, '#6d6978');
+  // A plain engraved line, front ports and power indicator
+  rect(126, 173, 5, 1, '#6d6978');
   for (const z of [120, 124])
     line(P(31, 61, z), P(31, 61, z - 2), '#373048', 2);
   rect(...P(31, 62, 112), 2, 2, active ? '#ffffff' : '#827d92');

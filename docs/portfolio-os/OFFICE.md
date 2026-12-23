@@ -25,6 +25,12 @@ Use the two rotate buttons, or ← and → while either has focus. In 3D each pr
 
 Keyboard focus on an object out of sight brings its side of the room round.
 
+### Drawing the pixels
+
+Both rooms are drawn small, at one pixel to a unit, and then enlarged. When the screen is close to a whole number of pixels for each art pixel, the room is framed to match it exactly. Otherwise 3D blends only the edges between art pixels, and 2D enlarges by a whole number and lets the browser reduce the result. Do not stretch the small image straight to the page, because its pixels come out in uneven sizes. A browser check covers this.
+
+Keep strips and lines in the 3D room at least one unit wide. Thinner ones drop out between pixels.
+
 `layout.js` holds the size of the room and where the far side’s furniture stands. Both views, Hammy and the tests read it.
 
 The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.

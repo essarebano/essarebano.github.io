@@ -24,8 +24,16 @@ export function rect(x, y, w, h, color) {
 export const dot = ([x, y], color, size = 1) => rect(x, y, size, size, color);
 export function line([x, y], [u, v], col, s = 1) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(x - u), Math.abs(y - v))));
+  // Round halves up the screen, like the fill of poly(), so that no gap shows
+  // between a shape and its outline.
   for (let i = 0; i <= n; i++)
-    rect(x + ((u - x) * i) / n, y + ((v - y) * i) / n, s, s, col);
+    rect(
+      x + ((u - x) * i) / n,
+      Math.ceil(y + ((v - y) * i) / n - 0.5),
+      s,
+      s,
+      col,
+    );
 }
 export function path(points, col, s = 1) {
   for (let i = 1; i < points.length; i++)
@@ -112,7 +120,7 @@ export function box(x, y, z, w, h, d, [top, left, right, edge], outline = ink) {
   face(a, b, h, left, outline);
   face(b, e, h, right, outline);
   tile(x, y + h, z, w, d, top, outline);
-  if (edge) path([add(a, 1, 1 - h), add(b, 0, 1 - h), add(e, -1, 1 - h)], edge);
+  if (edge) path([add(a, 2, 2 - h), add(b, 0, 1 - h), add(e, -2, 2 - h)], edge);
 }
 export const wood = ['#eda565', '#b76040', '#91443b', '#ffcd81'],
   darkwood = ['#ad5742', '#7f3c3a', '#592e39', '#de8251'],

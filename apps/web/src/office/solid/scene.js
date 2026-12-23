@@ -21,11 +21,79 @@ import { dragToLook, every, nearby, watchSize } from '../view';
 const centre = new T.Vector3(floor.w / 2, 77 * heightScale, floor.d / 2);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
 const halfPi = Math.PI / 2,
-  fullTurn = Math.PI * 2;
+  fullTurn = Math.PI * 2,
+  quarterTurn = 420;
+
+// The room is drawn small, one pixel to a unit, and then enlarged to the pixels of
+// the screen. Each art pixel keeps the same size. Only its edge is blended where
+// it falls inside a screen pixel.
+function enlarger() {
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const uniforms = {
+    map: { value: null },
+    size: { value: new T.Vector2() },
+    zoom: { value: new T.Vector2() },
+  };
+  const material = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    blending: T.NoBlending,
+    uniforms,
+    vertexShader: `
+      varying vec2 at;
+      void main() {
+        at = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform vec2 size, zoom;
+      varying vec2 at;
+      void main() {
+        vec2 p = at * size;
+        vec2 edge = floor(p + 0.5);
+        vec2 q = edge + clamp((p - edge) * zoom, -0.5, 0.5);
+        gl_FragColor = texture2D(map, q / size);
+      }`,
+  });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
+  scene.add(quad);
+  let art, width, height;
+  return {
+    resize(renderer, columns, rows, w, h) {
+      renderer.setSize(w, h, false);
+      [width, height] = [w, h];
+      art?.dispose();
+      art = new T.FramebufferTexture(columns, rows);
+      art.magFilter = art.minFilter = T.LinearFilter;
+      uniforms.map.value = art;
+      uniforms.size.value.set(columns, rows);
+      uniforms.zoom.value.set(w / columns, h / rows);
+    },
+    render(renderer, room, view) {
+      const { x, y } = uniforms.size.value;
+      renderer.setViewport(0, 0, x, y);
+      renderer.setScissor(0, 0, x, y);
+      renderer.setScissorTest(true);
+      renderer.render(room, view);
+      renderer.copyFramebufferToTexture(art);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      art?.dispose();
+      material.dispose();
+      quad.geometry.dispose();
+    },
+  };
+}
 
 export function createDiorama(parent, state, canvas, gl, onLost) {
   const disposal = new AbortController(),
     { signal } = disposal;
+  const enlarge = enlarger();
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.BasicShadowMap;
@@ -47,6 +115,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     targetTilt = 0,
     homeYaw = 0,
     homeTilt = 0;
+  // Set while a button turns the room
+  let turning = null;
   const { view: outside, walls, posts, opposite } = interior(root, state);
   const { date, dial } = wall(walls, state);
   pegboard(walls);
@@ -153,8 +223,10 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   function move(amount) {
     zoom = amount;
     // Behind the login the room turns back, so the way out faces the desk.
-    if (amount === 1)
+    if (amount === 1) {
+      turning = null;
       homeYaw = homeTilt = yaw = tilt = targetYaw = targetTilt = 0;
+    }
     const orbit = 1 - amount;
     // Stay above the chair until the monitor fills the frame.
     const turn = amount ** 3;
@@ -175,7 +247,11 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       south: front < -0.02,
       east: side < -0.02,
     };
-    lightFar(Math.max(0, -front, -side));
+    lightFar(
+      Math.max(0, -front, -side),
+      T.MathUtils.clamp(side / 0.3, 0, 1),
+      T.MathUtils.clamp(front / 0.3, 0, 1),
+    );
     if (state.reduceMotion && raise(1)) showWalls();
     const size =
       height * orbit + Math.min(40 * heightScale, 72 / aspect) * amount;
@@ -193,9 +269,21 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     viewport = h;
     aspect = w / h;
     const pad = h > 640 ? 112 : 60;
-    const pixels = Math.max((502 * h) / (h - pad), 685 / aspect);
+    let pixels = Math.max((502 * h) / (h - pad), 685 / aspect);
+    // Within reach of a whole number of screen pixels, frame the room to match.
+    const screen = h * devicePixelRatio;
+    const exact = screen / Math.max(1, Math.round(screen / pixels));
+    if (exact >= pixels * 0.97 && exact <= pixels * 1.03) pixels = exact;
     height = pixels / Math.SQRT2;
-    renderer.setSize(Math.round(pixels * aspect), Math.round(pixels), false);
+    const columns = Math.round(pixels * aspect),
+      rows = Math.round(pixels);
+    enlarge.resize(
+      renderer,
+      columns,
+      rows,
+      Math.max(columns, Math.round(w * devicePixelRatio)),
+      Math.max(rows, Math.round(screen)),
+    );
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
     draw();
@@ -256,6 +344,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     locked: () => state.reduceMotion || zoom > 0,
     grab: () => [homeYaw, homeTilt],
     turn([fromYaw, fromTilt], dx, dy) {
+      turning = null;
       homeYaw = fromYaw - dx * 2.2;
       homeTilt = T.MathUtils.clamp(fromTilt + dy * 0.9, -0.2, 0.24);
       aim(0, 0);
@@ -271,6 +360,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     homeYaw = quarters * halfPi;
     homeTilt = 0;
     aim(0, 0);
+    turning = still ? null : { yaw, tilt, start: null };
     if (!still) return;
     yaw = homeYaw;
     tilt = 0;
@@ -344,7 +434,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     if (!state.reduceMotion) {
       const difference =
         Math.abs(targetYaw - yaw) + Math.abs(targetTilt - tilt);
-      if (difference > 0.0005) {
+      if (turning) {
+        turning.start ??= t;
+        const p = Math.min(1, (t - turning.start) / quarterTurn);
+        const eased = p * p * (3 - 2 * p);
+        yaw = T.MathUtils.lerp(turning.yaw, targetYaw, eased);
+        tilt = T.MathUtils.lerp(turning.tilt, targetTilt, eased);
+        if (p === 1) turning = null;
+        move(zoom);
+      } else if (difference > 0.0005) {
         yaw += (targetYaw - yaw) * blend;
         tilt += (targetTilt - tilt) * blend;
         move(zoom);
@@ -385,7 +483,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     if (dirty) draw();
   }
   function draw() {
-    renderer.render(scene, camera);
+    enlarge.render(renderer, scene, camera);
     dirty = false;
   }
   watchSize(parent, signal, resize);
@@ -396,6 +494,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     cancelAnimationFrame(request);
     clearTimeout(lossTimer);
     disposal.abort();
+    enlarge.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();

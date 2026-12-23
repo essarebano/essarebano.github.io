@@ -2,7 +2,8 @@
 // Short presses stay taps. A finger wobbles more than a mouse.
 export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
   let drag,
-    swiped = false;
+    swiped = false,
+    resting;
   const on = (type, listener) =>
     canvas.addEventListener(type, listener, { signal });
   on('pointerdown', (e) => {
@@ -23,11 +24,17 @@ export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
       turn(drag.from, dx / canvas.clientWidth, dy / canvas.clientHeight);
       canvas.style.cursor = 'grabbing';
       e.stopImmediatePropagation();
-    } else if (e.pointerType === 'mouse')
+    } else if (e.pointerType === 'mouse') {
       hover(
         e.clientX / canvas.clientWidth - 0.5,
         0.5 - e.clientY / canvas.clientHeight,
       );
+      // Settle back onto the pixel grid once the mouse stops.
+      clearTimeout(resting);
+      resting = setTimeout(() => {
+        if (!drag && !signal.aborted) hover(0, 0);
+      }, 1200);
+    }
   });
   function release(e) {
     if (drag?.id !== e.pointerId) return;
@@ -49,12 +56,18 @@ export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
 
 // Measure the scene instead of the window. Pinch zoom changes innerWidth on iPad.
 export function watchSize(parent, signal, resize) {
-  let width, height;
+  let width, height, density;
   function measure() {
     // A hidden scene has no size. It is measured again when it returns.
     const w = parent.clientWidth || (width ? 0 : innerWidth);
     const h = parent.clientHeight || (height ? 0 : innerHeight);
-    if (!w || !h || (w === width && h === height)) return;
+    if (
+      !w ||
+      !h ||
+      (w === width && h === height && density === devicePixelRatio)
+    )
+      return;
+    density = devicePixelRatio;
     width = w;
     height = h;
     resize(w, h);
@@ -62,6 +75,8 @@ export function watchSize(parent, signal, resize) {
   measure();
   const observer = new ResizeObserver(measure);
   observer.observe(parent);
+  // Moving to a screen of another density keeps the size but changes the pixels.
+  addEventListener('resize', measure, { signal });
   signal.addEventListener('abort', () => observer.disconnect());
 }
 

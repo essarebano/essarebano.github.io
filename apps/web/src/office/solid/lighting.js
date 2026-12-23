@@ -5,7 +5,7 @@ import { glow } from './parts';
 const schemes = {
   morning: ['#ffedce', '#dba2a2', '#fff0c5', 1.9, 2.35],
   day: ['#e1ebff', '#c789a0', '#fff6e9', 1.95, 2.05],
-  sunset: ['#fbbed8', '#c585ac', '#ff9660', 1.75, 2.7],
+  sunset: ['#d9b4e6', '#9a78b4', '#ffa878', 1.6, 2.5],
   night: ['#b2bbff', '#945786', '#849ffe', 1.1, 1.6],
 };
 export function lighting(scene, root, state) {
@@ -45,7 +45,9 @@ export function lighting(scene, root, state) {
   const monitor = point(38, 88, 110, 90, '#95d8ff');
   const sun = glow(root, 6, 109, 119, 142, '#ffce63', 0.28);
   const screen = glow(root, 192, 67, 23, 100, '#a84aff', 0.17);
-  let turned = 0;
+  let turned = 0,
+    window = 1,
+    television = 1;
   function update() {
     const [sky, ground, warm, ambient, direct] = schemes[state.time];
     const dim = state.time === 'night' ? 0.47 : 0.75;
@@ -64,14 +66,16 @@ export function lighting(scene, root, state) {
     tv.color.set(channelColor[state.channel] ?? '#000000');
     monitor.intensity = state.sleeping ? 0 : 1000;
     sun.material.color.set(warm);
-    sun.material.opacity = state.time === 'night' ? 0.13 : 0.26;
+    sun.material.opacity = (state.time === 'night' ? 0.13 : 0.26) * window;
     screen.visible = tv.intensity > 0;
     screen.material.color.copy(tv.color);
+    screen.material.opacity = 0.17 * television;
   }
-  /** Light the far walls as far as the camera has turned towards them. */
-  function face(amount) {
-    if (amount === turned) return;
-    turned = amount;
+  /** Light the far walls as far as the camera has turned towards them, and fade
+   * the glow of the window and the TV as they turn away. */
+  function face(...amounts) {
+    if (amounts.join() === [turned, window, television].join()) return;
+    [turned, window, television] = amounts;
     update();
   }
   return { update, face };

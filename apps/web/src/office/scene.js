@@ -1,8 +1,20 @@
 import sheetURL from './hamster/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
-import { P, W, H, left, start, glow, tint, rect, oval, glyph } from './pixel';
-import { shell, windowView, carpet, sunbeams } from './room';
+import {
+  P,
+  W,
+  H,
+  left,
+  start,
+  clip,
+  glow,
+  tint,
+  rect,
+  oval,
+  glyph,
+} from './pixel';
+import { shell, windowView, windowFrame, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
 import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
@@ -50,6 +62,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const disposal = new AbortController(),
     { signal } = disposal;
   const fallback = canvas.getContext('2d');
+  // The room at one pixel to a unit, before it is enlarged for the screen
+  const art = document.createElement('canvas');
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
   const ray = new T.Raycaster();
@@ -95,7 +109,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         morning: '#ffc76616',
         day: '#38496a2c',
         sunset: '#e94e4711',
-        night: '#25164a47',
+        night: '#1a174a70',
       }[state.time];
       if (z < 60 && !lit.has(item)) {
         tint(shade);
@@ -164,6 +178,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const windowLayer = bright('window', 4, (_, t) =>
     windowView(state.time, t, state.reduceMotion ? 0 : panX),
   );
+  layer('window', 4.5, windowFrame);
   const airconLayer = layer('aircon', 5, () =>
     lounge.aircon(state, performance.now()),
   );
@@ -385,7 +400,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     building = Number(far);
     const air = layer(
       null,
-      55,
+      // Behind whatever stands in front of the open floor on each side
+      far ? 47.55 : 47.75,
       () => lounge.breeze(state, performance.now(), far),
       true,
     );
@@ -393,55 +409,60 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     building = 0;
     return air;
   });
-  const lightLayer = layer(null, 60, () => {
-    if (state.time === 'morning') {
-      glow(84, 110, 76, '#ffdd69', 0.41);
-      glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
-    } else if (state.time === 'day') {
-      glow(85, 133, 81, '#b6e4d4', 0.18);
-    } else if (state.time === 'sunset') {
-      glow(92, 138, 92, '#ff7d38', 0.46);
-    } else glow(95, 132, 90, '#525ad9', 0.26);
-    if (state.lights) {
-      glow(176, 178, 88, '#ff9d3a', 0.3, 0.7);
-      glow(150, 118, 60, '#ffb14a', 0.2);
-    }
-    if (state.lamp) {
-      const { x, y, z } = places.lamp;
-      const strength =
-        state.time === 'morning' || state.time === 'day' ? 0.5 : 1;
-      glow(...P(x, y, z), 120, '#ff9630', 0.36 * strength);
-      glow(...P(x, 0, z), 90, '#ff9941', 0.24 * strength, 0.5);
-    }
-    if (
-      !state.sleeping &&
-      (state.time === 'night' || state.time === 'sunset' || !state.lights)
-    ) {
-      glow(146, 178, 61, '#559fff', 0.26, 0.5);
-      if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
-    }
-    if (state.channel !== 'off') {
-      const color = channelColor[state.channel];
-      glow(397, 207, 83, color, 0.18);
-      glow(393, 253, 51, color, 0.27, 0.27);
-    }
-  });
+  // Light stays inside the room.
+  const lightLayer = layer(null, 60, () =>
+    clip(lounge.silhouette, () => {
+      if (state.time === 'morning') {
+        glow(84, 110, 76, '#ffdd69', 0.41);
+        glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
+      } else if (state.time === 'day') {
+        glow(85, 133, 81, '#b6e4d4', 0.18);
+      } else if (state.time === 'sunset') {
+        glow(92, 138, 92, '#ff7d38', 0.46);
+      } else glow(95, 132, 90, '#525ad9', 0.26);
+      if (state.lights) {
+        glow(176, 178, 88, '#ff9d3a', 0.3, 0.7);
+        glow(150, 118, 60, '#ffb14a', 0.2);
+      }
+      if (state.lamp) {
+        const { x, y, z } = places.lamp;
+        const strength =
+          state.time === 'morning' || state.time === 'day' ? 0.5 : 1;
+        glow(...P(x, y, z), 120, '#ff9630', 0.36 * strength);
+        glow(...P(x, 0, z), 90, '#ff9941', 0.24 * strength, 0.5);
+      }
+      if (
+        !state.sleeping &&
+        (state.time === 'night' || state.time === 'sunset' || !state.lights)
+      ) {
+        glow(146, 178, 61, '#559fff', 0.26, 0.5);
+        if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
+      }
+      if (state.channel !== 'off') {
+        const color = channelColor[state.channel];
+        glow(397, 207, 83, color, 0.18);
+        glow(393, 253, 51, color, 0.27, 0.27);
+      }
+    }),
+  );
   building = 1;
-  const farLight = layer(null, 60, () => {
-    if (state.lamp) {
-      const { x, y, z } = across(places.lamp);
-      glow(...P(x, y, z), 150, '#ff9630', 0.42);
-      glow(...P(x + 40, 20, z + 30), 130, '#ff9941', 0.2, 0.6);
-    }
-    if (state.door.open) glow(...P(6, 40, 112), 60, '#ffb14a', 0.3);
-    if (!state.lamp || state.time === 'night')
-      glow(
-        ...P(60, 60, 150),
-        170,
-        state.time === 'night' ? '#525ad9' : '#b6a4c4',
-        0.12,
-      );
-  });
+  const farLight = layer(null, 60, () =>
+    clip(lounge.silhouette, () => {
+      if (state.lamp) {
+        const { x, y, z } = across(places.lamp);
+        glow(...P(x, y, z), 150, '#ff9630', 0.42);
+        glow(...P(x + 40, 20, z + 30), 130, '#ff9941', 0.2, 0.6);
+      }
+      if (state.door.open) glow(...P(6, 40, 112), 60, '#ffb14a', 0.3);
+      if (!state.lamp || state.time === 'night')
+        glow(
+          ...P(60, 60, 150),
+          170,
+          state.time === 'night' ? '#525ad9' : '#b6a4c4',
+          0.12,
+        );
+    }),
+  );
   building = 0;
   const fx = layer(null, 62, (_, t) => {
     fx.plane.visible =
@@ -537,9 +558,24 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     aspect = w / h;
     const pad = h > 640 ? 112 : 60;
     viewHeight = Math.max(((H - 8) * h) / (h - pad), (W / aspect) * 1.02);
-    // Match the art grid at rest, even on high-density displays.
-    canvas.width = Math.round(viewHeight * aspect);
-    canvas.height = Math.round(viewHeight);
+    // Give each art pixel the same size. Close to a whole number of screen
+    // pixels, frame the room to match it exactly. Otherwise enlarge the art by a
+    // whole number and let the browser reduce it smoothly.
+    const screen = h * devicePixelRatio;
+    const exact = Math.max(1, Math.round(screen / viewHeight));
+    const fits =
+      screen / exact >= Math.max(viewHeight * 0.96, W / aspect) &&
+      screen / exact <= viewHeight * 1.05;
+    if (fits) viewHeight = screen / exact;
+    const enlarge = fits
+      ? 1
+      : Math.min(4, Math.max(1, Math.ceil(screen / viewHeight)));
+    art.width = Math.round(viewHeight * aspect);
+    art.height = Math.round(viewHeight);
+    canvas.width = art.width * enlarge;
+    canvas.height = art.height * enlarge;
+    canvas.dataset.enlarged = enlarge;
+    canvas.style.imageRendering = fits ? 'pixelated' : 'auto';
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
     render();
@@ -641,25 +677,28 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
   function render() {
     scene.updateMatrixWorld();
-    const ctx = fallback;
+    const ctx = art.getContext('2d');
     ctx.resetTransform();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, art.width, art.height);
     ctx.imageSmoothingEnabled = false;
     for (const { plane, ctx: source, left, top, side: on } of layers) {
       if (!plane.visible || on !== side) continue;
       plane.material.map.updateMatrix();
       const [x, y] = projectLayer(0, 0, plane.position.z);
-      const scale = canvas.height / (camera.top * 2);
+      const scale = art.height / (camera.top * 2);
       ctx.setTransform(
         scale,
         zoom * zoom * scale * 0.5,
         0,
         scale,
-        (x * canvas.width) / width,
-        (y * canvas.height) / viewport,
+        (x * art.width) / width,
+        (y * art.height) / viewport,
       );
       ctx.drawImage(source.canvas, left, top);
     }
+    fallback.clearRect(0, 0, canvas.width, canvas.height);
+    fallback.imageSmoothingEnabled = false;
+    fallback.drawImage(art, 0, 0, canvas.width, canvas.height);
   }
   const wakingDue = every(1000 / 24),
     dozingDue = every(1000 / 8),

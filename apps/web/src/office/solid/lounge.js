@@ -54,12 +54,10 @@ export function fan(root, state) {
   for (const [at, r, thick] of [
     [2, 20, 1.3],
     [8, 14, 0.5],
-    [-2, 15, 0.5],
-    [9, 7, 0.5],
   ])
     ring(head, 0, 0, at, r, thick, thick > 1 ? '#efe0c8' : '#cbbcae');
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
     const [u, v] = [Math.cos(a), Math.sin(a)];
     rod(head, [u * 4, v * 4, 9.5], [u * 20, v * 20, 2.5], 0.45, '#cbbcae');
   }
@@ -185,7 +183,8 @@ export function aircon(wall, root, state) {
 
 /** Wisps of air that circulate around the room. */
 export function breeze(root, state) {
-  const pairs = wisps * (trail - 1) * 2;
+  // Two lines, one above the other, make a stroke two pixels thick.
+  const pairs = wisps * (trail - 1) * 4;
   const geometry = new T.BufferGeometry();
   const positions = new T.BufferAttribute(new Float32Array(pairs * 3), 3);
   const colors = new T.BufferAttribute(new Float32Array(pairs * 4), 4);
@@ -214,10 +213,18 @@ export function breeze(root, state) {
           [wisp.points[j], j],
           [to, j + 1],
         ]) {
-          positions.setXYZ(n, x, y, z);
-          const alpha = wisp.strength * (1 - k / (trail - 1));
-          colors.setXYZW(n++, tint.r, tint.g, tint.b, alpha);
+          // Fade in three steps, like the rest of the palette.
+          const fade = [1, 0.7, 0.4][Math.min(2, Math.floor((3 * k) / trail))];
+          for (const [slot, lift] of [
+            [n, 0],
+            [n + 2, 1.25],
+          ]) {
+            positions.setXYZ(slot, x, y + lift, z);
+            colors.setXYZW(slot, tint.r, tint.g, tint.b, wisp.strength * fade);
+          }
+          n++;
         }
+        n += 2;
       });
     }
     lines.visible = n > 0;
@@ -391,6 +398,18 @@ function standingLamp(root) {
   );
   shade.position.y = 110;
   on.add(shade);
+  // The bulb shows brightest low in the shade and through its open top.
+  const bright = (geometry, y, color) => {
+    const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({ color }));
+    mesh.position.y = y;
+    on.add(mesh);
+  };
+  bright(
+    new T.CylinderGeometry(15.4, 17.25, 10, 20, 1, true),
+    102.4,
+    '#ffe7ad',
+  );
+  bright(new T.CylinderGeometry(11.9, 11.9, 0.4, 20), 122.8, '#fff3c4');
   return { on, halo: glow(on, 0, 108, 0, 105, '#ff9e42', 0.6) };
 }
 
@@ -577,14 +596,14 @@ export function door(root, state) {
   hall.rotation.y = Math.PI / 2;
   hall.paint();
   const leaf = group(g, '', 3.4, 0, 0);
-  box(leaf, 0, 69.5, 30, 3.6, 136, 59, '#3f7a78', 0.8);
+  box(leaf, 0, 69.5, 30, 3.6, 136, 59, '#4f9490', 0.8);
   for (const [y, h] of [
     [33, 46],
     [99, 62],
   ])
     for (const z of [16.5, 43.5]) {
-      box(leaf, 1.9, y, z, 1, h, 20, '#2f6165');
-      box(leaf, 2.3, y, z, 1, h - 6, 14, '#56958c', 0.4);
+      box(leaf, 1.9, y, z, 1, h, 20, '#3b7a7b');
+      box(leaf, 2.3, y, z, 1, h - 6, 14, '#74b3a6', 0.4);
     }
   drum(leaf, 2.6, 62, 53, 3, 1, brass).rotation.z = Math.PI / 2;
   ball(leaf, 5.4, 62, 53, 5.4, 5.4, 5.4, brass);

@@ -30,8 +30,8 @@ function slab(parent, x, y, z, w, d) {
     const u = ((i * 37) % 61) / 61 - 0.5,
       v = ((i * 41) % 59) / 59 - 0.5;
     const alongX = w > d;
-    const a = alongX ? length : 0.65,
-      b = alongX ? 0.65 : length;
+    const a = alongX ? length : 1,
+      b = alongX ? 1 : length;
     box(
       parent,
       x + u * (w - a),
@@ -50,7 +50,14 @@ export function media(root, state) {
   for (const x of [90, 240])
     for (const z of [10, 45]) box(stand, x, 4, z, 10, 8, 9, walnut, 1);
   box(stand, 166, 8, 28, 163, 5, 46, walnut, 1);
-  box(stand, 166, 21, 5, 163, 23, 3, '#442738');
+  box(stand, 166, 21, 5, 163, 23, 3, '#54303a');
+  // Recessed panels on the back, with two cable holes between them
+  for (const x of [113, 166, 219]) {
+    box(stand, x, 21, 3.4, 46, 18, 0.4, '#6b3337');
+    box(stand, x, 30.5, 3.2, 46, 1, 0.8, '#9a4d44');
+  }
+  for (const x of [139.5, 192.5])
+    drum(stand, x, 22, 3.2, 3, 0.8, black).rotation.x = Math.PI / 2;
   for (const x of [86, 139, 199, 244])
     box(stand, x, 21, 28, 5, 24, 46, wood, 0.8);
   for (let i = 0; i < 9; i++) {
@@ -118,6 +125,9 @@ export function media(root, state) {
   box(tv, 192, 66, 11.8, 46, 20, 0.6, black);
   for (let i = 0; i < 11; i++)
     box(tv, 172 + i * 4, 66, 11.3, 1.4, 17, 0.6, steel);
+  box(tv, 192, 52, 11.8, 92, 1, 0.6, '#4b4259');
+  for (const x of [148, 236])
+    for (const y of [48, 92]) box(tv, x, y, 11.8, 1.5, 1.5, 0.6, silver);
   const broadcast = surface(tv, 192, 70, 19.1, 87, 48, (t) => {
     if (state.channel !== 'off') program(state, t);
     else {
@@ -135,13 +145,26 @@ function monitor(root, state, side) {
   const g = group(
     root,
     side ? 'portrait' : 'computer',
-    18,
-    side ? 93 : 103,
+    // The portrait screen stands clear of the shelf above it.
+    side ? 27 : 18,
+    side ? 94 : 103,
     side ? 45 : 112,
   );
   const [w, h] = side ? [36, 68] : [72, 40];
   box(g, -3, 0, 0, 5, h + 7, w + 7, steel, 1.5);
   box(g, 0, 0, 0, 2, h + 5, w + 5, black, 0.8);
+  // The back has a seam, a plate for the arm, vents and ports
+  const behind = -5.7;
+  box(g, behind, -h * 0.18, 0, 0.6, 1, w + 5, '#241f35');
+  box(g, behind, -h * 0.18 - 1, 0, 0.6, 1, w + 5, '#6a607c');
+  box(g, behind, 0, 0, 0.8, 14, 14, '#383047');
+  for (const y of [-4.5, 4.5])
+    for (const z of [-4.5, 4.5])
+      box(g, behind - 0.4, y, z, 0.4, 1.2, 1.2, silver);
+  for (let i = 0; i < 4; i++)
+    box(g, behind, h / 2 - 1 - i * 2.4, 0, 0.6, 1, 20, '#241f35');
+  for (let i = 0; i < 3; i++)
+    box(g, behind, -h / 2 + 3, 8 + i * 4, 0.6, 2, 2, i ? black : '#58a9b4');
   box(g, 1, -h / 2 - 1.4, 0, 0.6, 1, 7, silver);
   const screen = surface(g, 1.1, 0, 0, w, h, (t) => {
     const enabled = !side || state.portraitOn;
@@ -181,7 +204,11 @@ export function desk(root, state) {
   box(table, 54, 57, 95, 33, 0.7, 83, '#37314a');
   box(table, 9, 59, 84, 12, 6, 15, steel, 0.8);
   drum(table, 8, 79, 84, 3, 40, black);
-  for (const z of [45, 112]) rod(table, [8, 92, 84], [13, 96, z], 2.5, steel);
+  for (const end of [
+    [22, 96, 45],
+    [13, 96, 112],
+  ])
+    rod(table, [8, 92, 84], end, 2.5, steel);
   const main = monitor(root, state, false),
     side = monitor(root, state, true);
 
@@ -257,7 +284,7 @@ export function desk(root, state) {
   });
   notebook.rotation.y = Math.PI / 2;
   const stand = group(root, 'music', 36, 56.4, 22);
-  stand.rotation.y = 0.9;
+  stand.rotation.y = 1.35;
   // The headset hangs on its own stand in the corner of the desk.
   box(stand, 0, 1.2, 0, 17, 2.4, 13, walnut, 0.9);
   box(stand, 0, 15, -1, 3.4, 27, 3, oak, 0.7);
