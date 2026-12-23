@@ -87,7 +87,7 @@ interface FrameProps {
   setPanel: (operation?: Operation) => void;
   source?: DOMRect;
   children: ReactNode;
-  place: (bounds: Bounds) => void;
+  place: (bounds: Bounds, exact?: boolean) => void;
   save: () => void;
   focus: () => void;
   maximize: () => void;

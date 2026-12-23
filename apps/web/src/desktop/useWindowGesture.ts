@@ -40,7 +40,8 @@ interface Options {
   hold: () => void;
   release: (from?: Bounds) => void;
   pickUp: () => void;
-  place: (bounds: Bounds) => void;
+  /** Exact bounds are kept as they are, even where they do not fit now. */
+  place: (bounds: Bounds, exact?: boolean) => void;
   snap: (target: SnapTarget) => void;
   save: () => void;
 }
@@ -75,7 +76,7 @@ export function useWindowGesture(
     setPhase(undefined);
   }
   function putBack({ bounds, snapped }: AppWindow) {
-    place(bounds);
+    place(bounds, true);
     if (snapped) snap(snapped);
   }
   function cancel() {
@@ -86,6 +87,10 @@ export function useWindowGesture(
   useLayoutEffect(() => {
     if (!enabled) end();
   }, [enabled]);
+  // A drag is measured against the stage it started on.
+  useLayoutEffect(() => {
+    if (current.current) cancel();
+  }, [area.width, area.height]);
   useLayoutEffect(() => {
     if (!phase) return;
     function onKeyDown(event: KeyboardEvent) {

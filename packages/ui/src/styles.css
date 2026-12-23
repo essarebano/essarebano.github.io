@@ -189,4 +189,11 @@
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
+  /* A taskbar button takes focus, so its outline stays free to show that. */
+  [data-state='active']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid Highlight;
+  }
 }

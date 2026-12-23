@@ -11,6 +11,7 @@ import {
 import {
   type ComponentType,
   lazy,
+  type MouseEvent,
   Suspense,
   useEffect,
   useLayoutEffect,
@@ -335,7 +336,7 @@ function Desktop() {
   const desktop = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
-  const homeButton = useRef<HTMLButtonElement>(null);
+  const focusBefore = useRef<Element | null>(null);
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
   function focusElement(id: string, source?: DOMRect) {
@@ -395,20 +396,10 @@ function Desktop() {
     let wasCompact = compactLayout.matches;
     const fitViewport = () => {
       const isCompact = compactLayout.matches;
-      if (isCompact !== wasCompact) {
-        const current = activeWindow();
-        const focused = document.activeElement;
-        if (current) {
-          if (isCompact) setMobileHistory(current.id);
-          if (
-            (isCompact && focused?.closest('.desk-status')) ||
-            (!isCompact && focused === homeButton.current)
-          ) {
-            focusElement('window-' + current.id);
-          }
-        }
-      }
+      const current = activeWindow();
+      if (isCompact && !wasCompact && current) setMobileHistory(current.id);
       wasCompact = isCompact;
+      focusBefore.current = document.activeElement;
       setCompact(isCompact);
       // Safari can resize only the visual viewport for its touch keyboard.
       const viewportHeight =
@@ -440,6 +431,18 @@ function Desktop() {
       viewport?.removeEventListener('resize', fitViewport);
     };
   }, [booting]);
+
+  // Each layout leaves out some controls, and one of them can have had focus.
+  useLayoutEffect(() => {
+    if (
+      !focusBefore.current ||
+      focusBefore.current === document.body ||
+      document.activeElement !== document.body
+    )
+      return;
+    const last = windows.at(-1)?.id ?? 'terminal';
+    focusElement(active ? 'window-' + active.id : 'launch-' + last);
+  }, [fullScreen]);
 
   // A window needs the measured stage for its first position.
   const measured = area.width > 0;
@@ -497,6 +500,19 @@ function Desktop() {
     window.addEventListener('popstate', navigate);
     return () => window.removeEventListener('popstate', navigate);
   }, []);
+
+  // The first press of a double-click can open a window and move focus into it.
+  // The second lands on the desktop or a taskbar button, and must leave it there.
+  function keepFocus(event: MouseEvent<HTMLElement>) {
+    const { currentTarget, target } = event;
+    if (
+      event.detail > 1 &&
+      active &&
+      (target === currentTarget ||
+        (target as Element).closest('.desk-status button'))
+    )
+      event.preventDefault();
+  }
 
   function launch(id: string, button?: HTMLButtonElement) {
     if (compact) setMobileHistory(id);
@@ -842,12 +858,12 @@ function Desktop() {
         <PaletteButton open={openPalette} />
         <DesktopClock />
         {compact && active && (
-          <button className="action" ref={homeButton} onClick={home}>
+          <button className="action" onClick={home}>
             Home
           </button>
         )}
       </header>
-      <div className="desk-area" ref={stage}>
+      <div className="desk-area" ref={stage} onMouseDown={keepFocus}>
         <div className="desk-home" inert={Boolean(active)}>
           <nav className="desk-launcher" aria-label="Applications">
             {apps.map((app) => (
@@ -974,7 +990,9 @@ function Desktop() {
               stop={(close) => stop(win.id, close)}
               maximize={() => runtime.maximize(win.id)}
               snap={(target) => runtime.snap(win.id, target)}
-              place={(bounds) => runtime.place(win.id, bounds, area)}
+              place={(bounds, exact) =>
+                runtime.place(win.id, bounds, exact ? undefined : area)
+              }
               save={() => save(win.id)}
             >
               {content}
@@ -983,7 +1001,7 @@ function Desktop() {
         })}
       </div>
       {(showSwitcher || warning || notice) && (
-        <footer className="desk-status">
+        <footer className="desk-status" onMouseDown={keepFocus}>
           {showSwitcher && (
             <>
               <span data-empty={!windows.length || undefined}>

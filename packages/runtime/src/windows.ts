@@ -97,7 +97,8 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
         w.maximized ? { ...w, maximized: false } : { ...w, snapped: undefined },
       );
     },
-    place(id: string, bounds: Bounds, area: Size) {
+    /** Without an area the bounds are kept whole, to fit again when shown. */
+    place(id: string, bounds: Bounds, area?: Size) {
       const app = registry.get(id);
       if (app)
         replace(id, (w) =>
@@ -106,7 +107,7 @@ export function createWindowRuntime(manifests: readonly AppManifest[]) {
             : {
                 ...w,
                 snapped: undefined,
-                bounds: clampBounds(bounds, app.minimum, area),
+                bounds: area ? clampBounds(bounds, app.minimum, area) : bounds,
               },
         );
     },
