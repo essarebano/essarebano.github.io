@@ -38,6 +38,7 @@ import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
   desktopHistory,
+  followPreferences,
   hasStorageWarning,
   readGeometry,
   readPreferences,
@@ -287,6 +288,7 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  useEffect(() => followPreferences(setPreferences), []);
   const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
   const theme = resolveTheme(preferences.theme, dark);
   useLayoutEffect(() => applyTheme(theme), [theme]);
@@ -299,6 +301,8 @@ function Desktop() {
   const editorSequence = useRef(0);
   const editorDirty = useRef(false);
   const editorBusy = useRef(false);
+  // Closing the editor keeps these files, but leaving the page loses them.
+  const sessionFiles = useRef(false);
   const resetInProgress = useRef(false);
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState('');
@@ -562,6 +566,7 @@ function Desktop() {
     try {
       const update = await guestFiles.resetGuest();
       editorDirty.current = false;
+      sessionFiles.current = false;
       return update.persistence;
     } catch {
       return;
@@ -608,7 +613,12 @@ function Desktop() {
 
   useEffect(() => {
     function protectDraft(event: BeforeUnloadEvent) {
-      if (editorDirty.current || editorBusy.current || resetInProgress.current)
+      if (
+        editorDirty.current ||
+        editorBusy.current ||
+        sessionFiles.current ||
+        resetInProgress.current
+      )
         event.preventDefault();
     }
     window.addEventListener('beforeunload', protectDraft);
@@ -661,13 +671,13 @@ function Desktop() {
         group: 'Theme',
         label: text + ' theme',
         note: theme === preferences.theme ? 'Current' : undefined,
-        run: () => changePreferences({ ...preferences, theme }),
+        run: () => changePreferences({ theme }),
       })),
       ...(fullScreen ? [] : layouts).map(([layout, text]) => ({
         group: 'Window layout',
         label: text + ' layout',
         note: layout === preferences.layout ? 'Current' : undefined,
-        run: () => changePreferences({ ...preferences, layout }),
+        run: () => changePreferences({ layout }),
       })),
       ...[
         {
@@ -719,9 +729,8 @@ function Desktop() {
     if (win) writeGeometry(id, win.bounds);
   }
 
-  function changePreferences(next: Preferences) {
-    writePreferences(next);
-    setPreferences(next);
+  function changePreferences(change: Partial<Preferences>) {
+    setPreferences(writePreferences(change));
   }
 
   if (booting) {
@@ -819,16 +828,14 @@ function Desktop() {
             label="Appearance"
             options={themes}
             value={preferences.theme}
-            onChange={(theme) => changePreferences({ ...preferences, theme })}
+            onChange={(theme) => changePreferences({ theme })}
           />
           {!fullScreen && (
             <MenuOptions
               label="Windows"
               options={layouts}
               value={preferences.layout}
-              onChange={(layout) =>
-                changePreferences({ ...preferences, layout })
-              }
+              onChange={(layout) => changePreferences({ layout })}
             />
           )}
         </Menu>
@@ -919,6 +926,9 @@ function Desktop() {
                   active={!win.minimized && active?.id === win.id}
                   changed={(dirty) => {
                     editorDirty.current = dirty;
+                  }}
+                  savedForSession={() => {
+                    sessionFiles.current = true;
                   }}
                   busy={(running) => {
                     editorBusy.current = running;

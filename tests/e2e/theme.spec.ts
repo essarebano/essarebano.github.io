@@ -426,3 +426,54 @@ for (const blocked of ['localStorage', 'indexedDB'] as const)
     ).toBeVisible();
     await expect(page.getByText('Desktop reset.')).toHaveCount(0);
   });
+
+test('two tabs keep each other’s choices', async ({ page, context }) => {
+  await page.clock.setFixedTime(at(10));
+  await page.goto('/desktop.html#app=settings');
+  await expect(page.getByLabel('Theme')).toHaveValue('auto');
+  const other = await context.newPage();
+  await other.clock.setFixedTime(at(10));
+  await other.goto('/desktop.html#app=settings');
+  await other.getByLabel('Theme').selectOption('dark');
+  // The first tab follows, and changing its layout keeps the theme.
+  await expect(page.locator('.desk')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByLabel('Theme')).toHaveValue('dark');
+  await page.getByLabel('Window layout').selectOption('tiled');
+  await expect(other.getByLabel('Window layout')).toHaveValue('tiled');
+  const saved = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem('portfolio.preferences.v2')!),
+    );
+  expect(await saved()).toEqual({
+    theme: 'dark',
+    layout: 'tiled',
+    reduceMotion: false,
+  });
+  // The saved choice decides even before a tab has heard of it.
+  await page.evaluate(() => {
+    const key = 'portfolio.preferences.v2';
+    localStorage.setItem(
+      key,
+      localStorage.getItem(key)!.replace('dark', 'light'),
+    );
+  });
+  await page.getByLabel('Reduce motion').check();
+  expect(await saved()).toEqual({
+    theme: 'light',
+    layout: 'tiled',
+    reduceMotion: true,
+  });
+
+  // A position saved by the other tab is used the next time the app opens.
+  for (const tab of [page, other]) {
+    await tab.getByLabel('Window layout').selectOption('floating');
+    await button(tab, 'Move Settings').press('ArrowRight');
+  }
+  await button(other, 'Move Settings').press('ArrowRight');
+  const moved = await other.locator('#window-settings').boundingBox();
+  await button(page, 'Close Settings').click();
+  await icon(page, 'Settings').click();
+  await expect
+    .poll(() => page.locator('#window-settings').boundingBox())
+    .toEqual(moved);
+});

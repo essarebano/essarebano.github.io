@@ -1,6 +1,8 @@
 import type { Bounds } from '@portfolio/runtime';
 
 const recordPrefix = 'portfolio.';
+// Only what the browser refused to save. Everything else is read again each
+// time, because another tab can change it.
 const memory = new Map<string, unknown>();
 const listeners = new Set<() => void>();
 let warning = false;
@@ -37,10 +39,11 @@ function readRecord<T>(key: string, valid: (value: unknown) => value is T) {
 }
 
 function writeRecord<T>(key: string, value: T) {
-  memory.set(key, value);
   try {
     localStorage.setItem(recordPrefix + key, JSON.stringify(value));
+    memory.delete(key);
   } catch {
+    memory.set(key, value);
     warn();
   }
 }
@@ -120,8 +123,22 @@ export function readPreferences(): Preferences {
     : defaults;
 }
 
-export function writePreferences(preferences: Preferences) {
+/** Saves one choice and keeps the others, including those of another tab. */
+export function writePreferences(change: Partial<Preferences>) {
+  const preferences = { ...readPreferences(), ...change };
   writeRecord('preferences.v2', preferences);
+  return preferences;
+}
+
+/** Reports choices made in another tab. */
+export function followPreferences(changed: (saved: Preferences) => void) {
+  function follow({ key }: StorageEvent) {
+    // Clearing all storage gives no key.
+    if (key === null || key === recordPrefix + 'preferences.v2')
+      changed(readPreferences());
+  }
+  window.addEventListener('storage', follow);
+  return () => window.removeEventListener('storage', follow);
 }
 
 // The Office remembers its view and an explicit motion choice on this device.
