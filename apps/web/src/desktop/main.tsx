@@ -25,6 +25,7 @@ import {
   placeWindow,
   shownBounds,
   tileWindows,
+  type AppManifest,
   type AppWindow,
   type Bounds,
   type Size,
@@ -211,6 +212,12 @@ function StartCard({ launch }: { launch: (id: string) => void }) {
 }
 
 const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
+
+// A hidden or removed control can still be what the page last had in focus.
+function focusIsVisible() {
+  const focused = document.activeElement;
+  return focused !== document.body && Boolean(focused?.getClientRects().length);
+}
 
 // Asks before the editor drops text. Escape and Back keep it.
 function DiscardDialog({
@@ -453,17 +460,23 @@ function Desktop() {
 
   // Apps opened full screen get their place once there is room to float.
   useLayoutEffect(() => {
-    if (fullScreen || !area.width || !unplaced.current.size) return;
     const waiting = unplaced.current;
-    unplaced.current = new Set();
+    if (fullScreen || !area.width || !waiting.size) return;
     const placed: Bounds[] = [];
-    for (const { id } of runtime.getState()) {
-      const app = apps.find((app) => app.id === id);
-      if (!app || !waiting.has(id)) continue;
+    const late: AppManifest[] = [];
+    for (const win of runtime.getState()) {
+      const app = apps.find((app) => app.id === win.id)!;
+      if (waiting.has(win.id)) late.push(app);
+      else placed.push(shownBounds(win, app.minimum, area));
+    }
+    for (const app of late) {
       const bounds = placeWindow(app, placed, area);
-      runtime.place(id, bounds, area);
+      runtime.place(app.id, bounds, area);
       placed.push(bounds);
     }
+    // Dragging the browser wider passes many sizes. Only the last one counts.
+    const settled = window.setTimeout(() => waiting.clear(), 500);
+    return () => window.clearTimeout(settled);
   }, [fullScreen, area]);
 
   // Each layout leaves out some controls, and one of them can have had focus.
@@ -471,8 +484,7 @@ function Desktop() {
     if (
       !focusBefore.current ||
       focusBefore.current === document.body ||
-      (document.activeElement !== document.body &&
-        document.activeElement?.checkVisibility())
+      focusIsVisible()
     )
       return;
     const last = windows.at(-1)?.id ?? 'terminal';
@@ -1144,7 +1156,11 @@ function Desktop() {
         <DiscardDialog
           keep={() => launch('editor')}
           discard={discarding.proceed}
-          closed={() => setDiscarding(undefined)}
+          closed={() => {
+            setDiscarding(undefined);
+            // Rotating the device can take away the button that asked.
+            if (!focusIsVisible()) focusElement('window-editor');
+          }}
         />
       )}
     </main>

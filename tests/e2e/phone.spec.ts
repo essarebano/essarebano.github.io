@@ -234,6 +234,79 @@ test('closing unsaved text from the app menu asks first', async ({ page }) => {
   await expect(page.locator('#launch-editor')).toBeFocused();
 });
 
+for (const [from, to] of [
+  [390, 1200],
+  [1200, 390],
+])
+  test(`rotating from ${from}px while unsaved text is in question keeps the keyboard in the editor`, async ({
+    page,
+  }) => {
+    await open(page, 'editor', from, 800);
+    await page.getByRole('textbox', { name: 'Content' }).fill('draft');
+    await (await closeControl(page, 'Text editor')).tap();
+    const dialog = page.getByRole('dialog', {
+      name: 'Discard unsaved changes?',
+    });
+    await expect(dialog).toBeVisible();
+    await page.setViewportSize({ width: to, height: 800 });
+    await expect(button(page, 'Home')).toHaveCount(to < 900 ? 1 : 0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#window-editor')).toBeFocused();
+  });
+
+test('the desktop works in a browser that cannot check visibility', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Reflect.deleteProperty(Element.prototype, 'checkVisibility'),
+  );
+  // Both a keyboard and a rotation move between the two layouts.
+  await open(page, 'terminal', 1024, 700);
+  await command(page).tap();
+  await keyboard(page, 350);
+  await expect(command(page)).toBeFocused();
+  await keyboard(page);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(button(page, 'Home')).toBeVisible();
+  await expect(command(page)).toBeVisible();
+});
+
+test('Terminal keeps its choices on a short screen with large text', async ({
+  page,
+  context,
+}) => {
+  const device = await context.newCDPSession(page);
+  await device.send('Page.setFontSizes', {
+    fontSizes: { standard: 20, fixed: 20 },
+  });
+  await open(page, 'terminal', 750, 340);
+  await command(page).fill('nonsense');
+  await button(page, 'Run').tap();
+  await expect(button(page, 'See all commands')).toBeVisible();
+});
+
+test('Dedenne can be muted and closed above a phone keyboard', async ({
+  page,
+}) => {
+  await open(page, 'terminal', 375, 548);
+  await command(page).fill('cat /portfolio/Projects/.postcard');
+  await button(page, 'Run').tap();
+  await button(page, 'Open Dedenne').tap();
+  const scene = page.locator('.companion-panel .scene');
+  await expect(scene).toBeVisible();
+  await command(page).tap();
+  await keyboard(page, 290);
+  await expect(scene).toBeHidden();
+  const mute = button(page, 'Mute Dedenne');
+  await expect(mute).toBeInViewport({ ratio: 1 });
+  await expect(command(page)).toBeInViewport({ ratio: 1 });
+  await mute.tap();
+  await button(page, 'Turn sound on').waitFor();
+  await button(page, 'Close Dedenne').tap();
+  await expect(button(page, 'Close Dedenne')).toHaveCount(0);
+});
+
 for (const [width, height, insets] of [
   [390, 844, { top: 47, right: 0, bottom: 34, left: 0 }],
   [844, 390, { top: 0, right: 47, bottom: 21, left: 47 }],
@@ -333,6 +406,23 @@ test('apps opened full screen spread out once there is room to float', async ({
   expect(Math.abs(settings!.y - terminal!.y)).toBeGreaterThan(47);
   await expect(button(page, 'Close Terminal')).toBeInViewport({ ratio: 1 });
   await expect(button(page, 'Close Settings')).toBeInViewport({ ratio: 1 });
+});
+
+test('an app opened full screen joins the cascade of the others', async ({
+  page,
+}) => {
+  await open(page, 'terminal', 1200, 800);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await button(page, 'Home').tap();
+  await page.locator('#launch-architecture').tap();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await button(page, 'Restore Terminal').tap();
+  const [terminal, architecture] = await Promise.all(
+    ['terminal', 'architecture'].map((id) =>
+      page.locator('#window-' + id).boundingBox(),
+    ),
+  );
+  expect(Math.abs(architecture!.y - terminal!.y)).toBeGreaterThan(47);
 });
 
 test('rotating with the keyboard on the menu bar moves it into the app', async ({
@@ -471,3 +561,21 @@ for (const [width, lettering] of [320, 360, 375, 390, 405].flatMap((width) => [
       }
     }
   });
+
+test.describe('with a mouse', () => {
+  test.use({ hasTouch: false, isMobile: false });
+
+  test('an app opened full screen grows while the browser is dragged wider', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 590, height: 900 });
+    await page.goto('/desktop.html');
+    await page.locator('#launch-terminal').click();
+    for (const width of [610, 900, 1400])
+      await page.setViewportSize({ width, height: 900 });
+    const terminal = page.locator('#window-terminal');
+    await expect
+      .poll(async () => (await terminal.boundingBox())!.width)
+      .toBeGreaterThan(800);
+  });
+});

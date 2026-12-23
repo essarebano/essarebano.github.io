@@ -502,22 +502,44 @@
 }
 /* On a phone with its keyboard open, the end of the reply matters most. */
 @container (height < 16rem) {
-  .desk[data-compact] .terminal {
-    padding-block: 0.25rem;
-  }
-  .desk[data-compact] :is(.terminal > .terminal-choices, .companion-panel),
-  .desk[data-compact] .command-line .prompt > :not(.prompt-symbol) {
-    display: none;
-  }
-  .desk[data-compact] .entry:last-child {
-    margin-bottom: 0;
-  }
-  .desk[data-compact] .command-line {
-    display: flex;
+  .desk[data-compact][data-keyboard-viewport] {
+    & .terminal {
+      padding-block: 0.25rem;
+    }
+    /* Dedenne can still be muted or closed, in one row that scrolls. */
+    & .terminal > .terminal-choices,
+    & .companion-panel > .scene,
+    & .companion-panel .terminal-choices ~ *,
+    & .command-line .prompt > :not(.prompt-symbol) {
+      display: none;
+    }
+    & .companion-panel {
+      padding-top: 0;
+      border: 0;
+    }
+    & .companion-panel > div {
+      min-width: 0;
+    }
+    & .companion-panel .terminal-choices {
+      flex-wrap: nowrap;
+      margin: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    & .companion-panel .terminal-choices > * {
+      flex: none;
+    }
+    & .entry:last-child {
+      margin-bottom: 0;
+    }
+    & .command-line {
+      display: flex;
+    }
   }
 }
 @container (height < 9rem) {
-  .desk[data-compact] .shortcuts {
+  .desk[data-compact][data-keyboard-viewport]
+    :is(.shortcuts, .companion-panel) {
     display: none;
   }
 }
