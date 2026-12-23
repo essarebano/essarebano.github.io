@@ -57,6 +57,7 @@
 }
 .document-sections {
   flex: none;
+  flex-wrap: wrap;
   gap: 0;
 }
 .document-sections button {

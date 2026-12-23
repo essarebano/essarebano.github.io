@@ -347,6 +347,46 @@ test('rotating with the keyboard on the menu bar moves it into the app', async (
   await expect(page.locator('#window-settings')).toBeFocused();
 });
 
+for (const text of [20, 24, 32])
+  test(`every bar fits a phone with ${text}px text`, async ({
+    page,
+    context,
+  }) => {
+    test.slow();
+    const device = await context.newCDPSession(page);
+    await device.send('Page.setFontSizes', {
+      fontSizes: { standard: text, fixed: text },
+    });
+    for (const width of [320, 390, 481, 540]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/desktop.html');
+      await expect(page.locator('html')).toHaveCSS('font-size', text + 'px');
+      const reachable = async (state: string) => {
+        const at = `${state} at ${width}px`;
+        expect(
+          await page.locator('html').evaluate((el) => el.scrollWidth),
+          at,
+        ).toBe(width);
+        for (const control of await page
+          .locator('.desk-menu > button, .desk-status :is(a, button)')
+          .filter({ visible: true })
+          .all())
+          await expect(control, at).toBeInViewport({ ratio: 1 });
+      };
+      await reachable('launcher');
+      for (const [id, title] of Object.entries(apps)) {
+        await page.locator('#launch-' + id).tap();
+        await expect(page.locator(`#window-${id} .app-loading`)).toHaveCount(0);
+        await reachable(title);
+        await expect(button(page, 'Commands')).toBeVisible();
+        const close = await closeControl(page, title);
+        await expect(close).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press('Escape');
+        await button(page, 'Home').tap();
+      }
+    }
+  });
+
 for (const [width, text] of [
   [390, 24],
   [390, 32],
@@ -386,12 +426,25 @@ for (const [width, text] of [
     );
   });
 
-for (const width of [320, 360, 375, 390])
-  test(`the office header fits one row of 44px buttons at ${width}px`, async ({
+for (const [width, lettering] of [320, 360, 375, 390, 405].flatMap((width) => [
+  [width, 'arrived'] as const,
+  [width, 'missing'] as const,
+]))
+  test(`the office header fits one row of 44px buttons at ${width}px, lettering ${lettering}`, async ({
     page,
   }) => {
+    if (lettering === 'missing')
+      await page.route('**/jersey-10-latin.woff2', (route) => route.abort());
     // The widest time the clock can show.
-    await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 38));
+    await page.clock.setFixedTime(
+      new Date(
+        2026,
+        5,
+        1,
+        lettering === 'missing' ? 12 : 0,
+        lettering === 'missing' ? 0 : 22,
+      ),
+    );
     await page.setViewportSize({ width, height: 664 });
     await page.goto('/');
     await expect(button(page, 'Room settings')).toBeVisible();

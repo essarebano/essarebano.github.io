@@ -244,6 +244,8 @@ test('Terminal keeps its colors inside its frame, under the site header', async 
 });
 
 test('late lettering moves nothing on the page', async ({ page }) => {
+  // The widest time in the system font.
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 0));
   let deliver = () => {};
   await page.route('**/jersey-10-latin.woff2', async (route) => {
     await new Promise<void>((resolve) => (deliver = resolve));
