@@ -90,7 +90,7 @@ Tiled windows use registry order, so switching focus leaves their positions stab
 
 ## Command palette
 
-**Commands** in the menu bar, or Ctrl or Cmd+K, opens a modal dialog with one search field. It lists each open window with its state, the other apps, theme, window layout, links and Architecture documents. The window layout is left out on small screens. A result has every typed word in its group, name or note. The up and down arrows move the selection, Enter chooses it, and Escape, **Close** or a click outside closes the dialog. Focus returns to where it was, or moves to the window that was chosen.
+**Commands** in the menu bar, or Ctrl or Cmd+K, opens a modal dialog with one search field. It lists each open window with its state, the other apps, theme, window layout, **Reduce motion** with its state, links and Architecture documents. **Reset this desktop…** opens Settings at that button and resets nothing itself. The window layout is left out on small screens. A result has every typed word in its group, name or note. The up and down arrows move the selection, Enter chooses it, and Escape, **Close** or a click outside closes the dialog. Focus returns to where it was, or moves to the window that was chosen.
 
 The [palette](../../apps/web/src/desktop/Palette.tsx) follows the ARIA combobox and listbox pattern. Focus stays in the field, `aria-activedescendant` names the selection and a polite status gives the number of results. Links are real links, and those that leave say **(new tab)**. The button shows its shortcut where there is a mouse or trackpad, and only its icon at 860 pixels or less.
 

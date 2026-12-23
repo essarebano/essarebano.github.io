@@ -372,9 +372,10 @@ function Desktop() {
     if (!focusRequest) return;
     const target = document.getElementById(focusRequest.id);
     if (target?.matches('.desk-frame')) focusWindow(target);
-    else target?.focus({ preventScroll: true });
-    if (target?.closest('.desk-launcher'))
-      target.scrollIntoView({ block: 'nearest' });
+    else {
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest' });
+    }
   }, [focusRequest]);
 
   useEffect(() => {
@@ -727,6 +728,25 @@ function Desktop() {
         note: layout === preferences.layout ? 'Current' : undefined,
         run: () => changePreferences({ layout }),
       })),
+      {
+        group: 'Settings',
+        label: 'Reduce motion',
+        note: preferences.reduceMotion
+          ? 'On'
+          : systemReduced
+            ? 'On, set by your device'
+            : 'Off',
+        run: () =>
+          changePreferences({ reduceMotion: !preferences.reduceMotion }),
+      },
+      {
+        group: 'Settings',
+        label: 'Reset this desktop…',
+        run: () => {
+          launch('settings');
+          focusElement('reset-desktop');
+        },
+      },
       ...[
         {
           label: 'Source on GitHub',

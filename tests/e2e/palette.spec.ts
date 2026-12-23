@@ -367,3 +367,47 @@ for (const [width, height] of [
     await page.goBack();
     await expect(page).toHaveURL('/about/');
   });
+
+test('motion shows its state, and reset only leads to its button', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() =>
+    sessionStorage.setItem('portfolio.boot.v1', 'done'),
+  );
+  // A short window, so the button starts out of view.
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto('/desktop.html');
+  await expect(button(page, 'Commands')).toBeVisible();
+  const desk = page.locator('.desk');
+  const motion = async () => {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('motion');
+    await expect(options(page)).toHaveCount(1);
+    const text = await options(page).textContent();
+    await page.keyboard.press('Escape');
+    return text;
+  };
+  expect(await motion()).toBe('Reduce motionOff');
+  await choose(page, 'motion');
+  await expect(desk).toHaveAttribute('data-motion', 'reduced');
+  expect(await motion()).toBe('Reduce motionOn');
+  await choose(page, 'motion');
+  await expect(desk).not.toHaveAttribute('data-motion');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await motion()).toBe('Reduce motionOn, set by your device');
+
+  const reset = button(page, 'Reset this desktop…');
+  for (const state of ['closed', 'minimized', 'open']) {
+    if (state === 'minimized') await page.locator('#switch-settings').click();
+    await choose(page, 'reset');
+    await expect(reset).toBeFocused();
+    await expect(reset).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await page.getByLabel('Theme').focus();
+  await page.setViewportSize({ width: 390, height: 500 });
+  await choose(page, 'reset');
+  await expect(reset).toBeFocused();
+  await expect(reset).toBeInViewport({ ratio: 1 });
+});
