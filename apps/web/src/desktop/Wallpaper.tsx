@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Preferences, WallpaperView } from './storage';
-import { isChristmas, partSeconds } from './wallpaper/calendar';
+import {
+  dayOf,
+  heldHour,
+  isChristmas,
+  nextStart,
+  progressAt,
+  progressBy,
+} from './wallpaper/calendar';
 import { createFlat, height, width } from './wallpaper/flat';
+import { isHeld, optionKeys, type WallpaperOptions } from './wallpaper/options';
 import { parts } from './wallpaper/palette';
 import type { Solid } from './wallpaper/solid';
 import { createWorld } from './wallpaper/world';
@@ -12,6 +20,11 @@ const frame = 1000 / 12;
  * parts of the day from sunrise. Light is mid-morning and dark is early evening.
  */
 const starts = { light: 1.4, dark: 4.15 };
+const day = parts.length;
+/** Seconds that one picture takes to dissolve into another moment */
+const dissolve = 0.9;
+/** Seconds until a held hour moves on to the plans of the next day */
+const turn = 300;
 /** Frames to time before deciding that a device cannot keep up with 3D */
 const trial = 24;
 
@@ -50,11 +63,13 @@ function fit(canvas: HTMLCanvasElement) {
 export function Wallpaper({
   theme,
   view,
+  options,
   reduced,
   covered,
 }: {
   theme: Preferences['theme'];
   view: WallpaperView;
+  options: WallpaperOptions;
   reduced: boolean;
   /** A full-size window hides the picture, so it can wait. */
   covered: boolean;
@@ -75,10 +90,18 @@ export function Wallpaper({
   const moment = useRef<{
     theme?: Preferences['theme'];
     reduced?: boolean;
+    options?: WallpaperOptions;
     progress: number;
     ahead: number;
     seconds: number;
-  }>({ progress: 0, ahead: 0, seconds: 40 });
+    /** Seconds at a held hour since the day last changed */
+    held: number;
+    /** The picture before a jump, and how much of it still shows */
+    old?: HTMLCanvasElement;
+    fade: number;
+  }>({ progress: 0, ahead: 0, seconds: 40, held: 0, fade: 0 });
+  // The visitor's own clock counts days from here.
+  const [arrival] = useState(() => dayOf(new Date()));
 
   // The desktop does not wait for 3D. Until it is ready, the plain background
   // shows. If it cannot run, the 2D picture takes its place.
@@ -108,6 +131,8 @@ export function Wallpaper({
     if (!element || !context || solid === undefined) return;
     const now = moment.current;
     let image: ImageData | undefined;
+    const clocked = options.time === 'clock';
+    const held = isHeld(options);
     const draw = () => {
       const picture = world.draw(now.progress, now.seconds);
       const [wide, tall] = solid ? fit(element) : [width, height];
@@ -117,29 +142,86 @@ export function Wallpaper({
         solid.resize(wide, tall);
         solid.paint(picture);
         context.drawImage(solid.canvas, 0, 0);
+        blend();
         return;
       }
       flat.current ??= createFlat(world);
       image ??= context.createImageData(width, height);
       flat.current(image.data, picture, now.progress);
       context.putImageData(image, 0, 0);
+      blend();
     };
+    const blend = () => {
+      if (!now.old || now.fade <= 0) return;
+      context.globalAlpha = now.fade;
+      context.drawImage(now.old, 0, 0, element.width, element.height);
+      context.globalAlpha = 1;
+    };
+    /** The day and hour that the settings call for */
+    const placeAt = (today: number) =>
+      clocked
+        ? // A race comes on the first of two days. Crews dig on the second.
+          ((options.event === 'roadwork' ? 5 : 4) +
+            dayOf(new Date()) -
+            arrival) *
+            day +
+          progressBy(new Date())
+        : held
+          ? today * day + progressAt(heldHour(options.time, world.plan(today)))
+          : now.progress;
+    /** Shows another moment at once, with everyone already there */
+    const jump = (progress: number, soft: boolean) => {
+      now.old = undefined;
+      now.fade = 0;
+      if (soft) {
+        now.old = document.createElement('canvas');
+        now.old.width = element.width;
+        now.old.height = element.height;
+        now.old.getContext('2d')?.drawImage(element, 0, 0);
+        now.fade = 1;
+      }
+      now.progress = progress;
+      now.ahead = 0;
+      now.held = 0;
+      world.settle(progress);
+    };
+    const before = now.options;
+    const first = now.theme === undefined;
+    if (before !== options || reduced !== now.reduced)
+      world.configure(options, reduced || held);
+    // A new length only changes how fast the hours go by.
+    const changed =
+      before !== undefined &&
+      optionKeys.some(
+        (key) => key !== 'minutes' && before[key] !== options[key],
+      );
     if (
-      now.theme === undefined ||
+      first ||
+      changed ||
       (reduced && now.theme !== theme) ||
       reduced !== now.reduced
     ) {
-      // A still picture shows an ordinary day. The first event can come on the
-      // day after it.
-      now.progress = starts[theme] + (reduced ? 0 : parts.length);
-      now.ahead = 0;
-      world.settle(now.progress);
-    } else if (now.theme !== theme) {
+      const soft = !first && !reduced && !covered;
+      const today = reduced ? 0 : Math.max(1, Math.floor(now.progress / day));
+      const { event } = options;
+      if (clocked || held) jump(placeAt(today), soft);
+      else if (reduced || first || reduced !== now.reduced)
+        // A still picture shows an ordinary day unless the visitor chose an
+        // event. The first random one can come on the day after it.
+        jump(starts[theme] + (reduced ? 0 : day), soft);
+      else if (
+        event !== before?.event &&
+        event !== 'random' &&
+        event !== 'none'
+      )
+        jump(nextStart(event, now.progress), soft);
+      else jump(now.progress, soft);
+    } else if (now.theme !== theme && !clocked && !held) {
       // Sweep the short way around the day to the chosen theme.
-      const day = parts.length;
       const apart = starts[theme] - (now.progress % day);
       now.ahead = apart - Math.round(apart / day) * day;
     }
+    now.options = options;
     now.theme = theme;
     now.reduced = reduced;
     draw();
@@ -147,7 +229,18 @@ export function Wallpaper({
       // A new window size needs a new 3D picture.
       const resized = new ResizeObserver(draw);
       if (solid) resized.observe(element);
-      return () => resized.disconnect();
+      // A still picture by the visitor's clock needs a new hour now and then.
+      const timer =
+        clocked && !covered
+          ? setInterval(() => {
+              jump(placeAt(0), false);
+              draw();
+            }, 600_000)
+          : undefined;
+      return () => {
+        resized.disconnect();
+        clearInterval(timer);
+      };
     }
 
     let last = performance.now();
@@ -165,11 +258,27 @@ export function Wallpaper({
       const sweep = now.ahead * Math.min(1, seconds * 2);
       now.ahead -= sweep;
       now.seconds += seconds;
-      now.progress += sweep + seconds / partSeconds;
+      now.fade -= seconds / dissolve;
+      if (now.fade <= 0) now.old = undefined;
+      now.held += seconds;
+      if (clocked) {
+        const next = placeAt(0);
+        // The computer slept, or the page was hidden for a while.
+        if (Math.abs(next - now.progress) > 0.05) jump(next, true);
+        now.progress = next;
+      } else if (!held)
+        now.progress += sweep + seconds / ((+options.minutes * 60) / day);
+      else if (now.held > turn) {
+        const next = placeAt(Math.floor(now.progress / day) + 1);
+        const same = world.scene(next) === world.scene(now.progress);
+        if (same) now.progress = next;
+        else jump(next, true);
+        now.held = 0;
+      }
       world.step(seconds, now.progress);
-      const before = performance.now();
+      const started = performance.now();
       draw();
-      spent += performance.now() - before;
+      spent += performance.now() - started;
       waited += Math.min(passed, 500);
       // The first frames also compile, so they do not count.
       if (++frames === 4) spent = waited = 0;
@@ -181,7 +290,7 @@ export function Wallpaper({
         setSolid(false);
     });
     return () => cancelAnimationFrame(request);
-  }, [world, solid, theme, reduced, covered]);
+  }, [world, solid, theme, options, reduced, covered, arrival]);
 
   // This runs after the frames above have stopped.
   useEffect(() => {

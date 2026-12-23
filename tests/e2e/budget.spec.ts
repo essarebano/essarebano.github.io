@@ -52,7 +52,7 @@ test('the 3D wallpaper adds at most 150 KiB gzip after the desktop shows', async
   await allowSoftware3D(page);
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const choice = page.getByLabel('Wallpaper');
+  const choice = page.getByLabel('Style');
   await expect(choice).toHaveValue('2d');
   const scripts = new Set<string>();
   page.on('request', (request) => {

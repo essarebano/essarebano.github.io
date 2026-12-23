@@ -1,7 +1,11 @@
-import { chance } from './list.ts';
+import { chance, wrap } from './list.ts';
+import { isHeld, type WallpaperOptions } from './options.ts';
 import { hourAt, parts } from './palette.ts';
 
-/** How long each of the five parts of the day lasts. A day is five minutes. */
+/**
+ * How long each of the five parts of the day usually lasts. A day is five
+ * minutes unless the visitor chooses a longer one.
+ */
 export const partSeconds = 60;
 
 export type Event =
@@ -16,7 +20,8 @@ export interface Plan {
   before: Event;
   /** The pavement shows a new slab after the first repair. */
   patched: boolean;
-  rain?: { from: number; to: number };
+  /** A shower, or weather that the visitor chose and that never changes */
+  rain?: { from: number; to: number } | 'always' | 'flood';
   /** Small surprises, by the hour they begin */
   encounters: { kind: Encounter; at: number }[];
 }
@@ -30,6 +35,12 @@ export interface Moment {
   /** The same hour on a 24-hour clock */
   clock: number;
   plan: Plan;
+  /** Seconds that each part takes, or 0 when it follows a real clock */
+  pace: number;
+  /** The hour never changes. */
+  held: boolean;
+  /** From 0 to 1, for people and traffic */
+  busy: number;
 }
 
 const length: Record<Event, number> = {
@@ -87,7 +98,7 @@ export function createCalendar(seed: number) {
     return latest;
   }
 
-  function surprises(event: Event, rain: Plan['rain']) {
+  function surprises(event: Event, rain?: { from: number; to: number }) {
     const kinds: Encounter[] = ['dog', 'balloon', 'selfie'];
     // A stalled jeepney needs every lane open.
     if (event === 'ordinary') kinds.push('breakdown');
@@ -136,8 +147,104 @@ export function createCalendar(seed: number) {
 }
 export type Calendar = ReturnType<typeof createCalendar>;
 
+/** Changes a calendar to what the visitor chose in Settings. */
+export function choose(
+  calendar: Calendar,
+  options: WallpaperOptions,
+  /** Reduce motion shows one moment too. */
+  held = isHeld(options),
+): Calendar {
+  const { event, weather, time } = options;
+
+  function planFor(day: number): Plan {
+    const usual = calendar(day);
+    if (event === 'random') return usual;
+    const calm = { encounters: usual.encounters, rain: usual.rain };
+    if (event === 'none') return { ...quiet, ...calm };
+    let stage = day % rounds[event];
+    // Show the part of the event that is worth staying for.
+    if (held && event === 'roadwork') stage = 1;
+    if (held && event === 'marathon') stage = time === 'sunrise' ? 1 : 0;
+    if (stage >= length[event])
+      return {
+        ...quiet,
+        before: event,
+        patched: event === 'roadwork',
+        ...(event === 'roadwork' && calm),
+      };
+    return {
+      ...quiet,
+      event,
+      stage,
+      encounters: usual.encounters.filter(
+        ({ kind, at }) => kind !== 'breakdown' && at < 12,
+      ),
+    };
+  }
+
+  const plans = new Map<number, Plan>();
+  return (day) => {
+    let plan = plans.get(day);
+    if (!plan) {
+      plan = { ...planFor(day) };
+      if (weather !== 'auto')
+        plan.rain =
+          weather === 'clear'
+            ? undefined
+            : weather === 'rain'
+              ? 'always'
+              : 'flood';
+      // They would freeze halfway.
+      if (held) plan.encounters = [];
+      plans.set(day, plan);
+    }
+    return plan;
+  };
+}
+/** Days until a chosen event comes back. The race and the repairs need a rest. */
+const rounds = { concert: 1, fiesta: 1, carfree: 1, marathon: 2, roadwork: 4 };
+
+/** The hour shortly before a chosen event has something to show */
+const leads = {
+  concert: 17.2,
+  marathon: 22.6,
+  fiesta: 14.4,
+  carfree: 6.3,
+  roadwork: 9.4,
+};
+/** The total progress when a chosen event comes next */
+export function nextStart(event: keyof typeof leads, total: number) {
+  const round = rounds[event];
+  const day = Math.ceil((Math.floor(total / parts.length) + 1) / round) * round;
+  return day * parts.length + progressAt(leads[event]);
+}
+
+/** The hour that stays when the visitor holds one part of the day */
+export function heldHour(time: WallpaperOptions['time'], plan: Plan) {
+  if (time === 'sunrise') return plan.before === 'marathon' ? 5.6 : 6.2;
+  if (time === 'morning') return 8.5;
+  if (time === 'afternoon') return 15.2;
+  if (time === 'sunset') return 17.9;
+  // Runners pass all night.
+  return plan.event === 'marathon' ? 25.5 : 20.6;
+}
+
+/** Progress by a real clock. A day starts at 5:00. */
+export function progressBy(date: Date) {
+  const hour =
+    date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+  return progressAt(hour < 5 ? hour + 24 : hour);
+}
+/** Counts days that start at 5:00 on the visitor's clock. */
+export const dayOf = (date: Date) =>
+  Math.floor((date.getTime() / 60_000 - date.getTimezoneOffset() - 300) / 1440);
+
 /** Total progress counts parts from the first sunrise and keeps growing. */
-export function momentAt(calendar: Calendar, total: number): Moment {
+export function momentAt(
+  calendar: Calendar,
+  total: number,
+  { pace = partSeconds, held = false, busy = 1 } = {},
+): Moment {
   const day = Math.floor(total / parts.length);
   const progress = total - day * parts.length;
   const clock = hourAt(progress);
@@ -147,6 +254,9 @@ export function momentAt(calendar: Calendar, total: number): Moment {
     hour: clock < 5 ? clock + 24 : clock,
     clock,
     plan: calendar(day),
+    pace,
+    held,
+    busy,
   };
 }
 
@@ -159,8 +269,8 @@ export function progressAt(hour: number) {
 }
 
 /** Seconds on screen since an hour of the same day. Negative before it. */
-export const since = ({ progress }: Moment, hour: number) =>
-  (progress - progressAt(hour)) * partSeconds;
+export const since = ({ progress, hour, pace }: Moment, from: number) =>
+  pace ? (progress - progressAt(from)) * pace : (hour - from) * 3600;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /** Rises from 0 to 1 between two hours. */
@@ -177,6 +287,7 @@ export function raceHour({ plan, hour }: Moment) {
 export function rainfall(moment: Moment) {
   const { rain } = moment.plan;
   if (!rain) return 0;
+  if (typeof rain === 'string') return 1;
   return clamp(
     Math.min(since(moment, rain.from) / 5, -since(moment, rain.to) / 5),
   );
@@ -193,6 +304,7 @@ export function heat(moment: Moment) {
 export function flood(moment: Moment) {
   const { rain } = moment.plan;
   if (!rain) return 0;
+  if (typeof rain === 'string') return rain === 'flood' ? 1 : 0;
   return clamp(
     Math.min(
       (since(moment, rain.from) - 9) / 14,
@@ -213,13 +325,18 @@ export const isCarFree = ({ plan, hour }: Moment) =>
 
 /** The parade needs this long to pass from one side to the other. */
 export const paradeSeconds = 82;
+/** Seconds since the parade set off. It comes back while time stands still. */
+export const paradeAt = (moment: Moment, seconds: number) =>
+  moment.held && moment.hour > 15 && moment.hour < 17
+    ? wrap(seconds, paradeSeconds + 14)
+    : since(moment, 15);
 
 /** What today's plan means for everyone on the street */
 export function rulesFor(moment: Moment) {
-  const { plan, hour } = moment;
+  const { plan, hour, busy } = moment;
   const race = raceHour(moment);
   const wet = rainfall(moment);
-  const parade = since(moment, 15);
+  const parade = paradeAt(moment, 1);
   const closed =
     (race !== undefined && race > 19.6 && race < 31.2) ||
     (plan.event === 'fiesta' && hour > 12.4 && parade < paradeSeconds);
@@ -239,7 +356,9 @@ export function rulesFor(moment: Moment) {
     pace: 1 - flood(moment) * 0.55 - wet * 0.15,
     joggers: 1 - clamp(wet * 1.5),
     picnics: plan.event === 'concert' ? 0 : 1 - clamp(wet * 2),
-    crowd: lawn ? 1.3 : 1 - wet * 0.35,
+    crowd: (lawn ? 1.3 : 1 - wet * 0.35) * busy,
+    /** How full the roads are: the hour decides the rest. */
+    traffic: busy,
     /** Runners on the avenue: a thick start, then a long tail until sunrise */
     runners:
       race === undefined || race < 24

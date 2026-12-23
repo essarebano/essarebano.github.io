@@ -42,7 +42,7 @@ The homepage is a small room you can look around in 3D or 2D. The light, screens
 
 ### The desktop
 
-The live wallpaper shows a day in Makati in 3D or 2D pixel art, from sunrise to a busy evening. The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS, which also leads back to the office. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
+The live wallpaper shows a day in Makati in 3D or 2D pixel art, from sunrise to a busy evening. Settings controls its time, weather and events. The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS, which also leads back to the office. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or reset guest files after confirmation.
 
 Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 

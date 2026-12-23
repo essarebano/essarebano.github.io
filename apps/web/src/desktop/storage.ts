@@ -1,4 +1,9 @@
 import type { Bounds } from '@portfolio/runtime';
+import {
+  defaultOptions,
+  isWallpaperOptions,
+  type WallpaperOptions,
+} from './wallpaper/options';
 
 const recordPrefix = 'portfolio.';
 const memory = new Map<string, unknown>();
@@ -111,6 +116,10 @@ export const readWallpaperView = () =>
   ) ?? '3d';
 export const writeWallpaperView = (view: WallpaperView) =>
   writeRecord('wallpaper.view.v1', view);
+export const readWallpaperOptions = () =>
+  readRecord('wallpaper.options.v1', isWallpaperOptions) ?? defaultOptions;
+export const writeWallpaperOptions = (options: WallpaperOptions) =>
+  writeRecord('wallpaper.options.v1', options);
 
 export const readOfficeMotion = () =>
   readRecord(

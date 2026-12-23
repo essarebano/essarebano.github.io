@@ -1,6 +1,7 @@
 import {
   clamp,
   flood,
+  paradeAt,
   paradeSeconds,
   raceHour,
   ramp,
@@ -669,7 +670,8 @@ export function drawMarathon(now: Now) {
   const waiting = ramp(time, 20, 22);
   const gone = time < 24 ? 0 : since(moment, 24);
   list.at(0, 0, 0);
-  if (waiting > 0 && time < 30)
+  // While time stands still, only the ones who still pass by are running.
+  if (waiting > 0 && time < 30 && !(moment.held && gone))
     for (let i = 0; i < 130; i++) {
       if (chance(i + 11) > waiting) continue;
       const row = i % 5;
@@ -691,7 +693,7 @@ export function drawMarathon(now: Now) {
       );
     }
   list.at(0, 0, 0);
-  if (gone > 0 && gone < 6)
+  if (!moment.held && gone > 0 && gone < 6)
     for (let i = 0; i < 130; i++) {
       const fall = 58 - gone * (6 + chance(i) * 9);
       if (fall > 0)
@@ -812,7 +814,7 @@ export function drawFiesta(now: Now) {
     list.at(0, 0, 0);
   }
 
-  const at = since(moment, 15);
+  const at = paradeAt(moment, seconds);
   if (at < 0 || at > paradeSeconds) return;
   const head = -200 + at * 18.4;
   const seen = (x: number) => x > -290 && x < 890;

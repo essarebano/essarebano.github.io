@@ -1,12 +1,54 @@
 import { useState } from 'react';
 import { Button, FieldRow } from '@portfolio/ui';
 import type { Preferences, WallpaperView } from './storage';
+import {
+  choices,
+  defaultOptions,
+  optionKeys,
+  type WallpaperOptions,
+} from './wallpaper/options';
+
+/** The label of each wallpaper setting, and of its choices in order */
+const texts: Record<keyof WallpaperOptions, [string, ...string[]]> = {
+  time: [
+    'Time of day',
+    'Day and night cycle',
+    'My local time',
+    'Sunrise',
+    'Morning',
+    'Afternoon',
+    'Sunset',
+    'Evening',
+  ],
+  minutes: [
+    'Length of a day',
+    '5 minutes',
+    '10 minutes',
+    '20 minutes',
+    '1 hour',
+  ],
+  weather: ['Weather', 'Changing', 'Clear', 'Rain', 'Rain and flood'],
+  event: [
+    'Event',
+    'Random',
+    'None',
+    'Concert',
+    'Marathon',
+    'Fiesta',
+    'Car-Free Sunday',
+    'Roadworks',
+  ],
+  streets: ['Streets', 'Busy', 'Calm'],
+  christmas: ['Christmas decorations', 'In season', 'Always', 'Never'],
+};
 
 export function Settings({
   preferences,
   change,
   wallpaper,
   changeWallpaper,
+  options,
+  changeOptions,
   reset,
   resetting,
 }: {
@@ -14,6 +56,8 @@ export function Settings({
   change: (preferences: Preferences) => void;
   wallpaper: WallpaperView;
   changeWallpaper: (view: WallpaperView) => void;
+  options: WallpaperOptions;
+  changeOptions: (options: WallpaperOptions) => void;
   reset: () => Promise<string>;
   resetting: boolean;
 }) {
@@ -32,17 +76,6 @@ export function Settings({
         >
           <option value="light">Light</option>
           <option value="dark">Dark</option>
-        </select>
-      </FieldRow>
-      <FieldRow label="Wallpaper">
-        <select
-          value={wallpaper}
-          onChange={(event) =>
-            changeWallpaper(event.currentTarget.value === '2d' ? '2d' : '3d')
-          }
-        >
-          <option value="3d">3D pixel art</option>
-          <option value="2d">2D pixel art</option>
         </select>
       </FieldRow>
       <FieldRow label="Desktop window layout">
@@ -73,10 +106,62 @@ export function Settings({
         />
       </FieldRow>
       <p>
-        This browser remembers your settings. Reduce motion also holds the
-        wallpaper still. Window layout applies on larger screens. Small screens
-        show one app at a time. System motion preferences also apply.
+        This browser remembers your settings. Window layout applies on larger
+        screens. Small screens show one app at a time. System motion preferences
+        also apply.
       </p>
+      <fieldset>
+        <legend>Wallpaper</legend>
+        <FieldRow label="Style">
+          <select
+            value={wallpaper}
+            onChange={(event) =>
+              changeWallpaper(event.currentTarget.value === '2d' ? '2d' : '3d')
+            }
+          >
+            <option value="3d">3D pixel art</option>
+            <option value="2d">2D pixel art</option>
+          </select>
+        </FieldRow>
+        {optionKeys.map((key) => {
+          const [label, ...names] = texts[key];
+          return (
+            <FieldRow key={key} label={label}>
+              <select
+                value={options[key]}
+                // Only the cycle has a length.
+                disabled={key === 'minutes' && options.time !== 'cycle'}
+                onChange={(event) =>
+                  changeOptions({
+                    ...options,
+                    [key]: event.currentTarget.value,
+                  })
+                }
+              >
+                {choices[key].map((value, i) => (
+                  <option key={value} value={value}>
+                    {names[i]}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+          );
+        })}
+        <p>
+          In the cycle, a chosen event starts right away and the theme picks
+          morning or evening. Some events need their own hour: concerts and
+          marathons fill the evening, a fiesta the afternoon and Car-Free Sunday
+          the morning. Reduce motion shows one still picture.
+        </p>
+        <Button
+          onClick={() => {
+            changeWallpaper('3d');
+            changeOptions(defaultOptions);
+          }}
+        >
+          Restore wallpaper defaults
+        </Button>
+      </fieldset>
       <Button
         tone="danger"
         aria-disabled={resetting}

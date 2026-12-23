@@ -45,9 +45,21 @@ Tiled windows use registry order, so switching focus leaves their positions stab
 
 The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
 
-Settings has a remembered choice between 3D, the default, and 2D. Both draw the same moment of the same city from one list of boxes. The desktop never waits for 3D. A device without a graphics card, a lost graphics context or a slow start brings back the 2D picture. The 3D camera drifts slightly.
+The Style setting switches between 3D, the default, and 2D. Both draw the same moment of the same city from one list of boxes. The desktop never waits for 3D. A device without a graphics card, a lost graphics context or a slow start brings back the 2D picture. The 3D camera drifts slightly.
 
-A day lasts five minutes. Sunrise, morning, afternoon, sunset and evening take one minute each. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
+A day lasts five minutes unless Settings makes it longer. Sunrise, morning, afternoon, sunset and evening each take a fifth of it. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
+
+The browser remembers these choices. A change dissolves into the new scene over 0.9 seconds.
+
+| Wallpaper setting | Choices, with the default first |
+| --- | --- |
+| Style | 3D or 2D pixel art |
+| Time of day | Day and night cycle, the visitor’s local time, or one held part of the day. The city keeps moving at a held hour, without small encounters. Random events change every five minutes. The theme only moves the cycle. |
+| Length of a day | 5, 10, 20 or 60 minutes, for the cycle only |
+| Weather | Changing, clear, rain, or rain and flood |
+| Event | Random, none or one event. In the cycle, a chosen event starts right away and comes back, with a rest between races and between repairs. |
+| Streets | Busy or calm |
+| Christmas decorations | In season, always or never |
 
 | Hour | On the street |
 | --- | --- |
@@ -76,7 +88,8 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
 | `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and copies each frame to the canvas |
-| `wallpaper/calendar.ts` | Hours, events, weather and what they mean for the street |
+| `wallpaper/options.ts` | The choices in Settings and their defaults |
+| `wallpaper/calendar.ts` | Hours, events, weather, what the visitor chose and what it means for the street |
 | `wallpaper/life.ts` | Traffic, enforcers and people in motion, without pictures |
 | `wallpaper/crowd.ts`, `routes.ts` | Everyone on foot, the ways they take and the doors, trains and buses they use |
 | `wallpaper/resident.ts` | The village car that stops at the gate and parks at home |
@@ -86,7 +99,7 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 | `wallpaper/palette.ts`, `sky.ts` | Colors for each hour and the sky |
 | `wallpaper/flat.ts`, `solid.ts` | The 2D picture and the 3D picture. Only `solid.ts` loads three.js. |
 
-Reduce motion shows one still picture for each theme. The wallpaper also stops while the page is hidden or a full-size window covers it. Run `node --test tests/desktop/*.test.mjs` and `pnpm test tests/e2e/wallpaper.spec.ts tests/e2e/budget.spec.ts` after a change. The tests draw 3D in software, so check its speed on a real device.
+Reduce motion shows one still picture for each theme, or for the chosen time and event. The wallpaper also stops while the page is hidden or a full-size window covers it. Run `node --test tests/desktop/*.test.mjs` and `pnpm test tests/e2e/wallpaper.spec.ts tests/e2e/budget.spec.ts` after a change. The tests draw 3D in software, so check its speed on a real device.
 
 ## Window motion
 

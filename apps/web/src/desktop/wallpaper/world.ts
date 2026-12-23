@@ -1,4 +1,5 @@
 import {
+  choose,
   createCalendar,
   heat,
   momentAt,
@@ -45,7 +46,8 @@ import {
   market,
   railway,
 } from './makati.ts';
-import { colorsAt, darkness } from './palette.ts';
+import { isHeld, type WallpaperOptions } from './options.ts';
+import { colorsAt, darkness, parts } from './palette.ts';
 import {
   drawGear,
   coverOf,
@@ -110,12 +112,16 @@ export function createWorld({
   const wardrobe = new Map<string, Look>();
   const eased = new Map<string, number>();
   let before = 0;
+  let cut = 0;
+  let plans = calendar;
+  let tempo: { pace?: number; held?: boolean; busy?: number } = {};
+  let decorated = festive;
   function dressed(role: Role, who: number) {
     const key = role + who;
     let found = wardrobe.get(key);
     if (!found) {
       if (wardrobe.size > 1500) wardrobe.clear();
-      wardrobe.set(key, (found = look(role, who, festive)));
+      wardrobe.set(key, (found = look(role, who, decorated)));
     }
     return found;
   }
@@ -517,7 +523,11 @@ export function createWorld({
         Math.sin(seconds * 1.3 + who) > -0.2 ? 'cheer' : 'stand',
         seconds * 0.6,
       );
-    if (traffic(hour) > 0.7 || rules.block || rules.closed.length) {
+    if (
+      traffic(hour) * rules.traffic > 0.7 ||
+      rules.block ||
+      rules.closed.length
+    ) {
       if (!manned) help(5, crossing + 26, ayala.median, 3);
       help(6, 440, -184, 1);
     }
@@ -744,7 +754,7 @@ export function createWorld({
 
   /** Describes one moment. The same list is used again for the next one. */
   function draw(total: number, seconds: number) {
-    const moment = momentAt(calendar, total);
+    const moment = momentAt(plans, total, tempo);
     const rain = rainfall(moment);
     const { clock: hour } = moment;
     const dark = Math.max(darkness(hour), rain * 0.3);
@@ -765,7 +775,7 @@ export function createWorld({
       dark,
       rain,
       cover,
-      festive,
+      festive: decorated,
       dressed,
       open,
       road: life.road,
@@ -822,6 +832,8 @@ export function createWorld({
       rain,
       colors: colorsAt(hour, rain),
       seconds,
+      /** Goes up when the picture jumps to another moment */
+      cut,
     };
   }
 
@@ -830,10 +842,34 @@ export function createWorld({
     draw,
     life,
     step: (seconds: number, total: number) =>
-      life.step(seconds, momentAt(calendar, total)),
+      life.step(seconds, momentAt(plans, total, tempo)),
     settle(total: number) {
+      cut++;
       eased.clear();
-      life.settle(momentAt(calendar, total));
+      life.settle(momentAt(plans, total, tempo));
+    },
+    /** Takes the choices from Settings. Settle afterward to show them. */
+    configure(options: WallpaperOptions, still = isHeld(options)) {
+      plans = choose(calendar, options, still);
+      tempo = {
+        pace:
+          options.time === 'clock'
+            ? 0
+            : (Number(options.minutes) * 60) / parts.length,
+        held: still,
+        busy: options.streets === 'calm' ? 0.4 : 1,
+      };
+      const lights =
+        options.christmas === 'season' ? festive : options.christmas === 'on';
+      if (lights !== decorated) wardrobe.clear();
+      decorated = lights;
+    },
+    plan: (day: number) => plans(day),
+    /** Changes when another day would need another picture. */
+    scene(total: number) {
+      const moment = momentAt(plans, total, tempo);
+      const { event, stage, before, patched } = moment.plan;
+      return [event, stage, before, patched, rainfall(moment)].join();
     },
   };
 }

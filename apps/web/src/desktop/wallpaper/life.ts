@@ -280,7 +280,8 @@ export function trainAt(track: number, clock: number) {
 
 /** Rush hours and floods are too much for the traffic lights. */
 const isHeavy = (hour: number, rules: Rules) =>
-  !rules.closed.length && (traffic(hour) > 0.85 || rules.pace < 0.6);
+  !rules.closed.length &&
+  (traffic(hour) * rules.traffic > 0.85 || rules.pace < 0.6);
 
 /**
  * Moves the traffic and the people. It only knows distances, not pictures.
@@ -526,7 +527,9 @@ export function createLife(start = 1) {
     const last = movers.at(-1);
     const room = last ? last.along : Infinity;
     const heavy = id === 3 ? convoy[0] : undefined;
-    const spread = busway ? 420 : 150 * Math.max(0.04, 1 - full);
+    const spread = busway
+      ? 420
+      : (150 * Math.max(0.04, 1 - full)) / rules.traffic;
     const wait = heavy ? 6 : 9 + chance(seed) * spread;
     if (!closed && room > wait && (!main || isClear(id))) {
       if (heavy) convoy = convoy.slice(1);
@@ -695,7 +698,7 @@ export function createLife(start = 1) {
       broken = undefined;
     }
 
-    const full = traffic(hour);
+    const full = traffic(hour) * rules.traffic;
     const rain = rainfall(moment);
     const sun = heat(moment);
     const stops = [stopAt(3, 'busAvenue'), stopAt(4, 'busTerminal')];
@@ -839,6 +842,9 @@ export function createLife(start = 1) {
     settle(moment: Moment) {
       for (const target of lanes) target.movers = [];
       broken = undefined;
+      road.damage = 0;
+      road.parked = undefined;
+      today = -1;
       beat = 0;
       directed = isHeavy(moment.clock, rulesFor(moment));
       resident.settle();

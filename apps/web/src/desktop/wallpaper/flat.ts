@@ -40,6 +40,7 @@ export function createFlat(world: World) {
   const behind = new Uint32Array(width * horizon);
   let turn = 0;
   let last = NaN;
+  let cut = NaN;
 
   const { city } = world;
   for (let i = 0; i < city.boxCount; i++) bakeBox(i * boxSize);
@@ -394,11 +395,12 @@ export function createFlat(world: World) {
     const whole = new Uint32Array(pixels.buffer, pixels.byteOffset, size);
     // Daylight changes slowly, so relight a part of the city in each frame.
     const slices = 6;
-    if (Math.abs(total - last) < 0.02) {
+    if (Math.abs(total - last) < 0.02 && view.cut === cut) {
       relight((turn * size) / slices, ((turn + 1) * size) / slices, view);
       turn = (turn + 1) % slices;
     } else relight(0, size, view);
     last = total;
+    cut = view.cut;
     whole.set(lit);
     depth.set(near);
     // Only the pixels above the roofs show the sky.

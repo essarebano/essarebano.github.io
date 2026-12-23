@@ -63,7 +63,7 @@ test('the wallpaper switches between 3D and 2D and remembers the choice', async 
   const solid = await picture(page);
   expect(solid.light).toBeGreaterThan(90);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const choice = page.getByLabel('Wallpaper');
+  const choice = page.getByLabel('Style');
   await expect(choice).toHaveValue('3d');
   await choice.selectOption('2d');
   await expect(wallpaper).toHaveAttribute('data-view', '2d');
@@ -114,4 +114,81 @@ test('a maximized window pauses the wallpaper until it can be seen', async ({
   await expect
     .poll(async () => (await picture(page)).print)
     .not.toBe(paused.print);
+});
+
+test('Settings holds an hour, an event and the weather', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/desktop.html');
+  const usual = await picture(page);
+  const open = () =>
+    page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await open();
+  const change = async (label: string, option: string) => {
+    const before = await picture(page);
+    await page.getByLabel(label).selectOption(option);
+    await expect
+      .poll(async () => (await picture(page)).print)
+      .not.toBe(before.print);
+  };
+  await change('Time of day', 'Evening');
+  expect((await picture(page)).light).toBeLessThan(usual.light * 0.75);
+  await expect(page.getByLabel('Length of a day')).toBeDisabled();
+  await change('Event', 'Concert');
+  await change('Weather', 'Rain');
+  await change('Streets', 'Calm');
+
+  await page.reload();
+  expect((await picture(page)).light).toBeLessThan(usual.light * 0.75);
+  await open();
+  await expect(page.getByLabel('Event')).toHaveValue('concert');
+  await expect(page.getByLabel('Weather')).toHaveValue('rain');
+
+  await page
+    .getByRole('button', { name: 'Restore wallpaper defaults' })
+    .click();
+  await expect(page.getByLabel('Time of day')).toHaveValue('cycle');
+  await expect(page.getByLabel('Event')).toHaveValue('random');
+  await expect
+    .poll(async () => (await picture(page)).light)
+    .toBeGreaterThan(usual.light * 0.9);
+});
+
+test('a chosen hour stays while the city keeps moving', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'portfolio.wallpaper.options.v1',
+      JSON.stringify({
+        time: 'evening',
+        minutes: '5',
+        weather: 'clear',
+        event: 'none',
+        streets: 'busy',
+        christmas: 'off',
+      }),
+    ),
+  );
+  await page.goto('/desktop.html');
+  const evening = await picture(page);
+  await expect
+    .poll(async () => (await picture(page)).print)
+    .not.toBe(evening.print);
+  // The light theme would bring the morning back in a cycle.
+  await page.waitForTimeout(1500);
+  const later = (await picture(page)).light;
+  expect(Math.abs(later - evening.light)).toBeLessThan(6);
+});
+
+test('unknown wallpaper settings fall back to the defaults', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'portfolio.wallpaper.options.v1',
+      '{"time":"midnight","event":7}',
+    ),
+  );
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Time of day')).toHaveValue('cycle');
+  await expect(page.getByLabel('Event')).toHaveValue('random');
 });

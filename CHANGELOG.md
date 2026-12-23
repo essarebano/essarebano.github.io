@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
+- Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
 - Added random events to the wallpaper: roadworks that take days, concerts, a midnight marathon, fiestas, Car-Free Sundays, rain with floods, and the Christmas season. Enforcers direct each lane by hand in heavy traffic, motorcycles squeeze between the lanes, and umbrellas open in rain and strong sun. Reduce motion holds the picture still.
 - People in the wallpaper now arrive by train, bus or on foot, use the doors of buildings and leave the same way. Picnics, stalls and events start with setting up and end with packing.
 
