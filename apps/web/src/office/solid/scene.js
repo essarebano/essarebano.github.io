@@ -5,11 +5,23 @@ import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
 import { deskWork, hammyAt } from '../hamster/routine';
 import { lighting, particles } from './lighting';
+import {
+  aircon,
+  breeze,
+  cabinet,
+  door,
+  entry,
+  fan,
+  lounge,
+  wallHanging,
+} from './lounge';
+import { cork, floor, places, wallOf } from '../layout';
 import { dragToLook, every, nearby, watchSize } from '../view';
 
-const centre = new T.Vector3(130, 77 * heightScale, 106);
+const centre = new T.Vector3(floor.w / 2, 77 * heightScale, floor.d / 2);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
-const halfPi = Math.PI / 2;
+const halfPi = Math.PI / 2,
+  fullTurn = Math.PI * 2;
 
 export function createDiorama(parent, state, canvas, gl, onLost) {
   const disposal = new AbortController(),
@@ -35,28 +47,72 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     targetTilt = 0,
     homeYaw = 0,
     homeTilt = 0;
-  const outside = interior(root, state);
-  const { date, dial } = wall(root, state);
-  pegboard(root);
+  const { view: outside, walls, posts, opposite } = interior(root, state);
+  const { date, dial } = wall(walls, state);
+  pegboard(walls);
   const { main, side, notebook, input, status, mouse } = desk(root, state);
   const { broadcast, deck, led } = media(root, state);
   const updateProps = accessories(root, state);
   const moveSeat = seat(root, state, restChair);
+  cabinet(walls.east);
+  wallHanging(walls.south);
+  const moves = [
+    fan(root, state),
+    aircon(walls.west, root, state),
+    breeze(root, state),
+    lounge(opposite, state),
+    door(walls.east, state),
+    entry(walls.east, state),
+  ];
+  // Returns whether anything is still in motion.
+  function stir() {
+    const now = performance.now();
+    return moves.map((move) => move(now)).includes(true);
+  }
   function swivel() {
     moveSeat();
     const work = state.work && deskWork(state, performance.now());
     mouse.position.x = work?.mouse ?? 0;
   }
   bake(root);
-  const updateLights = lighting(scene, root, state);
+  // The window light comes from behind the far walls and shines past them.
+  for (const wall of [walls.south, walls.east])
+    for (const child of wall.children) child.castShadow = false;
+  // Nor should the shade throw a patch of its own by the door.
+  opposite.getObjectByName('lamp').traverse((o) => (o.castShadow = false));
+  const { update: updateLights, face: lightFar } = lighting(scene, root, state);
   const dust = particles(root, state);
 
+  // Walls between the camera and the room sink into the floor.
+  const rise = { north: 1, west: 1, south: 0, east: 0 };
+  let standing = { ...rise };
+  function raise(step) {
+    let moved = false;
+    for (const name in rise) {
+      const goal = Number(standing[name]);
+      if (rise[name] === goal) continue;
+      rise[name] += T.MathUtils.clamp(goal - rise[name], -step, step);
+      moved = true;
+    }
+    return moved;
+  }
+  function showWalls() {
+    const show = (object, amount) => {
+      object.visible = amount > 0.01;
+      object.scale.y = Math.max(amount, 0.01);
+    };
+    for (const name in walls) show(walls[name], rise[name]);
+    for (const { post, beside } of posts)
+      show(post, Math.max(...beside.map((name) => rise[name])));
+    relight();
+  }
   function relight() {
     renderer.shadowMap.needsUpdate = true;
     dirty = true;
   }
   function restChair() {
     swivel();
+    stir();
     relight();
   }
   function refreshClock(dateChanged) {
@@ -66,13 +122,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   }
   function refresh(...objects) {
     if (state.reduceMotion) {
-      recenter();
-      seconds = yaw = tilt = 0;
+      // Keep the side of the room, but give up any angle in between.
+      homeYaw = yaw = quarter() * halfPi;
+      homeTilt = tilt = seconds = 0;
+      aim(0, 0);
       move(zoom);
     }
     const all = !objects.length;
     if (all) {
-      outside.paint(seconds, yaw * 2);
+      outside.paint(seconds, Math.sin(yaw) * 2);
       refreshClock(true);
       restChair();
     }
@@ -86,22 +144,39 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     updateLights();
     updateProps();
     dust(seconds);
-    if (objects.includes('bag') || objects.includes('coffee')) relight();
+    stir();
+    if (['bag', 'coffee', 'door', 'couch'].some((key) => objects.includes(key)))
+      relight();
     dirty = true;
   }
   let onViewChange;
   function move(amount) {
     zoom = amount;
+    // Behind the login the room turns back, so the way out faces the desk.
+    if (amount === 1)
+      homeYaw = homeTilt = yaw = tilt = targetYaw = targetTilt = 0;
     const orbit = 1 - amount;
     // Stay above the chair until the monitor fills the frame.
     const turn = amount ** 3;
-    const azimuth = Math.PI / 4 + orbit * yaw + (turn * Math.PI) / 4;
+    // Zoom in along the shorter way round, however often the room has turned.
+    const angle = yaw - fullTurn * Math.round(yaw / fullTurn);
+    const azimuth = Math.PI / 4 + orbit * angle + (turn * Math.PI) / 4;
     const elevation = (1 - turn) * (Math.PI / 6 + tilt);
     const target = centre.clone().lerp(monitor, amount);
     camera.position
       .setFromSphericalCoords(680, halfPi - elevation, azimuth)
       .add(target);
     camera.lookAt(target);
+    // Edge-on, the walls around the screens win.
+    const [side, front] = [Math.sin(azimuth), Math.cos(azimuth)];
+    standing = {
+      north: front > -0.02,
+      west: side > -0.02,
+      south: front < -0.02,
+      east: side < -0.02,
+    };
+    lightFar(Math.max(0, -front, -side));
+    if (state.reduceMotion && raise(1)) showWalls();
     const size =
       height * orbit + Math.min(40 * heightScale, 72 / aspect) * amount;
     camera.top = size / 2;
@@ -118,7 +193,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     viewport = h;
     aspect = w / h;
     const pad = h > 640 ? 112 : 60;
-    const pixels = Math.max((418 * h) / (h - pad), 510 / aspect);
+    const pixels = Math.max((502 * h) / (h - pad), 685 / aspect);
     height = pixels / Math.SQRT2;
     renderer.setSize(Math.round(pixels * aspect), Math.round(pixels), false);
     move(zoom);
@@ -128,13 +203,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   // Keep accessible focus targets and close-ups attached to their objects.
   root.updateMatrixWorld(true);
   const anchors = new Map();
-  for (const object of root.children) {
-    if (object.name)
+  root.traverse((object) => {
+    if (object.name && !anchors.has(object.name))
       anchors.set(
         object.name,
         new T.Box3().setFromObject(object).getCenter(new T.Vector3()),
       );
-  }
+  });
+  for (const [name, { x, y, z }] of Object.entries(places))
+    anchors.set(name, new T.Vector3(x, y * heightScale, z));
   anchors.set('tvNotice', new T.Vector3(235, 60 * heightScale, 19));
   function project(name) {
     const spot = name === 'hamster' && hammyAt(state, performance.now()).spot;
@@ -156,7 +233,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   function boardPoint(x, y) {
     cast(x, y);
     const point = ray.ray.intersectPlane(boardFace, new T.Vector3());
-    return [point.x - 42, 109 - point.y / heightScale];
+    return [point.x - cork.x, cork.y - point.y / heightScale];
   }
   function pick(x, y) {
     cast(x, y);
@@ -179,7 +256,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     locked: () => state.reduceMotion || zoom > 0,
     grab: () => [homeYaw, homeTilt],
     turn([fromYaw, fromTilt], dx, dy) {
-      homeYaw = T.MathUtils.clamp(fromYaw - dx * 2.2, -0.6, 0.6);
+      homeYaw = fromYaw - dx * 2.2;
       homeTilt = T.MathUtils.clamp(fromTilt + dy * 0.9, -0.2, 0.24);
       aim(0, 0);
     },
@@ -189,9 +266,49 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     targetYaw = homeYaw + x;
     targetTilt = homeTilt + y;
   }
-  function recenter() {
-    homeYaw = homeTilt = 0;
+  /** Turn to a number of quarters, instantly without motion. */
+  function turnTo(quarters, still = state.reduceMotion) {
+    homeYaw = quarters * halfPi;
+    homeTilt = 0;
     aim(0, 0);
+    if (!still) return;
+    yaw = homeYaw;
+    tilt = 0;
+    move(zoom);
+    raise(1);
+    showWalls();
+  }
+  const quarter = () => Math.round(homeYaw / halfPi);
+  const facing = () => ((quarter() % 4) + 4) % 4;
+  function rotate(direction) {
+    // From an angle in between, finish the turn that is already under way.
+    const at = homeYaw / halfPi;
+    turnTo(direction > 0 ? Math.floor(at + 1.05) : Math.ceil(at - 1.05));
+  }
+  /** Face one of the four views by the shorter way round. */
+  function face(view, still) {
+    const ahead = (((view - facing()) % 4) + 4) % 4;
+    turnTo(quarter() + (ahead === 3 ? -1 : ahead), still);
+  }
+  function recenter() {
+    turnTo(4 * Math.round(homeYaw / fullTurn));
+  }
+  function shows(name) {
+    const wall = wallOf[name];
+    return !wall || Boolean(standing[wall]);
+  }
+  /** Turn an object that faces away towards the visitor. */
+  function reveal(name) {
+    const wall = wallOf[name];
+    if (!wall) return;
+    const at = Math.PI / 4 + homeYaw;
+    const seen = {
+      north: Math.cos(at),
+      west: Math.sin(at),
+      south: -Math.cos(at),
+      east: -Math.sin(at),
+    }[wall];
+    if (seen < 0.2) face(wall === 'north' || wall === 'west' ? 0 : 2);
   }
   // Safari can drop the graphics context of a page in the background.
   let lossTimer;
@@ -213,14 +330,16 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     { signal },
   );
   let previous = 0,
-    request;
+    request,
+    stirring = false;
   const outsideDue = every(1000 / 6),
     programsDue = every(1000 / 12),
     wakingDue = every(1000 / 30);
   function frame(t) {
     request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return;
-    const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 78));
+    const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
+    if (raise(Math.min(1, (t - previous) / 260))) showWalls();
     previous = t;
     if (!state.reduceMotion) {
       const difference =
@@ -238,10 +357,16 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
         swivel();
         dirty = true;
       }
+      if (waking && (stir() || stirring)) {
+        // One more pass after everything stops leaves it exactly at rest.
+        stirring = stir();
+        dirty = true;
+        if (dozing && !state.motion) renderer.shadowMap.needsUpdate = true;
+      }
       seconds = t / 1000;
       // Each render draws the whole room, so repaint its screens together.
       if (outsideDue(t)) {
-        outside.paint(seconds, yaw * 2);
+        outside.paint(seconds, Math.sin(yaw) * 2);
         dirty = true;
       }
       if (programsDue(t)) {
@@ -264,6 +389,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     dirty = false;
   }
   watchSize(parent, signal, resize);
+  showWalls();
   refresh();
   frame(0);
   function dispose() {
@@ -287,6 +413,11 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     refreshClock,
     restChair,
     recenter,
+    rotate,
+    face,
+    facing,
+    shows,
+    reveal,
     dispose,
     solid: true,
   };

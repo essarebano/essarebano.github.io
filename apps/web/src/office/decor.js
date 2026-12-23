@@ -16,10 +16,11 @@ import {
   seam,
   gold,
 } from './pixel';
-export const corkCenter = P(43, 109, 5);
+import { cork } from './layout';
+export const corkCenter = P(cork.x + 1, cork.y, 5);
 export function board() {
-  box(13, 76, 1, 59, 66, 4, darkwood);
-  const f = (u, v) => P(16 + u, 139 - v, 5);
+  box(cork.x - 29, 76, 1, 59, 66, 4, darkwood);
+  const f = (u, v) => P(cork.x - 26 + u, 139 - v, 5);
   face(f(0, 60), f(53, 60), 60, '#bb6745', '#f4a05c');
   for (let i = 0; i < 400; i++)
     dot(f(rand() * 53, rand() * 60), pick(['#8735406b', '#ffbf7868']));

@@ -1,6 +1,8 @@
 // World units project to a 2:1 pixel grid. y is height, z runs along the window wall.
-export const W = 500,
-  H = 426,
+// The room reaches further left than the origin, so the canvas starts at -left.
+export const W = 672,
+  H = 510,
+  left = 130,
   ink = '#301e35',
   seam = '#643448',
   gold = '#ffcb76';
@@ -90,7 +92,7 @@ export function clip(points, fn) {
 export function tint(color, mode = 'source-atop') {
   c.save();
   c.globalCompositeOperation = mode;
-  rect(0, 0, W, H, color);
+  rect(-left, 0, W, H, color);
   c.restore();
 }
 export function face(a, b, h, col, out) {
@@ -136,7 +138,7 @@ export function glyph(rows, x, y, color) {
 const displays = new Map();
 // Paint in a screen's native grid first, then project whole columns into the
 // room. Every glyph keeps the same thickness on both display orientations.
-export function display(x, y, width, height, slope, paint) {
+export function display(x, y, width, height, slope, paint, scale = 1) {
   const target = c;
   // Reuse one scratch surface per native display size across animation frames.
   const key = width + 'x' + height;
@@ -154,16 +156,16 @@ export function display(x, y, width, height, slope, paint) {
   } finally {
     c = target;
   }
-  for (let u = 0; u < width; u++)
+  for (let u = 0; u < width * scale; u++)
     c.drawImage(
       bitmap,
-      u,
+      u / scale,
       0,
-      1,
+      1 / scale,
       height,
       x + u,
       Math.round(y + u * slope),
       1,
-      height,
+      height * scale,
     );
 }

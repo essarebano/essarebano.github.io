@@ -392,7 +392,7 @@ footer button {
   content: '◆';
   font-size: 14px;
 }
-#lamp,
+#barLight,
 #motion {
   border-top: 2px dashed #bc875a;
 }
@@ -448,8 +448,9 @@ body:is([data-time='morning'], [data-time='day'])
   object-fit: cover;
   margin-bottom: 8px;
 }
-/* The TV up close, for playing the race. */
-#race {
+/* The TV up close, for playing the race, and the open cabinet. */
+#race,
+#collection {
   position: fixed;
   z-index: 3;
   inset: 0;
@@ -493,19 +494,92 @@ body:is([data-time='morning'], [data-time='day'])
   min-height: 44px;
   background: var(--plum);
 }
-#race canvas + p + .race-bar button {
+#race canvas + p + .race-bar button,
+#collection .exhibit + .race-bar button {
   flex: 1;
 }
 .race-bar [data-race='start'] {
   background: var(--yellow);
   color: #302035;
 }
-#race button:focus-visible {
+#race button:focus-visible,
+#collection button:focus-visible {
   outline-offset: 2px;
 }
 @media (max-height: 420px) {
   #race p {
     margin: 4px 0;
+  }
+}
+#collection {
+  width: min(430px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  background: #4d2836;
+  box-shadow:
+    0 0 0 3px #c4703f,
+    0 8px 0 3px #1a122a88;
+}
+#collection .tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+#collection .tabs button {
+  min-height: 44px;
+  background: #6d3b40;
+}
+#collection .tabs button[aria-pressed='true'] {
+  background: var(--yellow);
+  color: #302035;
+}
+.exhibit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.exhibit canvas {
+  flex: none;
+  /* Whole multiples of 72 by 96 keep the pixels even. */
+  width: 144px;
+  height: 192px;
+  image-rendering: pixelated;
+  border: 3px solid var(--edge);
+}
+.exhibit strong {
+  display: block;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--yellow);
+}
+.exhibit p {
+  margin: 10px 0 0;
+  font:
+    17px/1.35 'Pixelify Sans',
+    monospace;
+}
+/* Rotate buttons sit beside Start computer, or above the footer where it has no
+ * room for them. */
+#rotate {
+  display: flex;
+  gap: 14px;
+  margin: 0 28px 0 auto;
+}
+@media (max-width: 640px) {
+  #rotate {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 18px);
+    translate: -50% 0;
+    margin: 0;
+  }
+}
+@media (max-width: 480px) {
+  #rotate .panel {
+    height: 44px;
+    min-width: 44px;
   }
 }
 #tvNotice:not(:empty) {
@@ -591,6 +665,16 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   }
   .brand {
     font-size: 26px;
+  }
+}
+/* The 2D room folds shut and open again when it shows its other side. */
+#scene canvas.flip {
+  animation: flip 0.34s ease-in-out;
+}
+@keyframes flip {
+  from {
+    transform: scaleX(0.72);
+    opacity: 0;
   }
 }
 #scene canvas {
@@ -823,7 +907,7 @@ body.reduce-motion #sky::after {
   }
 }
 
-/* Seven options do not fit in one column on a landscape phone. */
+/* Eight options do not fit in one column on a landscape phone. */
 @media (max-height: 420px) and (min-width: 480px) {
   #lighting:not([hidden]) {
     display: grid;

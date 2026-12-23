@@ -4,12 +4,12 @@ import { outputMeter } from './output-meter';
 function point(page: Page, x: number, y: number) {
   const { width, height } = page.viewportSize()!;
   const scale = Math.min(
-    (height - (height > 640 ? 112 : 60)) / 418,
-    width / 510,
+    (height - (height > 640 ? 112 : 60)) / 502,
+    width / 685,
   );
   return [
-    width / 2 + (x - 250) * scale,
-    height / 2 + (y - 209) * scale,
+    width / 2 + (x - 206) * scale,
+    height / 2 + (y - 251) * scale,
   ] as const;
 }
 async function interact(page: Page, x: number, y: number) {
@@ -161,9 +161,9 @@ test('explores the office without leaving the room', async ({ page }) => {
   await expect(page.locator('#detail')).toBeHidden();
   await use('Room settings');
   await page.getByRole('button', { name: 'Morning', exact: true }).click();
-  await use('Toggle lights');
+  await use('Monitor lamp');
   await use('Room settings');
-  const lamp = page.getByRole('button', { name: 'Desk lamp' });
+  const lamp = page.locator('#barLight');
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
   await lamp.click();
   await expect(lamp).toHaveAttribute('aria-pressed', 'true');
@@ -272,7 +272,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
   await expect(body).toHaveAttribute('data-source', 'laptop');
   await interact(page, 128, 177);
   await expect(body).toHaveAttribute('data-source', 'mini');
-  await interact(page, 182, 164);
+  await interact(page, 177, 162);
   await expect(body).toHaveAttribute('data-source', 'laptop');
   for (const [x, y] of [
     [176, 190],
@@ -286,7 +286,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
     await expect(portrait).toHaveAttribute('aria-pressed', value);
   }
   for (const value of ['true', 'false']) {
-    await interact(page, 147, 266);
+    await bag.press('Enter');
     await expect(bag).toHaveAttribute('aria-expanded', value);
   }
   for (const key of [
@@ -548,9 +548,9 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   await useCanvasFallback(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await interact(page, 252, 68);
+  await interact(page, 476, 180);
   await expect(page.locator('#detail')).toContainText('A little reminder');
-  await interact(page, 276, 105);
+  await interact(page, 500, 217);
   await expect(page.locator('#detail.calendar canvas')).toBeVisible();
   await interact(page, 432, 151);
   await expect(page.locator('#detail.clock canvas')).toBeVisible();
@@ -697,8 +697,8 @@ function sampleRoom(page: Page, regions: Record<string, number[]>) {
       return Object.fromEntries(
         Object.entries(rects).map(([name, [x, y, w, h]]) => {
           const pixels = ctx.getImageData(
-            Math.round(canvas.width / 2 + x - 250),
-            Math.round(canvas.height / 2 + y - 209),
+            Math.round(canvas.width / 2 + x - 206),
+            Math.round(canvas.height / 2 + y - 251),
             w,
             h,
           ).data;
@@ -724,7 +724,7 @@ test('office animation stays inside powered screens and follows reduced motion',
       side: [184, 93, 30, 41],
       tv: [374, 195, 53, 18],
       window: [54, 118, 32, 40],
-      lamp: [239, 113, 25, 29],
+      lamp: [140, 165, 50, 22],
     });
   async function changes() {
     await page.clock.fastForward(250);
