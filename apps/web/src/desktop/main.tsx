@@ -133,16 +133,32 @@ function showAddress(address: string) {
   }
 }
 
+// Set while the page itself goes back. What is on screen is already right, so
+// only the address of the entry has to follow it.
+let returning = false;
+function goBack() {
+  returning = true;
+  history.back();
+}
+
 function setMobileHistory(id: string) {
-  if (history.state?.portfolioApp === id) return;
-  if (history.state?.portfolioApp)
-    history.replaceState({ portfolioApp: id }, '');
-  else {
-    // The launcher stays below the app, so its entry names no app.
-    const { href } = location;
-    showAddress('');
-    history.pushState({ portfolioApp: id }, '', href);
+  const { portfolioApp, below, picture } = history.state ?? {};
+  // An open picture keeps the last entry until it closes.
+  if (picture || portfolioApp === id) return;
+  if (portfolioApp) {
+    // The app a visitor arrived at has its own entry to return to.
+    if (below === id) goBack();
+    else history.replaceState({ portfolioApp: id, below }, '');
+    return;
   }
+  const { href } = location;
+  let linked: string | undefined = readLink(location.hash)?.app;
+  if (linked === id) {
+    // Two entries for one app would make Back seem to do nothing.
+    linked = undefined;
+    showAddress('');
+  }
+  history.pushState({ portfolioApp: id, below: linked }, '', href);
 }
 
 function PortfolioLinks({
@@ -454,7 +470,9 @@ function Desktop() {
   }, [link, booting, measured]);
 
   const address = active ? linkTo(active.id, architecture.doc) : '';
+  const shownAddress = useRef(address);
   useEffect(() => {
+    shownAddress.current = address;
     if (link) return;
     document.title = active
       ? titleOf(active.id) + ' · Essa’s desktop'
@@ -464,6 +482,8 @@ function Desktop() {
 
   useEffect(() => {
     claimEntry();
+    // A refresh closed the picture that this entry was for.
+    if (history.state.picture) goBack();
     function navigate(event: PopStateEvent) {
       // Nothing behind an open dialog can take focus.
       document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
@@ -472,9 +492,21 @@ function Desktop() {
         claimEntry();
         staleAppEntry.current = false;
       }
+      if (event.state?.picture) {
+        // Forward does not open a closed picture again.
+        goBack();
+        return;
+      }
+      if (returning) {
+        returning = false;
+        return;
+      }
       const next = readLink(location.hash);
       if (next) {
-        setLink(next);
+        // Back from a picture finds its app already open, at the same place.
+        if (location.hash === shownAddress.current)
+          focusElement('window-' + next.app);
+        else setLink(next);
         return;
       }
       // History can bring forward an app that is still running.
@@ -551,7 +583,7 @@ function Desktop() {
 
   function home() {
     showLauncher();
-    if (history.state?.portfolioApp) history.back();
+    if (history.state?.portfolioApp) goBack();
   }
 
   // Runs the action now, or after the visitor agrees to lose unsaved text.
@@ -598,7 +630,7 @@ function Desktop() {
     setAdjusting(undefined);
     setDemoRequest(0);
     showDocument('overview');
-    if (compact && history.state?.portfolioApp) history.back();
+    if (compact && history.state?.portfolioApp) goBack();
   }
 
   function closeAll() {
@@ -735,7 +767,7 @@ function Desktop() {
     const next = activeWindow();
     if (compact) {
       if (next) setMobileHistory(next.id);
-      else if (history.state?.portfolioApp) history.back();
+      else if (history.state?.portfolioApp) goBack();
     }
     focusElement(next ? 'window-' + next.id : 'launch-' + id);
   }

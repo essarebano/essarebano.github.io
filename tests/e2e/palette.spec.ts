@@ -321,7 +321,7 @@ for (const [width, height] of [
   [390, 844],
   [844, 390],
 ])
-  test(`fits a phone at ${width}×${height}, and Back still leads home`, async ({
+  test(`fits a phone at ${width}×${height}, and Back still leads out`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height });
@@ -359,7 +359,8 @@ for (const [width, height] of [
     else await settings.click();
     await expect(app(page, 'settings')).toBeVisible();
     await page.goBack();
-    await expect(page.locator('#launch-settings')).toBeFocused();
+    await expect(app(page, 'projects')).toBeVisible();
+    await expect(app(page, 'settings')).toBeHidden();
 
     // Back puts an open palette away along with the page behind it.
     await opener.click();

@@ -395,4 +395,60 @@ test.describe('on a phone', () => {
     await page.goBack();
     await expect(page).toHaveURL('/about/');
   });
+
+  test('Back from an app opened from a link returns to the link, then leaves', async ({
+    page,
+  }) => {
+    const architecture = app(page, 'architecture');
+    async function follow() {
+      await visit(page, '#app=projects');
+      await button(page, 'Open Architecture').first().click();
+      await expect(architecture).toBeVisible();
+      await expect(page).toHaveURL(/#app=architecture/);
+    }
+    for (const refresh of [false, true]) {
+      await follow();
+      if (refresh) {
+        await page.reload();
+        await expect(architecture).toBeVisible();
+      }
+      await page.goBack();
+      await expect(app(page, 'projects')).toBeVisible();
+      await expect(open(page)).toHaveCount(1);
+      await expect(page).toHaveURL('/desktop.html#app=projects');
+      await page.goForward();
+      await expect(architecture).toBeVisible();
+      await page.goBack();
+      await expect(app(page, 'projects')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/about/');
+    }
+
+    // Going to the linked app any other way leaves no second entry for it.
+    for (const how of ['close', 'choose']) {
+      await follow();
+      if (how === 'close') await button(page, 'Close Architecture').click();
+      else {
+        await button(page, 'Commands').click();
+        await page.getByRole('option', { name: /^Projects ?Open$/ }).click();
+      }
+      await expect(app(page, 'projects')).toBeVisible();
+      await expect(open(page)).toHaveCount(1);
+      await expect(page).toHaveURL('/desktop.html#app=projects');
+      await expect
+        .poll(() => page.evaluate(() => history.state.portfolioApp))
+        .toBe('');
+      await page.goBack();
+      await expect(page).toHaveURL('/about/');
+    }
+
+    // Home means the launcher, whatever the first address was.
+    await follow();
+    await button(page, 'Home').click();
+    await expect(page).toHaveURL('/desktop.html');
+    await expect(open(page)).toHaveCount(0);
+    await expect(page.locator('#launch-architecture')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/about/');
+  });
 });
