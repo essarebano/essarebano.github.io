@@ -20,6 +20,13 @@ async function facing(page: Page, view: number) {
   }).toPass({ timeout: 10000 });
 }
 
+// Runs what is due after a wait without drawing the frames in between. Each 3D
+// frame is drawn on the CPU here, so a wait with runFor can take many seconds.
+async function wait(page: Page, ms: number) {
+  await page.clock.runFor(50);
+  await page.clock.fastForward(ms);
+}
+
 async function open(page: Page, view: '2d' | '3d', hour = 9) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -114,10 +121,12 @@ test('the login leads back to the desk from the far side of the 3D room', async 
   await expect(page.locator('body')).not.toHaveClass(/reduce-motion/);
   // Starting the computer from behind still ends at the login.
   await page.locator('#enter').press('Enter');
-  await page.clock.runFor(2500);
+  await wait(page, 900);
+  await expect(page.locator('#boot')).toBeVisible();
+  await wait(page, 950);
   await expect(page.locator('#loginButton')).toBeVisible();
   await page.locator('.back').press('Enter');
-  await page.clock.runFor(700);
+  await wait(page, 700);
   await facing(page, 0);
   expect(errors).toEqual([]);
 });
@@ -190,10 +199,10 @@ for (const view of ['3d', '2d'] as const) {
     await door.press('Enter');
     await expect(door).toHaveAttribute('aria-expanded', 'true');
     await expect(door).toHaveAccessibleName('Close the door');
-    await page.clock.runFor(1500);
+    await wait(page, 1500);
     await door.press('Enter');
     await expect(door).toHaveAttribute('aria-expanded', 'false');
-    await page.clock.runFor(1500);
+    await wait(page, 1500);
     const [x, y] = await at(page, 'couch');
     await tap(page, x, y);
     await expect(page.locator('#toast')).toContainText('Pillows fluffed');
