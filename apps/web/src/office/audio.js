@@ -153,6 +153,10 @@ function squeak(delay, low, high, len, gain) {
   oscillator.start(t);
   oscillator.stop(t + len + 0.02);
 }
+/** One startled squeak. */
+export function peep() {
+  if (startAudio()) squeak(0.04, 2300, 4100, 0.12, 0.045);
+}
 // A telling-off in time with his stamping feet, ending on a loud one.
 export function scold() {
   if (!startAudio()) return;

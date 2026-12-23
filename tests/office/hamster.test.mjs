@@ -16,12 +16,21 @@ import {
   cell,
   cells,
   headings,
-  moodAt,
-  plushAt,
   plushPose,
   spriteCell,
   touchdown,
+  restYaw,
 } from '../../apps/web/src/office/hamster/mood.js';
+import {
+  deskWork,
+  habitAt,
+  hammyAt,
+  isFree,
+  pushed,
+  shiftLength,
+  startWork,
+  workDone,
+} from '../../apps/web/src/office/hamster/routine.js';
 
 const turn = 2 * Math.PI;
 const from = (kind, previous) => beginMotion(previous, kind);
@@ -119,55 +128,177 @@ test('a quick second push takes over from the current angle', () => {
   assert.equal(spin.target, turn);
 });
 
-test('the hamster reacts, complains and falls asleep again with a sigh', () => {
-  const moods = (kind) => {
-    const seen = [];
-    let next = 0;
-    for (let now = 0; next !== undefined; now += next) {
-      const moment = moodAt({ kind, start: 0 }, now);
-      seen.push(moment.mood);
-      next = moment.next;
-    }
-    return seen;
-  };
-  assert.deepEqual(moods('nudge'), [
-    'startled',
-    'cross',
-    'groom',
-    'sigh',
-    'asleep',
+const room = (time, more) => ({
+  time,
+  channel: time === 'morning' ? 'news' : 'series',
+  since: 0,
+  ...more,
+});
+/** Push him at a moment and list each mood until he is back to his routine. */
+function reactions(state, kind, start = 10000) {
+  state.push = pushed(state, kind, start);
+  const seen = [];
+  const total = state.push.steps.reduce((sum, { ms }) => sum + ms, 0);
+  for (let t = 0; t < total; t += 10) {
+    const { mood } = hammyAt(state, start + t);
+    if (seen.at(-1) !== mood) seen.push(mood);
+  }
+  return [seen, hammyAt(state, start + total + 1)];
+}
+
+test('Hammy naps in the morning, watches TV in the afternoon and runs at night', () => {
+  assert.deepEqual(['morning', 'day', 'sunset', 'night'].map(habitAt), [
+    'nap',
+    'watch',
+    'run',
+    'run',
   ]);
-  assert.deepEqual(moods('spin'), [
+  assert.equal(hammyAt(room('morning'), 5000).mood, 'asleep');
+  assert.equal(hammyAt(room('day'), 5000).mood, 'watch');
+  assert.equal(hammyAt(room('morning'), 5000).spot, undefined);
+  const seen = new Set();
+  for (let t = 0; t < 60000; t += 50) seen.add(hammyAt(room('night'), t).mood);
+  assert.deepEqual([...seen].sort(), ['groom', 'run', 'sniff']);
+});
+
+test('he sleeps through a nudge but not a spin or a flight', () => {
+  const [nudge, after] = reactions(room('morning'), 'nudge');
+  assert.deepEqual(nudge, ['stir']);
+  assert.equal(after.mood, 'asleep');
+  assert.deepEqual(reactions(room('morning'), 'spin')[0], [
     'startled',
     'dizzy',
     'cross',
-    'groom',
     'sigh',
-    'asleep',
   ]);
-  assert.deepEqual(moods('flight'), [
+  assert.deepEqual(reactions(room('morning'), 'flight')[0], [
     'braced',
     'dizzy',
     'cross',
     'groom',
     'sigh',
-    'asleep',
   ]);
-  assert.equal(moodAt(undefined, 5000).mood, 'asleep');
-  const push = { kind: 'spin', start: 0 };
-  const still = { push, reduceMotion: true };
-  assert.deepEqual(plushAt(still, 1600), plushAt(still, 3400));
 });
 
-test('the sprite turns through every heading with the chair', () => {
-  for (const mood of ['startled', 'braced']) {
+test('he notices a new channel and minds when his show goes off', () => {
+  const state = room('day', { channelSince: 5000 });
+  assert.equal(hammyAt(state, 5100).mood, 'wow');
+  assert.equal(hammyAt(state, 6400).mood, 'watch');
+  state.channel = 'off';
+  assert.equal(hammyAt(state, 6400).mood, 'glare');
+  const [seen, after] = reactions(room('day'), 'nudge');
+  assert.deepEqual(seen, ['startled', 'cross']);
+  assert.equal(after.mood, 'watch');
+});
+
+test('from the floor he freezes, scolds or takes cover, then carries on', () => {
+  for (const kind of ['nudge', 'poke'])
+    assert.deepEqual(reactions(room('night'), kind)[0], ['startled']);
+  assert.deepEqual(reactions(room('night'), 'spin')[0], ['cross']);
+  assert.deepEqual(reactions(room('night'), 'flight')[0], [
+    'run',
+    'braced',
+    'startled',
+    'cross',
+    'run',
+  ]);
+});
+
+test('he works a shift at the desk and finishes it after an interruption', () => {
+  for (const time of ['morning', 'day', 'night']) {
+    const state = room(time);
+    assert.ok(isFree(state, 10000));
+    startWork(state, 10000);
+    assert.ok(!isFree(state, 10000));
+    const seen = new Set();
+    let keys = 0;
+    for (let t = 0; t < shiftLength; t += 20) {
+      const { mood, desk } = hammyAt(state, 10000 + t);
+      assert.ok(desk);
+      seen.add(mood);
+      const work = deskWork(state, 10000 + t);
+      assert.ok(work.keys >= keys && work.mouse >= 0 && work.mouse <= 5);
+      keys = work.keys;
+    }
+    assert.ok(keys > 60);
+    assert.deepEqual([...seen].sort(), ['run', 'shove', 'sniff', 'type']);
+    assert.ok(workDone(state, 10001 + shiftLength));
+  }
+  const state = room('day');
+  startWork(state, 0);
+  assert.deepEqual(reactions(state, 'poke', 3000)[0], ['glare']);
+  assert.ok(!workDone(state, shiftLength + 100));
+  assert.ok(workDone(state, shiftLength + 1701));
+  const flying = room('day');
+  startWork(flying, 0);
+  assert.deepEqual(reactions(flying, 'flight', 3000)[0], [
+    'run',
+    'braced',
+    'startled',
+    'cross',
+    'run',
+  ]);
+  assert.equal(isFree(room('day', { reduceMotion: true }), 0), false);
+});
+
+test('he never jumps from one place to another or walks through the chair', () => {
+  const states = [
+    ['floor', room('night')],
+    ['floor after a push', room('night')],
+    ['desk', room('day')],
+    ['desk from the floor', room('night')],
+  ];
+  for (const [name, state] of states) {
+    if (/desk/.test(name)) startWork(state, 2000);
+    for (const kind of ['', 'poke', 'spin', 'flight'])
+      for (const at of [2500, 6300, 11000, 15100]) {
+        const own = { ...state, push: undefined };
+        if (kind) own.push = pushed(own, kind, at);
+        let last;
+        for (let t = at; t < at + 16000; t += 8) {
+          const { spot, desk } = hammyAt(own, t);
+          if (last && spot && last.desk === desk) {
+            const far = Math.hypot(
+              spot.x - last.x,
+              spot.y - last.y,
+              spot.z - last.z,
+            );
+            assert.ok(far < 6, `${name} ${kind} ${at} moved ${far} at ${t}`);
+          }
+          if (spot && !desk && spot.y < 10)
+            assert.ok(Math.hypot(spot.x - 141, spot.z - 115) > 38);
+          last = spot && { ...spot, desk };
+        }
+      }
+  }
+});
+
+test('without motion every mood is one still picture in one place', () => {
+  for (const time of ['morning', 'day', 'night']) {
+    const state = room(time, { reduceMotion: true });
+    const still = ({ mood, age, spot }) => ({ mood, age, spot });
+    assert.deepEqual(still(hammyAt(state, 4000)), still(hammyAt(state, 47000)));
+    for (const kind of ['nudge', 'spin', 'flight']) {
+      state.push = pushed(state, kind, 50000);
+      const first = still(hammyAt(state, 50010));
+      assert.deepEqual(still(hammyAt(state, 50900)), first);
+    }
+  }
+});
+
+test('the sprite sheet has a cell for every mood and direction', () => {
+  for (const [mood, count] of [
+    ['startled', headings],
+    ['braced', headings],
+    ['run', headings / 2],
+  ]) {
     const seen = new Set();
     for (let i = -headings; i < 2 * headings; i++)
-      seen.add(spriteCell(mood, 0, (i * turn) / headings));
-    assert.equal(seen.size, headings);
+      seen.add(spriteCell(mood, 0, restYaw + (i * turn) / headings));
+    assert.equal(seen.size, count);
     for (const i of seen) assert.equal(cells[i].mood, mood);
   }
-  for (const mood of ['asleep', 'dizzy', 'cross', 'groom', 'sigh'])
+  for (const mood of new Set(cells.map((c) => c.mood)))
     for (let age = 0; age < 9000; age += 37)
       assert.equal(cells[spriteCell(mood, age)].mood, mood);
 });
@@ -184,7 +315,7 @@ test('particles belong to launch and landing and fade out', () => {
   // The 3D room draws at most this many of each and five signs.
   for (let t = 0; t < 4600; t += 10) {
     assert.ok(Math.max(at(t).puffs.length, at(t).sparks.length) <= 120);
-    for (const mood of ['asleep', 'startled', 'dizzy', 'sigh'])
+    for (const mood of ['asleep', 'startled', 'dizzy', 'sigh', 'glare'])
       assert.ok(marks({ mood, age: t }).length <= 5);
   }
   for (const kind of ['nudge', 'spin'])

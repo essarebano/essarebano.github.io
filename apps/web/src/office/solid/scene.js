@@ -3,7 +3,7 @@ import { group, bake, heightScale } from './parts';
 import { wall, pegboard, interior } from './interior';
 import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
-import { plushAt } from '../hamster/mood';
+import { deskWork, hammyAt } from '../hamster/routine';
 import { lighting, particles } from './lighting';
 import { dragToLook, every, nearby, watchSize } from '../view';
 
@@ -38,10 +38,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const outside = interior(root, state);
   const { date, dial } = wall(root, state);
   pegboard(root);
-  const { main, side, notebook, input, status } = desk(root, state);
+  const { main, side, notebook, input, status, mouse } = desk(root, state);
   const { broadcast, deck, led } = media(root, state);
   const updateProps = accessories(root, state);
-  const swivel = seat(root, state, restChair);
+  const moveSeat = seat(root, state, restChair);
+  function swivel() {
+    moveSeat();
+    const work = state.work && deskWork(state, performance.now());
+    mouse.position.x = work?.mouse ?? 0;
+  }
   bake(root);
   const updateLights = lighting(scene, root, state);
   const dust = particles(root, state);
@@ -132,7 +137,12 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   }
   anchors.set('tvNotice', new T.Vector3(235, 60 * heightScale, 19));
   function project(name) {
-    const v = anchors.get(name).clone().project(camera);
+    const spot = name === 'hamster' && hammyAt(state, performance.now()).spot;
+    const v = (
+      spot
+        ? new T.Vector3(spot.x, (spot.y + 20) * heightScale, spot.z)
+        : anchors.get(name).clone()
+    ).project(camera);
     return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
   const ray = new T.Raycaster(),
@@ -222,7 +232,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       }
       // Follow every frame of a push, then ease off as the hamster settles.
       const waking = wakingDue(t);
-      const dozing = plushAt(state, performance.now()).mood === 'asleep';
+      const dozing = hammyAt(state, performance.now()).mood === 'asleep';
       if (state.motion) restChair();
       else if (waking && !dozing) {
         swivel();

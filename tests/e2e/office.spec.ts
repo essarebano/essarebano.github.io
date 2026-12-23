@@ -19,6 +19,11 @@ async function interact(page: Page, x: number, y: number) {
   else await page.mouse.click(...position);
 }
 
+// A high roll keeps Hammy from starting work in the middle of another test.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => (Math.random = () => 0.99)),
+);
+
 // Keep startup and toast deadlines independent of slow software rendering.
 // Once login appears, Enter would follow its focused link instead of Skip.
 async function pauseOfficeClock(page: Page) {
@@ -224,9 +229,11 @@ test('the TV and coffee follow local time without resetting evening choices at n
   await expect(body).toHaveAttribute('data-activity', 'meeting');
   const afternoon = await sky();
   await expect(coffee).toBeHidden();
-  await expect(body).toHaveAttribute('data-tv', 'off');
-  await interact(page, 401, 203);
-  await expect(body).toHaveAttribute('data-tv', 'news');
+  // Hammy's show is on. Only in the afternoon can the TV be switched off.
+  for (const channel of ['series', 'movie', 'off', 'news']) {
+    await expect(body).toHaveAttribute('data-tv', channel);
+    if (channel !== 'news') await interact(page, 401, 203);
+  }
   await page.clock.fastForward(5 * 3600000);
   await expect(body).toHaveAttribute('data-activity', 'evening');
   const dusk = await sky();
@@ -333,7 +340,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await hamster('asleep');
   await interact(page, 256, 236);
   await chair('nudge');
-  await hamster('startled');
+  await hamster('stir');
   await page.clock.fastForward(150);
   await interact(page, 250, 201);
   await chair('spin');
@@ -368,6 +375,8 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await page.clock.fastForward(3000);
   await hamster('cross');
   await page.clock.fastForward(3400);
+  await hamster('groom');
+  await page.clock.fastForward(2400);
   await hamster('sigh');
   await page.clock.fastForward(1800);
   await hamster('asleep');
@@ -376,12 +385,148 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await interact(page, 256, 236);
   await chair('nudge');
   await expect(page.locator('#toast')).toContainText('nudge');
-  await hamster('startled');
-  await page.clock.fastForward(1100);
-  await hamster('cross');
-  await page.clock.fastForward(5200);
+  await hamster('stir');
+  await page.clock.fastForward(1500);
   await hamster('asleep');
   await expect(body).toHaveAttribute('data-tones', '18');
+});
+
+test('Hammy watches TV in the afternoon and runs around in the evening', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date(2026, 5, 1, 16, 59) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 16, 59, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const body = page.locator('body');
+  const chair = page.locator('[data-object=chair]');
+  const hammy = page.locator('[data-object=hamster]');
+  const tv = page.locator('[data-object=tv]');
+  const mood = (value: string) =>
+    expect(body).toHaveAttribute('data-hamster', value);
+  await mood('watch');
+  await expect(body).toHaveAttribute('data-hammy-place', 'chair');
+  await expect(hammy).toBeHidden();
+  await expect(chair).toHaveAccessibleName('Spin chair with Hammy');
+  await tv.press('Enter');
+  await mood('wow');
+  await page.clock.fastForward(1300);
+  await mood('watch');
+  await tv.press('Enter');
+  await expect(body).toHaveAttribute('data-tv', 'off');
+  await mood('glare');
+
+  // He leaves the chair at five and has his own control in the room.
+  await page.clock.fastForward(60000);
+  await expect(body).toHaveAttribute('data-hammy-place', 'floor');
+  await expect(chair).toHaveAccessibleName('Spin chair');
+  await expect(hammy).toHaveAccessibleName('Say hi to Hammy');
+  await page.locator('[data-mode=night]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await expect(body).toHaveAttribute('data-hammy-place', 'floor');
+  // A click lands on him wherever he has run to, and so does the keyboard.
+  await page.clock.fastForward(4100);
+  await page.clock.runFor(300);
+  const at = await hammy.evaluate((el) => [
+    parseFloat((el as HTMLElement).style.left),
+    parseFloat((el as HTMLElement).style.top),
+  ]);
+  if (test.info().project.name === 'touch')
+    await page.touchscreen.tap(at[0], at[1]);
+  else await page.mouse.click(at[0], at[1]);
+  await mood('startled');
+  await page.clock.fastForward(1600);
+  await hammy.press('Enter');
+  await mood('startled');
+  await expect(page.locator('#toast')).toContainText('Hammy freezes');
+  await page.clock.fastForward(1500);
+  await expect(body).toHaveAttribute('data-hamster', /run|sniff|groom/);
+  await chair.press('Enter');
+  await mood('startled');
+  await page.clock.fastForward(150);
+  await chair.press('Enter');
+  await mood('cross');
+  await page.clock.fastForward(150);
+  await chair.press('Enter');
+  await expect(body).toHaveAttribute('data-chair', 'flight');
+  await mood('run');
+  await page.clock.fastForward(2500);
+  await mood('braced');
+  // He stays hidden while the chair flies, even when he is found.
+  await hammy.press('Enter');
+  await mood('braced');
+  await page.clock.fastForward(2200);
+  await mood('startled');
+  await page.clock.fastForward(1400);
+  await mood('cross');
+
+  // Switching to morning puts him straight back to bed.
+  await page.locator('[data-mode=morning]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await mood('asleep');
+  await expect(body).toHaveAttribute('data-hammy-place', 'chair');
+  await expect(hammy).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('Hammy sometimes works at the desk and wakes the screens', async ({
+  page,
+}) => {
+  // The lowest roll sends him to work as early as possible.
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.clock.install({ time: new Date(2026, 5, 1, 13) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 13, 0, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const body = page.locator('body');
+  const place = (value: string) =>
+    expect(body).toHaveAttribute('data-hammy-place', value);
+  const mood = (value: string) =>
+    expect(body).toHaveAttribute('data-hamster', value);
+  await place('chair');
+  await page.clock.fastForward(20000);
+  await place('desk');
+  await page.clock.fastForward(800);
+  await mood('type');
+  await page.locator('[data-object=hamster]').press('Enter');
+  await mood('glare');
+  await page.clock.fastForward(1700);
+  await mood('type');
+  // The screens stay awake for as long as he is working.
+  await page.clock.fastForward(11000);
+  await expect(body).toHaveAttribute('data-screens', 'awake');
+  await place('desk');
+  await page.clock.fastForward(8000);
+  await place('chair');
+  await mood('watch');
+  // He is back at it a minute later, even when the screens are asleep.
+  await page.clock.fastForward(45000);
+  await expect(body).toHaveAttribute('data-screens', 'asleep');
+  await page.clock.fastForward(16000);
+  await place('desk');
+  await expect(body).toHaveAttribute('data-screens', 'awake');
+
+  // A new time of day sends him home. He still comes back for another shift.
+  await page.locator('[data-mode=morning]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await place('chair');
+  await mood('asleep');
+  await page.clock.fastForward(61000);
+  await place('desk');
+
+  // No surprises for visitors who prefer less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await place('chair');
+  await mood('asleep');
+  await page.reload();
+  await page.clock.fastForward(130000);
+  await place('chair');
+  await mood('watch');
 });
 
 async function useCanvasFallback(page: Page) {
@@ -598,6 +743,9 @@ test('office animation stays inside powered screens and follows reduced motion',
     expect((await changes()).tv).toBe(true);
   }
   await use('window');
+  await expect(changes()).resolves.toEqual(allOn);
+  // The afternoon show can be switched off.
+  for (let i = 0; i < 2; i++) await use('tv');
   await expect(changes()).resolves.toEqual({ ...allOn, tv: false });
   await use('window');
   await expect(changes()).resolves.toEqual(allOn);
@@ -825,7 +973,7 @@ test('Hammy changes expression in 3D and a flight survives a switch to 2D', asyn
   const asleep = await seat();
   expect(asleep.equals(await seat())).toBe(true);
   await push();
-  await expect(body).toHaveAttribute('data-hamster', 'startled');
+  await expect(body).toHaveAttribute('data-hamster', 'stir');
   expect(asleep.equals(await seat())).toBe(false);
   await page.clock.fastForward(9000);
   await expect(body).toHaveAttribute('data-hamster', 'asleep');

@@ -1,62 +1,5 @@
-// What each push does to the hamster, as [mood, starts at] in milliseconds.
+// Hammy's poses, one per mood. routine.js decides which mood he is in.
 export const touchdown = 3600;
-const story = {
-  nudge: [
-    ['startled', 0],
-    ['cross', 1100],
-    ['groom', 4500],
-    ['sigh', 6900],
-    ['asleep', 8700],
-  ],
-  spin: [
-    ['startled', 0],
-    ['dizzy', 1500],
-    ['cross', 3500],
-    ['groom', 6900],
-    ['sigh', 9300],
-    ['asleep', 11100],
-  ],
-  flight: [
-    ['braced', 0],
-    ['dizzy', touchdown],
-    ['cross', touchdown + 3300],
-    ['groom', touchdown + 6700],
-    ['sigh', touchdown + 9100],
-    ['asleep', touchdown + 10900],
-  ],
-};
-
-/** The mood after a push, how long it has lasted and when the next one starts. */
-export function moodAt(push, now) {
-  if (!push) return { mood: 'asleep', age: now };
-  const elapsed = Math.max(0, now - push.start);
-  const steps = story[push.kind];
-  let i = steps.length - 1;
-  while (steps[i][1] > elapsed) i--;
-  return {
-    mood: steps[i][0],
-    age: elapsed - steps[i][1],
-    next: steps[i + 1] && steps[i + 1][1] - elapsed,
-    from: i
-      ? moodPose(steps[i - 1][0], steps[i][1] - steps[i - 1][1])
-      : push.from,
-  };
-}
-// One telling moment of each mood for a room without animation.
-const portrait = {
-  startled: 900,
-  braced: 900,
-  dizzy: 300,
-  cross: 110,
-  groom: 300,
-  sigh: 1050,
-};
-export function plushAt(state, now) {
-  const found = moodAt(state.push, now);
-  return state.reduceMotion
-    ? { mood: found.mood, age: portrait[found.mood] ?? 0 }
-    : found;
-}
 
 const { sin, cos, PI, exp, min, max, abs } = Math;
 const smooth = (t) => {
@@ -67,6 +10,16 @@ const rest = {
   squash: 1,
   roll: 0,
   pitch: 0,
+  // Tips him onto his back, and over to one side.
+  recline: 0,
+  loll: 0,
+  // Tucks his feet under him to run, and swings his legs.
+  gait: 0,
+  stride: 0,
+  chin: 0,
+  // Turns him on the seat.
+  turn: 0,
+  seed: 0,
   puff: 0,
   ears: 0.42,
   flat: 0,
@@ -75,6 +28,8 @@ const rest = {
   // Fingers hang down at 0 and point up at 1.
   reach: 0,
   tremble: 0,
+  // Raises one paw and lowers the other.
+  uneven: 0,
   kick: 0,
   stomp: 0,
   hop: 0,
@@ -95,6 +50,15 @@ const slumped = {
   whiskers: -0.2,
 };
 export const breath = 3600;
+// Lengths of the moods that repeat, in milliseconds.
+export const nibble = 1800,
+  gallop = 260,
+  tap = 280,
+  shove = 1300,
+  whiff = 1040;
+// The way he faces when he looks at the visitor, and at the TV from the chair.
+export const restYaw = 0.32,
+  tvTurn = 1.05;
 // Each stroke sweeps both paws from his nose to his ears and back.
 const stroke = 800;
 function washing(t) {
@@ -108,13 +72,146 @@ const stamp = 440,
   huff = 2640;
 
 function moodPose(mood, t) {
-  if (mood === 'asleep')
+  // Flat on his back with his tummy up and all four paws in the air
+  if (mood === 'asleep' || mood === 'stir') {
+    const kick = mood === 'stir' ? exp(-t / 900) : 0;
     return {
       ...rest,
-      ...slumped,
-      squash: slumped.squash + 0.035 * sin((2 * PI * t) / breath),
+      squash: 0.95 + 0.03 * sin((2 * PI * t) / breath),
+      recline: 0.42,
+      loll: 1.1,
+      pitch: 0.1,
+      puff: 0.2,
+      ears: 0.9,
+      flat: 0.3,
+      hands: [12, 19, 25],
+      reach: 1,
+      uneven: 2.2 * kick * sin(t / 60),
+      kick: 3 + 1.2 * kick * sin(t / 45),
+      stomp: 0.5 * kick * sin(t / 75),
+      whiskers: 0.3 * kick * sin(t / 40),
       eyes: 'closed',
+      brow: kick > 0.3 ? 'cross' : 'none',
+      mouth: 'snore',
     };
+  }
+  if (mood === 'watch') {
+    // Glued to the TV with a seed, which slowly fills his cheeks.
+    const p = (t % nibble) / nibble;
+    const chew = abs(sin(p * 6 * PI));
+    return {
+      ...rest,
+      turn: tvTurn,
+      pitch: -0.05,
+      puff: 0.35 + 0.25 * chew,
+      ears: 0.25 + (p > 0.8 ? 0.2 : 0),
+      hands: [3.4, 22.5 + 0.8 * chew, 24],
+      reach: 1,
+      seed: 1,
+      brow: 'none',
+      mouth: 'none',
+      whiskers: 0.2 * chew,
+    };
+  }
+  if (mood === 'wow') {
+    const jolt = exp(-t / 220);
+    return {
+      ...rest,
+      turn: tvTurn,
+      squash: 1.05 + 0.08 * jolt * cos(t / 50),
+      ears: 0.1,
+      hands: [15, 24, 19],
+      reach: 1,
+      hop: 5 * max(0, sin((PI * t) / 260)) * (t < 260),
+      eyes: 'wide',
+      brow: 'up',
+      mouth: 'gasp',
+    };
+  }
+  if (mood === 'glare') {
+    // One foot taps while he waits for an explanation.
+    const beat = max(0, sin((2 * PI * t) / 520));
+    return {
+      ...rest,
+      puff: 0.5,
+      ears: 0.75,
+      flat: 0.25,
+      stomp: 0.7 * beat,
+      hands: [8, 16.5, 22.5],
+      eyes: 'half',
+    };
+  }
+  if (mood === 'run') {
+    const a = (2 * PI * t) / gallop;
+    return {
+      ...rest,
+      squash: 0.97 + 0.05 * sin(2 * a),
+      pitch: 0.55,
+      roll: 0.04 * sin(a),
+      gait: 1,
+      stride: sin(a),
+      chin: 5,
+      ears: 0.6,
+      flat: 0.2,
+      hands: [12, 11, 23],
+      hop: 2.4 * abs(sin(a)),
+      tail: 0.6 * sin(a),
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'sniff') {
+    // Up on his hind legs with one paw lifted, testing the air
+    const a = (2 * PI * t) / whiff;
+    return {
+      ...rest,
+      squash: 1.1 + 0.012 * sin(4 * a),
+      pitch: -0.08,
+      ears: 0.15,
+      whiskers: 0.22 * sin(4 * a),
+      hands: [9, 20, 22],
+      uneven: 2.6,
+      look: 1.1 * sin(a),
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'type') {
+    // Both paws hammer the keys.
+    const a = (2 * PI * t) / tap;
+    return {
+      ...rest,
+      squash: 0.97 + 0.02 * sin(2 * a),
+      pitch: 0.32,
+      roll: 0.05 * sin(a),
+      chin: 2,
+      gait: 0.7,
+      stride: 0.3 * sin(a),
+      hands: [9, 10, 25],
+      uneven: 5 * sin(a),
+      ears: 0.35,
+      mouth: 'none',
+    };
+  }
+  if (mood === 'shove') {
+    // He leans on the mouse with his whole weight.
+    const push = 0.5 - 0.5 * cos((2 * PI * t) / shove);
+    return {
+      ...rest,
+      squash: 0.98 - 0.04 * push,
+      pitch: 0.2 + 0.25 * push,
+      chin: 2,
+      gait: 1,
+      stride: 0.6 * sin((4 * PI * t) / shove),
+      hands: [7, 13, 25],
+      reach: 0.6,
+      ears: 0.6,
+      flat: 0.2,
+      puff: 0.4 * push,
+      eyes: push > 0.5 ? 'squeezed' : 'open',
+      mouth: push > 0.5 ? 'grit' : 'frown',
+    };
+  }
   if (mood === 'startled') {
     const jolt = exp(-t / 170);
     return {
@@ -205,7 +302,7 @@ function moodPose(mood, t) {
       ears: 0.42 + 0.4 * up,
       hands: [4.6 + 10 * up, 25.5 + 9 * up, 22.5 - 5.5 * up],
       reach: 1,
-      tremble: 1.3 * rub,
+      uneven: 1.3 * rub,
       eyes: 'closed',
       brow: up > 0.5 ? 'none' : 'cross',
       mouth: 'none',
@@ -229,11 +326,13 @@ function moodPose(mood, t) {
   };
 }
 export const dizzyLoop = 1200;
+export const settle = 420;
 
 /** Blend out of the previous mood so limbs travel instead of jumping. */
 export function plushPose(mood, age, from) {
   const pose = moodPose(mood, age);
-  const k = smooth(age / 160);
+  // Flopping over takes longer than a change of expression.
+  const k = smooth(age / (mood === 'asleep' ? settle : 160));
   if (!from || k === 1) return pose;
   for (const key in pose) {
     const a = from[key],
@@ -245,20 +344,47 @@ export function plushPose(mood, age, from) {
   return pose;
 }
 
-// The sheet holds the two travelling moods from every side, then the moods
-// that only happen with the chair at rest.
+// The sheet holds the travelling moods from every side, then the moods that
+// always face one way.
 export const cell = 80,
   columns = 12,
   headings = 24,
-  anchor = [40, 62],
-  restYaw = 0.32;
+  anchor = [40, 62];
+const paces = 12,
+  strides = 4;
+/** The way he faces at each end of the keyboard, and behind the mouse. */
+export const typing = [-PI / 4, (3 * PI) / 4],
+  shoving = PI / 4;
+const spread = (count, length) =>
+  Array.from({ length: count }, (_, i) => (i * length) / count);
 const loops = {
-  asleep: [0, 0.25, 0.5, 0.75].map((p) => p * breath),
-  dizzy: Array.from({ length: 12 }, (_, i) => (i * dizzyLoop) / 12),
+  asleep: spread(4, breath),
+  stir: [40, 90, 140, 190],
+  dizzy: spread(12, dizzyLoop),
   // A stamp with each foot, a pause between them, then the huff.
   cross: [0, stamp / 4, (stamp * 3) / 4, huff],
-  groom: [0, 0.25, 0.5, 0.75].map((p) => p * stroke),
+  groom: spread(4, stroke),
   sigh: [0, 400, 650, 850, 1050, 1250, 1500, 1700],
+  watch: spread(6, nibble),
+  wow: [60, 900],
+  glare: spread(4, 520),
+  sniff: spread(4, whiff),
+  shove: spread(4, shove),
+};
+const periods = {
+  asleep: breath,
+  stir: 200,
+  dizzy: dizzyLoop,
+  groom: stroke,
+  watch: nibble,
+  glare: 520,
+  sniff: whiff,
+  shove,
+};
+const facing = {
+  watch: restYaw + tvTurn,
+  wow: restYaw + tvTurn,
+  shove: shoving,
 };
 export const cells = [
   ...['startled', 'braced'].flatMap((mood) =>
@@ -269,29 +395,50 @@ export const cells = [
     })),
   ),
   ...Object.entries(loops).flatMap(([mood, ages]) =>
-    ages.map((age) => ({ mood, age, yaw: restYaw })),
+    ages.map((age) => ({ mood, age, yaw: facing[mood] ?? restYaw })),
+  ),
+  ...spread(strides, gallop).flatMap((age) =>
+    Array.from({ length: paces }, (_, i) => ({
+      mood: 'run',
+      age,
+      yaw: restYaw + (i * 2 * PI) / paces,
+    })),
+  ),
+  ...typing.flatMap((yaw) =>
+    spread(strides, tap).map((age) => ({ mood: 'type', age, yaw })),
   ),
 ];
 const first = (mood) => cells.findIndex((c) => c.mood === mood);
+const wrap = (i, n) => ((i % n) + n) % n;
+const frame = (age, period, count) =>
+  wrap(Math.round((age / period) * count), count);
 
-/** Pick the sheet cell for a mood and the chair's turn since rest. */
-export function spriteCell(mood, age, angle = 0) {
-  if (mood === 'startled' || mood === 'braced') {
-    const heading = Math.round((angle * headings) / (2 * PI));
-    return first(mood) + (((heading % headings) + headings) % headings);
-  }
+/** Pick the sheet cell for a mood and the way he faces. */
+export function spriteCell(mood, age, yaw = restYaw) {
+  const turned = (count) =>
+    wrap(Math.round(((yaw - restYaw) * count) / (2 * PI)), count);
+  if (mood === 'startled' || mood === 'braced')
+    return first(mood) + turned(headings);
+  if (mood === 'run')
+    return first(mood) + paces * frame(age, gallop, strides) + turned(paces);
+  if (mood === 'type')
+    return (
+      first(mood) +
+      (cos(yaw - typing[0]) > 0 ? 0 : strides) +
+      frame(age, tap, strides)
+    );
   if (mood === 'cross') {
     const beat = sin((2 * PI * age) / stamp);
     return (
       first(mood) + (age >= huff ? 3 : beat > 0.5 ? 1 : beat < -0.5 ? 2 : 0)
     );
   }
+  if (mood === 'wow') return first(mood) + Number(age > 300);
   const ages = loops[mood];
   if (mood === 'sigh') {
     let i = ages.length - 1;
     while (ages[i] > age) i--;
     return first(mood) + i;
   }
-  const loop = { dizzy: dizzyLoop, groom: stroke }[mood] ?? breath;
-  return first(mood) + (Math.round((age / loop) * ages.length) % ages.length);
+  return first(mood) + frame(age, periods[mood], ages.length);
 }

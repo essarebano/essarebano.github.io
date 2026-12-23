@@ -17,7 +17,7 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 
 ## Hammy
 
-Hammy, the [office hamster](OFFICE.md#hammy-and-the-chair), is drawn the same way from ears to feet and sits above the prompt while open. [Watch him](evidence/terminal/hammy.gif). His six moods are grumpy, energetic, sleepy, cozy, curious and delighted. Each has its own eyes, brows, ears, paws and movement, and one melts into the next. He blinks, taps a foot, looks down at what you type and shapes his mouth to each letter of a reply. **Pause** holds him still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
+Hammy, the [office hamster](OFFICE.md#hammy-and-the-chair), is drawn the same way from ears to feet and sits above the prompt while open. [Watch him](evidence/terminal/hammy.gif). His six moods are grumpy, energetic, sleepy, cozy, curious and delighted. Each has its own eyes, brows, ears, paws and a hamster habit: he washes his face, stuffs a seed in his cheek, stands up to sniff, stretches, hops, or flattens his ears and stamps. One mood melts into the next. He blinks, taps a foot, looks down at what you type and shapes his mouth to each letter of a reply. **Pause** holds him still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
 
 He is short with everyone, but never about a visitor’s feelings or a question about Essa.
 

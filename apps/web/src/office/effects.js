@@ -137,7 +137,7 @@ const breathOut = [
   ['##', '##'],
 ];
 
-/** Little signs above the plush, measured from the cushion. */
+/** Little signs above the plush, measured from his seat. */
 export function marks({ mood, age }) {
   const signs = [];
   const add = (rows, u, h, color) => signs.push({ rows, u, h, color });
@@ -150,7 +150,7 @@ export function marks({ mood, age }) {
       if (age / breath > start && p < 1)
         add(rows, 20 + 6 * p + 2 * sin(p * 7), 36 + 20 * p, '#fff1c4');
     }
-  if (mood === 'startled' && age < 520) {
+  if ((mood === 'startled' || mood === 'wow') && age < 520) {
     const reach = 5 * out(Math.min(1, age / 200));
     for (const [u, h, rows] of [
       [-21, 42, ['#..', '.#.', '..#']],
@@ -160,7 +160,7 @@ export function marks({ mood, age }) {
       add(rows, u + Math.sign(u) * reach, h + reach, '#fff3a8');
   }
   // His temper throbs over one ear while he stamps.
-  if (mood === 'cross' && age < 2640)
+  if ((mood === 'cross' && age < 2640) || (mood === 'glare' && age < 1700))
     add(temper, 19, 41 + (age % 440 < 220 ? 1 : 0), '#ff5f56');
   if (mood === 'dizzy')
     for (let i = 0; i < 3; i++) {

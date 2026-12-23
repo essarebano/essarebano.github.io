@@ -124,7 +124,8 @@ export function beginMotion(previous, kind) {
 }
 
 const still = { angle: 0, lift: 0, offset: 0, sink: 0 };
-/** Draw the chair, with one cell of the hamster's sprite sheet on the cushion. */
+/** Draw the chair, with one cell of the hamster's sprite sheet on the cushion
+ * unless he is away. */
 export function chair(ctx, sheet, frame, hop = 0, pose = still) {
   const { angle, sink } = pose;
   const lift = Math.round(pose.lift),
@@ -156,7 +157,8 @@ export function chair(ctx, sheet, frame, hop = 0, pose = still) {
   if (c >= 0) backrest(at, c);
   armrest(at, -near);
   cushion(at);
-  if (sheet.naturalWidth) plush(ctx, sheet, frame, hop, at);
+  if (sheet.naturalWidth && frame !== undefined)
+    plush(ctx, sheet, frame, hop, at);
   if (c < 0) backrest(at, c);
   armrest(at, near);
   ctx.restore();

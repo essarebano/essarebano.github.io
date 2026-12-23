@@ -1,16 +1,32 @@
 import * as T from 'three';
 import { hamster, palette } from '../hamster/model';
-import { plushPose } from '../hamster/mood';
+import {
+  gallop,
+  nibble,
+  settle,
+  plushPose,
+  shove,
+  tap,
+  whiff,
+} from '../hamster/mood';
 import { heightScale } from './parts';
 
 // One room unit spans this many sprite pixels, so both views agree on size.
 const pixel = Math.SQRT1_2;
 export const capacity = 14000;
+// He repeats these moods for minutes on end, so keep a few shapes of each.
+const loops = {
+  run: [gallop, 8],
+  type: [tap, 8],
+  watch: [nibble, 14],
+  sniff: [whiff, 12],
+  shove: [shove, 16],
+};
 // The lamp's amber light would otherwise turn white fur brown.
 const pale = new Set([palette.milk, palette.white]);
 
-/** The hamster as a soft solid. Call the result to pose it for a moment. */
-export function plush(parent, x, y, z) {
+/** The hamster as a soft solid. Call `pose` to shape it for a moment. */
+export function plush() {
   const geometry = new T.BufferGeometry();
   for (const name of ['position', 'normal', 'color'])
     geometry.setAttribute(
@@ -29,9 +45,7 @@ export function plush(parent, x, y, z) {
     geometry,
     new T.MeshLambertMaterial({ vertexColors: true }),
   );
-  mesh.position.set(x, y, z);
   mesh.castShadow = true;
-  parent.add(mesh);
   const tint = new T.Color();
   function shape(pose) {
     const { position, normal, parts } = hamster(pose);
@@ -49,7 +63,16 @@ export function plush(parent, x, y, z) {
     };
   }
   let asleep, shown, last;
-  return ({ mood, age, from }) => {
+  const kept = new Map();
+  function looped(mood, age) {
+    const [period, count] = loops[mood];
+    const step = Math.floor(((age % period) / period) * count);
+    const key = mood + step;
+    if (!kept.has(key))
+      kept.set(key, shape(plushPose(mood, (step * period) / count)));
+    return kept.get(key);
+  }
+  function pose({ mood, age, from }, y) {
     const pose = plushPose(mood, age, from);
     mesh.position.y = y + pose.hop;
     // The chair turns at full speed, but limbs need only 30 shapes a second.
@@ -57,10 +80,12 @@ export function plush(parent, x, y, z) {
     last = { mood, age };
     // The hamster sleeps most of the time. A breath only stretches the plush, so
     // scale one sleeping shape instead of rebuilding and uploading it all day.
-    const dozing = mood === 'asleep' && age > 200;
+    const dozing = mood === 'asleep' && age > settle;
     const next = dozing
       ? (asleep ??= { squash: pose.squash, ...shape(pose) })
-      : shape(pose);
+      : loops[mood] && age > settle
+        ? looped(mood, age)
+        : shape(pose);
     const swell = dozing ? pose.squash / asleep.squash : 1;
     // Undo the room's flattened height, or a turning plush looks squashed.
     const wide = pixel / Math.sqrt(swell);
@@ -72,5 +97,6 @@ export function plush(parent, x, y, z) {
       attribute.needsUpdate = true;
     }
     geometry.setDrawRange(0, next.position.length / 3);
-  };
+  }
+  return { mesh, pose };
 }
