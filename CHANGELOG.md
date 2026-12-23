@@ -2,11 +2,15 @@
 
 ## Unreleased
 
-- Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, designs made by code, documentation and screenshots stay reserved, and Dedenne is excluded as an unofficial fan depiction. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
+- Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, Hammy, other designs and sounds made by code, documentation and screenshots stay reserved. The README and `NOTICE.md` say that the project was built with AI tools. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
 - Added the license texts for React, Zustand, Tailwind CSS, Storybook and Nunito Sans to the published site.
 - Rewrote the README for visitors, with current screenshots, one architecture overview and a shorter setup.
 - Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
 - Corrected the release diagram, which showed the pull request after the checks, and added current issue states to the dependency map. Both now share one style.
+- Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
+- Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
+- The office TV starts on in the afternoon and can be switched off from the channel cycle.
+- Removed images of the previous character from the documentation. Earlier versions stay in Git history.
 
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
 - Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
@@ -14,17 +18,17 @@
 - Added random events to the wallpaper: roadworks that take days, concerts, a midnight marathon, fiestas, Car-Free Sundays, rain with floods, and the Christmas season. Enforcers direct each lane by hand in heavy traffic, motorcycles squeeze between the lanes, and umbrellas open in rain and strong sun. Reduce motion holds the picture still.
 - People in the wallpaper now arrive by train, bus or on foot, use the doors of buildings and leave the same way. Picnics, stalls and events start with setting up and end with packing.
 
-- Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With Dedenne open, it bounces, throws a paw and reacts to the result.
+- Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With the companion open, it bounces, throws a paw and reacts to the result.
 - Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.
 
 - Replaced the Terminal’s block-letter banner with a turning globe. Green continents, ESSA in red around the equator and gold city lights follow the visitor’s clock. It can be paused, and `exit` leaves one light on.
-- Dedenne has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
+- The companion has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
 - Terminal now fills its window, with a powerline prompt, live command coloring, a shortcut strip and five themes.
 - Added path completion, gray suggestions from history, typo hints, Ctrl+C, Ctrl+L, Ctrl+U and `!!`, plus `tree`, `man`, `history`, `echo`, `date`, `neofetch`, `theme`, `art`, `say`, `resume`, `contact` and `exit`. [#80](https://github.com/essarebano/essarebano.github.io/issues/80)
-- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. Dedenne gained new replies. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
+- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. The companion gained new replies. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
 
-- Rebuilt Dedenne with a rounder body, dark-rimmed ears, barbed whiskers and a long tail. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. Dedenne now turns with the chair in both views.
-- Dedenne sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.
+- Rebuilt the plush on the chair. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. The plush now turns with the chair in both views.
+- The plush sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.
 - Smoothed the chair’s outline and its nudge, spin and flight. Liftoff blows smoke and embers, and landing kicks up dust.
 
 - Reduced the homepage plush image from 499 KB to 31 KB and added a check on homepage image and font size.
@@ -38,7 +42,7 @@
 - Added a remembered 2D/3D switch to the office. Both views turn when dragged from anywhere, hold their angle and recenter with a double tap.
 - Improved the office on tablets with finger-sized targets, positions that follow the visible scene, fewer animation layers and recovery from a lost graphics context. An Animations setting can override the system’s reduced motion in the room.
 - Fixed taps in the 2D office landing beside an object while the view was shifted.
-- Dedenne now greets with sound when opened, remembers a mute, shows its mood, types silent replies and answers small talk. Office music and Dedenne request audio playback so iPad and iPhone silent mode does not hide them.
+- The companion now greets with sound when opened, remembers a mute, shows its mood, types silent replies and answers small talk. Office music and the companion request audio playback so iPad and iPhone silent mode does not hide them.
 
 - Kept the office muted when selecting the headphones. If audio cannot start, the player resets and Terminal restores the full text of a voiced reply.
 

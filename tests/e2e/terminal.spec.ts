@@ -522,7 +522,7 @@ test('plays rock paper scissors with two animated hands', async ({ page }) => {
   await expect(last).toContainText('Best of five');
   await run(page, 'play chess');
   await expect(last).toContainText('There’s no game called chess');
-  await expect(page.locator('body')).not.toContainText('Dedenne');
+  await expect(page.locator('body')).not.toContainText('Hammy');
 });
 
 test('leaves a game by button, by question or with Ctrl+C', async ({

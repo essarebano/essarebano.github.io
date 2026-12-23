@@ -9,7 +9,7 @@ import {
   ball,
   glow,
 } from './parts';
-import { programs, activity } from '../screens';
+import { programs, activity, mainProgram } from '../screens';
 import { program } from '../gaming';
 import { controller } from './interior';
 import { rect, oval, gradient, ink, gold } from '../pixel';
@@ -147,7 +147,8 @@ function monitor(root, state, side) {
         oval(w / 2, h / 2, 4, 4, gold);
         oval(w / 2 + 2, h / 2 - 1, 3, 3, '#141429');
       }
-    } else programs[activity(state.time)][side ? 1 : 0](state.laptop, t);
+    } else if (side) programs[activity(state.time)][1](state.laptop, t);
+    else mainProgram(state, t);
   });
   screen.rotation.y = Math.PI / 2;
   return screen;
@@ -198,8 +199,9 @@ export function desk(root, state) {
         0.48,
       );
     }
-  ball(keyboard, 55, 60, 67, 12, 8, 8, ivory);
-  box(keyboard, 53, 64, 67, 4, 1, 1, black);
+  const mouse = group(keyboard);
+  ball(mouse, 55, 60, 67, 12, 8, 8, ivory);
+  box(mouse, 53, 64, 67, 4, 1, 1, black);
   const mini = group(root, 'mini');
   box(mini, 24, 61, 121, 18, 9, 19, '#ded0c4', 2);
   drum(mini, 24, 65.6, 121, 2.4, 0.5, steel);
@@ -259,7 +261,7 @@ export function desk(root, state) {
     ball(phones, sign * 5, 5, 5, 6, 8, 10, black);
     ball(phones, sign * 9, 6, 4, 3, 6, 6, walnut);
   }
-  return { main, side, input, status, notebook };
+  return { main, side, input, status, notebook, mouse };
 }
 
 export function accessories(root, state) {

@@ -1,8 +1,8 @@
 import type { Mood } from './dialogue';
 
 const pace: Record<Mood, number> = {
-  calm: 22,
-  bright: 19,
+  grumpy: 22,
+  energetic: 19,
   sleepy: 34,
   cozy: 27,
   curious: 22,

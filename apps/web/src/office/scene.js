@@ -1,7 +1,7 @@
-import sheetURL from './dedenne/sheet.png';
+import sheetURL from './hamster/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
-import { W, H, start, glow, tint, rect, oval, glyph } from './pixel';
+import { P, W, H, start, glow, tint, rect, oval, glyph } from './pixel';
 import { shell, windowView, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
@@ -10,6 +10,7 @@ import {
   desk,
   mount,
   keyboard,
+  mouse,
   macMini,
   kvm,
   laptop,
@@ -23,7 +24,15 @@ import {
 } from './desk';
 import { monitor, mainScreen, sideScreen } from './screens';
 import { chair, chairPose, seat } from './chair';
-import { plushAt, plushPose, spriteCell } from './dedenne/mood';
+import {
+  anchor,
+  cell,
+  columns,
+  plushPose,
+  restYaw,
+  spriteCell,
+} from './hamster/mood';
+import { deskWork, hammyAt } from './hamster/routine';
 import { effects, marks } from './effects';
 import { dragToLook, every, nearby, watchSize } from './view';
 
@@ -147,13 +156,16 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   layer('mini', 27, () => macMini(!state.laptop));
   layer('kvm', 28, () => kvm(state.laptop));
   layer('keyboard', 29, keyboard);
+  const mouseLayer = layer('keyboard', 29.7, () =>
+    mouse(state.work && deskWork(state, performance.now())?.mouse),
+  );
   layer('coffee', 30, () => state.time === 'morning' && coffee(state.empty));
   layer('music', 31, headphones);
   layer('bag', 34, () => laptopBag(state.bagOpen));
   const sheet = new Image();
-  const plush = () => plushAt(state, performance.now());
+  const plush = () => hammyAt(state, performance.now());
   // Smoke billows behind and in front of the chair. Everything else around
-  // Dedenne stays in front.
+  // the hamster stays in front.
   const drift = (behind) => () => {
     if (state.reduceMotion) return;
     const now = performance.now();
@@ -174,13 +186,15 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       if (p.d < 0 === behind) rect(...spot(p), p.size, p.size, p.color);
     if (behind) return;
     const pose = state.motion && chairPose(state.motion, now);
-    for (const { rows, u, h, color } of marks(plush()))
-      glyph(
-        rows,
-        x + u + (pose ? pose.offset : 0),
-        y - 45 - h - (pose ? pose.lift - pose.sink : 0),
-        color,
-      );
+    const doing = plush();
+    const [a, b] = doing.spot
+      ? P(doing.spot.x, doing.spot.y, doing.spot.z)
+      : [
+          x + (pose ? pose.offset : 0),
+          y - 45 - (pose ? pose.lift - pose.sink : 0),
+        ];
+    for (const { rows, u, h, color } of marks(doing))
+      glyph(rows, a + u, b - h, color);
   };
   const smokeBehind = layer(null, 44, drift(true), true);
   const chairLayer = layer('chair', 45, (ctx) => {
@@ -189,19 +203,74 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       state.motion && !state.reduceMotion
         ? chairPose(state.motion, performance.now())
         : undefined;
+    const { turn, hop } = plushPose(moment.mood, moment.age, moment.from);
     chair(
       ctx,
       sheet,
-      spriteCell(moment.mood, moment.age, pose?.angle),
-      state.reduceMotion ? 0 : plushPose(moment.mood, moment.age).hop,
+      moment.spot
+        ? undefined
+        : spriteCell(
+            moment.mood,
+            moment.age,
+            restYaw + turn + (pose?.angle ?? 0),
+          ),
+      state.reduceMotion ? 0 : hop,
       pose,
     );
   });
+  // Off the chair he moves between the layers of the room.
+  const roaming = layer(
+    'hamster',
+    47,
+    (ctx) => {
+      const { mood, age, spot, hidden } = plush();
+      if (!spot || !sheet.naturalWidth) return;
+      const [x, y] = P(spot.x, spot.y, spot.z).map(Math.round);
+      const hop = state.reduceMotion ? 0 : Math.round(plushPose(mood, age).hop);
+      if (!hidden) oval(x, y - 2, 18 - Math.round(hop / 2), 7, '#532239aa');
+      const frame = spriteCell(mood, age, spot.yaw);
+      ctx.drawImage(
+        sheet,
+        (frame % columns) * cell,
+        Math.floor(frame / columns) * cell,
+        cell,
+        cell,
+        x - anchor[0],
+        y - anchor[1] - hop,
+        cell,
+        cell,
+      );
+    },
+    true,
+  );
+  function arrange({ spot, desk, hidden }) {
+    roaming.plane.visible = Boolean(spot);
+    if (!spot) return;
+    const behindChair = spot.x + spot.z < 256;
+    const z = desk
+      ? hidden
+        ? 22.8
+        : spot.x > 75
+          ? 47
+          : 29.4
+      : hidden
+        ? 33
+        : behindChair
+          ? 43
+          : 47;
+    if (roaming.plane.position.z === z) return;
+    roaming.plane.position.z = z;
+    roaming.plane.updateMatrixWorld();
+    layers.sort((a, b) => a.plane.position.z - b.plane.position.z);
+  }
   const smokeFront = layer(null, 46, drift(false), true);
   function restChair() {
+    const doing = plush();
     chairLayer.paint();
-    smokeBehind.plane.visible =
-      !state.reduceMotion && plush().mood !== 'asleep';
+    arrange(doing);
+    if (doing.spot) roaming.paint();
+    if (state.work) mouseLayer.paint();
+    smokeBehind.plane.visible = !state.reduceMotion && doing.mood !== 'asleep';
     smokeFront.plane.visible = !state.reduceMotion;
     for (const smoke of [smokeBehind, smokeFront])
       if (smoke.plane.visible) smoke.paint();
@@ -341,6 +410,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
   function project(name, x, y) {
+    const spot = name === 'hamster' && plush().spot;
+    if (spot) [x, y] = P(spot.x, spot.y + 20, spot.z);
     const z =
       name === 'tvNotice'
         ? 14
@@ -426,7 +497,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     previous = 0;
   function animate(t) {
     seconds = t / 1000;
-    // Follow every frame of a push, then ease off as Dedenne settles.
+    // Follow every frame of a push, then ease off as the hamster settles.
     const dozing = plush().mood === 'asleep';
     const waking = wakingDue(t),
       breathing = dozingDue(t);

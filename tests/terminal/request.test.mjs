@@ -173,12 +173,13 @@ test('names are not promises to call', () => {
   assert.match(facts('what’s my name?', 'Sam', now).text, /Sam/);
 });
 
-test('Dedenne understands ordinary greetings and real questions', () => {
-  const ask = (line) => converse(line, newProgress(), 'calm', 0);
+test('Hammy understands ordinary greetings and real questions', () => {
+  const ask = (line) => converse(line, newProgress(), 'grumpy', 0);
   for (const line of [
     'hi there',
     'hello there!',
-    'Dedenne!',
+    'Hammy!',
+    'hammy',
     'thank you so much!',
     'help me',
     'are you ai',

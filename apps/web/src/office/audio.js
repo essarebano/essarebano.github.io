@@ -137,10 +137,42 @@ export function chairSound(kind) {
   });
 }
 
-// Quiet notes that sink with the breath as Dedenne nods off.
+// One squeak: a pure, very short tone that leaps up and drops again.
+function squeak(delay, low, high, len, gain) {
+  const oscillator = context.createOscillator(),
+    envelope = context.createGain();
+  const t = context.currentTime + delay;
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(low, t);
+  oscillator.frequency.exponentialRampToValueAtTime(high, t + len * 0.4);
+  oscillator.frequency.exponentialRampToValueAtTime(low * 0.9, t + len);
+  envelope.gain.setValueAtTime(0, t);
+  envelope.gain.linearRampToValueAtTime(gain, t + 0.006);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  oscillator.connect(envelope).connect(master);
+  oscillator.start(t);
+  oscillator.stop(t + len + 0.02);
+}
+/** One startled squeak. */
+export function peep() {
+  if (startAudio()) squeak(0.04, 2300, 4100, 0.12, 0.045);
+}
+// A telling-off in time with his stamping feet, ending on a loud one.
+export function scold() {
+  if (!startAudio()) return;
+  for (const [delay, low, high, len, gain] of [
+    [0.09, 2100, 3000, 0.08, 0.035],
+    [0.31, 2200, 3200, 0.08, 0.035],
+    [0.53, 2050, 2900, 0.07, 0.03],
+    [0.64, 2150, 3100, 0.07, 0.03],
+    [0.97, 2300, 3700, 0.15, 0.045],
+  ])
+    squeak(delay, low, high, len, gain);
+}
+// Smaller and smaller squeaks as he nods off.
 export function sigh() {
   if (!startAudio()) return;
-  [466, 415, 349, 294].forEach((frequency, i) =>
-    tone(frequency, 0.7 + i * 0.13, 0.34, 0.03, 'sine', master, 0.08),
+  [2300, 2000, 1750].forEach((high, i) =>
+    squeak(0.75 + i * 0.24, high * 0.8, high, 0.13, 0.016 - i * 0.004),
   );
 }

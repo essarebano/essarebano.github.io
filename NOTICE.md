@@ -1,16 +1,21 @@
 # License scope and third-party notices
 
-This repository holds code, personal content and references to other people’s work. They don’t share one license. This page says which terms apply to what.
+This repository holds code, designs, personal content and references to other people’s work. They don’t share one license. This page says which terms apply to what.
 
 | Material | Terms |
 | --- | --- |
 | Original source code | [MIT License](LICENSE) |
 | Name, bio, CV, portfolio text, personal artwork and screenshots | All rights reserved |
-| Office, wallpaper, icon and Terminal designs, and the music | All rights reserved, even where code draws or plays them |
+| Hammy, the office, wallpaper, icon and Terminal designs, music and sounds | All rights reserved, even where code draws or plays them |
 | Written documentation and diagrams | All rights reserved |
-| Dedenne | Not licensed by this project |
 | Other brands and product names | Belong to their owners |
 | Bundled libraries and fonts | Their own licenses |
+
+## Made with AI tools
+
+Essa Rebano built this project with AI tools. The code, artwork, characters, music, sounds and documentation were generated with AI under Essa’s guidance. The third-party software, fonts and map data listed below were not.
+
+The rules on copyright in AI-generated work differ between countries and are still changing. The license and the reservations on this page apply as far as the law gives Essa rights in the material.
 
 ## What the MIT License covers
 
@@ -24,7 +29,7 @@ Copyright © 2026 Essa Rebano. All rights reserved. The MIT License does not cov
 
 - Essa Rebano’s name, likeness, biography, work history and CV, wherever they appear.
 - The portfolio text in [content/](content/), and the pages and files generated from it.
-- Personal artwork and image files: [clouds.svg](apps/web/src/office/clouds.svg), [hills.svg](apps/web/src/office/hills.svg) and [favicon.ico](apps/web/public/favicon.ico).
+- Artwork files: [clouds.svg](apps/web/src/office/clouds.svg), [hills.svg](apps/web/src/office/hills.svg), [favicon.ico](apps/web/public/favicon.ico) and Hammy’s [sprite sheet](apps/web/src/office/hamster/sheet.png) and [portrait](apps/web/src/office/hamster/portrait.png).
 - The designs that code draws or plays, listed in the next section.
 - Written documentation: every Markdown file in this repository, and the diagrams in [docs/portfolio-os/diagrams/](docs/portfolio-os/diagrams/). The words “associated documentation files” in the MIT License do not extend to them.
 - Screenshots and recordings under [docs/portfolio-os/evidence/](docs/portfolio-os/evidence/).
@@ -33,38 +38,24 @@ If you build your own site from this code, replace these with your own material.
 
 ### Designs made by code
 
-Some artwork and music has no image or audio file, because code makes it. The design stays reserved: how the thing looks or sounds, including its shapes, layout, colors and melody. The general code around it is under the MIT License, such as cameras, drawing helpers, timing, input and state. You may reuse that code to show your own designs.
+Much of the artwork, and all of the music and sound, has no image or audio file, because code makes it. The design stays reserved: how the thing looks or sounds, including its shapes, layout, colors and melody. The general code around it is under the MIT License, such as cameras, drawing helpers, timing, input and state. You may reuse that code to show your own designs.
 
 | Design | Where it is |
 | --- | --- |
+| Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts) and [dialogue.ts](apps/web/src/terminal/dialogue.ts) |
 | The office room, its objects, TV programs and lettering | [apps/web/src/office/](apps/web/src/office/), including `solid/` |
 | “After Hours” and the office sounds | [apps/web/src/office/audio.js](apps/web/src/office/audio.js) |
 | The Makati wallpaper, its buildings, people, vehicles and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |
 | Desktop and office icons | [packages/ui/src/Icon.tsx](packages/ui/src/Icon.tsx) and [apps/web/src/office/icons.js](apps/web/src/office/icons.js) |
 | Terminal globe, hands and ASCII art | [globe.ts](apps/web/src/terminal/globe.ts), [hands-art.ts](apps/web/src/terminal/hands-art.ts) and [art.ts](apps/web/src/terminal/art.ts) |
 
-Brands, characters and map data that appear in these designs still belong to their own sources, as described below.
+Brands and map data that appear in these designs still belong to their own sources, as described below.
 
-## Dedenne
+Hammy is an original character made for this project. He has no connection to any other character with a similar name.
 
-Dedenne is a Pokémon character. Pokémon and its characters belong to Nintendo, Creatures Inc. and GAME FREAK inc.
+## Earlier versions
 
-The plush in the office and the companion in Terminal are unofficial fan depictions. This project is not affiliated with, sponsored by or endorsed by those companies or The Pokémon Company. The project does not license the character, its name or its likeness to anyone, and the MIT License does not cover them. Remove or replace Dedenne if you reuse this code.
-
-These files depict the character or speak as it:
-
-| Path | What it holds |
-| --- | --- |
-| [apps/web/src/office/dedenne/](apps/web/src/office/dedenne/) | Plush model, moods and the rendered sprite sheet |
-| [apps/web/src/office/dedenne.webp](apps/web/src/office/dedenne.webp) | Picture on the sign-in card |
-| [apps/web/src/office/solid/plush.js](apps/web/src/office/solid/plush.js) | 3D plush |
-| [scripts/render-dedenne.mjs](scripts/render-dedenne.mjs) | Sprite sheet renderer |
-| [apps/web/src/terminal/dedenne-art.ts](apps/web/src/terminal/dedenne-art.ts) and [Dedenne.tsx](apps/web/src/terminal/Dedenne.tsx) | Text portrait |
-| [apps/web/src/terminal/dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) | Companion replies, mixed with ordinary Terminal replies |
-
-Other source files only place, animate, voice or mention Dedenne. The same exclusion applies to the character there.
-
-The character also appears in screenshots and recordings in the `dedenne`, `office`, `readme`, `tablet` and `terminal` folders under [evidence](docs/portfolio-os/evidence/).
+Earlier versions of the office and Terminal showed Dedenne, a Pokémon character that belongs to Nintendo, Creatures Inc. and GAME FREAK inc. [#92](https://github.com/essarebano/essarebano.github.io/pull/92) replaced it with Hammy. It remains in Git history, earlier pull requests and older saved builds. Those depictions were unofficial, and this project grants no rights in them.
 
 ## Other names and brands
 
@@ -98,4 +89,4 @@ Tools used only to build and test the project are listed in the [lockfile](pnpm-
 
 ## Keeping this page current
 
-When you add a shipped library or font, copy its license file into `apps/web/public/licenses/` and add a row above. When you add an image, a character or a brand, say here who owns it.
+When you add a shipped library or font, copy its license file into `apps/web/public/licenses/` and add a row above. When you add an image, a character, a sound or a brand, say here who owns it. Don’t add work that belongs to someone else, including fan art or AI output that copies it.

@@ -1,0 +1,340 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import {
+  colors,
+  portraitPath,
+  renderPortrait,
+  renderSheet,
+  sheetPath,
+} from '../../scripts/render-hamster.mjs';
+import { beginMotion, chairPose } from '../../apps/web/src/office/chair.js';
+import { effects, marks } from '../../apps/web/src/office/effects.js';
+import { hamster } from '../../apps/web/src/office/hamster/model.js';
+import {
+  cell,
+  cells,
+  headings,
+  plushPose,
+  spriteCell,
+  touchdown,
+  restYaw,
+} from '../../apps/web/src/office/hamster/mood.js';
+import {
+  deskWork,
+  habitAt,
+  hammyAt,
+  isFree,
+  pushed,
+  shiftLength,
+  startWork,
+  workDone,
+} from '../../apps/web/src/office/hamster/routine.js';
+
+const turn = 2 * Math.PI;
+const from = (kind, previous) => beginMotion(previous, kind);
+
+function readPng(path) {
+  const file = readFileSync(path);
+  const data = [];
+  let colours;
+  for (let at = 8; at < file.length;) {
+    const size = file.readUInt32BE(at);
+    if (file.toString('latin1', at + 4, at + 8) === 'IDAT')
+      data.push(file.subarray(at + 8, at + 8 + size));
+    if (file.toString('latin1', at + 4, at + 8) === 'PLTE')
+      colours = [...file.subarray(at + 8, at + 8 + size)];
+    at += size + 12;
+  }
+  return {
+    size: [file.readUInt32BE(16), file.readUInt32BE(20)],
+    colours,
+    rows: inflateSync(Buffer.concat(data)),
+  };
+}
+
+test('the committed sprite sheet and portrait match the 3D model', () => {
+  for (const [path, image, block] of [
+    [sheetPath, renderSheet(), cell],
+    // The portrait repeats each pixel 8 times in both directions.
+    [portraitPath, renderPortrait(), 8],
+  ]) {
+    const { size, colours, rows } = readPng(path);
+    const { width, height, pixels } = image;
+    assert.deepEqual(size, [width, height]);
+    assert.deepEqual(
+      colours,
+      colors.flat(),
+      'Colours differ. Run pnpm sprites.',
+    );
+    const different = new Map();
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        if (rows[y * (width + 1) + 1 + x] !== pixels[y * width + x]) {
+          const frame = `${Math.floor(x / block)}, ${Math.floor(y / block)}`;
+          different.set(frame, (different.get(frame) ?? 0) + 1);
+        }
+    // Allow for rounding in another JavaScript engine's trigonometry.
+    if (path === portraitPath)
+      assert.ok(different.size < 3, 'Portrait differs. Run pnpm sprites.');
+    else
+      for (const [frame, count] of different)
+        assert.ok(count < 3, `Frame ${frame} differs. Run pnpm sprites.`);
+  }
+});
+
+test('no frame is clipped by its cell', () => {
+  const { width, height, pixels } = renderSheet();
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if ([0, cell - 1].includes(x % cell) || [0, cell - 1].includes(y % cell))
+        assert.equal(pixels[y * width + x], 0, `Clipped at ${x}, ${y}`);
+});
+
+test('every push ends at rest facing the room without a jump', () => {
+  for (const kind of ['nudge', 'spin', 'flight']) {
+    const motion = from(kind);
+    const { start, duration } = motion;
+    let last = chairPose(motion, start);
+    for (let t = 1; t <= duration; t++) {
+      const pose = chairPose(motion, start + t);
+      const moved = Math.abs(pose.angle - last.angle) % turn;
+      assert.ok(Math.min(moved, turn - moved) < 0.03, `${kind} turns at ${t}`);
+      for (const key of ['lift', 'offset', 'sink'])
+        assert.ok(
+          Math.abs(pose[key] - last[key]) < 1,
+          `${kind} ${key} at ${t}`,
+        );
+      last = pose;
+    }
+    assert.deepEqual(last, { angle: 0, lift: 0, offset: 0, sink: 0 });
+    for (let i = 0; i < 500; i++) {
+      const start = 1234 + i * 0.7131;
+      assert.equal(chairPose({ ...motion, start }, start + duration).angle, 0);
+    }
+  }
+});
+
+test('a quick second push takes over from the current angle', () => {
+  const nudge = from('nudge');
+  nudge.start -= 150;
+  const before = chairPose(nudge, performance.now());
+  const spin = from('spin', nudge);
+  const after = chairPose(spin, spin.start);
+  assert.ok(Math.abs(after.angle - before.angle) < 0.05);
+  assert.ok(Math.abs(after.offset - before.offset) < 0.5);
+  assert.ok(Math.abs(after.sink - before.sink) < 0.1);
+  assert.equal(spin.target, turn);
+});
+
+const room = (time, more) => ({
+  time,
+  channel: time === 'morning' ? 'news' : 'series',
+  since: 0,
+  ...more,
+});
+/** Push him at a moment and list each mood until he is back to his routine. */
+function reactions(state, kind, start = 10000) {
+  state.push = pushed(state, kind, start);
+  const seen = [];
+  const total = state.push.steps.reduce((sum, { ms }) => sum + ms, 0);
+  for (let t = 0; t < total; t += 10) {
+    const { mood } = hammyAt(state, start + t);
+    if (seen.at(-1) !== mood) seen.push(mood);
+  }
+  return [seen, hammyAt(state, start + total + 1)];
+}
+
+test('Hammy naps in the morning, watches TV in the afternoon and runs at night', () => {
+  assert.deepEqual(['morning', 'day', 'sunset', 'night'].map(habitAt), [
+    'nap',
+    'watch',
+    'run',
+    'run',
+  ]);
+  assert.equal(hammyAt(room('morning'), 5000).mood, 'asleep');
+  assert.equal(hammyAt(room('day'), 5000).mood, 'watch');
+  assert.equal(hammyAt(room('morning'), 5000).spot, undefined);
+  const seen = new Set();
+  for (let t = 0; t < 60000; t += 50) seen.add(hammyAt(room('night'), t).mood);
+  assert.deepEqual([...seen].sort(), ['groom', 'run', 'sniff']);
+});
+
+test('he sleeps through a nudge but not a spin or a flight', () => {
+  const [nudge, after] = reactions(room('morning'), 'nudge');
+  assert.deepEqual(nudge, ['stir']);
+  assert.equal(after.mood, 'asleep');
+  assert.deepEqual(reactions(room('morning'), 'spin')[0], [
+    'startled',
+    'dizzy',
+    'cross',
+    'sigh',
+  ]);
+  assert.deepEqual(reactions(room('morning'), 'flight')[0], [
+    'braced',
+    'dizzy',
+    'cross',
+    'groom',
+    'sigh',
+  ]);
+});
+
+test('he notices a new channel and minds when his show goes off', () => {
+  const state = room('day', { channelSince: 5000 });
+  assert.equal(hammyAt(state, 5100).mood, 'wow');
+  assert.equal(hammyAt(state, 6400).mood, 'watch');
+  state.channel = 'off';
+  assert.equal(hammyAt(state, 6400).mood, 'glare');
+  const [seen, after] = reactions(room('day'), 'nudge');
+  assert.deepEqual(seen, ['startled', 'cross']);
+  assert.equal(after.mood, 'watch');
+});
+
+test('from the floor he freezes, scolds or takes cover, then carries on', () => {
+  for (const kind of ['nudge', 'poke'])
+    assert.deepEqual(reactions(room('night'), kind)[0], ['startled']);
+  assert.deepEqual(reactions(room('night'), 'spin')[0], ['cross']);
+  assert.deepEqual(reactions(room('night'), 'flight')[0], [
+    'run',
+    'braced',
+    'startled',
+    'cross',
+    'run',
+  ]);
+});
+
+test('he works a shift at the desk and finishes it after an interruption', () => {
+  for (const time of ['morning', 'day', 'night']) {
+    const state = room(time);
+    assert.ok(isFree(state, 10000));
+    startWork(state, 10000);
+    assert.ok(!isFree(state, 10000));
+    const seen = new Set();
+    let keys = 0;
+    for (let t = 0; t < shiftLength; t += 20) {
+      const { mood, desk } = hammyAt(state, 10000 + t);
+      assert.ok(desk);
+      seen.add(mood);
+      const work = deskWork(state, 10000 + t);
+      assert.ok(work.keys >= keys && work.mouse >= 0 && work.mouse <= 5);
+      keys = work.keys;
+    }
+    assert.ok(keys > 60);
+    assert.deepEqual([...seen].sort(), ['run', 'shove', 'sniff', 'type']);
+    assert.ok(workDone(state, 10001 + shiftLength));
+  }
+  const state = room('day');
+  startWork(state, 0);
+  assert.deepEqual(reactions(state, 'poke', 3000)[0], ['glare']);
+  assert.ok(!workDone(state, shiftLength + 100));
+  assert.ok(workDone(state, shiftLength + 1701));
+  const flying = room('day');
+  startWork(flying, 0);
+  assert.deepEqual(reactions(flying, 'flight', 3000)[0], [
+    'run',
+    'braced',
+    'startled',
+    'cross',
+    'run',
+  ]);
+  assert.equal(isFree(room('day', { reduceMotion: true }), 0), false);
+});
+
+test('he never jumps from one place to another or walks through the chair', () => {
+  const states = [
+    ['floor', room('night')],
+    ['floor after a push', room('night')],
+    ['desk', room('day')],
+    ['desk from the floor', room('night')],
+  ];
+  for (const [name, state] of states) {
+    if (/desk/.test(name)) startWork(state, 2000);
+    for (const kind of ['', 'poke', 'spin', 'flight'])
+      for (const at of [2500, 6300, 11000, 15100]) {
+        const own = { ...state, push: undefined };
+        if (kind) own.push = pushed(own, kind, at);
+        let last;
+        for (let t = at; t < at + 16000; t += 8) {
+          const { spot, desk } = hammyAt(own, t);
+          if (last && spot && last.desk === desk) {
+            const far = Math.hypot(
+              spot.x - last.x,
+              spot.y - last.y,
+              spot.z - last.z,
+            );
+            assert.ok(far < 6, `${name} ${kind} ${at} moved ${far} at ${t}`);
+          }
+          if (spot && !desk && spot.y < 10)
+            assert.ok(Math.hypot(spot.x - 141, spot.z - 115) > 38);
+          last = spot && { ...spot, desk };
+        }
+      }
+  }
+});
+
+test('without motion every mood is one still picture in one place', () => {
+  for (const time of ['morning', 'day', 'night']) {
+    const state = room(time, { reduceMotion: true });
+    const still = ({ mood, age, spot }) => ({ mood, age, spot });
+    assert.deepEqual(still(hammyAt(state, 4000)), still(hammyAt(state, 47000)));
+    for (const kind of ['nudge', 'spin', 'flight']) {
+      state.push = pushed(state, kind, 50000);
+      const first = still(hammyAt(state, 50010));
+      assert.deepEqual(still(hammyAt(state, 50900)), first);
+    }
+  }
+});
+
+test('the sprite sheet has a cell for every mood and direction', () => {
+  for (const [mood, count] of [
+    ['startled', headings],
+    ['braced', headings],
+    ['run', headings / 2],
+  ]) {
+    const seen = new Set();
+    for (let i = -headings; i < 2 * headings; i++)
+      seen.add(spriteCell(mood, 0, restYaw + (i * turn) / headings));
+    assert.equal(seen.size, count);
+    for (const i of seen) assert.equal(cells[i].mood, mood);
+  }
+  for (const mood of new Set(cells.map((c) => c.mood)))
+    for (let age = 0; age < 9000; age += 37)
+      assert.equal(cells[spriteCell(mood, age)].mood, mood);
+});
+
+test('particles belong to launch and landing and fade out', () => {
+  const motion = from('flight');
+  const at = (t) => effects(motion, motion.start + t);
+  assert.equal(at(0).puffs.length, 0);
+  assert.ok(at(550).puffs.length > 20);
+  assert.ok(at(550).sparks.length > 5);
+  assert.equal(at(touchdown - 200).puffs.length, 0);
+  assert.ok(at(touchdown + 120).puffs.length > 15);
+  assert.equal(at(4600).puffs.length + at(4600).sparks.length, 0);
+  // The 3D room draws at most this many of each and five signs.
+  for (let t = 0; t < 4600; t += 10) {
+    assert.ok(Math.max(at(t).puffs.length, at(t).sparks.length) <= 120);
+    for (const mood of ['asleep', 'startled', 'dizzy', 'sigh', 'glare'])
+      assert.ok(marks({ mood, age: t }).length <= 5);
+  }
+  for (const kind of ['nudge', 'spin'])
+    assert.deepEqual(effects(from(kind), performance.now() + 300), {
+      puffs: [],
+      sparks: [],
+    });
+});
+
+test('every pose fits the 3D buffers and stays finite', () => {
+  const source = readFileSync(
+    new URL('../../apps/web/src/office/solid/plush.js', import.meta.url),
+    'utf8',
+  );
+  const capacity = Number(source.match(/capacity = (\d+)/)[1]);
+  for (const mood of new Set(cells.map((c) => c.mood)))
+    for (const age of [0, 110, 330, 640, 1000, 2800]) {
+      const { position, normal } = hamster(plushPose(mood, age));
+      assert.ok(position.length / 3 <= capacity, `${mood} at ${age}`);
+      assert.ok([...position, ...normal].every(Number.isFinite));
+    }
+});

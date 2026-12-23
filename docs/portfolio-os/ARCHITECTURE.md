@@ -48,7 +48,7 @@ flowchart LR
 
 | Page | Starts at | Loads later |
 | --- | --- | --- |
-| `/` | `apps/web/index.html` → `src/office/main.js` | The 3D plush. The office scene ships with the page. |
+| `/` | `apps/web/index.html` → `src/office/main.js` | Hammy’s 3D model. The office scene ships with the page. |
 | `/desktop.html` | `apps/web/desktop.html` → `src/desktop/main.tsx` | Portfolio, Terminal, Architecture and the 3D wallpaper |
 | `/terminal.html` | `apps/web/terminal.html` → `src/terminal/main.tsx` | The voice worker, when speech is on |
 | `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/`, `/resume/` | `apps/web/build/pages.tsx` | Nothing. These pages need no JavaScript. |

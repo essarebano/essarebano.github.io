@@ -186,6 +186,13 @@ export function kvm(laptop) {
   }
 }
 
+/** The mouse, which Hammy sometimes pushes a few pixels towards the room. */
+export function mouse(pushed = 0) {
+  const [x, y] = P(54 + Math.round(pushed), 58, 67);
+  oval(x, y, 6, 5, '#d39478', ink);
+  oval(x - 1, y - 1, 5, 4, '#ffe6a7');
+  line([x - 1, y - 1], [x - 4, y - 4], seam);
+}
 export function keyboard() {
   box(45, 56, 81, 18, 2, 47, metal);
   for (let j = 0; j < 4; j++)
@@ -201,10 +208,6 @@ export function keyboard() {
             : '#ffdfae';
       line(a, add(a, len, -len * 0.5), col, 2);
     }
-  const [x, y] = P(54, 58, 67);
-  oval(x, y, 6, 5, '#d39478', ink);
-  oval(x - 1, y - 1, 5, 4, '#ffe6a7');
-  line([x - 1, y - 1], [x - 4, y - 4], seam);
 }
 export function laptop(active, sleeping) {
   box(19, 56, 150, 22, 2, 34, metal);

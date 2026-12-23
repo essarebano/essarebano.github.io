@@ -9,7 +9,7 @@
 [![Code license: MIT](https://img.shields.io/badge/code%20license-MIT-blue)](#-license)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)
 
-[![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and a Dedenne plush sleeps on the chair. A button reads Start computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
+[![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and Hammy, a round tricolor hamster, sleeps on his back on the chair. A button reads Start computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
 
 Hi, I’m Essa, a front-end engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
@@ -42,14 +42,24 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
   </tr>
 </table>
 
-Things to try:
+### Meet Hammy
 
-- **In the office**, tap the window to change the time of day, push the chair or select the gamepad to race on the TV.
+<img src="docs/portfolio-os/evidence/office/hammy.gif" width="420" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." />
+
+Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he climbs on the desk and gets some work done.
+
+### Things to try
+
+- **In the office**, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
 - **On the desktop**, open Settings and change the hour, the weather or the event outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
 
 Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop](docs/portfolio-os/DESIGN.md), [wallpaper](docs/portfolio-os/WALLPAPER.md) and [Terminal](docs/portfolio-os/TERMINAL.md).
+
+## 🤖 Built with AI
+
+I built this project with AI tools. The code, artwork, music, sounds and documentation were generated with AI under my guidance. The site itself runs no AI: Hammy and the Terminal answer from written rules in your browser.
 
 ## 🔎 Engineering highlights
 
@@ -144,8 +154,7 @@ This project is never truly finished. It reflects my curiosity, interests, and g
 The original source code is under the [MIT License](LICENSE). These are **not** covered by it:
 
 - **Personal content.** Essa Rebano’s name, bio, CV, portfolio text, personal artwork and screenshots.
-- **Designs and writing.** The look of the office, wallpaper, icons and Terminal art, the music, and the documentation. You may reuse the code around them with your own designs.
-- **Dedenne.** A Pokémon character owned by Nintendo, Creatures Inc. and GAME FREAK inc. It appears here as an unofficial fan depiction, with no affiliation or endorsement. This project does not license it.
+- **Designs and writing.** Hammy, the look of the office, wallpaper, icons and Terminal art, the music and sounds, and the documentation. You may reuse the code around them with your own designs.
 - **Third-party work.** Libraries, fonts and brand names keep their own terms.
 
 Personal content, designs and writing are © 2026 Essa Rebano. All rights reserved. [NOTICE.md](NOTICE.md) lists the files, owners and licenses.

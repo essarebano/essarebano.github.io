@@ -1,5 +1,6 @@
 import { chairPose } from '../chair';
-import { plushAt } from '../dedenne/mood';
+import { hammyAt } from '../hamster/routine';
+import { plushPose } from '../hamster/mood';
 import { group, box, rod, drum, shadow, ball } from './parts';
 import { burst } from './burst';
 
@@ -49,14 +50,18 @@ export function seat(root, state, repaint) {
   }
   box(back, 0, 11, -4, 5, 25, 4, chrome, 1.5);
   shadow(swivel, 0, 43, 5, 36, 24);
-  // Draw the room first. Dedenne's model hops onto the seat once it arrives.
-  let poseToy;
+  // Away from the chair he has his own spot and shadow in the room.
+  const roaming = group(root, 'hamster');
+  const blob = shadow(roaming, 0, 0.5, 0, 46, 40);
+  roaming.visible = false;
+  // Draw the room first. The hamster hops onto the seat once it arrives.
+  let toy;
   import('./plush')
     .then(({ plush }) => {
-      poseToy = plush(swivel, 0, 43, 6);
+      toy = plush();
       repaint();
     })
-    .catch((error) => console.error('Dedenne could not load', error));
+    .catch((error) => console.error('The hamster could not load', error));
   const drift = burst(root, state, [141, 2, 115]);
   return () => {
     const now = performance.now();
@@ -69,7 +74,26 @@ export function seat(root, state, repaint) {
     base.position.set(141 + offset / 2, 2 + lift, 115 - offset / 2);
     shade.scale.setScalar(1 - lift / 350);
     shade.material.opacity = 0.58 - lift * 0.003;
-    poseToy?.(plushAt(state, now));
-    drift(Boolean(poseToy));
+    const doing = hammyAt(state, now);
+    if (toy) {
+      const { mesh, pose } = toy;
+      const { spot } = doing;
+      const parent = spot ? roaming : swivel;
+      if (mesh.parent !== parent) parent.add(mesh);
+      roaming.visible = Boolean(spot);
+      if (spot) {
+        roaming.position.set(spot.x, spot.y, spot.z);
+        roaming.rotation.y = spot.yaw + Math.PI / 4;
+        mesh.position.set(0, 0, 0);
+        mesh.rotation.y = 0;
+      } else {
+        mesh.position.set(0, 0, 6);
+        const { turn } = plushPose(doing.mood, doing.age, doing.from);
+        mesh.rotation.y = turn;
+      }
+      pose(doing, spot ? 0 : 43);
+      blob.visible = !doing.hidden;
+    }
+    drift(toy && doing);
   };
 }
