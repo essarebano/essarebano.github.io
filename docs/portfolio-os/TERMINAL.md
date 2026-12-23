@@ -1,4 +1,4 @@
-# Terminal in PortfolioOS
+# Terminal in Portfolio OS
 
 Open **Terminal** from the desktop or use `/terminal.html` for the standalone view. Both run [the same React app](../../apps/web/src/terminal/Terminal.tsx). Every fresh session starts with a silent, professional prompt. Type a command, ask a question or just talk. You can also use the shortcut strip under the transcript.
 
@@ -18,6 +18,8 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 ## Dedenne’s face
 
 Dedenne is drawn the same way and sits above the prompt while open. [Watch it](evidence/terminal/dedenne.gif). The six moods are calm, bright, sleepy, cozy, curious and delighted. Each has its own eyes, ears, mouth and movement, and one melts into the next. Dedenne blinks, breathes, looks down at what you type and shapes its mouth to each letter of a reply. **Pause Dedenne** holds it still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
+
+Dedenne is a Pokémon character. This companion is an unofficial fan depiction, and the project’s license does not cover it. See the [notices](../../NOTICE.md#dedenne).
 
 ## Games
 
@@ -118,6 +120,7 @@ Approved content for `projects`, `skills` and `experience` is tracked in [#8](ht
 | `files.ts` | Resolve guest paths and report discoveries only after successful reads. |
 | `useCompanion.ts` and `progress.ts` | Keep activation scoped to the current Terminal and store validated discovery progress. |
 | `TerminalActions.tsx` | Offer contextual controls that work with a keyboard or touch. |
+| `typing.ts` | Time each letter of a reply by mood and punctuation. |
 | `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio when the visitor opens the companion or turns sound on, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
 
 The desktop keeps up to 100 recognized commands in `portfolio.terminal.history.v1`. File commands and their paths join it once they succeed. Text given to `echo` and `say`, and any value `man`, `theme`, `art` or `play` doesn’t know, is left out. The visitor’s name, the current topic and games stay in memory. `portfolio.terminal.theme.v1` holds a theme other than Dracula. Standalone history, natural questions and the transcript stay in memory. Each view retains up to 100 recent entries. Avoid sensitive input. A count cap still permits large file outputs.

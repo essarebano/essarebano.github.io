@@ -4,7 +4,7 @@ The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps
 
 ## Starting the computer
 
-The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
+Double-click or double-tap the main monitor to zoom in, or select **Start computer**. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. Skip startup and reduced motion take you straight to Guest login. Choose **Log In** to open the portfolio.
 
 Guest login is a visual transition and collects no credentials.
 
@@ -58,6 +58,8 @@ Dedenne sleeps on the seat and turns with the chair in both views.
 Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and dust marks the landing. The chair respects the sound and motion settings. With reduced motion, Dedenne changes expression but nothing moves.
 
 `dedenne/model.js` defines the plush once and `dedenne/mood.js` holds its poses and timing. The 3D room draws the model directly. After changing either file, run `pnpm sprites` to render the 2D sprite sheet again. A unit test fails if the sheet is out of date.
+
+Dedenne is a Pokémon character. This plush is an unofficial fan depiction, and the project’s license does not cover it. See the [notices](../../NOTICE.md#dedenne).
 
 ### Music
 

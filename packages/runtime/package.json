@@ -1,6 +1,7 @@
 {
   "name": "@portfolio/runtime",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "exports": "./src/windows.ts",
   "dependencies": {

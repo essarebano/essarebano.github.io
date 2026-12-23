@@ -1,5 +1,7 @@
 # Portfolio OS implementation review
 
+> **Historical snapshot at `32da862`.** Kept as a record, with later follow-ups marked. For today’s code see [Architecture](ARCHITECTURE.md), and for progress see the [roadmap](ROADMAP.md#status).
+
 Reviewed [main at 32da862](https://github.com/essarebano/essarebano.github.io/commit/32da862aa440fc869a610c94ef07519eae1a1618) after [#41](https://github.com/essarebano/essarebano.github.io/pull/41). The [original review](REVIEW.md) records the pre-migration baseline.
 
 **Keep the static site and four private workspace packages for the nine-app target.** The next constraints are browser memory, coordination between apps and the single-project content format. The current seven apps demonstrate engineering work. A hiring reviewer still needs approved career details, a case study and a CV.

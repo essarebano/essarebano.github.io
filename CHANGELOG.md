@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, designs made by code, documentation and screenshots stay reserved, and Dedenne is excluded as an unofficial fan depiction. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
+- Added the license texts for React, Zustand, Tailwind CSS, Storybook and Nunito Sans to the published site.
+- Rewrote the README for visitors, with current screenshots, one architecture overview and a shorter setup.
+- Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
+- Corrected the release diagram, which showed the pull request after the checks, and added current issue states to the dependency map. Both now share one style.
+
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
 - Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
 - Added a pastel gradient as a plain wallpaper. It is based on Aqua Splash, Pantone’s Color of the Year 2027, and follows the same day and night cycle.

@@ -1,12 +1,12 @@
 flowchart TB
-  Checkout["Scoped branch"] --> Setup["Pinned Node.js and pnpm"]
+  Checkout["Scoped branch"] --> PR["Pull request"]
+  PR --> Setup["CI installs the pinned Node.js and pnpm, then audits dependencies"]
   Setup --> Checks["Format, lint, types, unit and release tests"]
-  Checks --> Build["Vite production build and Playwright"]
+  Checks --> Build["Production build and Playwright"]
   Build --> Review["Review the diff and test evidence"]
-  Review --> PR["Pull request"]
-  PR --> Main["Reviewed merge to main"]
+  Review --> Main["Reviewed merge to main"]
   Main --> Archive["Rebuild, retest and retain a SHA-tagged archive"]
   Archive --> Approval["Owner approves the waiting release"]
-  Approval --> Pages["Automatic GitHub Pages deployment"]
-  Pages --> Smoke["Verify HTTPS, entry points, assets and nested 404"]
+  Approval --> Pages["GitHub Pages deployment"]
+  Pages --> Smoke["Verify every HTML page over HTTPS, and the nested 404"]
   Archive -. "Approved restore if needed" .-> Pages

@@ -46,7 +46,9 @@ Dependabot groups minor and patch updates into one PR each week. Storybook packa
 
 GitHub should require the `check` job from GitHub Actions on `main`, with branches up to date before merging. Keep the job free of path filters and failure overrides. If it is ever split, keep one unconditional job named `check` that depends on the rest.
 
-Set this under **Settings → Rules → Rulesets → main-2 → Require status checks to pass**. The name must match exactly. On 22 December 2026 the ruleset required a check called `Github Actions`, which no job reports, so passing PRs still showed as blocked. Replace that entry with `check`.
+Set this under **Settings → Rules → Rulesets → main-2 → Require status checks to pass**. The name must match exactly. On 23 December 2026 the ruleset still required a check called `Github Actions`, which no job reports, so passing PRs still showed as blocked. Replace that entry with `check`.
+
+The same ruleset accepts squash merges only and asks for resolved review threads and a CodeQL scan without errors or high-severity security alerts.
 
 Administrator bypass is for emergencies. Record the reason in the PR.
 

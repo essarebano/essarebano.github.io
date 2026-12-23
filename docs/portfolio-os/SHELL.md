@@ -1,4 +1,7 @@
 # Restricted shell
+
+The grammar and most commands on this page are the target for [#13](https://github.com/essarebano/essarebano.github.io/issues/13). [What exists today](#s01-parser) is a tested parser and a command catalog. For the commands visitors can run now, see [Terminal](TERMINAL.md#commands).
+
 Preserve help, whoami, projects, skills, experience, github, banner, clear; characterize current history, Tab completion, arrow navigation, IME handling, unknown command and clear behavior before rebuild. Legacy command names remain case-insensitive; arguments and file paths preserve case.
 
 ## Grammar (proposed subset)
@@ -11,7 +14,7 @@ redirect := ('<' | '>' | '>>') WORD
 Tokenizer handles whitespace, single/double quotes, backslash escaping and operators outside quotes. Single quotes literal; double/unquoted expand $NAME and ${NAME}; no globbing, command substitution, eval, loops, conditionals or functions. Blank lines ignored. Syntax errors before execution. Aliases expand command position with bounded recursion; scripts are sequential, stop on first nonzero exit (documented subset, not POSIX compatibility). Background marker only at pipeline end; disallow in scripts initially if cleanup cannot be guaranteed. Flags parsed by command handlers; unsupported flags error. Pipeline connects stdout to stdin; stderr separate; exit status last command, cancellation propagates. Redirection resolves paths through VFS; > truncates, >> appends, < reads. Reject conflicting redirects on same stream.
 
 ## Commands
-Navigation ls, cd, pwd, tree; files cat, touch, mkdir, rm, cp, mv; text echo, grep (literal matching initially), head, tail, wc; utilities help, clear, history, alias, unalias; env, export, unset; apps, open, close; ps, jobs, kill, sleep; sh; version, uptime, neofetch. Document supported flags per command. Scheduler and IPC accessible via monitor/runtime; shell command names TBD.
+The target set is: navigation ls, cd, pwd, tree; files cat, touch, mkdir, rm, cp, mv; text echo, grep (literal matching initially), head, tail, wc; utilities help, clear, history, alias, unalias; env, export, unset; apps, open, close; ps, jobs, kill, sleep; sh; version, uptime, neofetch. Document supported flags per command. Scheduler and IPC accessible via monitor/runtime; shell command names TBD.
 
 ```ts
 interface CommandContext { args: readonly string[]; stdin: AsyncIterable<string>; cwd:string; env:Readonly<Record<string,string>>; signal:AbortSignal; stdout:(s:string)=>void; stderr:(s:string)=>void }

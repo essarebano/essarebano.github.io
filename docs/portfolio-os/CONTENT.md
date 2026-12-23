@@ -1,6 +1,6 @@
 # Portfolio content review
 
-[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The case study, skills, work history and CV still need Essa’s approval.
+[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The case study, skills, work history and CV still need Essa’s approval. All of this text is reserved and sits outside the [MIT License](../../NOTICE.md#what-stays-reserved).
 
 ## Editing
 
@@ -13,7 +13,7 @@ Edit [content/portfolio.md](../../content/portfolio.md). Keep one H1 name and on
 | CV | Profile & CV, `/about/` and `/resume/` |
 | Project, Overview, Case study | Project explorer, `/projects/`, `/projects/portfolio-os/` and the `projects` summary |
 
-Routes and links are code-owned in `apps/web/src/portfolio/Article.tsx`. The current project has a fixed slug. Adding another project will need its own validated identifier, title, slug, publication status and technologies. No guest Markdown or MDX is evaluated.
+The name and role also build each page’s description and link preview in `apps/web/build/meta.ts`. Routes and links are code-owned in `apps/web/src/portfolio/Article.tsx`. The current project has a fixed slug. Adding another project will need its own validated identifier, title, slug, publication status and technologies. No guest Markdown or MDX is evaluated.
 
 ## Owner checklist
 

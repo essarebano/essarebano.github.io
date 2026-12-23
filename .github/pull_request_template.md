@@ -27,4 +27,5 @@
 - [ ] I added or updated tests for changed behavior, or explained why existing coverage applies.
 - [ ] I verified the acceptance criteria and attached relevant screenshots and manual results.
 - [ ] I updated the README for completed issues and any affected documentation.
+- [ ] I added new libraries, fonts, images or brands to `NOTICE.md`, or none were added.
 - [ ] I checked for unresolved review findings and confirmed any merge or release dependencies.

@@ -1,4 +1,7 @@
 # Virtual filesystem
+
+This contract is implemented. [V01](#v01-implementation) and [V02](#v02-integration) describe how. File explorer and Text editor are hidden from the launcher and taskbar, so visitors reach files through Terminal.
+
 Mount /portfolio and /system read-only from trusted build content; /home/guest writable persistent; /tmp writable ephemeral. No real filesystem access. POSIX-like case-sensitive paths; normalize ., .., ~, repeated separators; root traversal stays at root. No symlinks or executable binaries. Reject NUL and invalid names. The implementation limits file text to 1 MiB per file and 10 MiB across writable mounts, with at most 1,000 writable nodes and 255 Unicode code points per path segment. Validate before mutation.
 
 Public async API: stat, list, readText, writeText (replace/append), mkdir, remove, copy, move. Typed errors: NOT_FOUND, EXISTS, NOT_DIRECTORY, IS_DIRECTORY, READ_ONLY, INVALID_PATH, QUOTA, CONFLICT. Recursive deletion explicit; root/mount deletion forbidden. Move/copy reject directory into own descendant; no overwrite without explicit option. Atomic mutations where storage supports transactions; emit change event only after commit. File explorer and editor use same API as shell. Editor detects stale revision before saving; confirm overwrite or save copy. Unsaved changes prompt on close; recovery draft optional. Reset guest data requires confirmation. Tests: path normalization, permissions, quota, atomic failure, persistence migration, editor conflict and cross-app visibility.
