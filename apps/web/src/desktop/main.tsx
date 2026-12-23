@@ -26,9 +26,11 @@ import {
   hasStorageWarning,
   readGeometry,
   readPreferences,
+  readWallpaperView,
   subscribeToStorage,
   writeGeometry,
   writePreferences,
+  writeWallpaperView,
   type Preferences,
 } from './storage';
 import { Wallpaper } from './Wallpaper';
@@ -115,6 +117,7 @@ function Desktop() {
   const warning = useSyncExternalStore(subscribeToStorage, hasStorageWarning);
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [wallpaper, setWallpaper] = useState(readWallpaperView);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -465,6 +468,7 @@ function Desktop() {
       <div className="desk-area" ref={stage}>
         <Wallpaper
           theme={preferences.theme}
+          view={wallpaper}
           reduced={reduceMotion}
           covered={Boolean(
             active && (singleWindow || (active.maximized && !tiled)),
@@ -551,6 +555,11 @@ function Desktop() {
                   reset={resetFiles}
                   resetting={resetting}
                   change={changePreferences}
+                  wallpaper={wallpaper}
+                  changeWallpaper={(view) => {
+                    writeWallpaperView(view);
+                    setWallpaper(view);
+                  }}
                 />
               );
           }

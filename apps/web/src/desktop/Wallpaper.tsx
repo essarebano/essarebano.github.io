@@ -1,63 +1,159 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Preferences } from './storage';
-import { hourAt, parts } from './wallpaper/palette';
-import { createScene, height, width } from './wallpaper/scene';
+import type { Preferences, WallpaperView } from './storage';
+import { isChristmas, partSeconds } from './wallpaper/calendar';
+import { createFlat, height, width } from './wallpaper/flat';
+import { parts } from './wallpaper/palette';
+import type { Solid } from './wallpaper/solid';
+import { createWorld } from './wallpaper/world';
 
 const frame = 1000 / 12;
-/** How long sunrise, morning, afternoon, sunset and evening each last */
-const partSeconds = 36;
 /**
  * Where each theme starts, and where it stays under Reduce motion, counted in
  * parts of the day from sunrise. Light is mid-morning and dark is early evening.
  */
-const starts = { light: 1.3, dark: 4.15 };
+const starts = { light: 1.4, dark: 4.15 };
+/** Frames to time before deciding that a device cannot keep up with 3D */
+const trial = 24;
 
-/** Live pixel art of Metro Manila. Decorative, so it has no name. */
+/** A context on a real graphics card. Drawing 3D in software is too slow. */
+function graphics() {
+  const context = document.createElement('canvas').getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    failIfMajorPerformanceCaveat: true,
+    powerPreference: 'low-power',
+  });
+  // Some browsers draw in software without saying so.
+  const details = context?.getExtension('WEBGL_debug_renderer_info');
+  const name =
+    details && context?.getParameter(details.UNMASKED_RENDERER_WEBGL);
+  if (/swiftshader|llvmpipe|softpipe|basic render/i.test(String(name))) {
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
+  return context;
+}
+
+/** The canvas pixels of a 3D view, about as large as those in 2D */
+function fit(canvas: HTMLCanvasElement) {
+  const { clientWidth, clientHeight } = canvas;
+  const screen = window.devicePixelRatio || 1;
+  const size = Math.sqrt((clientWidth * clientHeight) / (width * height));
+  const step = Math.max(1, Math.round(Math.max(1.3, size) * screen)) / screen;
+  return [
+    Math.max(1, Math.ceil(clientWidth / step)),
+    Math.max(1, Math.ceil(clientHeight / step)),
+  ] as const;
+}
+
+/** Living pixel art of Makati. Decorative, so it has no name. */
 export function Wallpaper({
   theme,
+  view,
   reduced,
   covered,
 }: {
   theme: Preferences['theme'];
+  view: WallpaperView;
   reduced: boolean;
   /** A full-size window hides the picture, so it can wait. */
   covered: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [scene] = useState(createScene);
+  // Every visit gets its own people, traffic and events.
+  const [world] = useState(() =>
+    createWorld({
+      seed: Math.floor(Math.random() * 1e5),
+      festive: isChristmas(new Date()),
+    }),
+  );
+  const flat = useRef<ReturnType<typeof createFlat>>(undefined);
+  // Undefined while 3D is loading. False means that this visit uses 2D.
+  const [solid, setSolid] = useState<Solid | false | undefined>(
+    view === '3d' ? undefined : false,
+  );
   const moment = useRef<{
     theme?: Preferences['theme'];
+    reduced?: boolean;
     progress: number;
     ahead: number;
     seconds: number;
   }>({ progress: 0, ahead: 0, seconds: 40 });
 
+  // The desktop does not wait for 3D. Until it is ready, the plain background
+  // shows. If it cannot run, the 2D picture takes its place.
+  useEffect(() => {
+    const context = view === '3d' && graphics();
+    if (!context) {
+      setSolid(false);
+      return;
+    }
+    let gone = false;
+    const drop = () => {
+      if (!gone) setSolid(false);
+    };
+    setSolid(undefined);
+    import('./wallpaper/solid').then(({ createSolid }) => {
+      if (!gone) setSolid(createSolid(world, context, drop));
+    }, drop);
+    return () => {
+      gone = true;
+    };
+  }, [view, world]);
+
   useEffect(() => {
     // Without a canvas, the desktop keeps its plain background color.
-    const context = canvas.current?.getContext('2d');
-    if (!context) return;
-    const image = context.createImageData(width, height);
+    const element = canvas.current;
+    const context = element?.getContext('2d');
+    if (!element || !context || solid === undefined) return;
     const now = moment.current;
+    let image: ImageData | undefined;
     const draw = () => {
-      scene.paint(image.data, hourAt(now.progress), now.seconds);
+      const picture = world.draw(now.progress, now.seconds);
+      const [wide, tall] = solid ? fit(element) : [width, height];
+      if (element.width !== wide) element.width = wide;
+      if (element.height !== tall) element.height = tall;
+      if (solid) {
+        solid.resize(wide, tall);
+        solid.paint(picture);
+        context.drawImage(solid.canvas, 0, 0);
+        return;
+      }
+      flat.current ??= createFlat(world);
+      image ??= context.createImageData(width, height);
+      flat.current(image.data, picture, now.progress);
       context.putImageData(image, 0, 0);
     };
-    if (reduced || !now.theme) {
-      now.progress = starts[theme];
+    if (
+      now.theme === undefined ||
+      (reduced && now.theme !== theme) ||
+      reduced !== now.reduced
+    ) {
+      // A still picture shows an ordinary day. The first event can come on the
+      // day after it.
+      now.progress = starts[theme] + (reduced ? 0 : parts.length);
       now.ahead = 0;
-      scene.settle(hourAt(now.progress));
+      world.settle(now.progress);
     } else if (now.theme !== theme) {
       // Sweep the short way around the day to the chosen theme.
-      const half = parts.length / 2;
-      now.ahead =
-        ((starts[theme] - now.progress + parts.length + half) % parts.length) -
-        half;
+      const day = parts.length;
+      const apart = starts[theme] - (now.progress % day);
+      now.ahead = apart - Math.round(apart / day) * day;
     }
     now.theme = theme;
+    now.reduced = reduced;
     draw();
-    if (reduced || covered) return;
+    if (reduced || covered) {
+      // A new window size needs a new 3D picture.
+      const resized = new ResizeObserver(draw);
+      if (solid) resized.observe(element);
+      return () => resized.disconnect();
+    }
 
     let last = performance.now();
+    let frames = 0;
+    let spent = 0;
+    let waited = 0;
     // Animation frames stop by themselves while the page is hidden.
     let request = requestAnimationFrame(function tick(time) {
       request = requestAnimationFrame(tick);
@@ -69,19 +165,34 @@ export function Wallpaper({
       const sweep = now.ahead * Math.min(1, seconds * 2);
       now.ahead -= sweep;
       now.seconds += seconds;
-      now.progress =
-        (now.progress + sweep + seconds / partSeconds + parts.length) %
-        parts.length;
-      scene.step(seconds, hourAt(now.progress));
+      now.progress += sweep + seconds / partSeconds;
+      world.step(seconds, now.progress);
+      const before = performance.now();
       draw();
+      spent += performance.now() - before;
+      waited += Math.min(passed, 500);
+      // The first frames also compile, so they do not count.
+      if (++frames === 4) spent = waited = 0;
+      if (
+        solid &&
+        frames === trial &&
+        (spent > (trial - 4) * frame * 0.6 || waited > (trial - 4) * frame * 2)
+      )
+        setSolid(false);
     });
     return () => cancelAnimationFrame(request);
-  }, [scene, theme, reduced, covered]);
+  }, [world, solid, theme, reduced, covered]);
+
+  // This runs after the frames above have stopped.
+  useEffect(() => {
+    if (solid) return () => solid.dispose();
+  }, [solid]);
 
   return (
     <canvas
       ref={canvas}
       className="desk-wallpaper"
+      data-view={solid ? '3d' : solid === false ? '2d' : undefined}
       width={width}
       height={height}
       aria-hidden="true"

@@ -40,7 +40,7 @@ export function hourAt(progress: number) {
   return mix(from, to, progress % 1) % 24;
 }
 
-// Sky and skyline change hue through the day.
+// The sky, the far skyline and the daylight change hue through the day.
 const skies = {
   evening: {
     skyTop: '#0d1233',
@@ -50,9 +50,6 @@ const skies = {
     cloudShade: '#322c59',
     farCity: '#353360',
     farGlass: '#2c2b54',
-    towerSun: '#2b2d56',
-    towerShade: '#1f2146',
-    glass: '#181a3a',
     sun: '#ff7e57',
     light: '#5a62a0',
   },
@@ -64,9 +61,6 @@ const skies = {
     cloudShade: '#d29ab4',
     farCity: '#c49cb4',
     farGlass: '#b48dab',
-    towerSun: '#b58ba4',
-    towerShade: '#7d6c98',
-    glass: '#665b8a',
     sun: '#ffc48a',
     light: '#e0b8b8',
   },
@@ -78,9 +72,6 @@ const skies = {
     cloudShade: '#cfe6f0',
     farCity: '#b3d3de',
     farGlass: '#a2c6d5',
-    towerSun: '#9cc4d6',
-    towerShade: '#6f9fba',
-    glass: '#5589a8',
     sun: '#fff0b0',
     light: '#ffffff',
   },
@@ -92,9 +83,6 @@ const skies = {
     cloudShade: '#e4d6c2',
     farCity: '#c3cbc4',
     farGlass: '#b1bdbb',
-    towerSun: '#b9bfb8',
-    towerShade: '#7d95a4',
-    glass: '#60809a',
     sun: '#ffe07e',
     light: '#fff0d6',
   },
@@ -106,49 +94,20 @@ const skies = {
     cloudShade: '#a65a8e',
     farCity: '#bb6f86',
     farGlass: '#a8637f',
-    towerSun: '#a35d80',
-    towerShade: '#64477a',
-    glass: '#4d3a6d',
     sun: '#ff9147',
     light: '#dc9a92',
   },
 };
 type Sky = (typeof skies)['morning'];
 
-// The street and the park keep their own colors under the light of the hour.
-const ground = {
-  plaster: '#e6d3b3',
-  plasterShade: '#b99f86',
-  brick: '#c98567',
-  brickShade: '#93604f',
-  concrete: '#cfc9bd',
-  concreteShade: '#8f8d8b',
-  road: '#5d6370',
-  roadLine: '#e9dfb4',
-  grass: '#8cc06a',
-  grassShade: '#74ab5c',
-  path: '#e3cb9d',
-  leafSun: '#7cb657',
-  leaf: '#4d8f4c',
-  leafShade: '#2f6a45',
-  trunk: '#6d4a39',
-  steel: '#4a4f5c',
-};
-export type Tone = keyof Sky | keyof typeof ground;
+export type Tone = keyof Sky;
 export type Colors = Record<Tone, Rgb>;
-export const tones = [
-  ...Object.keys(skies.morning),
-  ...Object.keys(ground),
-] as Tone[];
 
 const lit = ([r, g, b]: Rgb, light: Rgb): Rgb => [
   (r * light[0]) / 255,
   (g * light[1]) / 255,
   (b * light[2]) / 255,
 ];
-const inks = Object.entries(ground).map(
-  ([tone, hex]) => [tone, rgb(hex)] as const,
-);
 const times = (
   [
     [0, 'evening'],
@@ -170,22 +129,42 @@ const times = (
   ),
 }));
 
-/** Every color of the scene at an hour from 0 to 24. */
-export function colorsAt(hour: number): Colors {
+// Clouds gray everything out, whatever the hour.
+const storm: Partial<Record<Tone, Rgb>> = {
+  skyTop: rgb('#66727f'),
+  skyMiddle: rgb('#87929b'),
+  skyLow: rgb('#a5adb0'),
+  cloud: rgb('#7c8690'),
+  cloudShade: rgb('#5d6771'),
+  light: rgb('#aab4bf'),
+};
+const grayest = rgb('#8a959f');
+
+/** The colors of the sky and its light at an hour from 0 to 24, in dry or wet weather. */
+export function colorsAt(hour: number, rain = 0): Colors {
   const next = times.findIndex((time) => time.hour > hour);
   const from = times[next - 1];
   const to = times[next];
   const amount = (hour - from.hour) / (to.hour - from.hour);
-  const sky = from.sky.map(
+  const clear = from.sky.map(
     ([tone, color], i) => [tone, blend(color, to.sky[i][1], amount)] as const,
   );
-  const light = sky.find(([tone]) => tone === 'light')![1];
-  return Object.fromEntries([
-    ...sky,
-    ...inks.map(([tone, color]) => [tone, lit(color, light)] as const),
-  ]) as Colors;
+  const sun = clear.find(([tone]) => tone === 'light')![1];
+  const sky = clear.map(
+    ([tone, color]) =>
+      [
+        tone,
+        rain
+          ? blend(
+              color,
+              lit(storm[tone as Tone] ?? blend(color, grayest, 0.6), sun),
+              rain * 0.8,
+            )
+          : color,
+      ] as const,
+  );
+  return Object.fromEntries(sky) as Colors;
 }
-export { lit };
 
 /** 0 in daylight and 1 at night, for stars and lamps. */
 export const darkness = curve([
@@ -194,3 +173,20 @@ export const darkness = curve([
   [17.6, 0],
   [18.9, 1],
 ]);
+
+/** The share of windows with a light on */
+export const awake = curve([
+  [0, 0.34],
+  [3, 0.16],
+  [5, 0.22],
+  [6.3, 0],
+  [17, 0],
+  [19, 0.56],
+  [22, 0.56],
+  [24, 0.34],
+]);
+
+/** The path of the sun or moon. Both are outside 0 to 1 while they are down. */
+export const sunPath = (hour: number) => (hour - 5.4) / (18.4 - 5.4);
+export const moonPath = (hour: number) =>
+  ((hour < 12 ? hour + 24 : hour) - 18.6) / (29.2 - 18.6);

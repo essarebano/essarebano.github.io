@@ -43,29 +43,46 @@ Tiled windows use registry order, so switching focus leaves their positions stab
 
 ## Live wallpaper
 
-The desktop shows pixel art of Metro Manila. The owner asked for it on 23 December 2026 to replace the coastal landscape. It is drawn on a 480 × 270 canvas at 12 frames a second with no image files. The canvas is decorative and hidden from assistive technology.
+The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
 
-A day lasts three minutes. Sunrise, morning, afternoon, sunset and evening take 36 seconds each. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
+Settings has a remembered choice between 3D, the default, and 2D. Both draw the same moment of the same city from one list of boxes. The desktop never waits for 3D. A device without a graphics card, a lost graphics context or a slow start brings back the 2D picture. The 3D camera drifts slightly.
+
+A day lasts five minutes. Sunrise, morning, afternoon, sunset and evening take one minute each. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
 
 | Hour | On the street |
 | --- | --- |
 | Sunrise | Sweepers, the first joggers, taho vendors and the coffee stall |
-| Morning | Rush hour, students, office workers, picnics, a road crew and builders at the crane |
-| Afternoon | Light traffic, the juice stand, ice cream, and joggers and picnics again once it cools |
+| Morning | Rush hour, students, office workers, picnics and builders at the crane |
+| Afternoon | Umbrellas under the noon sun, the juice stand, shoppers, and joggers and picnics again once it cools |
 | Sunset | Rush hour, students and office workers going home, barbecue and street food |
-| Evening | Lit windows, billboards, headlights, busy sidewalks and all four stalls |
+| Evening | Lit windows, billboards, headlights, busy sidewalks, basketball and videoke in the settlement |
 
-Jeepneys, buses, taxis, tricycles and motorcycles keep to the right and never overlap within a lane. Traffic enforcers appear when the avenue fills. Some people push a dog in a baby stroller. A security guard always patrols the lawn, so nobody flies a kite.
+| Event | What happens |
+| --- | --- |
+| Roadworks, three days | An overloaded truck cracks a slab and a bus breaks it. A crew closes the lane, drivers merge and a new slab stays behind. |
+| Concert | Crews build a stage on the lawn in the morning. The show fills the evening. |
+| Marathon | The start arch goes up in the afternoon. The race starts at midnight and closes the near lanes until after sunrise. |
+| Fiesta | A parade with a band, dancers and giants closes the near lanes in the afternoon. |
+| Car-Free Sunday | People walk, run and cycle on the avenue from 6:00 to 10:00. |
+| Rain | Umbrellas and raincoats come out, some people run with a bag overhead, and the avenue floods. |
+| Christmas season | Lanterns, a tree and carolers show from September to 10 January by the visitor’s clock. |
+
+A big event comes about every other day. Small encounters, such as a loose dog or a jeepney that breaks down, fill the days between. Each visit gets different people, vehicles and events.
+
+Traffic keeps to the right and never overlaps within a lane. Motorcycles squeeze between the lanes and wait at the front. In heavy traffic the lights only blink. Four enforcers let one lane at a time pour through the crossing, which Filipinos call *buhos*, and then let people cross. Some people push a dog in a baby stroller. A guard always patrols the lawn, so nobody flies a kite.
 
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
-| `Wallpaper.tsx` | Runs the clock and copies each frame to the canvas |
-| `wallpaper/palette.ts` | Parts of the day and colors for each hour |
-| `wallpaper/life.ts` | Opening hours, traffic and people in motion, without pixels |
-| `wallpaper/people.ts` | Who walks by at each hour and what they wear |
-| `wallpaper/city.ts`, `sprites.ts`, `scene.ts` | Buildings and park, small pictures as text, and the finished frame |
+| `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and copies each frame to the canvas |
+| `wallpaper/calendar.ts` | Hours, events, weather and what they mean for the street |
+| `wallpaper/life.ts` | Traffic, enforcers and people in motion, without pictures |
+| `wallpaper/list.ts` | The shared list of boxes, lights and leaves |
+| `wallpaper/makati.ts`, `homes.ts` | The city, the village and the settlement |
+| `wallpaper/world.ts`, `events.ts`, `props.ts`, `people.ts`, `vehicles.ts` | Everything that moves or changes |
+| `wallpaper/palette.ts`, `sky.ts` | Colors for each hour and the sky |
+| `wallpaper/flat.ts`, `solid.ts` | The 2D picture and the 3D picture. Only `solid.ts` loads three.js. |
 
-Reduce motion shows one still picture for each theme. The wallpaper also stops while the page is hidden or a full-size window covers it. Run `node --test tests/desktop/*.test.mjs` and `pnpm test tests/e2e/wallpaper.spec.ts` after a change.
+Reduce motion shows one still picture for each theme. The wallpaper also stops while the page is hidden or a full-size window covers it. Run `node --test tests/desktop/*.test.mjs` and `pnpm test tests/e2e/wallpaper.spec.ts tests/e2e/budget.spec.ts` after a change. The tests draw 3D in software, so check its speed on a real device.
 
 ## Window motion
 

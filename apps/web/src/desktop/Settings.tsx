@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Button, FieldRow } from '@portfolio/ui';
-import type { Preferences } from './storage';
+import type { Preferences, WallpaperView } from './storage';
 
 export function Settings({
   preferences,
   change,
+  wallpaper,
+  changeWallpaper,
   reset,
   resetting,
 }: {
   preferences: Preferences;
   change: (preferences: Preferences) => void;
+  wallpaper: WallpaperView;
+  changeWallpaper: (view: WallpaperView) => void;
   reset: () => Promise<string>;
   resetting: boolean;
 }) {
@@ -28,6 +32,17 @@ export function Settings({
         >
           <option value="light">Light</option>
           <option value="dark">Dark</option>
+        </select>
+      </FieldRow>
+      <FieldRow label="Wallpaper">
+        <select
+          value={wallpaper}
+          onChange={(event) =>
+            changeWallpaper(event.currentTarget.value === '2d' ? '2d' : '3d')
+          }
+        >
+          <option value="3d">3D pixel art</option>
+          <option value="2d">2D pixel art</option>
         </select>
       </FieldRow>
       <FieldRow label="Desktop window layout">

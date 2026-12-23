@@ -1,0 +1,757 @@
+import {
+  createCalendar,
+  heat,
+  momentAt,
+  rainfall,
+  rulesFor,
+  type Calendar,
+} from './calendar.ts';
+import {
+  chase,
+  drawCarFree,
+  drawChristmas,
+  drawConcert,
+  drawEncounters,
+  drawFiesta,
+  drawFlood,
+  drawMarathon,
+  drawRain,
+  drawRoadwork,
+} from './events.ts';
+import { drawHomes } from './homes.ts';
+import {
+  createLife,
+  picnics,
+  placeOf,
+  stallHours,
+  sweepers,
+  traffic,
+  walkers,
+  working,
+} from './life.ts';
+import { chance, createList, packed, wrap } from './list.ts';
+import {
+  ayala,
+  billboards,
+  buildCity,
+  busStops,
+  cafe,
+  crane,
+  crossing,
+  lampPosts,
+  mall,
+  mallFront,
+  market,
+  railway,
+} from './makati.ts';
+import { colorsAt, darkness } from './palette.ts';
+import {
+  drawGear,
+  coverOf,
+  drawPerson,
+  look,
+  type Look,
+  type Pose,
+  type Role,
+} from './people.ts';
+import {
+  amber,
+  beam,
+  black,
+  drawStall,
+  neon,
+  orange,
+  red,
+  steel,
+  steps,
+  navy,
+  white,
+  wood,
+  write,
+  yellow,
+  type Now,
+} from './props.ts';
+import { drawVehicle, type Vehicle } from './vehicles.ts';
+
+/** Picnic blankets on the lawn */
+const groups = [
+  { x: 92, z: -96, order: 0.1 },
+  { x: 142, z: -70, order: 0.25 },
+  { x: 196, z: -92, order: 0.05 },
+  { x: 84, z: -44, order: 0.35 },
+  { x: 168, z: -36, order: 0.15 },
+  { x: 216, z: -48, order: 0.3 },
+];
+const stalls = [
+  { kind: 'coffee', x: 60, z: -126 },
+  { kind: 'juice', x: 108, z: -126 },
+  { kind: 'barbecue', x: 268, z: -126 },
+  { kind: 'streetFood', x: 304, z: -126 },
+] as const;
+const tents = ['#d8433b', '#2f7fc4', '#f0c63f', '#3fa866', '#e87fb0'].map(
+  packed,
+);
+
+/** Makati at any moment, as a list of boxes for either picture to draw. */
+export function createWorld({
+  seed = 1,
+  festive = false,
+  calendar = createCalendar(seed),
+}: { seed?: number; festive?: boolean; calendar?: Calendar } = {}) {
+  const city = createList();
+  buildCity(city);
+  const life = createLife(seed);
+  const list = createList();
+  // People keep their clothes, so choose them once.
+  const wardrobe = new Map<string, Look>();
+  function dressed(role: Role, who: number) {
+    const key = role + who;
+    let found = wardrobe.get(key);
+    if (!found) {
+      if (wardrobe.size > 1500) wardrobe.clear();
+      wardrobe.set(key, (found = look(role, who, festive)));
+    }
+    return found;
+  }
+
+  function drawMovers(now: Now) {
+    const { moment, seconds, dark, rain, person, cover } = now;
+    for (const lane of life.lanes)
+      for (const mover of lane.movers) {
+        const { kind, along, long, braking, stalled, shift } = mover;
+        const place = placeOf(lane, along + long / 2);
+        if (lane.use === 'drive' || lane.use === 'filter') {
+          if (place.z < -900) continue;
+          place.z += shift;
+          drawVehicle(list, kind as Vehicle, mover.seed, place, {
+            dark,
+            braking,
+            seconds,
+            hazard: stalled,
+            wet: rain > 0.3,
+          });
+          if (stalled) {
+            // Smoke over a vehicle that will not start
+            list.at(place.x + long / 2 - 6, 8, place.z);
+            for (let puff = 0; puff < 8; puff++) {
+              const age = wrap(seconds * 0.5 + puff / 8, 1);
+              const size = 1.4 + age * 5;
+              list.box(
+                Math.sin(age * 6 + puff) * 3,
+                age * 28,
+                0,
+                size,
+                size,
+                size,
+                packed('#b9bcc0'),
+              );
+            }
+          }
+          continue;
+        }
+        const role = kind as Role;
+        const over = cover(role, mover.seed);
+        const quick =
+          role === 'runner' ||
+          role === 'jogger' ||
+          over === 'bag' ||
+          lane.use === 'cross';
+        const pose: Pose = role === 'cyclist' ? 'ride' : quick ? 'run' : 'walk';
+        const phase = along / (quick ? 13 : 7);
+        drawPerson(
+          list,
+          dressed(role, mover.seed),
+          place,
+          pose,
+          phase,
+          over,
+          mover.seed,
+        );
+        if (
+          ['dogStroller', 'dogWalker', 'taho', 'cyclist', 'sweeper'].includes(
+            role,
+          )
+        )
+          drawGear(
+            list,
+            role,
+            dressed(role, mover.seed),
+            place,
+            mover.seed,
+            phase,
+          );
+      }
+    // Sweepers work along the curb.
+    const cleaning = sweepers(moment.clock);
+    for (let i = 0; i < 4 * cleaning; i++) {
+      const place = { x: wrap(30 + i * 110 + seconds * 3, 440), y: 1, z: -172 };
+      person('sweeper', i + 40, place, 'walk', steps(seconds, i, 0.8));
+      drawGear(
+        list,
+        'sweeper',
+        dressed('sweeper', i + 40),
+        place,
+        i,
+        steps(seconds, i, 0.8),
+      );
+    }
+  }
+
+  function drawTrains({ seconds, dark }: Now) {
+    railway.tracks.forEach((x, i) => {
+      // Each train slows into the station, waits and leaves.
+      const age = wrap(seconds + i * 13, 26) / 26;
+      const ease = (from: number, to: number) => {
+        const share = Math.min(1, Math.max(0, (age - from) / (to - from)));
+        return share;
+      };
+      const inward = 1 - (1 - ease(0, 0.38)) ** 2;
+      const outward = ease(0.58, 1) ** 2;
+      const travel = -900 + inward * 960 + outward * 1000;
+      const z = i ? -300 - travel : -420 + travel;
+      for (let car = 0; car < 3; car++) {
+        const at = z + (car - 1) * 56;
+        if (at < -1000 || at > 260) continue;
+        list.at(x, railway.height + 1, at, 3);
+        const lit = 0.15 + dark * 0.85;
+        list.box(0, 0.6, 0, 54, 4.4, 10.4, white);
+        list.box(0, 2, 0, 54.3, 1.4, 10.7, packed('#2f6fb8'));
+        list.box(
+          0,
+          5,
+          0,
+          53,
+          4,
+          10.2,
+          dark > 0.2 ? packed('#ffe2a4') : packed('#3a5266'),
+          dark * lit,
+        );
+        for (let door = -2; door <= 2; door++)
+          list.box(door * 11, 1, 0, 3, 8.4, 10.8, packed('#d5dade'));
+        list.box(0, 9, 0, 54, 1.8, 10, packed('#e4e8ea'));
+        for (const vent of [-14, 14])
+          list.box(vent, 10.8, 0, 14, 1.4, 6, steel);
+        if (car === 1) list.box(0, 12.2, 0, 3, 1, 9, black);
+        if (car === (i ? 0 : 2))
+          list.box(i ? -27.3 : 27.3, 3, 0, 0.8, 1.6, 7, beam, 0.4 + dark * 0.6);
+      }
+      list.at(0, 0, 0);
+      for (let window = -2; window <= 2; window++)
+        list.light(
+          x + (i ? 8 : -8),
+          railway.height + 2,
+          z + window * 30,
+          16,
+          amber,
+          dark * 0.35,
+        );
+    });
+  }
+
+  function drawStreet(now: Now) {
+    const { moment, seconds, dark, rain, person } = now;
+    const { clock: hour } = moment;
+    const rules = rulesFor(moment);
+    list.at(0, 0, 0);
+    if (dark > 0)
+      for (const x of lampPosts)
+        for (const z of [-185, -253])
+          list.box(x, 20.8, z, 2.4, 1, 4, beam, dark);
+
+    // Signs change every few seconds.
+    billboards.forEach(({ x, y, z, long, tall }, id) => {
+      const show = Math.floor(seconds / 5 + id * 1.7);
+      const color = neon[show % 4];
+      const lit = 0.35 + dark * 0.65;
+      list.at(x, y, z);
+      list.box(0, -1, -0.6, long + 2, tall + 2, 1.2, black);
+      list.box(0, 0, 0.3, long, tall, 1, color, lit);
+      const beat = wrap(seconds + id, 5) / 5;
+      const pop = neon[(show + 2) % 4];
+      if (show % 3 === 0)
+        for (let i = 0; i < 4; i++)
+          list.box(
+            -long * 0.36 + i * long * 0.24,
+            1.5,
+            1,
+            long * 0.14,
+            tall * (0.25 + 0.5 * Math.abs(Math.sin(beat * 6 + i))),
+            0.8,
+            pop,
+            lit,
+          );
+      else if (show % 3 === 1) {
+        list.box(
+          -long * 0.2,
+          tall * 0.25,
+          1,
+          tall * 0.5,
+          tall * 0.5,
+          0.8,
+          white,
+          lit,
+        );
+        for (let i = 0; i < 3; i++)
+          list.box(
+            long * 0.22,
+            tall * (0.3 + i * 0.18),
+            1,
+            long * 0.3 * Math.min(1, beat * 4 - i * 0.6 + 0.2),
+            1.6,
+            0.8,
+            black,
+            0,
+          );
+      } else {
+        list.box(
+          (beat - 0.5) * long * 0.7,
+          tall * 0.2,
+          1,
+          long * 0.22,
+          tall * 0.6,
+          0.8,
+          white,
+          lit,
+        );
+        list.box(0, 1.4, 1, long * 0.8, 1.4, 0.8, pop, lit);
+      }
+      list.light(0, -y + 0.4, 18, 24, color, dark * 0.5);
+    });
+
+    // Names on the mall and the station, lit after dark
+    const bright = 0.25 + dark * 0.75;
+    list.at(mall.x + 17, 44, mallFront + 1);
+    list.box(0, 0, 0, 46, 14, 1.4, navy);
+    write(now, 'MALL', mall.x + 17, 56, mallFront + 2, yellow, 2.2, bright);
+    list.at(railway.sign, railway.height + 13, railway.to + 1);
+    list.box(0, 0, 0, 44, 18, 1.4, navy);
+    list.box(0, 0, 0.4, 44, 2, 1.4, yellow, bright);
+    write(
+      now,
+      'MRT',
+      railway.sign,
+      railway.height + 29.6,
+      railway.to + 2,
+      white,
+      2.4,
+      bright,
+    );
+    list.at(mall.door, 1, mallFront + 9);
+    list.light(0, 0, 4, 24, amber, dark * 0.9);
+    const sale = tents[Math.floor(seconds / 6) % 5];
+    for (const side of [-15, 15]) {
+      list.box(
+        side,
+        14 + Math.sin(seconds * 2 + side) * 0.2,
+        -5,
+        5,
+        20,
+        0.8,
+        sale,
+      );
+      list.box(side, 24, -4.6, 3, 3, 0.8, white, bright);
+    }
+    if (hour > 9 && hour < 22)
+      person('guard', 9, {
+        x: mall.door + 9,
+        y: 1,
+        z: mallFront + 9,
+        heading: 3,
+      });
+
+    // Traffic lights at the crossing
+    const stop = life.crossing();
+    const { directed, lane: poured } = life.enforcers();
+    const manned = directed && !rules.closed.length;
+    // The lights only blink while enforcers direct the crossing.
+    const blink = seconds % 1 < 0.5 ? 1 : 0;
+    for (const [x, z] of [
+      [crossing - 15, -183],
+      [crossing + 15, -255],
+    ]) {
+      list.at(x, 0, z);
+      list.box(0, 0, 0, 1, 15, 1, black);
+      list.box(0, 13, 0, 2.6, 7, 2.6, black);
+      list.box(0, 17.4, 1.2, 1.8, 1.8, 0.8, red, stop && !manned ? 1 : 0);
+      list.box(0, 15.7, 1.2, 1.8, 1.5, 0.8, amber, manned ? blink : 0);
+      list.box(
+        0,
+        14,
+        1.2,
+        1.8,
+        1.8,
+        0.8,
+        packed('#3fd07a'),
+        stop || manned ? 0 : 1,
+      );
+      list.light(
+        0,
+        16,
+        1,
+        7,
+        manned ? amber : stop ? red : packed('#3fd07a'),
+        (0.25 + dark * 0.5) * (manned ? blink : 1),
+      );
+    }
+
+    // The flag flies through the day.
+    if (hour > 6 && hour < 18)
+      for (let i = 0; i < 9; i++) {
+        const y = 40 + Math.sin(seconds * 4 - i * 0.7) * 0.18 * i;
+        list.at(
+          159 + i * 2,
+          y,
+          -128 + Math.sin(seconds * 3 - i * 0.6) * 0.3 * i,
+        );
+        list.box(1, 5, 0, 2.1, 5, 0.7, packed('#2456b8'));
+        list.box(1, 0, 0, 2.1, 5, 0.7, packed('#cf2f3c'));
+        if (i < 5)
+          list.box(1, 5 - (4 - i), 0.2, 2.1, (5 - i) * 2 - 1, 0.7, white);
+        if (i === 1) list.box(1, 4.2, 0.6, 1.8, 1.8, 0.7, yellow);
+      }
+
+    // Builders and the crane of the unfinished tower
+    const busy = working(hour) * (1 - rain);
+    const slew = Math.sin(seconds * 0.08) * (busy > 0 ? 1 : 0.2);
+    list.at(crane.x, crane.y, crane.z);
+    for (let i = 0; i < 8; i++)
+      list.box(0, i * 5, 0, 3, 4, 3, i % 2 ? yellow : orange);
+    list.box(0, 40, 0, 5, 5, 5, yellow);
+    for (let i = -4; i < 13; i++)
+      list.box(
+        Math.cos(slew * 1.1) * i * 5,
+        45 + (i % 2) * 0.6,
+        Math.sin(slew * 1.1) * i * 5,
+        5,
+        1.8,
+        2.4,
+        i % 2 ? yellow : orange,
+      );
+    const reach = 34 + Math.sin(seconds * 0.11) * 16;
+    const drop = 26 + Math.sin(seconds * 0.17) * 12;
+    list.box(
+      Math.cos(slew * 1.1) * reach,
+      45 - drop,
+      Math.sin(slew * 1.1) * reach,
+      0.6,
+      drop,
+      0.6,
+      black,
+    );
+    list.box(
+      Math.cos(slew * 1.1) * reach,
+      42 - drop,
+      Math.sin(slew * 1.1) * reach,
+      9,
+      2.4,
+      3,
+      steel,
+    );
+    if (dark > 0 && wrap(seconds, 1.6) < 0.8) {
+      list.box(0, 46.8, 0, 2, 2, 2, red, 1);
+      list.at(56, 230, -300);
+      list.box(0, 0, 0, 2.6, 2.4, 2.6, red, 1);
+    }
+    for (let i = 0; i < 5 * busy; i++)
+      person(
+        'builder',
+        i + 60,
+        {
+          x: 394 + i * 8 + Math.sin(seconds * 0.4 + i) * 3,
+          y: 39.6 + (i % 3) * 27,
+          z: -386,
+          heading: 3,
+        },
+        'walk',
+        steps(seconds, i, 0.7),
+      );
+
+    // In heavy traffic, each lane has an enforcer. One lets a lane pour through
+    // while the others hold theirs.
+    if (manned)
+      for (const [id, z] of [-252, -224, -214, -186].entries()) {
+        const go = poured === id;
+        const x = crossing + (id < 2 ? 11 : -11);
+        // They stand on a painted box to be seen.
+        list.at(x, 0, z);
+        list.box(0, 0, 0, 5, 1.6, 5, white);
+        list.box(0, 1.6, 0, 5, 1.8, 5, red);
+        person(
+          'enforcer',
+          id + 20,
+          { x, y: 3.4, z, heading: id < 2 ? 0 : 1 },
+          go ? 'direct' : 'halt',
+          seconds * (go ? 1.3 : 0),
+        );
+      }
+    // Others help along the avenue.
+    if (traffic(hour) > 0.7 || rules.block || rules.closed.length)
+      for (const [i, place] of [
+        ...(manned
+          ? []
+          : [{ x: crossing + 26, y: 1, z: ayala.median, heading: 3 as const }]),
+        { x: 440, y: 1, z: -184, heading: 1 as const },
+        ...(rules.block
+          ? [{ x: 240, y: 0, z: -200, heading: 1 as const }]
+          : []),
+      ].entries())
+        person(
+          'enforcer',
+          i + 5,
+          place,
+          Math.sin(seconds * 1.3 + i) > -0.2 ? 'cheer' : 'stand',
+          seconds * 0.6,
+        );
+
+    // People wait for buses and jeepneys, and for the train.
+    const waiting = walkers(hour) * rules.crowd;
+    for (let i = 0; i < 16 * waiting; i++)
+      person(
+        (['office', 'student', 'casual', 'nurse'] as const)[i % 4],
+        i + 510,
+        {
+          x: busStops.avenue - 56 + i * 3.4,
+          y: 1,
+          z: -183 + (i % 3) * 2.4,
+          heading: i % 3 ? 3 : 1,
+        },
+      );
+    for (let i = 0; i < 22 * waiting; i++)
+      person((['office', 'casual', 'student'] as const)[i % 3], i + 540, {
+        x: 447 + (i % 2) * 3,
+        y: 1.2,
+        z: -112 + i * 4,
+        heading: 0,
+      });
+    for (let i = 0; i < 28 * waiting; i++) {
+      const side = i % 2;
+      person((['office', 'casual', 'student'] as const)[i % 3], i + 570, {
+        x: side ? 535 : 495,
+        y: railway.height + 2,
+        z: -410 + i * 4.6,
+        heading: side ? 1 : 0,
+      });
+    }
+
+    // Coffee and lunch under the umbrellas
+    for (const [i, { x, z }] of cafe.entries())
+      for (const side of [-1, 1])
+        if (chance(i * 5 + side + Math.floor(hour)) < waiting * 1.2)
+          person(
+            side > 0 ? 'office' : 'casual',
+            i * 2 + side + 690,
+            { x: x + side * 6, y: 1, z: z + 2, heading: side > 0 ? 1 : 0 },
+            'sit',
+          );
+    list.at(0, 0, 0);
+    for (const { x, z } of cafe) list.light(x, 1, z + 4, 17, amber, dark * 0.5);
+
+    // The food market on the side street
+    const open = Math.min(1, waiting * 1.5);
+    for (let i = 0; i < 9; i++) {
+      const z = -286 - i * 20;
+      const side = i % 2;
+      const x = side ? market.right - 9 : market.left + 5;
+      const cloth = tents[i % 5];
+      list.at(x, 0.4, z);
+      for (const px of [-6, 6])
+        for (const pz of [-5, 5]) list.box(px, 0, pz, 0.7, 10, 0.7, steel);
+      list.box(0, 10, 0, 15, 1.4, 13, cloth);
+      list.box(0, 11.4, 0, 10, 1.6, 8.6, white);
+      list.box(0, 13, 0, 5, 1.4, 4.6, cloth);
+      if (open < 0.15) continue;
+      list.box(0, 0, 2, 12, 4.4, 4, wood);
+      for (let good = 0; good < 5; good++)
+        list.box(
+          -4.6 + good * 2.3,
+          4.4,
+          2,
+          1.7,
+          1.4,
+          2.4,
+          tents[(good + i) % 5],
+        );
+      list.light(0, 1, 5, 15, amber, dark * 0.75 * open);
+      person('casual', i + 640, { x, y: 0.4, z: z - 2.4, heading: 3 });
+    }
+  }
+
+  function drawPark(now: Now) {
+    const { moment, seconds, dark, rain, person } = now;
+    const { clock: hour, plan } = moment;
+    const rules = rulesFor(moment);
+    for (const { kind, x, z } of stalls) {
+      // The stage needs the lawn behind the first two carts.
+      const place = plan.event === 'concert' && x < 200 ? x - 88 : x;
+      const open = stallHours[kind](hour) * (kind === 'juice' ? 1 - rain : 1);
+      drawStall(now, kind, place, z, open);
+    }
+
+    const picnic = picnics(hour) * rules.picnics;
+    for (const [id, { x, z, order }] of groups.entries()) {
+      if (picnic <= order) continue;
+      list.at(x, 1, z);
+      for (let i = 0; i < 5; i++)
+        for (let j = 0; j < 3; j++)
+          list.box(
+            -8 + i * 4,
+            0,
+            -4 + j * 4,
+            4,
+            0.4,
+            4,
+            (i + j) % 2
+              ? white
+              : [red, packed('#3f8fd0'), packed('#3fa866')][id % 3],
+          );
+      list.box(-3, 0.4, 1, 4, 2.4, 3, packed('#c98f52'));
+      list.box(3, 0.4, -1, 3, 0.8, 3, white);
+      list.box(3, 1.2, -1, 2, 0.8, 2, orange);
+      list.box(6, 0.4, 2, 1.4, 2.4, 1.4, packed('#5fb0e0'));
+      for (const [i, [dx, dz, heading]] of (
+        [
+          [-9, -3, 0],
+          [-2, -7, 3],
+          [9, 2, 1],
+          [4, 7, 2],
+        ] as const
+      ).entries())
+        person(
+          i % 3 === 2 ? 'child' : 'casual',
+          id * 10 + i + 80,
+          { x: x + dx, y: 1, z: z + dz, heading },
+          'sit',
+        );
+    }
+
+    // Someone is always resting on a bench.
+    for (const [i, x] of [70, 150, 292].entries())
+      if (chance(i + Math.floor(hour)) > 0.4 && rain < 0.3 && dark < 0.9)
+        person(
+          i % 2 ? 'elder' : 'student',
+          i + 660,
+          { x: x + 2, y: 1.4, z: -149, heading: 3 },
+          'sit',
+        );
+
+    // Ice cream comes by in the afternoon.
+    if (hour > 13 && hour < 18 && rain < 0.3) {
+      list.at(236, 1, -114);
+      list.box(0, 1.6, 0, 13, 6, 6, white);
+      list.box(0, 3.4, 0, 13.3, 1.6, 6.3, red);
+      for (const x of [-3.6, 0, 3.6])
+        list.box(
+          x,
+          7.6,
+          0,
+          2.6,
+          2,
+          2.6,
+          [yellow, packed('#8a4fb0'), packed('#5b382a')][
+            Math.round((x + 3.6) / 3.6)
+          ],
+        );
+      for (const x of [-4, 4]) list.box(x, 0, 2.6, 3, 3, 1, black);
+      list.box(7, 6, 0, 0.6, 9, 0.6, steel);
+      list.box(6, 15, 0, 14, 1, 12, packed('#2f7fc4'));
+      person('casual', 671, { x: 246, y: 1, z: -114, heading: 1 });
+      for (let i = 0; i < 3; i++)
+        person('child', 672 + i, { x: 230 + i * 6, y: 1, z: -105, heading: 2 });
+    }
+
+    // The guard makes sure that nobody flies a kite.
+    if (chase(moment) === undefined) {
+      const round = wrap(seconds * 7, 480);
+      const back = round > 240;
+      person(
+        'guard',
+        2,
+        {
+          x: 60 + (back ? 480 - round : round),
+          y: 1,
+          z: -20,
+          heading: back ? 1 : 0,
+        },
+        'walk',
+        steps(seconds, 0),
+      );
+    }
+
+    // Lamps along the park path
+    for (let i = 0; i < 7; i++) {
+      const x = 30 + i * 50;
+      list.at(x, 1, paths);
+      list.box(0, 0, 0, 0.9, 9, 0.9, black);
+      list.box(0, 9, 0, 2.4, 2.4, 2.4, beam, dark);
+      list.light(0, 0.4, 3, 26, amber, dark * 0.65);
+    }
+  }
+  const paths = -131;
+
+  /** Describes one moment. The same list is used again for the next one. */
+  function draw(total: number, seconds: number) {
+    const moment = momentAt(calendar, total);
+    const rain = rainfall(moment);
+    const { clock: hour } = moment;
+    const dark = Math.max(darkness(hour), rain * 0.3);
+    const sun = heat(moment);
+    const cover: Now['cover'] = (role, who) => coverOf(role, who, rain, sun);
+    list.clear();
+    const now: Now = {
+      list,
+      moment,
+      seconds,
+      dark,
+      rain,
+      cover,
+      festive,
+      dressed,
+      person: (role, who, place, pose, phase) =>
+        drawPerson(
+          list,
+          dressed(role, who),
+          place,
+          pose,
+          phase,
+          // The station has a roof.
+          (place.y ?? 0) < 20 ? cover(role, who) : undefined,
+          who,
+        ),
+    };
+    drawStreet(now);
+    drawPark(now);
+    drawHomes(now);
+    drawTrains(now);
+    drawRoadwork(now, life.road.damage);
+    drawConcert(now);
+    drawMarathon(now);
+    drawFiesta(now);
+    drawCarFree(now);
+    drawChristmas(now);
+    drawFlood(now);
+    drawMovers(now);
+    drawEncounters(now);
+    drawRain(now);
+    list.at(0, 0, 0);
+    return {
+      moment,
+      list,
+      hour,
+      dark,
+      rain,
+      colors: colorsAt(hour, rain),
+      seconds,
+    };
+  }
+
+  return {
+    city,
+    draw,
+    life,
+    step: (seconds: number, total: number) =>
+      life.step(seconds, momentAt(calendar, total)),
+    settle: (total: number) => life.settle(momentAt(calendar, total)),
+  };
+}
+export type World = ReturnType<typeof createWorld>;
+export type View = ReturnType<World['draw']>;
