@@ -36,15 +36,15 @@ Some cloud containers include a different Chromium and block the download. Point
 
 | Event | Result |
 | --- | --- |
-| PR opened or updated | The `check` job installs from the lockfile, audits dependencies, then runs `pnpm check` and `pnpm test`. A new push cancels the older run. |
-| `check` fails in the browser tests | The run keeps a `playwright-report` artifact for 7 days, with a screenshot of each failure. Download it and run `pnpm exec playwright show-report <folder>`. |
-| Merge to `main` | The same checks run again. The tested build is saved to [Releases](https://github.com/essarebano/essarebano.github.io/releases) and waits for approval. See [Releasing](RELEASING.md). |
+| PR opened or updated | `fast` audits dependencies and runs `pnpm check`. `build` makes one build of the site and Storybook. Four `browser` jobs share the Playwright tests and all use that build. `check` passes only if every one of them passed. A new push cancels the older run. |
+| A `browser` job fails | The other three still finish. The run keeps a `playwright-report` artifact for each failed job for 7 days, with a screenshot of each failure. **Re-run failed jobs** repeats only that share on the same build. Download it and run `pnpm exec playwright show-report <folder>`. |
+| Merge to `main` | The same checks run again. The build that the browser tests used is saved to [Releases](https://github.com/essarebano/essarebano.github.io/releases) and waits for approval. See [Releasing](RELEASING.md). |
 
 Dependabot groups minor and patch updates into one PR each week. Storybook packages move together, and so do React packages. Upgrade the Node runtime, `.nvmrc` and `@types/node` together when changing major versions.
 
 ## The merge gate
 
-GitHub should require the `check` job from GitHub Actions on `main`, with branches up to date before merging. Keep the job free of path filters and failure overrides. If it is ever split, keep one unconditional job named `check` that depends on the rest.
+GitHub should require the `check` job from GitHub Actions on `main`, with branches up to date before merging. It depends on `fast`, `build` and `browser`, always runs, and fails unless all three succeeded. GitHub counts a skipped job as passing, so add any new job to both its `needs` and its first step. Keep these jobs free of path filters and failure overrides.
 
 Set this under **Settings → Rules → Rulesets → main-2 → Require status checks to pass**. The name must match exactly. On 22 December 2026 the ruleset required a check called `Github Actions`, which no job reports, so passing PRs still showed as blocked. Replace that entry with `check`.
 
