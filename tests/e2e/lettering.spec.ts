@@ -288,7 +288,27 @@ test('late lettering moves nothing on the page', async ({ page }) => {
 test('the missing page draws its lettering, because its policy allows no font', async ({
   page,
 }) => {
+  const refused: string[] = [];
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  await page.exposeFunction('refuse', (kind: string) => refused.push(kind));
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (event) =>
+      (window as unknown as { refuse: (kind: string) => void }).refuse(
+        event.effectiveDirective,
+      ),
+    ),
+  );
+  page.on('console', (message) => {
+    if (/font/i.test(message.text())) refused.push(message.text());
+  });
   await page.goto('/missing');
+  // Asking for any lettering here would be refused, so no face is declared.
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.size)).toBe(0);
+  await page.waitForLoadState('networkidle');
+  expect(refused.filter((kind) => /font|style/.test(kind))).toEqual([]);
+  expect(asked.filter((url) => url.includes('/fonts/'))).toEqual([]);
   await expect(
     page.getByRole('banner').getByRole('img', { name: 'Essa’s desktop' }),
   ).toBeVisible();

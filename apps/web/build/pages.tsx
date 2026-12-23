@@ -10,6 +10,7 @@ import {
   lettering,
   pageMeta,
   personData,
+  plainTokens,
   robots,
   sitemap,
   tokens,
@@ -150,6 +151,7 @@ export function portfolioPages(file: string): Plugin {
         ['sitemap.xml', sitemap(content)],
         ['robots.txt', robots],
         ['tokens.css', readFileSync(tokens)],
+        ['404-tokens.css', plainTokens()],
         ...(cv ? [[cv, readFileSync(beside(cv))] as const] : []),
       ] as const)
         this.emitFile({ type: 'asset', fileName, source });
@@ -169,6 +171,11 @@ export function portfolioPages(file: string): Plugin {
         if (path === '/tokens.css') {
           res.setHeader('Content-Type', 'text/css');
           res.end(readFileSync(tokens));
+          return;
+        }
+        if (path === '/404-tokens.css') {
+          res.setHeader('Content-Type', 'text/css');
+          res.end(plainTokens());
           return;
         }
         const page = pages.get(path.replace(/index\.html$/, ''));

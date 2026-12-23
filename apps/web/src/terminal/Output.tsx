@@ -316,8 +316,8 @@ export function CommandOutput({
     case 'contact':
       return (
         <p>
-          No email address or availability is published here yet. For now, the
-          public way to reach Essa is GitHub:{' '}
+          No email address, phone number or availability is published here yet.
+          For now, the public way to reach Essa is GitHub:{' '}
           <a href={github} target="_blank" rel="noopener noreferrer">
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>

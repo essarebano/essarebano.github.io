@@ -126,6 +126,29 @@ test('a mistake names its section, entry and field', () => {
     ['- Led', '- *Led*', job + ' › bold or italic marks'],
     ['- Led', '- [Led](https://example.com)', job + ' › a Markdown link'],
     ['- Led', '- `Led`', job + ' › code marks'],
+    ['- Led', '- ~~Led~~', job + ' › strikethrough or code marks'],
+    ['- Led', '- Led[^1]', job + ' › a footnote'],
+    ['- Led', '- un*frigging*led', job + ' › bold or italic marks'],
+    ['- Led', '- one—*two*—three', job + ' › bold or italic marks'],
+    ['- Led', '- - -\n- Led', job + ' › a rule, or an empty or nested bullet'],
+    ['- Led', '-\n- Led', job + ' › a rule, or an empty or nested bullet'],
+    // The next line continues this bullet, which would hide the backslash.
+    ['- Led', '- Led\\\n  and', job + ' › a backslash escape or line break'],
+    ...[
+      ['~~~js\ncode\n~~~', 'strikethrough or code marks'],
+      ['a | b\n--- | ---\n1 | 2', 'a quote, table or rule'],
+      ['a | b\n:-- | --:\n1 | 2', 'a quote, table or rule'],
+      ['a*b*c', 'bold or italic marks'],
+      ['one\\\ntwo', 'a backslash escape or line break'],
+      ['* * *', 'a rule, or an empty or nested bullet'],
+      ['_ _ _', 'a quote, table or rule'],
+      ['[^1]: Source', 'a footnote'],
+      ['[docs]: https://example.com', 'a Markdown link'],
+    ].map(([text, name]) => [
+      '\n#### ',
+      '\n' + text + '\n\n#### ',
+      'Projects › Imaginary atlas › ' + name,
+    ]),
     [
       '- Led',
       '- <!-- draft --> Led',
@@ -171,11 +194,20 @@ test('a mistake names its section, entry and field', () => {
       '### Portfolio OS',
       'Projects › Portfolio OS › Another page',
     ],
-    [
+    ...[
+      'Projects',
+      'portfolio os',
+      'Portfolio  OS',
+      'Terminal',
+      'desktop',
+      'The office',
+      'PROFILE',
+      'Page not found',
+    ].map((title) => [
       '### Imaginary atlas',
-      '### Projects',
-      'Projects › Projects › Another page',
-    ],
+      '### ' + title,
+      `Projects › ${title} › Another page already has this title`,
+    ]),
     [
       'Slug: portfolio-os',
       'Slug: other',
@@ -217,10 +249,39 @@ test('a mistake names its section, entry and field', () => {
     'snake_case_name',
     '3.5 years',
     'a [x] b',
+    '2*3*4 and 5 * x * y',
+    'C++ and C*',
+    '*.ts and src/*.js',
+    'a_b.ts, ~/notes and C:\\Users',
+    '$5–$10 | €20 - €30',
+    '~5 years, 50% - 60%',
+    'Rated 5* by 4* hotels',
   ])
     assert.ok(
       parseSample('Sampletongue', plain).Skills[0].skills[0] === plain,
       plain,
+    );
+});
+
+test('project titles can’t repeat the name of any page', () => {
+  const read = (path) =>
+    readFileSync(new URL('../../apps/web/' + path, import.meta.url), 'utf8');
+  const names = [
+    ...['index.html', 'desktop.html', 'terminal.html', 'public/404.html'].map(
+      (file) => /<title>(.*?) · /.exec(read(file))[1],
+    ),
+    ...[
+      ...read('src/portfolio/Article.tsx').matchAll(
+        /^  '\/[a-z]+\/': '(.+)',$/gm,
+      ),
+    ].map(([, title]) => title),
+  ];
+  assert.equal(names.length, 8);
+  for (const name of names)
+    assert.throws(
+      () => parseSample('### Imaginary atlas', '### ' + name),
+      /Another page already has this title/,
+      name,
     );
 });
 

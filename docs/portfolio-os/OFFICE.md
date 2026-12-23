@@ -59,7 +59,7 @@ Notes include these two, the corkboard, the wall clock and the calendar. They st
 
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open and close it. An open bag shows its contents and the way to the Profile. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open it. A note shows its contents and the way to the Profile, and the bag closes when the note does. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
 
 ### The racing game
 

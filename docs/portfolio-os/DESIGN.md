@@ -4,7 +4,7 @@ One site with four settings. The office is a warm pixel-art room. Login and the 
 
 ## Foundation
 
-[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages and the missing page. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it, and that no other stylesheet sets its own. Drawings are the exception: the office sky, the landscape, Dedenne and Terminal’s themes.
+[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages, and without the font faces to `/404-tokens.css` for the missing page, whose policy refuses fonts. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it, and that no other stylesheet sets its own. Drawings are the exception: the office sky, the landscape, Dedenne and Terminal’s themes.
 
 | Palette | Used by | Character |
 | --- | --- | --- |
