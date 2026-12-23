@@ -12,6 +12,12 @@ export type Event =
   'ordinary' | 'concert' | 'marathon' | 'roadwork' | 'fiesta' | 'carfree';
 export type Encounter = 'dog' | 'balloon' | 'selfie' | 'breakdown';
 
+interface Shower {
+  from: number;
+  to: number;
+  heavy?: boolean;
+}
+
 export interface Plan {
   event: Event;
   /** Days since the event began. Roadworks go on for several. */
@@ -20,8 +26,11 @@ export interface Plan {
   before: Event;
   /** The pavement shows a new slab after the first repair. */
   patched: boolean;
-  /** A shower, or weather that the visitor chose and that never changes */
-  rain?: { from: number; to: number } | 'always' | 'flood';
+  /**
+   * A shower, or weather that the visitor chose and that never changes. Every
+   * shower leaves puddles, but only a heavy one floods the streets.
+   */
+  rain?: Shower | 'always' | 'flood';
   /** Small surprises, by the hour they begin */
   encounters: { kind: Encounter; at: number }[];
 }
@@ -98,7 +107,7 @@ export function createCalendar(seed: number) {
     return latest;
   }
 
-  function surprises(event: Event, rain?: { from: number; to: number }) {
+  function surprises(event: Event, rain?: Shower) {
     const kinds: Encounter[] = ['dog', 'balloon', 'selfie'];
     // A stalled jeepney needs every lane open.
     if (event === 'ordinary') kinds.push('breakdown');
@@ -129,7 +138,10 @@ export function createCalendar(seed: number) {
         const rain =
           yesterday.event === 'marathon' && shower === showers[0]
             ? undefined
-            : shower;
+            : shower && {
+                ...shower,
+                heavy: chance(seed * 3.1 + plans.length * 7.7) < 0.5,
+              };
         plans.push({
           event,
           stage,
@@ -288,8 +300,9 @@ export function rainfall(moment: Moment) {
   const { rain } = moment.plan;
   if (!rain) return 0;
   if (typeof rain === 'string') return 1;
-  return clamp(
-    Math.min(since(moment, rain.from) / 5, -since(moment, rain.to) / 5),
+  return Math.min(
+    rain.heavy ? 1 : 0.75,
+    clamp(Math.min(since(moment, rain.from) / 5, -since(moment, rain.to) / 5)),
   );
 }
 /** How hard the sun beats down around noon, from 0 to 1 */
@@ -300,18 +313,34 @@ export function heat(moment: Moment) {
     (1 - clamp(rainfall(moment) * 3))
   );
 }
-/** Water gathers on the avenue while it rains and drains slowly after. */
-export function flood(moment: Moment) {
+/** Rises some seconds after the rain begins and falls slowly after it ends. */
+function gather(
+  moment: Moment,
+  [late, rise]: readonly [number, number],
+  [stay, fall]: readonly [number, number],
+) {
   const { rain } = moment.plan;
-  if (!rain) return 0;
-  if (typeof rain === 'string') return rain === 'flood' ? 1 : 0;
+  if (!rain || typeof rain === 'string') return rain ? 1 : 0;
   return clamp(
     Math.min(
-      (since(moment, rain.from) - 9) / 14,
-      1 - since(moment, rain.to) / 16,
+      (since(moment, rain.from) - late) / rise,
+      1 - (since(moment, rain.to) - stay) / fall,
     ),
   );
 }
+/** Only a heavy shower is too much for the drains. */
+export const isStorm = ({ plan: { rain } }: Moment) =>
+  rain === 'flood' || (typeof rain === 'object' && !!rain.heavy);
+/** How much of each puddle there is. They dry long after the rain. */
+export const puddles = (moment: Moment) => gather(moment, [2, 8], [4, 40]);
+/** Water gathers on the avenue while it rains and drains slowly after. */
+export const flood = (moment: Moment) =>
+  isStorm(moment) ? gather(moment, [9, 14], [0, 16]) : 0;
+/** The underpass is lower, so it fills sooner and stays under water longer. */
+export const underpass = (moment: Moment) =>
+  isStorm(moment) ? gather(moment, [6, 18], [4, 34]) : 0;
+/** Nobody drives into water this deep. */
+export const impassable = 0.06;
 
 /** The part of the near lane that the road crew closes, along X */
 export const repair = { from: 252, to: 348, hole: 300 };

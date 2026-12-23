@@ -21,6 +21,8 @@ export interface Position {
   y: number;
   z: number;
   heading: Heading;
+  /** What is left of the direction between two headings, in radians */
+  slant?: number;
 }
 /** Draws what someone brings along. It stays with them until they leave. */
 export type Prop = (at: Position, here: boolean) => void;
@@ -54,6 +56,8 @@ export interface Walker extends Position {
   /** To the left or right of others on the same way, from -1 to 1 */
   lean: number;
   way: Step[];
+  /** The direction that they face. It turns with every step. */
+  face?: number;
   state: 'aboard' | 'walk' | 'queue' | 'board' | 'post';
   /** Where they leave the picture */
   goal?: Door;
@@ -65,6 +69,10 @@ export interface Walker extends Position {
   prop?: Prop;
   key?: string;
   gone?: boolean;
+  /** Set out in a flood, with rolled trousers and the shoes in one hand */
+  barefoot?: boolean;
+  /** Has someone on their back who would rather stay dry */
+  carries?: boolean;
 }
 
 /** A bus, a jeepney or a train with its doors open */
@@ -85,6 +93,8 @@ export interface Street {
   shoppers: number;
   rain: number;
   sun: number;
+  /** Water on the avenue, from 0 to 1 */
+  flood: number;
   /** People may start to cross the avenue now */
   crossing: boolean;
   /** A race or a parade is in the way for a long time */
@@ -137,6 +147,12 @@ function flows(kind: DoorKind, street: Street, out: boolean) {
   }
 }
 
+const quarters = [
+  headings.right,
+  headings.near,
+  headings.left,
+  headings.away,
+] as const;
 /** Far enough to the side that no screen shows it */
 const outside = ({ x, z }: Position) => x < -185 || x > 860 || z > 78;
 const spotOf = ({ x, y, z }: Position): Spot => [x, y, z];
@@ -236,6 +252,9 @@ export function createCrowd(start = 1) {
       placeOfDoor(from),
       8.5 + chance(who + 0.4) * 4,
     );
+    one.barefoot = street.flood > 0.3 && chance(who + 0.47) < 0.6;
+    one.carries =
+      one.barefoot && role === 'casual' && chance(who + 0.93) < 0.14;
     people.push(one);
     if (riding) {
       one.state = 'aboard';
@@ -300,6 +319,8 @@ export function createCrowd(start = 1) {
       seat.here = true;
       one.state = 'post';
       Object.assign(one, place);
+      one.slant = place.slant ?? 0;
+      one.face = undefined;
     }
     return seat.here;
   }
@@ -334,6 +355,20 @@ export function createCrowd(start = 1) {
     leave(one, doorFor(one, !!cart, salt), street.barred);
   }
 
+  /** Turns someone toward where they are going, at the pace of a person */
+  function turn(one: Walker, dx: number, dz: number, seconds: number) {
+    if (Math.abs(dx) + Math.abs(dz) < 0.5) return;
+    const goal = Math.atan2(dz, dx);
+    const from = one.face ?? goal;
+    const apart = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+    const reach = seconds * 9;
+    const face = from + Math.max(-reach, Math.min(reach, apart));
+    one.face = face;
+    const quarter = Math.round(face / (Math.PI / 2));
+    one.heading = quarters[((quarter % 4) + 4) % 4];
+    one.slant = face - (quarter * Math.PI) / 2;
+  }
+
   /** Walks along the way. Returns whether there is nothing left of it. */
   function walk(one: Walker, seconds: number, street: Street) {
     const wet =
@@ -347,7 +382,7 @@ export function createCrowd(start = 1) {
       const dy = to.y - one.y;
       const dz = to.z - one.z;
       const long = Math.hypot(dx, dy, dz);
-      if (to.cross && long > 70) {
+      if (to.cross && long > 60) {
         if (street.barred) {
           // Take the walkway instead of waiting for the last runner.
           const end = one.way.at(-1)!;
@@ -356,25 +391,14 @@ export function createCrowd(start = 1) {
         }
         if (!street.crossing) {
           one.moving = false;
-          one.heading = dz < 0 ? headings.away : headings.near;
+          turn(one, 0, dz, seconds);
           return false;
         }
       }
-      const speed = to.cross
-        ? Math.max(22, one.speed)
-        : wet
-          ? Math.max(22, one.speed)
-          : one.speed;
+      const quick = to.cross || wet ? Math.max(22, one.speed) : one.speed;
+      const speed = quick * (isWading(one, street.flood) ? 0.62 : 1);
       const reach = speed * left;
-      if (Math.abs(dx) + Math.abs(dz) > 0.5)
-        one.heading =
-          Math.abs(dx) >= Math.abs(dz)
-            ? dx > 0
-              ? headings.right
-              : headings.left
-            : dz > 0
-              ? headings.near
-              : headings.away;
+      turn(one, dx, dz, left);
       if (long > reach) {
         one.x += (dx / long) * reach;
         one.y += (dy / long) * reach;
@@ -425,12 +449,16 @@ export function createCrowd(start = 1) {
       }
       if (!walk(one, seconds, street)) continue;
       if (one.post) {
+        one.face = undefined;
+        one.slant = 0;
         one.post.here = true;
         one.state = 'post';
       } else if (one.state === 'walk' && one.ride) {
         one.state = 'queue';
         one.heading = one.ride === 'trainEast' ? headings.left : headings.right;
         if (one.ride === 'busAvenue') one.heading = headings.away;
+        one.slant = 0;
+        one.face = undefined;
       } else one.gone = true;
     }
 
@@ -546,6 +574,10 @@ export function createCrowd(start = 1) {
   };
 }
 export type Crowd = ReturnType<typeof createCrowd>;
+
+/** Whether someone stands in the water on Ayala Avenue */
+export const isWading = ({ y, z }: Position, flood: number) =>
+  flood > 0.6 && y < 1.4 && z < -166 && z > -262;
 
 const commuters: Role[] = ['student', 'office', 'nurse', 'casual', 'child'];
 export const poseOf = (one: Walker): Pose =>

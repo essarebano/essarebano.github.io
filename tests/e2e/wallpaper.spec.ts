@@ -1,13 +1,22 @@
 import { expect, test, type Page } from '@playwright/test';
 import { allowSoftware3D } from './software-3d';
 
-/** The average brightness and a fingerprint of the picture on the canvas */
+/**
+ * The average brightness and a fingerprint of the picture on the screen. The
+ * 3D canvas lies below the 2D one, which stays clear except for dissolves.
+ */
 const picture = (page: Page) =>
   page.locator('.desk-wallpaper').evaluate((element) => {
-    const canvas = element as HTMLCanvasElement;
-    const { data } = canvas
-      .getContext('2d')!
-      .getImageData(0, 0, canvas.width, canvas.height);
+    const top = element as HTMLCanvasElement;
+    const canvas = document.createElement('canvas');
+    canvas.width = top.width;
+    canvas.height = top.height;
+    const context = canvas.getContext('2d')!;
+    for (const layer of document.querySelectorAll<HTMLCanvasElement>(
+      '.desk-scene canvas, .desk-wallpaper',
+    ))
+      context.drawImage(layer, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
     let sum = 0;
     let print = 0;
     for (let i = 0; i < data.length; i++) {
