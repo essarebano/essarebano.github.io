@@ -1,20 +1,20 @@
 import { memo, useState } from 'react';
 import {
   blend,
-  dedenne,
   duelPose,
+  hamster,
   lips,
   pose,
   telling,
   type Pose,
-} from './dedenne-art';
+} from './hamster-art';
 import type { Mood } from './dialogue';
 import { reveal, settled, yourHand, type Duel } from './hands-art';
 import { PauseButton, Rows, useMotion } from './Motion';
 
 const settle = 320;
 
-/** What Dedenne is doing, which decides the drawing. */
+/** What Hammy is doing, which decides the drawing. */
 interface Act {
   mood: Mood;
   duel?: Duel;
@@ -26,8 +26,8 @@ const act = ({ mood, duel, counting }: Act, age: number): Pose =>
 const still = ({ mood, duel }: Act) =>
   duel ? (duel.mine ? 1100 : 0) : telling[mood];
 
-/** Dedenne's face. It blinks, looks at what you type and speaks each letter. */
-export const Dedenne = memo(function Dedenne({
+/** Hammy, who blinks, looks at what you type and speaks each letter. */
+export const Hamster = memo(function Hamster({
   mood,
   play = false,
   spoken,
@@ -45,7 +45,7 @@ export const Dedenne = memo(function Dedenne({
   controls?: boolean;
   /** A throw of rock paper scissors, with the visitor's hand beside it. */
   duel?: Duel;
-  /** Whether Dedenne is still counting down to the throw. */
+  /** Whether he is still counting down to the throw. */
   counting?: boolean;
 }) {
   const { time, figure, running, paused, setPaused } = useMotion(play, 80);
@@ -97,15 +97,15 @@ export const Dedenne = memo(function Dedenne({
           />
         </pre>
       )}
-      <pre className="ascii dedenne" data-mood={mood} aria-hidden="true">
-        <Rows rows={dedenne(face, now)} />
+      <pre className="ascii hamster" data-mood={mood} aria-hidden="true">
+        <Rows rows={hamster(face, now)} />
       </pre>
       {controls && (
         <PauseButton
           paused={paused}
           setPaused={setPaused}
           resume="Play"
-          name="Dedenne"
+          name="Hammy"
         />
       )}
     </div>

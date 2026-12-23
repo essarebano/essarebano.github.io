@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { chairPose } from '../chair';
 import { effects, marks } from '../effects';
-import { plushAt } from '../dedenne/mood';
 import { heightScale } from './parts';
 
 const capacity = 120;
@@ -27,7 +26,7 @@ function texture(rows) {
   return textures.get(rows);
 }
 
-/** Launch smoke, landing dust and the signs over Dedenne's head. */
+/** Launch smoke, landing dust and the signs over the hamster's head. */
 export function burst(root, state, [x, y, z]) {
   const batch = (geometry, material) => {
     const mesh = new T.InstancedMesh(geometry, material, capacity);
@@ -68,14 +67,15 @@ export function burst(root, state, [x, y, z]) {
     }
     mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }
-  return (occupied) => {
+  return (doing) => {
     const now = performance.now();
     const still = state.reduceMotion;
     const { puffs, sparks } = effects(still ? null : state.push?.motion, now);
     fill(clouds, puffs, Math.SQRT1_2);
     fill(embers, sparks, Math.SQRT1_2);
     const pose = !still && state.motion && chairPose(state.motion, now);
-    const list = still || !occupied ? [] : marks(plushAt(state, now));
+    const list = still || !doing ? [] : marks(doing);
+    const spot = doing?.spot;
     signs.forEach((sprite, i) => {
       sprite.visible = Boolean(list[i]);
       if (!sprite.visible) return;
@@ -87,6 +87,10 @@ export function burst(root, state, [x, y, z]) {
         (rows.length * Math.SQRT1_2) / heightScale,
         1,
       );
+      if (spot) {
+        sprite.position.set(spot.x + u / 2, spot.y + h, spot.z - u / 2);
+        return;
+      }
       const across = u + (pose ? pose.offset : 0);
       sprite.position.set(
         x + across / 2,

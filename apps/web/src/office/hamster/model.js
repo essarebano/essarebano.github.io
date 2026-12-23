@@ -1,0 +1,666 @@
+// One plush, two views. The 3D room draws these triangles directly and
+// scripts/render-hamster.mjs rasterises the same ones into the 2D sprite sheet.
+// Units are sprite pixels: x runs to the hamster's left, y up and z out of its
+// face. The origin rests on the cushion.
+export const palette = {
+  ink: '#2b1f2b',
+  brown: '#b86f35',
+  milk: '#f8ecd8',
+  coal: '#463d49',
+  pink: '#ee9d98',
+  white: '#fffdf4',
+  mouth: '#7d2b38',
+  tongue: '#e0808a',
+  strap: '#2c8f9c',
+};
+
+const height = 43;
+const { sin, cos, PI, sqrt, max, min, abs, floor, exp, hypot, atan2 } = Math;
+
+// Radius from the cushion to the crown. A big hamster has no neck: his cheeks
+// are as wide as his hips, with one soft fold between them.
+const outline = [
+  [0, 14.5],
+  [3, 19.6],
+  [7, 22.8],
+  [11, 23.6],
+  [15, 22.9],
+  [18.5, 21.5],
+  [22, 22.1],
+  [26, 22.4],
+  [31, 20.6],
+  [36, 16.2],
+  [40, 10.2],
+  [height, 0],
+];
+function radius(y) {
+  let i = 1;
+  while (i < outline.length - 1 && outline[i][0] < y) i++;
+  const [a, r] = outline[i - 1],
+    [b, s] = outline[i];
+  const slope = (j) => {
+    const [u, p] = outline[max(0, j - 1)],
+      [v, q] = outline[min(outline.length - 1, j + 1)];
+    return (q - p) / (v - u);
+  };
+  const h = b - a,
+    t = min(1, max(0, (y - a) / h));
+  return max(
+    0,
+    (1 + 2 * t) * (1 - t) ** 2 * r +
+      t * (1 - t) ** 2 * h * slope(i - 1) +
+      t * t * (3 - 2 * t) * s +
+      t * t * (t - 1) * h * slope(i),
+  );
+}
+const front = (x, y) => 0.92 * sqrt(max(0, radius(y) ** 2 - x * x));
+
+// The calico coat. Each patch is a wobbly ball that colours the fur inside it,
+// as [x, y, z, size, wobble]. Black lies over brown, and the rest is white.
+const patches = {
+  coal: [
+    [11.4, 34.8, 10.5, 10.6, 1],
+    [15, 26, -11, 13, 2.2],
+    [-8, 4, -18, 8, 0.4],
+  ],
+  brown: [
+    [-12, 35.2, 10, 11.2, 3.6],
+    [-16, 18, -14, 13, 0.9],
+    [18, 7, -10, 10, 5],
+  ],
+};
+const coat = (name, [x, y, z]) =>
+  min(
+    ...patches[name].map(([a, b, c, size, turn]) => {
+      const [u, v, w] = [x - a, y - b, z - c];
+      const edge = 1 + 0.09 * sin(3 * atan2(v, u + w * 0.6) + turn);
+      return hypot(u, v, w) - size * edge;
+    }),
+  );
+
+const middle = 20.5;
+// Curl everything above the seat around the spine, keeping its length.
+function bend({ squash, roll, pitch, puff, recline, loll }) {
+  const wide = 1 / sqrt(squash);
+  const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
+  const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
+  return ([x, y, z]) => {
+    const k = max(0, y / height),
+      phi = roll * k,
+      psi = pitch * k;
+    // Full cheek pouches, then one side a little lower.
+    x *= wide * (1 + 0.15 * puff * exp(-(((y - 25) / 5) ** 2)));
+    x += 0.6 * sin(y * 0.2 - 0.8);
+    z *= wide;
+    const up =
+      squash *
+        height *
+        (y < 0 ? y / height : (rise(roll, k) * rise(pitch, k)) / (k || 1)) -
+      x * sin(phi) -
+      z * sin(psi);
+    const across = arc(roll, k) + x * cos(phi),
+      out = arc(pitch, k) + z * cos(psi);
+    if (!recline && !loll) return [across, up, out];
+    // Tip him over around the middle of his belly, sideways and then back.
+    const u = across * cos(loll) + (up - middle) * sin(loll),
+      v = (up - middle) * cos(loll) - across * sin(loll);
+    return [
+      u,
+      middle + v * cos(recline) + out * sin(recline),
+      out * cos(recline) - v * sin(recline),
+    ];
+  };
+}
+
+const minus = (a, b) => a.map((n, i) => n - b[i]);
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const unit = (v) => {
+  const n = hypot(...v) || 1;
+  return v.map((a) => a / n);
+};
+
+/**
+ * Triangles for one pose. Each entry of `parts` is a run of vertices sharing a
+ * colour. A part marked `flat` is artwork on the fur and has no outline.
+ */
+export function hamster(pose) {
+  const position = [],
+    normal = [],
+    parts = [];
+  const body = bend(pose);
+  // On all fours his face sits higher, so he still looks ahead.
+  const eyeline = 31.6 + pose.chin,
+    lipline = 25.6 + pose.chin,
+    noseline = 28.4 + pose.chin,
+    browline = 35.4 + pose.chin;
+
+  // Where the face sits, so the sheet can redraw it on whole pixels.
+  const features = {};
+  let feature;
+
+  function part(color, group, flat, draw) {
+    const first = position.length / 3;
+    draw();
+    parts.push({
+      color,
+      group,
+      flat,
+      feature,
+      first,
+      count: position.length / 3 - first,
+    });
+  }
+  // Triangulate a parametric surface with smooth normals.
+  function sheet(m, n, at, facing, emit) {
+    const points = [],
+      normals = [];
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= m; i++) points.push(at(i / m, j / n));
+    const point = (i, j) => points[i + j * (m + 1)];
+    // A tube or ball joins up, so its seam borrows from both ends.
+    const middle = floor((n + 1) / 2);
+    const closed =
+      m > 2 && hypot(...minus(point(0, middle), point(m, middle))) < 1e-6;
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= m; i++) {
+        const [left, right] =
+          closed && (i === 0 || i === m)
+            ? [m - 1, 1]
+            : [max(0, i - 1), min(m, i + 1)];
+        // Every column meets at a pole. Measure across the next row instead.
+        const row = n > 1 ? min(n - 1, max(1, j)) : j;
+        const d = cross(
+          minus(point(right, row), point(left, row)),
+          minus(point(i, min(n, j + 1)), point(i, max(0, j - 1))),
+        );
+        normals.push(unit(facing < 0 ? d.map((a) => -a) : d));
+      }
+    const add = (k) => {
+      if (emit) return emit(points[k], normals[k]);
+      const [x, y, z] = points[k],
+        [a, b, c] = normals[k];
+      position.push(x, y, z);
+      normal.push(a, b, c);
+    };
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < m; i++) {
+        const a = i + j * (m + 1),
+          b = a + m + 1;
+        const corners =
+          facing < 0
+            ? [a, b, a + 1, a + 1, b, b + 1]
+            : [a, a + 1, b, a + 1, b + 1, b];
+        corners.forEach(add);
+      }
+  }
+  function ellipsoid(color, group, place, [rx, ry, rz], m, n) {
+    part(color, group, false, () =>
+      sheet(m, n, (u, v) => {
+        const a = u * 2 * PI,
+          b = v * PI;
+        return place([
+          rx * sin(b) * sin(a),
+          -ry * cos(b),
+          rz * sin(b) * cos(a),
+        ]);
+      }),
+    );
+  }
+  function tube(color, group, a, b, r, s = r, sides = 6) {
+    const along = unit(minus(b, a));
+    const side = unit(
+      cross(along, abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
+    );
+    const up = cross(side, along);
+    const length = hypot(...minus(b, a));
+    part(color, group, false, () =>
+      sheet(
+        sides,
+        4,
+        (u, v) => {
+          // Rounded caps close both ends.
+          const w = v < 0.25 ? 0 : v > 0.75 ? 1 : (v - 0.25) * 2;
+          const cap = v < 0.25 ? 1 - v * 4 : v > 0.75 ? v * 4 - 3 : 0;
+          const thick = (r + (s - r) * w) * sqrt(max(0, 1 - cap * cap));
+          const reach = length * w + (v < 0.5 ? -cap * r : cap * s);
+          const t = u * 2 * PI;
+          return body(
+            a.map(
+              (n, i) =>
+                n +
+                along[i] * reach +
+                thick * (side[i] * cos(t) + up[i] * sin(t)),
+            ),
+          );
+        },
+        -1,
+      ),
+    );
+  }
+  // Paint a shape onto the front of the fur.
+  const skin =
+    (cx, cy, lift = 0.35) =>
+    (x, y) =>
+      body([cx + x, cy + y, front(cx + x, cy + y) + lift]);
+  function spot(color, group, on, rx, ry, m = 12, n = 3) {
+    part(color, group, true, () =>
+      sheet(m, n, (u, v) =>
+        on(-rx * v * cos(u * 2 * PI), ry * v * sin(u * 2 * PI)),
+      ),
+    );
+  }
+  function stroke(color, group, on, points, w = 1.5) {
+    part(color, group, true, () => {
+      for (let i = 1; i < points.length; i++) {
+        const [a, b] = points[i - 1],
+          [c, d] = points[i];
+        const n = hypot(c - a, d - b) || 1;
+        const x = ((c - a) / n) * (w / 2),
+          y = ((d - b) / n) * (w / 2);
+        sheet(1, 1, (u, v) => {
+          const side = 1 - 2 * u,
+            t = v < 0.5 ? -1 : 1;
+          const [p, q] = [a + (c - a) * v, b + (d - b) * v];
+          return on(p + t * x - side * y, q + t * y + side * x);
+        });
+      }
+    });
+  }
+
+  // Cut each triangle where one colour of fur meets the next.
+  function fur() {
+    const spans = { coal: [], brown: [], milk: [] };
+    const split = (shape, name) => {
+      const inside = [],
+        outside = [];
+      shape.forEach((a, i) => {
+        const b = shape[(i + 1) % shape.length];
+        (a[name] < 0 ? inside : outside).push(a);
+        if (a[name] < 0 === b[name] < 0) return;
+        const t = a[name] / (a[name] - b[name]);
+        const mid = (key) => a[key] + (b[key] - a[key]) * t;
+        const edge = {
+          at: a.at.map((n, k) => n + (b.at[k] - n) * t),
+          facing: a.facing.map((n, k) => n + (b.facing[k] - n) * t),
+          coal: mid('coal'),
+          brown: mid('brown'),
+        };
+        inside.push(edge);
+        outside.push(edge);
+      });
+      return [inside, outside];
+    };
+    const flat = [];
+    sheet(
+      26,
+      18,
+      (u, v) => {
+        const y = v * height,
+          r = radius(y),
+          a = u * 2 * PI;
+        const skin = [r * sin(a), y, 0.92 * r * cos(a)];
+        return Object.assign(body(skin), {
+          coal: coat('coal', skin),
+          brown: coat('brown', skin),
+        });
+      },
+      1,
+      (point, facing) =>
+        flat.push({
+          at: [...point],
+          facing,
+          coal: point.coal,
+          brown: point.brown,
+        }),
+    );
+    for (let i = 0; i < flat.length; i += 3) {
+      const [black, rest] = split(flat.slice(i, i + 3), 'coal');
+      const [tan, pale] = split(rest, 'brown');
+      for (const [name, shape] of [
+        ['coal', black],
+        ['brown', tan],
+        ['milk', pale],
+      ])
+        for (let j = 2; j < shape.length; j++)
+          spans[name].push(shape[0], shape[j - 1], shape[j]);
+    }
+    for (const [name, corners] of Object.entries(spans))
+      part(palette[name], 'body', false, () => {
+        for (const { at, facing } of corners) {
+          position.push(...at);
+          normal.push(...unit(facing));
+        }
+      });
+  }
+
+  const { ink, brown, milk, coal, pink, white, mouth, tongue, strap } = palette;
+  fur();
+  // A manager's badge hangs on its lanyard.
+  const chest = skin(0, 0, 0.5);
+  stroke(
+    strap,
+    'strap',
+    chest,
+    // Short pieces follow the belly instead of cutting through it.
+    Array.from({ length: 19 }, (_, i) => {
+      const x = 2.2 * (i - 9);
+      return [x, 16.6 + 3.4 * (x / 19.8) ** 2];
+    }),
+    1.5,
+  );
+  const card = (lift) => skin(0, 0, lift);
+  stroke(
+    ink,
+    'strap',
+    card(0.75),
+    [
+      [0, 12.4],
+      [0, 9.4],
+    ],
+    7.4,
+  );
+  stroke(
+    white,
+    'strap',
+    card(1),
+    [
+      [0, 12],
+      [0, 9.8],
+    ],
+    5.2,
+  );
+  stroke(
+    strap,
+    'strap',
+    card(1.2),
+    [
+      [-1, 8.9],
+      [1, 8.9],
+    ],
+    1.2,
+  );
+  spot(brown, 'strap', skin(0, 11.8, 1.2), 1.2, 1.2, 6, 1);
+
+  for (const s of [-1, 1]) {
+    // Small round ears hinge at the crown and fold when he braces.
+    const a = pose.ears + s * 0.05;
+    const hinge = [s * 15.4, 35, -1];
+    const ear = ([x, y, z]) => {
+      const u = s * x + z * 0.2,
+        v = y + 3.2;
+      return body([
+        hinge[0] + s * (u * cos(a) + v * sin(a)),
+        hinge[1] + v * cos(a) - u * sin(a),
+        hinge[2] + z - v * pose.flat,
+      ]);
+    };
+    ellipsoid(s > 0 ? coal : brown, 'ear' + s, ear, [4.7, 4.9, 1.9], 14, 8);
+    ellipsoid(
+      pink,
+      'ear' + s,
+      ([x, y, z]) => ear([x, y - 0.3, z + 1.1]),
+      [2.9, 3.1, 1.4],
+      12,
+      8,
+    );
+    // Two plain whiskers on each side of the muzzle.
+    for (const [tilt, y, length] of [
+      [0.16, 28 + pose.chin, 7],
+      [-0.2, 25.4 + pose.chin, 6],
+    ]) {
+      const root = [s * 18.2, y, 10],
+        lean = tilt + pose.whiskers;
+      tube(
+        ink,
+        'whisker' + s,
+        root,
+        [
+          root[0] + s * length * cos(lean),
+          root[1] + length * sin(lean),
+          root[2] - length * 0.2,
+        ],
+        0.62,
+        0.4,
+        4,
+      );
+    }
+    // Stubby arms end in small pink paws that dangle from the wrist.
+    const [px, py, pz] = pose.hands;
+    const hand = [
+      s * px,
+      py + s * (pose.tremble + pose.uneven),
+      pz - s * pose.stride * 5,
+    ];
+    tube(milk, 'arm' + s, [s * 17.5, 18, 9.5], hand, 3.6, 2.7);
+    ellipsoid(
+      pink,
+      'arm' + s,
+      ([x, y, z]) => body([hand[0] + x, hand[1] + y, hand[2] + z]),
+      [2.5, 2.1, 2.3],
+      8,
+      6,
+    );
+    for (const finger of [-1, 0, 1])
+      ellipsoid(
+        pink,
+        'arm' + s,
+        ([x, y, z]) =>
+          body([
+            hand[0] + x + finger * 1.7,
+            hand[1] + y + (pose.reach - 0.5) * 4.4,
+            hand[2] + z + 0.8,
+          ]),
+        [0.8, 1.5, 0.9],
+        5,
+        4,
+      );
+    // He sits back with both soles towards you, and stamps one at a time.
+    const lift = pose.kick + max(0, s * pose.stomp) * 5;
+    const sole = ([x, y, z]) =>
+      body([
+        s * (13 - 3 * pose.gait) + x + s * y * 0.4 * (1 - pose.gait),
+        3.2 + lift + (pose.gait ? y * (1 - pose.gait) + z * 0.4 : y),
+        19.6 +
+          z +
+          y * (1.3 * pose.gait - 0.3) +
+          s * pose.stride * 6 -
+          9 * pose.gait,
+      ]);
+    ellipsoid(pink, 'foot' + s, sole, [3.4, 4, 2.6], 12, 8);
+    for (const toe of [-1, 0, 1])
+      ellipsoid(
+        pink,
+        'foot' + s,
+        ([x, y, z]) => sole([x + toe * 2.4, y + 4.3 - abs(toe) * 0.9, z + 0.4]),
+        [1.1, 1.5, 1.3],
+        5,
+        4,
+      );
+    face(s);
+  }
+  // A short black tail pokes out beside him.
+  tube(
+    coal,
+    'tail',
+    [-11, 4, -16],
+    [-21 - 2 * abs(pose.tail), 6.5 + 5 * pose.tail, -19],
+    3,
+    2.1,
+    8,
+  );
+
+  function face(s) {
+    const place = s * 6.3;
+    const eye = skin(place + pose.look, eyeline);
+    const group = 'face';
+    const side = s < 0 ? 'right' : 'left';
+    // Dark lines vanish on the black patch, so his left side uses brown.
+    const line = s < 0 ? ink : brown;
+    const rim = (rx, ry) =>
+      s > 0 &&
+      spot(brown, group, skin(place + pose.look, eyeline, 0.2), rx, ry);
+    feature = side;
+    features[feature] = eye(0, 0);
+    const arc = (r, from, to, squeeze = 1) =>
+      Array.from({ length: 7 }, (_, i) => {
+        const a = from + ((to - from) * i) / 6;
+        return [r * cos(a), r * squeeze * sin(a)];
+      });
+    if (pose.eyes === 'closed')
+      stroke(line, group, eye, arc(2, PI, 2 * PI, 0.75), 1.3);
+    else if (pose.eyes === 'blink')
+      stroke(
+        line,
+        group,
+        eye,
+        [
+          [-2.4, 0],
+          [2.4, 0],
+        ],
+        1.4,
+      );
+    else if (pose.eyes === 'squeezed')
+      stroke(
+        line,
+        group,
+        eye,
+        [
+          [s * 2.3, 2.3],
+          [-s * 1.9, 0],
+          [s * 2.3, -2.3],
+        ],
+        1.45,
+      );
+    else if (pose.eyes === 'wide') {
+      rim(4, 4.3);
+      spot(ink, group, eye, 3.3, 3.6);
+      spot(white, group, skin(place, eyeline, 0.6), 2.4, 2.7);
+      spot(ink, group, skin(place - s * 0.2, eyeline, 0.85), 1.1, 1.2, 8, 1);
+    } else if (pose.eyes === 'swirl') {
+      rim(3.9, 3.9);
+      spot(white, group, skin(place, eyeline, 0.3), 3.2, 3.2);
+      stroke(
+        ink,
+        group,
+        skin(place, eyeline, 0.6),
+        Array.from({ length: 15 }, (_, i) => {
+          const a = s * (i * 0.68 + pose.swirl);
+          return [(0.2 + i * 0.21) * cos(a), (0.2 + i * 0.21) * sin(a)];
+        }),
+        1.05,
+      );
+    } else {
+      const half = pose.eyes === 'half';
+      rim(2.8, half ? 2.1 : 3.1);
+      spot(ink, group, eye, 2, half ? 1.3 : 2.4);
+      spot(
+        white,
+        group,
+        skin(place + pose.look + 0.6, eyeline + (half ? 0.4 : 0.9), 0.6),
+        0.9,
+        half ? 0.6 : 0.95,
+        6,
+        1,
+      );
+    }
+    // The brows do most of the grumbling.
+    if (pose.brow !== 'none') {
+      const cross = pose.brow === 'cross';
+      const brow = skin(place + pose.look, browline + (cross ? 0 : 1.4));
+      feature = side + 'Brow';
+      features[feature] = brow(0, 0);
+      stroke(
+        line,
+        group,
+        brow,
+        cross
+          ? [
+              [s * 2.3, 0.8],
+              [-s * 2.1, -1],
+            ]
+          : [
+              [s * 2.6, -0.6],
+              [0, 0.5],
+              [-s * 2.6, 0],
+            ],
+        1.5,
+      );
+    }
+    feature = undefined;
+    if (s < 0) return;
+    // A sunflower seed, held up to his teeth
+    if (pose.seed) {
+      ellipsoid(
+        ink,
+        'seed',
+        ([x, y, z]) =>
+          body([x, lipline - 1.6 + y, front(0, lipline) + 2.6 + z]),
+        [1.5, 3, 1.4],
+        6,
+        4,
+      );
+    }
+    const lips = skin(pose.look, lipline);
+    feature = 'mouth';
+    features.mouth = lips(0, 0);
+    if (pose.mouth === 'shout') {
+      spot(ink, group, skin(pose.look, lipline - 0.4), 3.2, 2.6);
+      spot(tongue, group, skin(pose.look, lipline - 1.4, 0.6), 2, 1.1);
+      spot(white, group, skin(pose.look, lipline + 0.9, 0.7), 1.3, 0.9, 8, 1);
+    } else if (pose.mouth === 'gasp') {
+      spot(ink, group, lips, 2.4, 2.9);
+      spot(mouth, group, skin(0, lipline - 0.4, 0.6), 1.4, 1.6, 8, 1);
+    } else if (pose.mouth === 'sigh') spot(ink, group, lips, 1.5, 1.6);
+    else if (pose.mouth === 'grit') {
+      spot(ink, group, lips, 3.7, 1.9);
+      stroke(
+        white,
+        group,
+        skin(0, lipline, 0.6),
+        [
+          [-2.3, 0],
+          [2.3, 0],
+        ],
+        1.4,
+      );
+    } else if (pose.mouth === 'wavy')
+      stroke(
+        ink,
+        group,
+        lips,
+        [
+          [-3.4, 0],
+          [-1.7, 1],
+          [0, -0.6],
+          [1.7, 1],
+          [3.4, 0],
+        ],
+        1.2,
+      );
+    else if (pose.mouth === 'snore') {
+      spot(mouth, group, lips, 2.4, 1.7);
+      spot(white, group, skin(pose.look, lipline + 0.8, 0.7), 1.3, 0.8, 8, 1);
+    } else if (pose.mouth !== 'none')
+      stroke(
+        ink,
+        group,
+        lips,
+        [
+          [-2.3, -0.9],
+          [-1.2, 0.4],
+          [1.2, 0.4],
+          [2.3, -0.9],
+        ],
+        1.2,
+      );
+    feature = 'nose';
+    features.nose = skin(pose.look, noseline)(0, 0);
+    spot(pink, group, skin(pose.look, noseline), 2.1, 1.4, 8, 1);
+    feature = undefined;
+  }
+  return { position, normal, parts, features };
+}

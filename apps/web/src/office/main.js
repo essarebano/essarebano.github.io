@@ -14,7 +14,15 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { moodAt, plushPose, touchdown } from './dedenne/mood';
+import { touchdown } from './hamster/mood';
+import {
+  habitAt,
+  hammyAt,
+  isFree,
+  pushed,
+  startWork,
+  workDone,
+} from './hamster/routine';
 import {
   readPreferences,
   readOfficeView,
@@ -127,12 +135,14 @@ function setLighting(time) {
   const workspace = activity(time);
   // Sunset and night share one evening. Keep manual channel and power choices at dusk.
   if (workspace !== activity(state.time)) {
-    state.channel = tvMode(time);
+    showChannel(tvMode(time));
     state.ps4 = false;
     if (workspace !== 'meeting') state.deckOn = workspace === 'evening';
     clearNotice();
   }
+  const habit = habitAt(state.time);
   state.time = time;
+  if (habit !== habitAt(time)) newHabit();
   document.body.dataset.activity = workspace;
   updateTV();
   updateScreens();
@@ -300,6 +310,7 @@ function updateTV() {
   $('[data-object=handheld]').setAttribute('aria-pressed', state.deckOn);
   $('[data-object=ps4]').setAttribute('aria-pressed', state.ps4);
   refreshLabel('handheld');
+  followMood();
 }
 let noticeTimer;
 function clearNotice() {
@@ -310,7 +321,7 @@ function toggleDeck() {
   clearNotice();
   state.deckOn = !state.deckOn;
   if (!state.deckOn && !state.ps4 && state.channel === 'game')
-    state.channel = 'news';
+    showChannel('news');
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
   $('#tvNotice').textContent = state.deckOn
@@ -319,10 +330,15 @@ function toggleDeck() {
   noticeTimer = setTimeout(clearNotice, 2500);
   audio.chirp(440, state.deckOn ? 880 : 220);
 }
+// Hammy notices when the picture changes.
+function showChannel(channel) {
+  if (channel !== state.channel) state.channelSince = performance.now();
+  state.channel = channel;
+}
 function changeTV(channel, ps4 = false) {
   state.ps4 = ps4;
   clearNotice();
-  state.channel = channel;
+  showChannel(channel);
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
   audio.chirp(390, 520);
@@ -334,13 +350,15 @@ function playRace(event) {
   arcade.open(event.target === scene.canvas ? null : event.target);
 }
 function cycleTV() {
+  // His afternoon show can be switched off, if you dare.
+  const last = habitAt(state.time) === 'watch' ? 'off' : 'news';
   const next = {
     off: 'news',
     news: 'reality',
     reality: 'series',
     series: 'movie',
-    movie: state.deckOn ? 'game' : 'news',
-    game: 'news',
+    movie: state.deckOn ? 'game' : last,
+    game: last,
   };
   changeTV(next[state.channel]);
 }
@@ -392,6 +410,7 @@ function resetIdle() {
   clearTimeout(idleTimer);
   if (phase !== 'room' || state.sleeping) return;
   idleTimer = setTimeout(() => {
+    if (state.work) return resetIdle();
     state.sleeping = true;
     monitorTap = undefined;
     tip.hidden = true;
@@ -435,17 +454,80 @@ let pushPoint;
 let chairStep = 0;
 let chairTimer;
 let moodTimer;
-document.body.dataset.dedenne = 'asleep';
-// Dedenne reacts, recovers and dozes off again on its own schedule.
+// Hammy reacts, complains and goes back to his routine on his own schedule.
 function followMood() {
-  const { mood, next } = moodAt(state.push, performance.now());
-  if (document.body.dataset.dedenne !== mood) {
-    document.body.dataset.dedenne = mood;
-    if (mood === 'sigh' && phase === 'room' && !document.hidden) audio.sigh();
+  const now = performance.now();
+  if (workDone(state, now)) newHabit();
+  const { mood, next, spot } = hammyAt(state, now);
+  const { dataset } = document.body;
+  dataset.hammyPlace = spot ? (state.work ? 'desk' : 'floor') : 'chair';
+  if (dataset.hamster !== mood) {
+    dataset.hamster = mood;
+    if (phase === 'room' && !document.hidden) {
+      if (mood === 'cross') audio.scold();
+      if (mood === 'sigh') audio.sigh();
+    }
     scene.restChair();
   }
+  const button = $('[data-object=hamster]');
+  if (button.hidden !== !spot) {
+    if (document.activeElement === button) tip.hidden = true;
+    button.hidden = !spot;
+    refreshLabel('chair');
+  }
+  if (spot) place();
   clearTimeout(moodTimer);
-  if (next) moodTimer = setTimeout(followMood, next);
+  if (next === undefined) return;
+  // Keep his control beside him while he runs. Round up, or a sliver of a
+  // millisecond could call this again and again.
+  const wait =
+    mood === 'run' && !state.reduceMotion ? Math.min(next, 250) : next;
+  moodTimer = setTimeout(followMood, Math.max(1, Math.ceil(wait)));
+}
+/** Drop whatever he was doing and go back to his habit for this time of day. */
+function newHabit() {
+  const worked = state.work;
+  state.push = state.work = undefined;
+  state.since = performance.now();
+  if (!worked) return;
+  scene.refresh('computer', 'keyboard');
+  planWork(60, 60, 0.7);
+}
+// Every so often the tech manager puts in a shift at the desk.
+let workTimer;
+function planWork(soonest, spread, chance) {
+  clearTimeout(workTimer);
+  workTimer = setTimeout(
+    () => {
+      const idle = phase === 'room' && !document.hidden && !state.motion;
+      if (idle && Math.random() < chance && isFree(state, performance.now()))
+        goToWork();
+      else planWork(60, 60, 0.7);
+    },
+    (soonest + spread * Math.random()) * 1000,
+  );
+}
+function goToWork() {
+  startWork(state, performance.now());
+  if (state.sleeping) {
+    state.sleeping = false;
+    updateScreens();
+  }
+  scene.refresh('computer', 'portrait', 'laptop');
+  resetIdle();
+  followMood();
+}
+/** Record how he takes a push of the chair or a poke. */
+function disturb(kind) {
+  state.push = pushed(state, kind, performance.now());
+}
+function poke() {
+  // He is busy hiding while the chair is in the air.
+  if (state.motion?.kind === 'flight') return;
+  disturb('poke');
+  audio.peep();
+  toast(state.work ? 'Hammy is working. He glares at you.' : 'Hammy freezes!');
+  followMood();
 }
 function spinChair(event) {
   if (state.motion?.kind === 'flight') return;
@@ -455,8 +537,7 @@ function spinChair(event) {
     event.target === scene.canvas ? [event.clientX, event.clientY] : null;
   lastPush = now;
   const kind = ['nudge', 'spin', 'flight'][chairStep - 1];
-  const { mood, age, from } = moodAt(state.push, now);
-  state.push = { kind, start: now, from: plushPose(mood, age, from) };
+  disturb(kind);
   // The push remembers its motion, so dust can hang after the chair stops.
   state.motion = state.push.motion = beginMotion(state.motion, kind);
   followMood();
@@ -526,7 +607,8 @@ const targets = {
   gamepad: ['Game controller', ...gamepadCenter, playRace],
   ps4: ['Play on PS4', ...consoleCenter, playRace],
   handheld: ['Steam Deck', ...handheld, toggleDeck],
-  chair: ['Spin chair with Dedenne', seat[0], seat[1] - 60, spinChair],
+  chair: ['Spin chair with Hammy', seat[0], seat[1] - 60, spinChair],
+  hamster: ['Say hi to Hammy', seat[0], seat[1], poke],
 };
 const deskDevices = ['computer', 'laptop', 'keyboard', 'portrait'];
 function label(key) {
@@ -541,6 +623,8 @@ function label(key) {
   if (key === 'bag' && state.bagOpen) return 'Close laptop bag';
   if (key === 'music' && state.playing) return 'Pause music';
   if (key === 'coffee' && state.empty) return 'Refill coffee';
+  if (key === 'chair' && document.body.dataset.hammyPlace !== 'chair')
+    return 'Spin chair';
   return targets[key][0];
 }
 function refreshLabel(key) {
@@ -579,6 +663,7 @@ $('[data-object=lights]').setAttribute('aria-pressed', state.lights);
 describeInput();
 setLighting(state.time);
 syncClock();
+planWork(20, 30, 0.9);
 window.addEventListener('focus', syncClock);
 window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
@@ -830,6 +915,8 @@ function updateMotion() {
   $('#motion').setAttribute('aria-pressed', !preference);
   if (state.reduceMotion !== preference) {
     state.reduceMotion = preference;
+    if (state.work) newHabit();
+    followMood();
     scene.refresh();
   }
   $('.hint span').textContent = !state.reduceMotion
