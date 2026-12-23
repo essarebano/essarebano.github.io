@@ -351,13 +351,16 @@
 .desk-status a:focus-visible {
   outline-color: var(--focus);
 }
-.desk-wallpaper {
+.desk-wallpaper,
+.desk-scene,
+.desk-scene canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   image-rendering: pixelated;
+  pointer-events: none;
 }
 .desk-launcher {
   position: absolute;

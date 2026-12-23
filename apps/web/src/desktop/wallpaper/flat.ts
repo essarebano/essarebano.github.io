@@ -21,6 +21,115 @@ const west = 30;
 const plain = 0;
 const top = 1;
 const front = 2;
+/** The front of a roof or a windshield, between the two */
+const slant = 3;
+
+type Kind = 'box' | 'tube' | 'ball';
+type Row = (
+  sy: number,
+  left: number,
+  right: number,
+  /** Distance toward the viewer. The nearest one shows. */
+  key: number,
+  side: number,
+  /** Height above the foot of the shape */
+  up: number,
+) => void;
+
+/** Finds the rows of pixels that a shape covers. */
+function scan(kind: Kind, from: Float32Array, i: number, row: Row) {
+  const x = from[i] - west;
+  const y = from[i + 1];
+  const z = from[i + 2];
+  const long = from[i + 3];
+  const high = from[i + 4];
+  const wide = from[i + 5];
+  const axis = kind === 'tube' ? from[i + 8] : 1;
+  const middle = y + high / 2;
+  if (kind === 'ball' || axis === 2 || axis === 4) {
+    // A ball, or a wheel seen from the side
+    const ball = kind === 'ball';
+    const ry = ball
+      ? Math.hypot((high / 2) * tall, (wide / 2) * deep)
+      : (high / 2) * tall;
+    const near = ball ? z : z + wide / 2;
+    const cy = bottom + near * deep - middle * tall;
+    const rise = ball ? 0 : wide * deep;
+    const first = Math.round(cy - ry - rise);
+    const last = Math.max(first + 1, Math.round(cy + ry));
+    for (let sy = first; sy < last; sy++) {
+      const down = sy + 0.5 - cy;
+      const at = Math.min(1, Math.abs(down < -ry ? down + rise : down) / ry);
+      const round = Math.sqrt(1 - at * at * 0.92);
+      const left = Math.round(x - (long / 2) * round);
+      row(
+        sy,
+        left,
+        Math.max(left + 1, Math.round(x + (long / 2) * round)),
+        near * tall + middle * deep + (ball ? (wide / 2) * round : 0),
+        down < (ball ? 0 : -ry) ? top : front,
+        high / 2 - down / tall,
+      );
+    }
+    return;
+  }
+  const half = long / 2;
+  const end = axis === 1 ? half * from[i + 11] : half;
+  const thick = axis === 1 ? from[i + 12] : 0.6;
+  const lean = from[i + 13];
+  const y1 = y + high;
+  const front0 = z + wide / 2;
+  const front1 = z + from[i + 14] + (wide / 2) * thick;
+  const back1 = z + from[i + 14] - (wide / 2) * thick;
+  const foot = bottom + front0 * deep - y * tall;
+  const edge = bottom + front1 * deep - y1 * tall;
+  const ridge = bottom + back1 * deep - y1 * tall;
+  const rear = bottom + (z - wide / 2) * deep - y * tall;
+  const span = (
+    sy: number,
+    share: number,
+    near: number,
+    side: number,
+    round = 1,
+  ) => {
+    const size = (half + (end - half) * share) * round;
+    const cx = x + lean * share;
+    const left = Math.round(cx - size);
+    row(
+      sy,
+      left,
+      Math.max(left + 1, Math.round(cx + size)),
+      near * tall + (y + high * share) * deep,
+      side,
+      high * share,
+    );
+  };
+  const a = Math.round(rear);
+  const b = Math.round(ridge);
+  const c = Math.round(edge);
+  const d = Math.max(c + (thick > 0.2 ? 1 : 0), Math.round(foot));
+  for (let sy = a; sy < b; sy++) {
+    const share = Math.min(1, Math.max(0, (sy - rear) / (ridge - rear)));
+    span(sy, share, z - wide / 2 + (back1 - z + wide / 2) * share, slant);
+  }
+  const turned = kind === 'tube' && axis === 1;
+  for (let sy = b; sy < c; sy++) {
+    const out = turned ? ((sy + 0.5 - b) / (c - b)) * 2 - 1 : 0;
+    span(
+      sy,
+      1,
+      (sy - bottom + y1 * tall) / deep,
+      top,
+      Math.sqrt(1 - out * out * 0.8),
+    );
+  }
+  const side = front0 - front1 > high * 0.4 ? slant : front;
+  for (let sy = c; sy < d; sy++) {
+    const share =
+      foot > edge ? Math.min(1, Math.max(0, (foot - sy) / (foot - edge))) : 1;
+    span(sy, share, front0 + (front1 - front0) * share, side);
+  }
+}
 
 /** Draws the list of boxes as flat pixel art, straight into image data. */
 export function createFlat(world: World) {
@@ -41,46 +150,30 @@ export function createFlat(world: World) {
   let turn = 0;
   let last = NaN;
   let cut = NaN;
+  let painted = NaN;
 
   const { city } = world;
-  for (let i = 0; i < city.boxCount; i++) bakeBox(i * boxSize);
+  for (const [kind, rows, count] of [
+    ['box', city.boxes, city.boxCount],
+    ['tube', city.tubes, city.tubeCount],
+    ['ball', city.balls, city.ballCount],
+  ] as const)
+    for (let i = 0; i < count; i++) bakeShape(kind, rows, i * boxSize);
   for (let i = 0; i < city.leafCount; i++) bakeLeaf(i * leafSize);
   castShadows();
   for (const x of lampPosts)
     for (const z of [-190, -248]) bakeLamp(x - west, z, 38);
 
-  function bakeBox(i: number) {
-    const [x, y, z, long, high, wide, color, , facade, glass, seed] =
-      city.boxes.subarray(i, i + boxSize);
-    if (z < back) return;
-    const left = Math.round(x - west - long / 2);
-    const right = Math.max(left + 1, Math.round(x - west + long / 2));
-    const zf = z + wide / 2;
-    const y1 = y + high;
-    const roof = Math.round(bottom + (z - wide / 2) * deep - y1 * tall);
-    const edge = Math.round(bottom + zf * deep - y1 * tall);
-    const foot = Math.max(edge + 1, Math.round(bottom + zf * deep - y * tall));
-    for (
-      let sy = Math.max(horizon - 2, roof, 0);
-      sy < Math.min(edge, height);
-      sy++
-    )
-      row(sy, ((sy - bottom + y1 * tall) / deep) * tall + y1 * deep, top, 0);
-    for (let sy = Math.max(0, edge); sy < Math.min(foot, height); sy++) {
-      const up = (bottom + zf * deep - sy) / tall;
-      row(sy, zf * tall + up * deep, front, up - y);
-    }
-    if (roof < horizon - 2)
-      for (let sy = Math.max(0, roof); sy < Math.min(horizon - 2, edge); sy++)
-        if (y1 > 12)
-          row(
-            sy,
-            ((sy - bottom + y1 * tall) / deep) * tall + y1 * deep,
-            top,
-            0,
-          );
-
-    function row(sy: number, key: number, side: number, up: number) {
+  function bakeShape(kind: Kind, from: Float32Array, i: number) {
+    if (from[i + 2] < back) return;
+    const [, y, , , high, , color] = from.subarray(i, i + 7);
+    const [facade, glass, seed] =
+      kind === 'box' ? from.subarray(i + 8, i + 11) : [0, 0, 0];
+    scan(kind, from, i, (sy, left, right, key, side, up) => {
+      if (sy < 0 || sy >= height) return;
+      // Low things beyond the horizon only fit the 3D view.
+      if (side === top && sy < horizon - 2 && y + high <= 12) return;
+      const v = Math.floor(up);
       for (let sx = Math.max(0, left); sx < Math.min(right, width); sx++) {
         const at = sy * width + sx;
         if (key < near[at]) continue;
@@ -90,7 +183,6 @@ export function createFlat(world: World) {
         ink[at] = color;
         if (side !== front || !facade) continue;
         const u = sx - left;
-        const v = Math.floor(up);
         const inside = u > 0 && sx < right - 1;
         const [cell, open] =
           facade === 1
@@ -109,7 +201,7 @@ export function createFlat(world: World) {
             chance(seed + Math.floor(u / cell) * 7 + floor * 31) * 254,
           );
       }
-    }
+    });
   }
 
   function bakeLeaf(i: number) {
@@ -182,18 +274,30 @@ export function createFlat(world: World) {
           if (i >= 0 && j >= 0 && i < columns && j < rows)
             heights[j * columns + i] = Math.max(heights[j * columns + i], y);
     };
-    for (let i = 0; i < city.boxCount * boxSize; i += boxSize) {
-      const [x, y, z, long, high, wide] = city.boxes.subarray(i, i + 6);
-      if (y + high > 5 && long > 3 && wide > 3)
-        raise(x, z, long, wide, y + high);
-    }
+    for (const [rows, count] of [
+      [city.boxes, city.boxCount],
+      [city.tubes, city.tubeCount],
+    ] as const)
+      for (let i = 0; i < count * boxSize; i += boxSize) {
+        const [x, y, z, long, high, wide] = rows.subarray(i, i + 6);
+        const [endX, endZ] = rows.subarray(i + 11, i + 13);
+        if (y + high < 5 || long < 3 || wide < 3) continue;
+        const pointed = Math.min(1, endX, endZ);
+        raise(
+          x,
+          z,
+          (long * (1 + Math.min(1, endX))) / 2,
+          (wide * (1 + Math.min(1, endZ))) / 2,
+          y + high * (0.6 + pointed * 0.4),
+        );
+      }
     for (let i = 0; i < city.leafCount * leafSize; i += leafSize) {
       const [x, y, z, r] = city.leaves.subarray(i, i + 4);
       raise(x, z, r, r, y + r * 0.6);
     }
     for (const [mask, side] of [
-      [morning, -1],
-      [afternoon, 1],
+      [morning, 1],
+      [afternoon, -1],
     ] as const)
       for (let at = 0; at < size; at++) {
         const key = near[at];
@@ -230,7 +334,8 @@ export function createFlat(world: World) {
       if (side === plain) continue;
       const color = ink[at];
       const shadow = 1 - morning[at] * early - afternoon[at] * late;
-      const level = (side === front ? 0.84 : 1.04) * shadow;
+      const level =
+        (side === front ? 0.84 : side === slant ? 0.95 : 1.04) * shadow;
       const lamp = (lamps[at] / 255) * dark;
       let r = ((color >> 16) & 255) * (lr * level + lamp * 0.95);
       let g = ((color >> 8) & 255) * (lg * level + lamp * 0.72);
@@ -258,35 +363,36 @@ export function createFlat(world: World) {
     }
   }
 
-  function drawBoxes({ list, colors, dark }: View, whole: Uint32Array) {
+  // The row that a moving shape fills. It keeps its own colors between rows.
+  let sheet: Uint32Array;
+  const paints = [0, 0, 0, 0];
+  const fill: Row = (sy, left, right, key, side) => {
+    if (sy < 0 || sy >= height) return;
+    const paint = paints[side];
+    const stop = sy * width + (right > width ? width : right);
+    for (let at = sy * width + (left < 0 ? 0 : left); at < stop; at++)
+      if (key >= depth[at]) {
+        depth[at] = key;
+        sheet[at] = paint;
+      }
+  };
+  function drawShapes(
+    kind: Kind,
+    from: Float32Array,
+    count: number,
+    { colors, dark }: View,
+  ) {
     const [lr, lg, lb] = colors.light.map((channel) => channel / 255);
-    const { boxes } = list;
-    const end = list.boxCount * boxSize;
-    for (let i = 0; i < end; i += boxSize) {
-      const x = boxes[i] - west;
-      const z = boxes[i + 2];
-      const long = boxes[i + 3];
-      if (z < back || x + long < 0 || x - long > width) continue;
-      const y = boxes[i + 1];
-      const high = boxes[i + 4];
-      const wide = boxes[i + 5];
-      const color = boxes[i + 6];
-      const glow = boxes[i + 7];
-      let left = Math.round(x - long / 2);
-      let right = Math.max(left + 1, Math.round(x + long / 2));
-      const zf = z + wide / 2;
-      const y1 = y + high;
-      const foot = bottom + zf * deep;
-      let roof = Math.round(bottom + (z - wide / 2) * deep - y1 * tall);
-      const edge = Math.round(foot - y1 * tall);
-      const base = Math.min(
-        height,
-        Math.max(edge + 1, Math.round(foot - y * tall)),
-      );
-      if (base <= 0 || roof >= height) continue;
-      if (left < 0) left = 0;
-      if (right > width) right = width;
-      if (roof < 0) roof = 0;
+    for (let i = 0; i < count * boxSize; i += boxSize) {
+      const x = from[i] - west;
+      const z = from[i + 2];
+      const reach = from[i + 3] + Math.abs(from[i + 13]);
+      if (z < back || x + reach < 0 || x - reach > width) continue;
+      const foot = bottom + z * deep - from[i + 1] * tall;
+      if (foot - from[i + 4] - from[i + 5] > height || foot + from[i + 5] < 0)
+        continue;
+      const color = from[i + 6];
+      const glow = from[i + 7];
       let warm = 0;
       if (dark > 0 && glow < 1) {
         const sy = Math.round(bottom + z * deep);
@@ -307,34 +413,10 @@ export function createFlat(world: World) {
           (r > 255 ? 255 : r)
         );
       };
-      if (edge > roof) {
-        const paint = shade(1.06);
-        for (let sy = roof; sy < edge && sy < height; sy++) {
-          const key = ((sy - bottom + y1 * tall) / deep) * tall + y1 * deep;
-          for (
-            let at = sy * width + left, stop = sy * width + right;
-            at < stop;
-            at++
-          )
-            if (key >= depth[at]) {
-              depth[at] = key;
-              whole[at] = paint;
-            }
-        }
-      }
-      const paint = shade(0.86);
-      for (let sy = edge < 0 ? 0 : edge; sy < base; sy++) {
-        const key = zf * tall + ((foot - sy) / tall) * deep;
-        for (
-          let at = sy * width + left, stop = sy * width + right;
-          at < stop;
-          at++
-        )
-          if (key >= depth[at]) {
-            depth[at] = key;
-            whole[at] = paint;
-          }
-      }
+      paints[top] = shade(1.06);
+      paints[slant] = shade(0.96);
+      paints[front] = shade(0.86);
+      scan(kind, from, i, fill);
     }
   }
 
@@ -394,8 +476,9 @@ export function createFlat(world: World) {
   return function paint(pixels: Uint8ClampedArray, view: View, total: number) {
     const whole = new Uint32Array(pixels.buffer, pixels.byteOffset, size);
     // Daylight changes slowly, so relight a part of the city in each frame.
-    const slices = 6;
-    if (Math.abs(total - last) < 0.02 && view.cut === cut) {
+    const slices = 12;
+    const moved = Math.abs(total - last) >= 0.02 || view.cut !== cut;
+    if (!moved) {
       relight((turn * size) / slices, ((turn + 1) * size) / slices, view);
       turn = (turn + 1) % slices;
     } else relight(0, size, view);
@@ -403,11 +486,19 @@ export function createFlat(world: World) {
     cut = view.cut;
     whole.set(lit);
     depth.set(near);
-    // Only the pixels above the roofs show the sky.
-    paintSky(behind, width, horizon, view);
+    // Only the pixels above the roofs show the sky. It moves so slowly that
+    // most frames can keep the last one.
+    if (moved || !(Math.abs(view.seconds - painted) < 0.14)) {
+      paintSky(behind, width, horizon, view);
+      painted = view.seconds;
+    }
     for (let at = 0; at < width * horizon; at++)
       if (face[at] === plain) whole[at] = behind[at];
-    drawBoxes(view, whole);
+    sheet = whole;
+    const { list } = view;
+    drawShapes('box', list.boxes, list.boxCount, view);
+    drawShapes('tube', list.tubes, list.tubeCount, view);
+    drawShapes('ball', list.balls, list.ballCount, view);
     drawLights(view, whole);
   };
 }

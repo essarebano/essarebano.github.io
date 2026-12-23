@@ -112,12 +112,11 @@ export function buildVillage({ list, flat, tree }: Kit) {
     list.box(gate.x + side, 22, gate.z, 5.4, 1.4, 5.4, cream);
   }
   list.box(gate.x, 22, gate.z, 52, 12, 3, cream);
-  list.box(gate.x, 34, gate.z, 55, 2, 8, clay);
-  list.box(gate.x, 36, gate.z, 44, 2, 5, clay);
+  list.slope(gate.x, 34, gate.z, 56, 5, 9, clay, 0.9, 0);
   // The guardhouse
-  list.box(gate.x + 19, 0, gate.z + 4, 9, 12, 9, white);
-  list.box(gate.x + 19, 5, gate.z + 4, 9.4, 4, 9.4, pane);
-  list.box(gate.x + 19, 12, gate.z + 4, 12, 1.6, 12, clay);
+  list.box(gate.x + 19, 0, gate.z, 9, 12, 9, white);
+  list.box(gate.x + 19, 5, gate.z, 9.4, 4, 9.4, pane);
+  list.slope(gate.x + 19, 12, gate.z, 13, 5, 13, clay, 0.05, 0.05);
 
   for (const [i, { x, z, roof, body }] of mansions.entries()) {
     flat(x - 27, x + 30, z - 24, z + 32, lawn, 0.8);
@@ -137,13 +136,16 @@ export function buildVillage({ list, flat, tree }: Kit) {
       pane,
       i * 9 + 4,
     );
-    list.box(x - 8, 24, z - 9, 31, 2, 25, roof);
-    list.box(x - 8, 26, z - 9, 22, 2.2, 17, roof);
-    list.box(x - 8, 28.2, z - 9, 11, 2, 9, tint(roof, 1.1));
-    list.box(x + 13, 13, z - 8, 19, 1.6, 25, roof);
-    list.box(x + 13, 14.6, z - 8, 11, 1.6, 16, tint(roof, 1.1));
+    // Hip roofs with wide eaves
+    list.box(x - 8, 24, z - 9, 31, 0.8, 25, tint(roof, 0.8));
+    list.slope(x - 8, 24.8, z - 9, 31, 8, 25, roof, 0.45, 0);
+    list.box(x + 13, 13, z - 8, 19, 0.8, 25, tint(roof, 0.8));
+    list.slope(x + 13, 13.8, z - 8, 19, 6, 25, roof, 0.2, 0.3);
+    // The front door
+    list.box(x - 13, 0, z + 3.2, 7, 9.6, 0.8, tint(wood, 1.1));
+    list.slope(x - 13, 10, z + 5, 10, 2, 5, roof, 1, 0.1, 0, -2);
     for (const post of [2, 9, 16])
-      list.box(x + post, 0, z + 6, 1.4, 11, 1.4, white);
+      list.tube(x + post, 0, z + 6, 1.6, 11, 1.6, white);
     list.box(x + 9, 11, z + 5, 19, 1.4, 6, white);
     // The pool, its tiles and two sunbeds
     flat(x - 3, x + 27, z + 12, z + 28, tile, 1.2);
@@ -180,6 +182,7 @@ export function buildVillage({ list, flat, tree }: Kit) {
 /** The basketball court in the middle of the settlement */
 const hoop = { x: 640, z: -78 };
 const store = { x: 618, z: -26 };
+const videoke = { x: 634, z: 12 };
 const lines = [
   { x: 618, z: -112, wide: 20, y: 15 },
   { x: 646, z: -44, wide: 26, y: 13 },
@@ -204,10 +207,11 @@ export function buildSettlement({ list, flat, tree }: Kit) {
   flat(594, 806, -168, 200, ground, 0.6);
   flat(hoop.x - 20, hoop.x + 20, hoop.z - 17, hoop.z + 15, court, 0.9);
   flat(hoop.x - 6, hoop.x + 6, hoop.z - 16, hoop.z - 4, packed('#c9795a'), 1.1);
-  list.box(hoop.x, 0, hoop.z - 17, 1.2, 15, 1.2, steel);
+  list.tube(hoop.x, 0, hoop.z - 17.4, 1.3, 15, 1.3, steel);
   list.box(hoop.x, 12, hoop.z - 16, 9, 6, 0.8, white);
   list.box(hoop.x, 13, hoop.z - 15.4, 3.4, 2.6, 0.6, red);
-  list.box(hoop.x, 12.4, hoop.z - 14, 3, 0.6, 2.4, orange);
+  list.tube(hoop.x, 12.4, hoop.z - 13.8, 3, 0.5, 3, orange);
+  list.tube(hoop.x, 10.4, hoop.z - 13.8, 2, 2, 2, white, 'y', 1.4);
 
   let id = 0;
   for (let z = -156; z < 190; z += 19)
@@ -218,6 +222,7 @@ export function buildSettlement({ list, flat, tree }: Kit) {
       // Leave room for the court, the store and the alleys.
       if (near(hoop.x, hoop.z, 27, 25)) continue;
       if (near(store.x, store.z + 10, 21, 26)) continue;
+      if (near(videoke.x, videoke.z, 20, 18)) continue;
       if (Math.abs(x - 671) < 6 || Math.abs(z + 23) < 6) continue;
       const at = {
         x: x + (chance(id) - 0.5) * 3,
@@ -235,6 +240,18 @@ export function buildSettlement({ list, flat, tree }: Kit) {
         roof(at.x + 1, low + 8, at.z + 1.6, long + 1.6, deep + 3, id);
       } else roof(at.x, low, at.z, long + 2, deep + 3, id);
     }
+
+  // The homes that people come out of have a door on the alley.
+  for (const [x, z, side] of [
+    [688, -118, -1],
+    [688, -61, -1],
+    [688, 15, -1],
+    [654, 34, 1],
+    [688, 53, -1],
+  ]) {
+    list.box(x + side * 7.6, 0.6, z, 2, 7.4, 4.4, tint(wood, 0.8));
+    list.slope(x + side * 9, 8, z, 4, 1.2, 6, zinc, 0.2, 1, -side * 1.6);
+  }
 
   function house(
     x: number,
@@ -305,24 +322,29 @@ export function buildSettlement({ list, flat, tree }: Kit) {
     for (let i = 0; i < sheets; i++) {
       const old = chance(seed * 5 + i);
       const metal = old > 0.62 ? rust : old > 0.3 ? zinc : tint(zinc, 0.82);
-      list.box(
+      // The sheets slope toward the alley, so that rain runs off.
+      list.slope(
         x + ((i + 0.5) / sheets - 0.5) * long,
-        y + (i % 2) * 0.5,
+        y + (i % 2) * 0.3,
         z,
         long / sheets,
-        1,
+        1.8,
         deep,
         metal,
+        1,
+        0.12,
+        0,
+        -deep * 0.4,
       );
     }
     const extra = chance(seed + 9);
     // Old tires hold the roof down in a typhoon.
     if (extra < 0.3)
       for (const side of [-3, 4])
-        list.box(x + side, y + 1.4, z + side, 3.6, 1.2, 3.6, black);
+        list.tube(x + side, y + 1, z + side, 3.8, 1.2, 3.8, black);
     else if (extra < 0.5) {
-      list.box(x + 3, y + 1.4, z - 2, 4, 5, 4, drum);
-      list.box(x + 3, y + 6.4, z - 2, 4.4, 0.6, 4.4, white);
+      list.tube(x + 3, y + 1, z - 2, 4.2, 5.4, 4.2, drum);
+      list.tube(x + 3, y + 6.4, z - 2, 4.6, 0.6, 4.6, white);
     } else if (extra < 0.66) {
       list.box(x - 3, y + 1.4, z, 0.5, 8, 0.5, steel);
       for (const up of [5, 7])
@@ -331,29 +353,32 @@ export function buildSettlement({ list, flat, tree }: Kit) {
       list.box(x, y + 1.4, z, long * 0.55, 0.6, deep * 0.6, tarp);
     else if (extra < 0.88)
       for (let i = 0; i < 3; i++) {
-        list.box(
+        list.tube(
           x - 4 + i * 3.4,
-          y + 1.4,
+          y + 0.8,
           z + deep / 2 - 2,
-          2.4,
-          1.8,
+          2.2,
+          2.2,
           2.2,
           i % 2 ? red : white,
+          'y',
+          1.3,
         );
         list.leaf(x - 4 + i * 3.4, y + 4, z + deep / 2 - 2, 1.7, hedge);
       }
   }
 
+  const post = 664;
   // Everyone shares the same posts and their tangle of wires.
   for (const [x, z] of [
-    [668, -146],
-    [668, -40],
-    [668, 60],
+    [post, -146],
+    [post, -40],
+    [post, 60],
     [598, -18],
   ])
-    list.box(x, 0, z, 1.4, 34, 1.4, wood);
+    list.tube(x, 0, z, 1.6, 34, 1.6, wood, 'y', 0.7);
   for (const z of [-146, -40]) {
-    list.box(668, 31, z, 9, 1, 1, wood);
+    list.box(post, 31, z, 9, 1, 1, wood);
     for (const [side, drop] of [
       [-3.6, 0],
       [0, 1.6],
@@ -361,7 +386,7 @@ export function buildSettlement({ list, flat, tree }: Kit) {
     ])
       for (let i = 0; i < 10; i++)
         list.box(
-          668 + side,
+          post + side,
           31 - Math.sin((i / 9.5) * Math.PI) * (3 + drop),
           z + 5 + i * 10,
           0.4,
@@ -369,31 +394,47 @@ export function buildSettlement({ list, flat, tree }: Kit) {
           10.4,
           black,
         );
-    list.box(669.4, 25, z, 2.6, 4, 2.6, zinc);
+    list.tube(post + 1.8, 25, z, 2.8, 4, 2.8, zinc);
   }
 
   // The corner store sells one of everything.
-  list.box(store.x, 0, store.z, 20, 12, 12, packed('#e2b04a'));
-  list.box(store.x, 4, store.z + 6, 15, 6, 0.8, packed('#4a3428'));
-  list.box(store.x, 12, store.z + 2, 24, 1.2, 17, packed('#c9423c'));
+  const paint = packed('#e2b04a');
+  list.box(store.x, 0, store.z - 5.4, 20, 13, 1.2, packed('#7a5638'));
+  for (const side of [-9.4, 9.4])
+    list.box(store.x + side, 0, store.z, 1.2, 13, 12, paint);
+  list.box(store.x, 0, store.z + 5.6, 20, 4.4, 1, paint);
+  list.box(store.x, 4.4, store.z + 5.8, 19, 0.6, 2.4, wood);
+  list.slope(
+    store.x,
+    13,
+    store.z + 2,
+    24,
+    2,
+    18,
+    packed('#c9423c'),
+    1,
+    0.2,
+    0,
+    -7,
+  );
   for (let i = 0; i < 9; i++)
     list.box(
       store.x - 6 + i * 1.6,
-      7.6,
-      store.z + 6.6,
+      10.4,
+      store.z + 6.4,
       1.1,
       2,
       0.6,
       bunting[i % 5],
     );
   for (let i = 0; i < 5; i++)
-    list.box(
-      store.x - 5 + i * 2.4,
-      4,
-      store.z + 6.8,
-      1.4,
+    list.tube(
+      store.x - 7 + i * 1.7,
+      5,
+      store.z + 6,
+      1.3,
       1.8,
-      1,
+      1.3,
       bunting[(i * 2) % 5],
     );
   list.box(store.x - 15, 0.6, store.z + 5, 7, 2, 2.4, wood);
@@ -441,8 +482,22 @@ export function drawHomes(now: Now) {
           const far = at.x + lap * 17 * reach;
           const row = at.z + 7 * reach;
           list.at(0, 0, 0);
-          list.box(far, 1.6, row, 2.8, 1.8, 2.4, packed('#c98d62'));
-          list.box(far, 3, row, 2.6, 0.8, 2.4, packed('#231b1f'));
+          const skin = packed('#c98d62');
+          list.ball(far + 1.4, 1.2, row, 2.6, 2.6, 2.6, skin);
+          list.ball(far + 1.2, 2, row, 2.6, 2, 2.6, packed('#231b1f'));
+          list.ball(far - 2, 1, row, 5, 1.4, 2.6, skin);
+          // One arm after the other comes out of the water.
+          const arm = Math.sin(seconds * 4 + i);
+          list.bar(
+            far - 0.4,
+            1.6,
+            row + Math.sign(arm) * 1.6,
+            far + 2.4 * Math.abs(arm),
+            1.8 + Math.abs(arm) * 2.4,
+            row + Math.sign(arm) * 2,
+            0.9,
+            skin,
+          );
         },
       });
     else now.ease('swim' + i, 0, 0.5);
@@ -480,14 +535,17 @@ export function drawHomes(now: Now) {
   );
   list.at(gate.x + 9, 0, gate.z + 3);
   list.box(0, 0, 0, 2, 7, 2, yellow);
+  // A striped boom that turns up around its post
+  const angle = 0.02 + lift * 1.45;
   for (let i = 0; i < 6; i++)
-    list.box(
-      -1.6 - i * 3 * (1 - lift * 0.9),
-      6 + i * 3 * lift,
+    list.bar(
+      -1 - i * 2.9 * Math.cos(angle),
+      6.4 + i * 2.9 * Math.sin(angle),
       0,
-      3,
-      1.2,
-      1.2,
+      -1 - (i + 1) * 2.9 * Math.cos(angle),
+      6.4 + (i + 1) * 2.9 * Math.sin(angle),
+      0,
+      1.1,
       i % 2 ? white : red,
     );
   list.light(-9, 0.4, 5, 24, amber, dark * 0.9);
@@ -546,7 +604,7 @@ export function drawHomes(now: Now) {
           prop: (at, here) => {
             if (i || here) return;
             list.at(at.x, at.y, at.z);
-            list.box(1.6, 4, 2.6, 2.4, 2.4, 2.4, packed('#e8792e'));
+            list.ball(1.6, 4, 2.6, 2.6, 2.6, 2.6, packed('#e8792e'));
           },
         },
       );
@@ -554,13 +612,13 @@ export function drawHomes(now: Now) {
       const fly = clamp((shot - 3.3) / 0.9);
       const dribble = Math.abs(Math.sin(seconds * 6)) * 5;
       list.at(0, 0, 0);
-      list.box(
+      list.ball(
         x + (hoop.x - x) * fly,
         fly ? 12 + Math.sin(fly * Math.PI) * 10 : 1 + dribble,
-        z - 2 + (hoop.z - 14 - z) * fly,
-        2.4,
-        2.4,
-        2.4,
+        z - 2 + (hoop.z - 12 - z) * fly,
+        2.6,
+        2.6,
+        2.6,
         packed('#e8792e'),
       );
     }
@@ -569,9 +627,9 @@ export function drawHomes(now: Now) {
   // The store never really closes.
   if (awakeNow > 0) {
     person('casual', 840, {
-      x: store.x + 2,
+      x: store.x + 3,
       y: 1,
-      z: store.z + 4.6,
+      z: store.z + 2,
       heading: 3,
     });
     person('child', 841, { x: store.x - 5, y: 1, z: store.z + 11, heading: 2 });
@@ -610,16 +668,19 @@ export function drawHomes(now: Now) {
     const x = 604 + i * 5 + Math.sin(seconds * 0.6 * up + i * 2) * 3;
     const peck = Math.sin(seconds * 5 * up + i * 1.7) > 0.4 ? -0.9 : 0;
     list.at(x, 0.8, -20 + (i % 2) * 3);
-    list.box(0, 0.6, 0, 2.2, 1.6, 1.4, i % 2 ? white : packed('#b5673a'));
-    list.box(1.2, 1.8 + peck, 0, 1, 1.4, 1, i % 2 ? white : packed('#b5673a'));
-    list.box(1.2, 3 + peck, 0, 0.8, 0.6, 0.6, red);
+    const feathers = i % 2 ? white : packed('#b5673a');
+    list.ball(0, 0.5, 0, 2.6, 1.9, 1.6, feathers);
+    list.slope(-1.4, 1.4, 0, 0.8, 1.6, 1, feathers, 0.8, 0.6, -0.9);
+    list.slope(0.9, 1.6 + peck, 0, 1, 1.6, 0.9, feathers, 0.8, 0.9, 0.5);
+    list.box(1.4, 3.2 + peck, 0, 0.8, 0.6, 0.4, red);
+    list.box(2, 2.5 + peck, 0, 0.7, 0.4, 0.4, yellow);
   }
 
   // Bulbs, a videoke night and flags for the feast
   list.at(0, 0, 0);
   for (let i = 0; i < 9; i++) {
     const z = -150 + i * 24;
-    list.box(671, 14, z, 1.4, 1.6, 1.4, beam, dark);
+    list.ball(671, 14, z, 1.6, 1.8, 1.6, beam, dark);
     list.light(671, 1, z, 15, amber, dark * 0.6);
   }
   const sing = Math.min(since(moment, 19), -since(moment, 22.6));
