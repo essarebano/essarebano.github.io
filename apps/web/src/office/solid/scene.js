@@ -99,10 +99,18 @@ function enlarger() {
   };
 }
 
+/** Whether 3D runs without a graphics card, which the desktop wallpaper also asks. */
+function software(gl) {
+  const details = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = details && gl.getParameter(details.UNMASKED_RENDERER_WEBGL);
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(name));
+}
+
 export function createDiorama(parent, state, canvas, gl, onLost) {
   const disposal = new AbortController(),
     { signal } = disposal;
-  const enlarge = enlarger();
+  const enlarge = enlarger(),
+    slow = software(gl);
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.BasicShadowMap;
@@ -287,12 +295,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     height = pixels / Math.SQRT2;
     const columns = Math.round(pixels * aspect),
       rows = Math.round(pixels);
+    // Without a graphics card a second pass over the whole screen costs more than
+    // it is worth. The page then enlarges the art itself.
+    const simple = fits || slow;
     enlarge.resize(
       renderer,
       columns,
       rows,
-      fits ? columns : Math.max(columns, Math.round(w * devicePixelRatio)),
-      fits ? rows : Math.max(rows, Math.round(screen)),
+      simple ? columns : Math.max(columns, Math.round(w * devicePixelRatio)),
+      simple ? rows : Math.max(rows, Math.round(screen)),
     );
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.

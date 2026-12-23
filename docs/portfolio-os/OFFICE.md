@@ -27,7 +27,7 @@ Keyboard focus on an object out of sight brings its side of the room round.
 
 ### Drawing the pixels
 
-Both rooms are drawn small, at one pixel to a unit, and then enlarged. When the screen is close to a whole number of pixels for each art pixel, the room is framed to match it exactly. Otherwise 3D blends only the edges between art pixels, and 2D enlarges by a whole number and lets the browser reduce the result. Do not stretch the small image straight to the page, because its pixels come out in uneven sizes. A browser check covers this.
+Both rooms are drawn small, at one pixel to a unit, and then enlarged. When the screen is close to a whole number of pixels for each art pixel, the room is framed to match it exactly. Otherwise 3D blends only the edges between art pixels, and 2D enlarges by a whole number and lets the browser reduce the result. Without a graphics card, 3D skips the blending to stay responsive, and its pixels vary a little in size. Browser checks cover all of this.
 
 Keep strips and lines in the 3D room at least one unit wide. Thinner ones drop out between pixels.
 

@@ -7,6 +7,7 @@
 - Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.
 - Gave the office warmer materials after an interior design review: cane and dark hardwood, a woven planter, a handwoven cloth above the couch, a small side table and a green border on the rug that ties in the couch and door.
 - Sharpened the office after separate 2D and 3D pixel-art reviews. Each art pixel now covers the same area on any screen, 2D edges have no gaps, floorboards no longer break into dots, and night is darker so that lamps and screens stand out.
+- The 3D office stays responsive without a graphics card by leaving out the finest step of the sharpening.
 - Added detail to the backs of the screens and TV console, a lighter door, a lamp that glows through its top, clearer moving air and fan blades, and a smooth start to each turn. The room settles when the mouse stops.
 - Fixed the 3D portrait monitor passing through the shelf, window glow on the backs of the monitors, lamp glow outside the 2D walls, and air drawn over the 2D furniture. The jacket now keeps to the door when it opens.
 - Replaced the shelf robot’s colors and antennae, the mark on the mini computer and the purple team chat with designs that do not resemble existing products.

@@ -184,7 +184,7 @@ for (const view of ['3d', '2d'] as const) {
     expect(errors).toEqual([]);
   });
 
-  test(`the door, couch and lamps respond in ${view}`, async ({ page }) => {
+  test(`the door and couch respond in ${view}`, async ({ page }) => {
     const errors = await open(page, view);
     const door = object(page, 'door');
     await door.press('Enter');
@@ -197,6 +197,11 @@ for (const view of ['3d', '2d'] as const) {
     const [x, y] = await at(page, 'couch');
     await tap(page, x, y);
     await expect(page.locator('#toast')).toContainText('Pillows fluffed');
+    expect(errors).toEqual([]);
+  });
+
+  test(`each lamp has its own switch in ${view}`, async ({ page }) => {
+    const errors = await open(page, view);
     // Each lamp has its own switch in the room and in the settings.
     for (const [name, setting] of [
       ['lamp', '#floorLamp'],
@@ -373,10 +378,20 @@ test('each pixel of the art covers the same area of the screen', async ({
   }
 });
 
-test('the 3D room is drawn at the full resolution of the screen', async ({
+test('with a graphics card the 3D room is drawn at the full resolution of the screen', async ({
   page,
 }) => {
-  await open(page, '3d', 13);
+  // Test machines have none, so hide that from the room.
+  await page.addInitScript(() => {
+    const { getExtension } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getExtension = new Proxy(getExtension, {
+      apply: (target, gl, args) =>
+        args[0] === 'WEBGL_debug_renderer_info'
+          ? null
+          : (Reflect.apply(target, gl, args) as unknown),
+    });
+  });
+  const errors = await open(page, '3d', 13);
   await page.clock.runFor(300);
   const size = await page
     .locator('#scene canvas')
@@ -385,4 +400,7 @@ test('the 3D room is drawn at the full resolution of the screen', async ({
       canvas.width / Math.round(canvas.clientWidth * devicePixelRatio),
     ]);
   for (const ratio of size) expect(ratio).toBeGreaterThanOrEqual(1);
+  await page.getByRole('button', { name: 'Rotate right' }).press('Enter');
+  await facing(page, 1);
+  expect(errors).toEqual([]);
 });
