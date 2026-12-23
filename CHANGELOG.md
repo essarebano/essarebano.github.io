@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
+- Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
+- Added a pastel gradient as a plain wallpaper. It is based on Aqua Splash, Pantone’s Color of the Year 2027, and follows the same day and night cycle.
+- Added random events to the wallpaper: roadworks that take days, concerts, a midnight marathon, fiestas, Car-Free Sundays, rain with floods, and the Christmas season. Enforcers direct each lane by hand in heavy traffic, motorcycles squeeze between the lanes, and umbrellas open in rain and strong sun. Reduce motion holds the picture still.
+- People in the wallpaper now arrive by train, bus or on foot, use the doors of buildings and leave the same way. Picnics, stalls and events start with setting up and end with packing.
+
 - Shared links show a picture of the office, and every page title follows `<Page> · Essa Rebano`. Added a sitemap, `robots.txt`, `Person` structured data and new icons. Experience and CV stay out of search until their content is published. [#67](https://github.com/essarebano/essarebano.github.io/issues/67)
 - Portfolio content has a checked format for jobs, skill groups, projects and a CV file. The web pages, desktop and Terminal show the same facts, and a mistake fails the build with the section, entry and field. Every page shares one header with a shorter menu. [#74](https://github.com/essarebano/essarebano.github.io/issues/74)
 - Added **Look under the hood** to the Portfolio OS project. Architecture opens with a system diagram, lists every decision record and shows diagrams full screen. Diagram images shrank from 260 KB and 276 KB to under 7 KB. [#76](https://github.com/essarebano/essarebano.github.io/issues/76)

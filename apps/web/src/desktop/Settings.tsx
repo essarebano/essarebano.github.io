@@ -1,6 +1,46 @@
 import { useId, useRef, useState } from 'react';
 import { Button, FieldRow } from '@portfolio/ui';
-import type { Preferences } from './storage';
+import type { Preferences, WallpaperView } from './storage';
+import {
+  choices,
+  defaultOptions,
+  optionKeys,
+  type WallpaperOptions,
+} from './wallpaper/options';
+
+/** The label of each wallpaper setting, and of its choices in order */
+const texts: Record<keyof WallpaperOptions, [string, ...string[]]> = {
+  time: [
+    'Time of day',
+    'Day and night cycle',
+    'My local time',
+    'Sunrise',
+    'Morning',
+    'Afternoon',
+    'Sunset',
+    'Evening',
+  ],
+  minutes: [
+    'Length of a day',
+    '5 minutes',
+    '10 minutes',
+    '20 minutes',
+    '1 hour',
+  ],
+  weather: ['Weather', 'Changing', 'Clear', 'Rain', 'Rain and flood'],
+  event: [
+    'Event',
+    'Random',
+    'None',
+    'Concert',
+    'Marathon',
+    'Fiesta',
+    'Car-Free Sunday',
+    'Roadworks',
+  ],
+  streets: ['Streets', 'Busy', 'Calm'],
+  christmas: ['Christmas decorations', 'In season', 'Always', 'Never'],
+};
 
 export const themes = [
   ['auto', 'Auto'],
@@ -12,21 +52,30 @@ export const layouts = [
   ['tiled', 'Tiled'],
 ] as const;
 
+const styles = [
+  ['3d', '3D pixel art'],
+  ['2d', '2D pixel art'],
+  ['gradient', 'Pastel gradient'],
+] as const;
+
 function Choice<T extends string>({
   label,
   options,
   value,
+  disabled,
   onChange,
 }: {
   label: string;
   options: readonly (readonly [T, string])[];
   value: T;
+  disabled?: boolean;
   onChange: (value: T) => void;
 }) {
   return (
     <FieldRow label={label}>
       <select
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.value as T)}
       >
         {options.map(([option, text]) => (
@@ -42,12 +91,20 @@ function Choice<T extends string>({
 export function Settings({
   preferences,
   change,
+  wallpaper,
+  changeWallpaper,
+  options,
+  changeOptions,
   reset,
   resetting,
   unsaved,
 }: {
   preferences: Preferences;
   change: (change: Partial<Preferences>) => void;
+  wallpaper: WallpaperView;
+  changeWallpaper: (view: WallpaperView) => void;
+  options: WallpaperOptions;
+  changeOptions: (change: Partial<WallpaperOptions>) => void;
   reset: () => Promise<string>;
   resetting: boolean;
   /** Whether Text editor holds changes that a reset would lose. */
@@ -57,6 +114,7 @@ export function Settings({
   const [losesText, setLosesText] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const plain = wallpaper === 'gradient';
   return (
     <div className="desk-settings">
       <section aria-labelledby={id + 'appearance'}>
@@ -78,6 +136,45 @@ export function Settings({
           />
         </FieldRow>
         <p>Your device’s motion setting also applies.</p>
+      </section>
+      <section aria-labelledby={id + 'wallpaper'}>
+        <h2 id={id + 'wallpaper'}>Wallpaper</h2>
+        <Choice
+          label="Style"
+          options={styles}
+          value={wallpaper}
+          onChange={changeWallpaper}
+        />
+        {optionKeys.map((key) => {
+          // A gradient has hours, but no streets or weather.
+          if (plain && key !== 'time' && key !== 'minutes') return;
+          const [label, ...names] = texts[key];
+          return (
+            <Choice
+              key={key}
+              label={label}
+              options={choices[key].map((value, i) => [value, names[i]])}
+              value={options[key]}
+              // Only the cycle has a length.
+              disabled={key === 'minutes' && options.time !== 'cycle'}
+              onChange={(value) => changeOptions({ [key]: value })}
+            />
+          );
+        })}
+        <p>
+          {plain
+            ? 'The gradient starts from Aqua Splash, Pantone’s Color of the Year 2027. In the cycle, the theme picks morning or evening.'
+            : 'In the cycle, a chosen event starts right away and the theme picks morning or evening. Some events need their own hour: concerts and marathons fill the evening, a fiesta the afternoon and Car-Free Sunday the morning.'}{' '}
+          Reduce motion shows one still picture.
+        </p>
+        <Button
+          onClick={() => {
+            changeWallpaper('3d');
+            changeOptions(defaultOptions);
+          }}
+        >
+          Restore wallpaper defaults
+        </Button>
       </section>
       <section aria-labelledby={id + 'windows'}>
         <h2 id={id + 'windows'}>Windows</h2>
@@ -125,7 +222,7 @@ export function Settings({
                 <strong>Unsaved text in Text editor</strong>
               </li>
             )}
-            <li>Theme, motion and window layout</li>
+            <li>Theme, wallpaper, motion and window layout</li>
             <li>Window sizes and positions</li>
             <li>Terminal history, colors, sound and discoveries</li>
             <li>Files saved in this browser</li>

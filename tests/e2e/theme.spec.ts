@@ -245,13 +245,14 @@ test('theme and layout each change in two clicks from the menu bar', async ({
   ).toEqual({ theme: 'auto', layout: 'tiled', reduceMotion: false });
 });
 
-test('Settings are grouped by appearance, windows and data', async ({
+test('Settings are grouped by appearance, wallpaper, windows and data', async ({
   page,
 }) => {
   await page.goto('/desktop.html');
   await icon(page, 'Settings').click();
   await expect(page.locator('.desk-settings').getByRole('heading')).toHaveText([
     'Appearance',
+    'Wallpaper',
     'Windows',
     'Data',
   ]);
@@ -286,6 +287,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
         '{"theme":"dark","reduceMotion":true,"layout":"floating"}',
       ],
       ['geometry.v1.settings', '{"x":300,"y":90,"width":430,"height":400}'],
+      ['wallpaper.view.v1', '"gradient"'],
       ['terminal.theme.v1', 'paper'],
       ['terminal.voice.v1', 'off'],
       ['terminal.discovery.v1', '{"damaged":true}'],
@@ -317,7 +319,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
     await reset.press('Enter');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('listitem')).toHaveText([
-      'Theme, motion and window layout',
+      'Theme, wallpaper, motion and window layout',
       'Window sizes and positions',
       'Terminal history, colors, sound and discoveries',
       'Files saved in this browser',
@@ -358,6 +360,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
     await icon(page, 'Settings').click();
     await expect(page.getByText('Desktop reset.')).toHaveCount(0);
     await expect(page.getByLabel('Theme')).toHaveValue('auto');
+    await expect(page.getByLabel('Style')).toHaveValue('3d');
     await expect(page.getByLabel('Reduce motion')).not.toBeChecked();
     expect(
       (await page

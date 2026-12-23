@@ -701,6 +701,19 @@ test('the drawings stop while the desktop window is minimized', async ({
   test.skip(info.project.name === 'touch', 'Phones have no minimize button.');
   await silence(page);
   await page.addInitScript(() => {
+    // The gradient rests at a held hour. The city behind windows never does.
+    localStorage.setItem('portfolio.wallpaper.view.v1', '"gradient"');
+    localStorage.setItem(
+      'portfolio.wallpaper.options.v1',
+      JSON.stringify({
+        time: 'morning',
+        minutes: '5',
+        weather: 'auto',
+        event: 'random',
+        streets: 'busy',
+        christmas: 'season',
+      }),
+    );
     const request = window.requestAnimationFrame.bind(window);
     let frames = 0;
     window.requestAnimationFrame = (callback) => {

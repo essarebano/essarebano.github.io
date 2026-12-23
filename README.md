@@ -44,6 +44,8 @@ The homepage is a small room you can look around in 3D or 2D. The light, screens
 
 The launcher opens Profile, Projects, Terminal, Architecture, File explorer, Text editor and Settings. On an empty desktop, **Start here** leads to the profile or the projects in one click. The monitor in the menu bar opens About PortfolioOS, which also leads back to the office.
 
+The live wallpaper shows a day in Makati in 3D or 2D pixel art, from sunrise to a busy evening, or a plain pastel gradient. Settings controls its style, time, weather and events.
+
 Windows can be moved, resized, snapped to an edge or tiled. The taskbar brings an app forward or puts it away. On small screens, apps open full screen, and **Home** or browser Back returns to the launcher. **View** changes the theme and window layout. Settings adds reduced motion and **Reset this desktop…**.
 
 Press Ctrl or Cmd+K, or choose **Commands**, to reach any app, window, setting or decision record. The address follows the app in front, so you can share a link such as [`/desktop.html#app=architecture&doc=0004`](https://essarebano.github.io/desktop.html#app=architecture&doc=0004).

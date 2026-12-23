@@ -413,6 +413,10 @@
   font: inherit;
 }
 
+.desk-settings select:disabled {
+  opacity: 0.55;
+}
+
 .desk-settings p {
   max-width: 48ch;
   margin-block: 0.5rem;
@@ -424,6 +428,9 @@
   font: var(--lettering-m);
 }
 
+.desk-settings :is(select, input, button) {
+  scroll-margin-block: var(--space-2);
+}
 .desk-settings section + section {
   margin-top: var(--space-6);
 }
@@ -582,14 +589,15 @@
 .desk-status a:focus-visible {
   outline-color: var(--focus);
 }
-.desk-area::before {
-  content: '';
+.desk-wallpaper {
   position: absolute;
   inset: 0;
-  background: url('./coast.svg?no-inline') center / 100% 100% no-repeat;
-}
-.desk[data-theme='dark'] .desk-area::before {
-  background-image: url('./coast.svg?no-inline#night');
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  /* A press belongs to the desktop, which keeps focus on a double-click. */
+  pointer-events: none;
 }
 .desk-home {
   position: absolute;
@@ -647,9 +655,9 @@
   filter: drop-shadow(2px 2px 0 var(--shade));
 }
 @media (max-aspect-ratio: 1/1) {
-  .desk-area::before {
-    background-position: 78% center;
-    background-size: 145vh 100%;
+  /* Keep the path of the sun and moon in a narrow view. */
+  .desk-wallpaper {
+    object-position: 73% center;
   }
 }
 .desk[data-compact] .desk-home {

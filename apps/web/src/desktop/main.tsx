@@ -45,9 +45,13 @@ import {
   hasStorageWarning,
   readGeometry,
   readPreferences,
+  readWallpaperOptions,
+  readWallpaperView,
   subscribeToStorage,
   writeGeometry,
   writePreferences,
+  writeWallpaperOptions,
+  writeWallpaperView,
   type Preferences,
 } from './storage';
 import {
@@ -56,6 +60,7 @@ import {
   resolveTheme,
   subscribeToDaylight,
 } from './theme';
+import { Wallpaper } from './Wallpaper';
 import { WindowFrame, type Operation } from './WindowFrame';
 import { focusLoadedApp, focusWindow } from './windowFocus';
 import './desktop.css';
@@ -317,6 +322,8 @@ function Desktop() {
   const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
   const theme = resolveTheme(preferences.theme, dark);
   useLayoutEffect(() => applyTheme(theme), [theme]);
+  const [wallpaper, setWallpaper] = useState(readWallpaperView);
+  const [scene, setScene] = useState(readWallpaperOptions);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -684,6 +691,8 @@ function Desktop() {
     closeWindows();
     const records = clearDesktopRecords();
     setPreferences(readPreferences());
+    setWallpaper(readWallpaperView());
+    setScene(readWallpaperOptions());
     setNotice(
       records && files === 'durable'
         ? 'Desktop reset.'
@@ -959,6 +968,15 @@ function Desktop() {
         <DesktopClock />
       </header>
       <div className="desk-area" ref={stage} onMouseDown={keepFocus}>
+        <Wallpaper
+          theme={theme}
+          view={wallpaper}
+          options={scene}
+          reduced={reduceMotion}
+          covered={Boolean(
+            active && (singleWindow || (active.maximized && !tiled)),
+          )}
+        />
         <div className="desk-home" inert={Boolean(active)}>
           <nav className="desk-launcher" aria-label="Applications">
             {apps.map((app) => (
@@ -1055,6 +1073,15 @@ function Desktop() {
                   unsaved={() => editorDirty.current}
                   resetting={resetting}
                   change={changePreferences}
+                  wallpaper={wallpaper}
+                  changeWallpaper={(view) => {
+                    writeWallpaperView(view);
+                    setWallpaper(view);
+                  }}
+                  options={scene}
+                  changeOptions={(change) =>
+                    setScene(writeWallpaperOptions(change))
+                  }
                 />
               );
           }
