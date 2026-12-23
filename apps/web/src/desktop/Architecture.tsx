@@ -331,12 +331,12 @@ function Overview({ select }: { select: (id: DocumentId) => void }) {
         Architecture and the portfolio articles load on demand. The browser test
         enforces a 200 KiB gzip limit for startup scripts.
       </p>
-      <p>
+      <p className="document-link">
         <a href="/storybook/" target="_blank" rel="noopener">
           Explore Storybook (new tab)
         </a>
       </p>
-      <p>
+      <p className="document-link">
         <a
           href={repository + 'tests/e2e/budget.spec.ts'}
           target="_blank"
@@ -491,7 +491,7 @@ export default function Architecture({
             <Walkthrough file={selection === 'file'} />
           )}
           {!record && !selectedDiagram && (
-            <p>
+            <p className="document-link">
               <a
                 href={repository + 'docs/portfolio-os/ARCHITECTURE.md'}
                 target="_blank"

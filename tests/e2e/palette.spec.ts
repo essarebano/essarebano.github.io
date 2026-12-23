@@ -328,7 +328,7 @@ for (const [width, height] of [
     await page.goto('/about/');
     await page.goto('/desktop.html#app=projects');
     const header = page.locator('.desk-menu');
-    const controls = header.locator('> button');
+    const controls = header.locator('> button').filter({ visible: true });
     await expect(button(page, 'Home')).toBeVisible();
     for (const control of await controls.all()) {
       await expect(control).toBeInViewport({ ratio: 1 });

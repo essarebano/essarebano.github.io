@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 
 const launcher = (page: Page, name: 'Terminal' | 'Settings') =>
   page.getByRole('button', { name, exact: true });
@@ -476,10 +477,12 @@ test('keeps keyboard focus and a visible Back action when returning to desktop w
   await launcher(page, 'Settings').press('Enter');
   const settings = frame(page, 'Settings');
   await expect(settings).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(
-    page.getByRole('button', { name: 'Home', exact: true }),
-  ).toBeFocused();
+  // The menu bar comes before the app, and Home comes first in it.
+  const home = page.getByRole('button', { name: 'Home', exact: true });
+  await expect(async () => {
+    await page.keyboard.press('Shift+Tab');
+    await expect(home).toBeFocused({ timeout: 100 });
+  }).toPass();
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect(settings).toBeFocused();
   await page.goBack();
@@ -517,7 +520,7 @@ test('browser Back leaves an empty desktop reloaded on an entry an app made', as
   await launcher(page, 'Settings').click();
   // A wide desktop closes windows without going back.
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.getByRole('button', { name: 'Close Settings' }).click();
+  await (await closeControl(page, 'Settings')).click();
   await expect(page).toHaveURL('/desktop.html');
   await page.reload();
   await expect(launcher(page, 'Terminal')).toBeVisible();

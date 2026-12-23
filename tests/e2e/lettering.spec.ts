@@ -83,7 +83,9 @@ test('the desktop uses it for titles, menus, icons and buttons', async ({
       await page.getByRole('button', { name: 'View', exact: true }).click();
       await expectSharp(page, app + ' at ' + width);
       const names = (await lettering(page)).map(({ text }) => text);
-      expect(names).toEqual(expect.arrayContaining([app, 'Portfolio', 'Dark']));
+      // A phone puts Home in the menu bar while an app is open.
+      const bar = width < 600 ? 'Home' : 'Portfolio';
+      expect(names).toEqual(expect.arrayContaining([app, bar, 'Dark']));
       expect(names).toContain(await title.textContent());
     }
     await page.keyboard.press('Escape');
@@ -242,6 +244,8 @@ test('Terminal keeps its colors inside its frame, under the site header', async 
 });
 
 test('late lettering moves nothing on the page', async ({ page }) => {
+  // The widest time in the system font.
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 12, 0));
   let deliver = () => {};
   await page.route('**/jersey-10-latin.woff2', async (route) => {
     await new Promise<void>((resolve) => (deliver = resolve));

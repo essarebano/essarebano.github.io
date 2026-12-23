@@ -436,7 +436,8 @@ test('the welcome and the prompt fit a short screen, with direct links', async (
   await page.setViewportSize({ width: 1280, height: 560 });
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
-  await expect(page.locator('.welcome .globe')).toBeInViewport();
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
+  await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
   expect(
     await page.locator('.terminal').evaluate((pane) => pane.scrollTop),
   ).toBe(0);

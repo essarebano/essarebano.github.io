@@ -73,13 +73,15 @@
     display: none;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
   .desk-menu > .palette-button {
     width: 44px;
     padding: 0;
   }
   .palette-button :is(.palette-label, kbd) {
     position: absolute;
+    width: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeControl } from './close-app';
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });
@@ -72,7 +73,7 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
   ).toHaveAttribute('target', '_blank');
-  await page.getByRole('button', { name: 'Close Profile' }).click();
+  await (await closeControl(page, 'Profile')).click();
   await page
     .getByRole('navigation', { name: 'Applications' })
     .getByRole('button', { name: 'Projects' })

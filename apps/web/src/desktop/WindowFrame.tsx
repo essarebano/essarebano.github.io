@@ -78,6 +78,7 @@ interface FrameProps {
   area: Size;
   layer: number;
   compact: boolean;
+  keyboard: boolean;
   hasHome: boolean;
   active: boolean;
   tile?: Bounds;
@@ -101,6 +102,7 @@ export function WindowFrame({
   area,
   layer,
   compact,
+  keyboard,
   hasHome,
   active,
   tile,
@@ -175,16 +177,19 @@ export function WindowFrame({
       panelRef.current?.querySelector('button')?.focus();
     }
   }, [panel, fixed]);
+  // Only an on-screen keyboard hides what is being typed. Scrolling for any
+  // other height, such as a new taskbar, would cut off what just opened.
   useLayoutEffect(() => {
     const focused = document.activeElement;
     if (
+      keyboard &&
       focused instanceof HTMLElement &&
       focused.matches('input, textarea, select') &&
       frameRef.current?.contains(focused)
     ) {
       focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-  }, [area.height]);
+  }, [area.height, keyboard]);
 
   function closePanel() {
     setPanel();
@@ -295,29 +300,31 @@ export function WindowFrame({
           height: compact ? '100%' : rect.height,
         }}
       >
-        <WindowTitle
-          title={title}
-          active={active}
-          maximized={win.maximized}
-          move={
-            fixed
-              ? undefined
-              : {
-                  'aria-describedby': win.id + '-geometry-help',
-                  ...handle('move'),
-                  onDoubleClick() {
-                    if (
-                      pressedWith.current === 'mouse' &&
-                      !gesture.dragged.current
-                    )
-                      toggleSize();
-                  },
-                }
-          }
-          minimize={hasHome ? undefined : () => dismiss(false)}
-          maximize={fixed ? undefined : toggleSize}
-          close={() => dismiss(true)}
-        />
+        {!hasHome && (
+          <WindowTitle
+            title={title}
+            active={active}
+            maximized={win.maximized}
+            move={
+              fixed
+                ? undefined
+                : {
+                    'aria-describedby': win.id + '-geometry-help',
+                    ...handle('move'),
+                    onDoubleClick() {
+                      if (
+                        pressedWith.current === 'mouse' &&
+                        !gesture.dragged.current
+                      )
+                        toggleSize();
+                    },
+                  }
+            }
+            minimize={() => dismiss(false)}
+            maximize={fixed ? undefined : toggleSize}
+            close={() => dismiss(true)}
+          />
+        )}
         {panel && !fixed && (
           <div
             className="geometry-panel"

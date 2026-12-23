@@ -54,8 +54,12 @@
   margin: 0;
   --menu-width: min(240px, 100vw - 8px);
   width: var(--menu-width);
-  left: clamp(4px, var(--trigger-left), 100vw - var(--menu-width) - 4px);
-  max-height: calc(100dvh - 4.5rem);
+  left: clamp(
+    max(4px, env(safe-area-inset-left)),
+    var(--trigger-left),
+    100vw - var(--menu-width) - max(4px, env(safe-area-inset-right))
+  );
+  max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom));
   padding: 0.25rem;
   border: var(--border);
   box-shadow: var(--shadow);

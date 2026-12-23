@@ -26,6 +26,7 @@ import {
   shownBounds,
   tileWindows,
   type AppWindow,
+  type Bounds,
   type Size,
   type SnapTarget,
 } from '@portfolio/runtime';
@@ -352,6 +353,7 @@ function Desktop() {
   const desktop = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
+  const unplaced = useRef(new Set<string>());
   const focusBefore = useRef<Element | null>(null);
   const staleAppEntry = useRef(Boolean(history.state?.portfolioApp));
 
@@ -449,12 +451,28 @@ function Desktop() {
     };
   }, [booting]);
 
+  // Apps opened full screen get their place once there is room to float.
+  useLayoutEffect(() => {
+    if (fullScreen || !area.width || !unplaced.current.size) return;
+    const waiting = unplaced.current;
+    unplaced.current = new Set();
+    const placed: Bounds[] = [];
+    for (const { id } of runtime.getState()) {
+      const app = apps.find((app) => app.id === id);
+      if (!app || !waiting.has(id)) continue;
+      const bounds = placeWindow(app, placed, area);
+      runtime.place(id, bounds, area);
+      placed.push(bounds);
+    }
+  }, [fullScreen, area]);
+
   // Each layout leaves out some controls, and one of them can have had focus.
   useLayoutEffect(() => {
     if (
       !focusBefore.current ||
       focusBefore.current === document.body ||
-      document.activeElement !== document.body
+      (document.activeElement !== document.body &&
+        document.activeElement?.checkVisibility())
     )
       return;
     const last = windows.at(-1)?.id ?? 'terminal';
@@ -556,7 +574,10 @@ function Desktop() {
     staleAppEntry.current = false;
     setNotice('');
     const source = button?.querySelector('svg')?.getBoundingClientRect();
-    runtime.launch(id, readGeometry(id) ?? firstBounds(id));
+    const saved = readGeometry(id);
+    if (fullScreen && !saved && !runtime.getState().some((w) => w.id === id))
+      unplaced.current.add(id);
+    runtime.launch(id, saved ?? firstBounds(id));
     focusElement('window-' + id, source);
   }
 
@@ -801,6 +822,9 @@ function Desktop() {
     setPreferences(writePreferences(change));
   }
 
+  // On phones the menu bar is also the title bar of the open app.
+  const app = compact ? apps.find((app) => app.id === active?.id) : undefined;
+
   if (booting) {
     return (
       <main className="desk desk-boot" data-theme={theme}>
@@ -831,7 +855,19 @@ function Desktop() {
       data-keyboard-viewport={keyboardViewport || undefined}
       ref={desktop}
     >
-      <header className="desk-menu">
+      <header className="desk-menu" data-app={app ? '' : undefined}>
+        {app && (
+          <>
+            <button className="action" onClick={home}>
+              Home
+            </button>
+            <Menu label={app.title + ' menu'} icon={app.title}>
+              <button onClick={() => stop(app.id, true)}>
+                Close {app.title}
+              </button>
+            </Menu>
+          </>
+        )}
         <Menu
           label="About PortfolioOS"
           icon={
@@ -909,11 +945,6 @@ function Desktop() {
         </Menu>
         <PaletteButton open={openPalette} />
         <DesktopClock />
-        {compact && active && (
-          <button className="action" onClick={home}>
-            Home
-          </button>
-        )}
       </header>
       <div className="desk-area" ref={stage} onMouseDown={keepFocus}>
         <div className="desk-home" inert={Boolean(active)}>
@@ -1024,6 +1055,7 @@ function Desktop() {
               area={area}
               layer={layer + 1}
               compact={singleWindow}
+              keyboard={keyboardViewport}
               hasHome={compact}
               active={active?.id === win.id}
               tile={tiles?.get(win.id)}

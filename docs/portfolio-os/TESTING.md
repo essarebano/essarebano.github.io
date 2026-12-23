@@ -8,6 +8,22 @@ Fix a violation instead of accepting it. An accepted exception goes in the `acce
 
 A clean scan is not proof of access. axe cannot judge keyboard order, focus, most canvas art or how a screen reader sounds.
 
+## Phone check
+`tests/e2e/phone.spec.ts` covers the phone layout with emulated touch, safe areas and keyboard height. It cannot show a real keyboard, notch or browser bar. Run this by hand on an iPhone in Safari and an Android phone in Chrome, and record the device, system version and result of each step in the issue or PR.
+
+| Step | Expect |
+| --- | --- |
+| 1. Open `/` in portrait, then turn the phone. | The header buttons stay on one row and nothing sits under the notch. |
+| 2. Open `/desktop.html` and tap **Terminal**. | One bar with **Home**, **Terminal**, **View** and the search button. The greeting and the prompt are both on screen without scrolling, and the keyboard stays closed. |
+| 3. Tap the prompt, type `projects` and press the keyboard’s Go key. | The page does not zoom. **Tab**, **↑** and **↓** are above the keyboard. The end of the reply shows above the prompt. |
+| 4. Close the keyboard. | The prompt stays on screen and the choices and command strip come back. |
+| 5. Turn to landscape with the notch on the left, then on the right. Repeat step 3 in both. | The prompt and at least two lines of the reply show above the keyboard. No text or button is under the notch or the home indicator. |
+| 6. Type `draft` without sending it, tap **Home**, then open Terminal again. | The draft is still there. |
+| 7. Go back with the browser’s button or gesture, then forward. | Back shows the launcher and Forward shows Terminal with the draft. |
+| 8. Tap **Terminal** in the bar, then **Close Terminal**. Open it again. | The launcher shows after closing. Terminal opens fresh with an empty prompt. |
+| 9. In Text editor, type a line, then choose **Close Text editor** from its menu. Tap **Keep editing**. | A dialog asks first, fits the screen with the keyboard open or closed, and the text is kept. |
+| 10. Open each of the seven apps and its menu in both directions. | Every button is easy to hit on the first try and no page scrolls sideways. |
+
 ## Homepage download budget
 A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The last measurement was 226.5 KiB:
 

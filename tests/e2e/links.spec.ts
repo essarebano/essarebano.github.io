@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -188,7 +189,7 @@ test('the address and title follow the window in front', async ({ page }) => {
   await expect(page).toHaveTitle('Settings · Essa’s desktop');
   await button(page, 'Focus Projects').click();
   await expect(page).toHaveURL('/desktop.html#app=projects');
-  await button(page, 'Close Projects').click();
+  await (await closeControl(page, 'Projects')).click();
   await expect(page).toHaveURL('/desktop.html#app=settings');
   await button(page, 'Open Projects').click();
   expect(await entries(page)).toBe(length);
@@ -227,7 +228,7 @@ test('a new address in an open desktop adds its app and keeps unsaved text', asy
   await expect(open(page)).toHaveCount(2);
 
   // The question about unsaved text closes and nothing is lost.
-  await button(page, 'Close Text editor').click();
+  await (await closeControl(page, 'Text editor')).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await type(page, '#app=projects');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -318,8 +319,8 @@ test.describe('on a phone', () => {
     // Closing everything at once also leaves one way out.
     await visit(page, '');
     await page.locator('#launch-projects').click();
-    await button(page, 'About PortfolioOS').click();
-    await button(page, 'Close all windows').click();
+    await button(page, 'Commands').click();
+    await page.getByRole('option', { name: 'Close all windows' }).click();
     await expect(page.locator('#launch-projects')).toBeFocused();
     await expect(page).toHaveURL('/desktop.html');
     await page.goBack();
@@ -329,9 +330,9 @@ test.describe('on a phone', () => {
     await visit(page, '#app=projects');
     await button(page, 'Architecture').click();
     await expect(page).toHaveURL('/desktop.html#app=architecture');
-    await button(page, 'Close Architecture').click();
+    await (await closeControl(page, 'Architecture')).click();
     await expect(page).toHaveURL('/desktop.html#app=projects');
-    await button(page, 'Close Projects').click();
+    await (await closeControl(page, 'Projects')).click();
     await expect(page.locator('#launch-projects')).toBeFocused();
     await expect(page).toHaveURL('/desktop.html');
     await page.goBack();
@@ -373,7 +374,7 @@ test.describe('on a phone', () => {
       await expect(page).toHaveURL('/desktop.html#app=projects');
       expect(await entries(page)).toBe(length);
     }
-    await button(page, 'Close Projects').click();
+    await (await closeControl(page, 'Projects')).click();
     await expect(page.locator('#launch-projects')).toBeFocused();
     await expect(page).toHaveURL('/desktop.html');
     await expect(page).toHaveTitle(emptyTitle);
@@ -427,7 +428,8 @@ test.describe('on a phone', () => {
     // Going to the linked app any other way leaves no second entry for it.
     for (const how of ['close', 'choose']) {
       await follow();
-      if (how === 'close') await button(page, 'Close Architecture').click();
+      if (how === 'close')
+        await (await closeControl(page, 'Architecture')).click();
       else {
         await button(page, 'Commands').click();
         await page.getByRole('option', { name: /^Projects ?Open$/ }).click();

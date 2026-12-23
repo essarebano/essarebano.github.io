@@ -234,6 +234,12 @@ footer {
 }
 header {
   top: clamp(22px, 4vh, 46px);
+  /* Larger browser text moves the buttons below the name. */
+  flex-wrap: wrap;
+  gap: 12px 0;
+}
+header .controls {
+  margin-left: auto;
 }
 footer {
   bottom: clamp(24px, 4vh, 50px);
@@ -366,12 +372,13 @@ footer button {
   transform: translateX(-50%);
 }
 #lighting {
-  position: fixed;
+  /* Below the header, however many rows it has. */
+  position: absolute;
   z-index: 3;
   pointer-events: auto;
   overflow: auto;
   margin: 0;
-  inset: clamp(83px, 4vh + 60px, 106px) clamp(16px, 3vw, 54px) auto auto;
+  inset: calc(100% + 12px) 0 auto auto;
   width: 190px;
   max-height: calc(100dvh - 100px);
   padding: 6px;
@@ -577,8 +584,8 @@ body:is([data-time='morning'], [data-time='day'])
     gap: 8px;
   }
   .panel {
-    height: 40px;
-    min-width: 40px;
+    height: 44px;
+    min-width: 44px;
   }
   #time {
     padding: 0 8px;
@@ -618,8 +625,22 @@ body:is([data-time='morning'], [data-time='day'])
     display: none;
   }
 }
+@media (max-width: 410px) {
+  #time i {
+    display: none;
+  }
+}
+/* Room for the widest time, also before the lettering arrives. */
+@media (max-width: 380px) {
+  header {
+    left: 12px;
+    right: 12px;
+  }
+  .controls {
+    gap: 5px;
+  }
+}
 @media (max-width: 370px) {
-  #time i,
   .hint i {
     display: none;
   }
@@ -874,7 +895,20 @@ body.reduce-motion #sky::after {
 }
 @media (max-width: 359px) {
   .controls {
-    gap: 7px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 13em) {
+  footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px 0;
+  }
+}
+@media (max-width: 22em) {
+  #lighting {
+    max-height: calc(100dvh - 160px);
   }
 }
 

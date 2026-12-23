@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 
 // The taskbar entry of the active app minimizes it too, under the same name.
 const minimizeButton = (page: Page, name: string) =>
@@ -45,7 +46,7 @@ test('opens the lazy Terminal under CSP, retains it through minimize, and closes
     page.getByRole('button', { name: 'Resize Terminal' }),
   ).toBeDisabled();
   await page.getByRole('button', { name: 'Restore Terminal size' }).click();
-  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await (await closeControl(page, 'Terminal')).click();
   await expect(input).toHaveCount(0);
   await expect(launch).toBeFocused();
   expect(errors).toEqual([]);
@@ -81,9 +82,7 @@ test('moves and sizes by keyboard and pointer, reopens within a smaller viewport
     .toBe(initial.x + 54);
   await page.setViewportSize({ width: 320, height: 520 });
   await expect.poll(async () => (await frame.boundingBox())?.width).toBe(320);
-  await expect(
-    page.getByRole('button', { name: 'Close Terminal' }),
-  ).toBeInViewport();
+  await expect(await closeControl(page, 'Terminal')).toBeInViewport();
 });
 
 test('keeps window controls usable if the Terminal chunk fails', async ({
@@ -107,7 +106,7 @@ test('keeps window controls usable if the Terminal chunk fails', async ({
   await expect(page.getByRole('alert')).toContainText(
     'Reloading closes all windows',
   );
-  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await (await closeControl(page, 'Terminal')).click();
   await expect(
     page.getByRole('region', { name: 'Terminal window' }),
   ).toHaveCount(0);
@@ -168,7 +167,7 @@ test('storage failure leaves geometry usable for the session', async ({
   await page.getByRole('button', { name: 'Move Terminal' }).press('ArrowDown');
   const frame = page.getByRole('region', { name: 'Terminal window' });
   const expected = await frame.boundingBox();
-  await page.getByRole('button', { name: 'Close Terminal' }).click();
+  await (await closeControl(page, 'Terminal')).click();
   await launch.click();
   await expect.poll(() => frame.boundingBox()).toEqual(expected);
 });
@@ -189,10 +188,12 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   await expect.poll(async () => (await frame.boundingBox())?.width).toBe(390);
   await expect(launcher).toHaveCount(0);
   await expect(frame).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(
-    page.getByRole('button', { name: 'Home', exact: true }),
-  ).toBeFocused();
+  // The menu bar comes before the app, and Home comes first in it.
+  const home = page.getByRole('button', { name: 'Home', exact: true });
+  await expect(async () => {
+    await page.keyboard.press('Shift+Tab');
+    await expect(home).toBeFocused({ timeout: 100 });
+  }).toPass();
   await page.setViewportSize({ width: 1200, height: 850 });
   await expect.poll(() => frame.boundingBox()).toEqual(floating);
   await page.getByRole('button', { name: 'Close Settings' }).click();
@@ -313,6 +314,47 @@ test('keeps the command input focused if it is selected just after launch', asyn
   await expect(input).toBeFocused();
 });
 
+for (const [width, height] of [
+  [1366, 650],
+  [1280, 560],
+])
+  test(`Terminal keeps its first line in view when the taskbar appears at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/desktop.html');
+    await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+    const input = page.getByRole('textbox', { name: 'Terminal command' });
+    await expect(input).toBeVisible();
+    // The first window's taskbar shortens the stage, sometimes only after the
+    // prompt has focus. Make that happen every time.
+    const pane = page.locator('.terminal');
+    await pane.evaluate((el) => {
+      const filler = document.createElement('div');
+      filler.style.height = '600px';
+      el.prepend(filler);
+      el.scrollTop = 0;
+    });
+    await input.evaluate((el) => el.focus({ preventScroll: true }));
+    const area = page.locator('.desk-area');
+    const before = (await area.boundingBox())!.height;
+    await page.locator('.desk-status').evaluate((el) => {
+      el.style.minHeight = el.getBoundingClientRect().height + 4 + 'px';
+    });
+    await expect
+      .poll(async () => (await area.boundingBox())!.height)
+      .toBe(before - 4);
+    // The stage is measured on the next frame.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    expect(await pane.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(input).toBeFocused();
+  });
+
 test('restores visible focus to a scrolled launcher shortcut', async ({
   page,
 }) => {
@@ -323,7 +365,7 @@ test('restores visible focus to a scrolled launcher shortcut', async ({
     exact: true,
   });
   await shortcut.click();
-  await page.getByRole('button', { name: 'Close Architecture' }).press('Enter');
+  await (await closeControl(page, 'Architecture')).press('Enter');
   await expect(shortcut).toBeFocused();
   await expect(shortcut).toBeInViewport({ ratio: 1 });
 });
