@@ -355,6 +355,8 @@ const paces = 12,
 /** The way he faces at each end of the keyboard, and behind the mouse. */
 export const typing = [-PI / 4, (3 * PI) / 4],
   shoving = PI / 4;
+/** The way he faces on the couch, as seen from the far corner of the room. */
+const lounging = -PI / 4;
 const spread = (count, length) =>
   Array.from({ length: count }, (_, i) => (i * length) / count);
 const loops = {
@@ -407,8 +409,13 @@ export const cells = [
   ...typing.flatMap((yaw) =>
     spread(strides, tap).map((age) => ({ mood: 'type', age, yaw })),
   ),
+  // The same show, watched from the couch
+  ...['watch', 'wow'].flatMap((mood) =>
+    loops[mood].map((age) => ({ mood, age, yaw: lounging })),
+  ),
 ];
-const first = (mood) => cells.findIndex((c) => c.mood === mood);
+const first = (mood, yaw) =>
+  cells.findIndex((c) => c.mood === mood && (yaw ?? c.yaw) === c.yaw);
 const wrap = (i, n) => ((i % n) + n) % n;
 const frame = (age, period, count) =>
   wrap(Math.round((age / period) * count), count);
@@ -433,12 +440,13 @@ export function spriteCell(mood, age, yaw = restYaw) {
       first(mood) + (age >= huff ? 3 : beat > 0.5 ? 1 : beat < -0.5 ? 2 : 0)
     );
   }
-  if (mood === 'wow') return first(mood) + Number(age > 300);
+  const side = facing[mood] && cos(yaw - lounging) > 0.9 ? lounging : undefined;
+  if (mood === 'wow') return first(mood, side) + Number(age > 300);
   const ages = loops[mood];
   if (mood === 'sigh') {
     let i = ages.length - 1;
     while (ages[i] > age) i--;
     return first(mood) + i;
   }
-  return first(mood) + frame(age, periods[mood], ages.length);
+  return first(mood, side) + frame(age, periods[mood], ages.length);
 }

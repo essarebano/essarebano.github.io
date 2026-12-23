@@ -31,7 +31,8 @@
             <button data-mode="day">Afternoon</button>
             <button data-mode="sunset">Sunset</button>
             <button data-mode="night">Night</button>
-            <button id="lamp">Desk lamp</button>
+            <button id="barLight">Monitor lamp</button>
+            <button id="floorLamp">Standing lamp</button>
             <button id="motion">Animations</button>
           </div>
           <button id="view" class="panel" aria-label="Switch to 2D view">
@@ -59,11 +60,49 @@
         <div class="hint">
           <i data-icon="pointer"></i><span>Click objects to interact</span>
         </div>
+        <div id="rotate" role="group" aria-label="Rotate the room">
+          <button
+            class="panel"
+            data-turn="-1"
+            aria-label="Rotate left"
+            title="Rotate left"
+          >
+            <i data-icon="turnLeft"></i>
+          </button>
+          <button
+            class="panel"
+            data-turn="1"
+            aria-label="Rotate right"
+            title="Rotate right"
+          >
+            <i data-icon="turnRight"></i>
+          </button>
+        </div>
         <button class="primary" id="enter">
           Start computer <i data-icon="arrow"></i>
         </button>
       </footer>
       <div id="detail" hidden aria-live="polite"></div>
+      <section id="collection" aria-label="Hobby cabinet" hidden>
+        <div class="race-bar">
+          <span data-collection="count"></span>
+          <button data-collection="close" aria-label="Close cabinet">✕</button>
+        </div>
+        <div class="tabs" role="group" aria-label="Shelves"></div>
+        <div class="exhibit">
+          <canvas data-collection="picture" role="img"></canvas>
+          <div data-collection="status" role="status">
+            <strong></strong>
+            <p></p>
+          </div>
+        </div>
+        <div class="race-bar">
+          <button data-collection="previous" aria-label="Previous item">
+            ◀
+          </button>
+          <button data-collection="next" aria-label="Next item">▶</button>
+        </div>
+      </section>
       <section id="race" aria-label="Racing game" hidden>
         <div class="race-bar">
           <span>Score <b data-race="score">0</b></span>

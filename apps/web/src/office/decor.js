@@ -16,10 +16,11 @@ import {
   seam,
   gold,
 } from './pixel';
-export const corkCenter = P(43, 109, 5);
+import { cork } from './layout';
+export const corkCenter = P(cork.x + 1, cork.y, 5);
 export function board() {
-  box(13, 76, 1, 59, 66, 4, darkwood);
-  const f = (u, v) => P(16 + u, 139 - v, 5);
+  box(cork.x - 29, 76, 1, 59, 66, 4, darkwood);
+  const f = (u, v) => P(cork.x - 26 + u, 139 - v, 5);
   face(f(0, 60), f(53, 60), 60, '#bb6745', '#f4a05c');
   for (let i = 0; i < 400; i++)
     dot(f(rand() * 53, rand() * 60), pick(['#8735406b', '#ffbf7868']));
@@ -129,7 +130,7 @@ export function shelf() {
     for (const n of [3, h - 4, h - 7])
       line(P(16, 127 + n, z + 1), P(16, 127 + n, z + 4), gold);
   }
-  // A die-cast robot on a small display base
+  // A made-up tin robot on a small display base
   const [x, y] = model;
   const at = (u, v) => [x + u, y - v];
   const block = (u, v, w, h, fill) => {
@@ -142,23 +143,21 @@ export function shelf() {
     const u = side * 5;
     block(u - 2, 14, 5, 10, '#d8d4ca');
     block(u - 2, 10, 5, 3, '#647386');
-    block(u - 3, 6, 7, 4, '#c84d3b');
+    block(u - 3, 6, 7, 4, '#e0a94b');
     block(9 * side - 2, 21, 5, 10, '#9197a4');
-    block(9 * side - 3, 22, 7, 6, '#fdf0d6');
+    block(9 * side - 3, 22, 7, 6, '#e0a45c');
     block(10 * side - 2, 13, 5, 4, '#314059');
   }
-  block(-5, 22, 11, 10, '#267488');
-  block(-5, 15, 11, 3, '#ad4234');
-  block(-2, 20, 5, 3, gold);
+  block(-5, 22, 11, 10, '#3f7a78');
+  block(-5, 15, 11, 3, '#4b4152');
+  block(-2, 20, 5, 3, '#fff1d5');
   block(-6, 32, 13, 9, '#fff1d5');
   block(-5, 29, 11, 3, '#27344e');
   rect(...at(-3, 29), 7, 2, '#81ffff');
-  block(-2, 25, 5, 3, '#e6a434');
+  block(-2, 25, 5, 3, '#e0a45c');
   rect(...at(-3, 33), 7, 2, '#537084');
-  for (const side of [-1, 1]) {
-    line(at(5 * side, 30), at(8 * side, 36), ink, 2);
-    line(at(5 * side, 31), at(8 * side, 36), gold);
-  }
+  line(at(0, 33), at(0, 39), ink, 2);
+  dot(at(0, 40), '#e2694a', 2);
 }
 export function controller(x, y, light = true) {
   const body = light ? '#e6dfcf' : '#343244';

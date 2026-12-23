@@ -238,11 +238,11 @@ function meeting(laptop, t) {
 
 function teamChat(laptop, t) {
   rect(0, 0, 36, 68, '#fff5f0');
-  rect(0, 0, 36, 5, '#441b4f');
-  rect(0, 5, 10, 63, '#592363');
+  rect(0, 0, 36, 5, '#1c3a52');
+  rect(0, 5, 10, 63, '#24526b');
   rect(2, 7, 6, 4, white);
   rect(0, laptop ? 20 : 16, 10, 4, '#20a69e');
-  for (let i = 0; i < 8; i++) rect(2, 13 + i * 4, i % 2 ? 6 : 4, 1, '#edb7dc');
+  for (let i = 0; i < 8; i++) rect(2, 13 + i * 4, i % 2 ? 6 : 4, 1, '#b9dbe0');
   rect(12, 7, 11, 2, '#403351');
   rect(10, 11, 26, 1, '#ccb7d0');
   const colors = [red, '#34a798', '#a1599e', '#338ade'];

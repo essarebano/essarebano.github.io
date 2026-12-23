@@ -1,5 +1,6 @@
 import { box, group, rod, drum, ring, shadow, surface, ball } from './parts';
 import { landscapeView, carpet } from '../room';
+import { cork, floor as size } from '../layout';
 import { clockFace } from '../decor';
 import { drawDate } from '../calendar';
 import { rect, start, ink, gold, rand } from '../pixel';
@@ -9,17 +10,29 @@ const walnut = '#965044',
   brass = '#ffc069',
   cream = '#ffe4aa';
 
+/** The floor, four walls and corner posts. The two far walls are built like the
+ * near ones and turned around, in coordinates from the opposite corner. */
 export function interior(root, state) {
+  const { w: wide, d: deep } = size;
   const room = group(root);
+  const opposite = group(root, '', wide, 0, deep);
+  opposite.rotation.y = Math.PI;
+  const walls = {
+    north: group(root),
+    west: group(root),
+    south: group(opposite),
+    east: group(opposite),
+  };
   // Staggered solid planks above two dark reveals in the plinth.
-  box(room, 130, -9, 106, 273, 14, 225, trim, 2);
-  box(room, 130, -10, 106, 274, 2, 226, '#492b40');
-  box(room, 130, -5, 106, 272, 5, 224, walnut);
+  box(room, wide / 2, -9, deep / 2, wide + 13, 14, deep + 13, trim, 2);
+  box(room, wide / 2, -10, deep / 2, wide + 14, 2, deep + 14, '#492b40');
+  box(room, wide / 2, -5, deep / 2, wide + 12, 5, deep + 12, walnut);
   const floor = ['#ce7953', '#de8859', '#ca7052', '#c56c4b', '#db8050'];
-  for (let row = 0; row < 18; row++) {
-    const z = ((row + 0.5) * 212) / 18;
-    for (let x = 0; x < 260;) {
-      const w = Math.min(260 - x, x ? 60 : 22 + ((row * 23) % 51));
+  const rows = 28;
+  for (let row = 0; row < rows; row++) {
+    const z = ((row + 0.5) * deep) / rows;
+    for (let x = 0; x < wide;) {
+      const w = Math.min(wide - x, x ? 60 : 22 + ((row * 23) % 51));
       box(
         room,
         x + w / 2,
@@ -31,86 +44,59 @@ export function interior(root, state) {
         floor[(row + Math.floor(x / 9)) % 5],
         0.48,
       );
-      box(room, x + w / 2, 0.05, z + 5.45, w, 0.1, 0.8, '#a75847');
-      box(room, x + w / 2, 0.05, z - 5.45, w, 0.1, 0.65, '#efa468');
+      box(room, x + w / 2, 0.05, z + 5.4, w, 0.1, 1, '#a75847');
+      box(room, x + w / 2, 0.05, z - 5.4, w, 0.1, 1, '#dc8c58');
       box(room, x + 0.36, 0.06, z, 0.75, 0.12, 11, '#a45645');
-      for (let j = 0; j < 4; j++) {
+      // A full unit wide, so that no strip drops out between two pixels
+      for (let j = 0; j < 2; j++) {
         const len = Math.min(w * 0.6, 6 + ((x + row + j * 9) % 24));
         const u = x + len / 2 + (((row + x + j * 13) % 37) / 37) * (w - len);
         box(
           room,
           u,
           0.04,
-          z - 4 + j * 2.4,
+          z - 2.5 + j * 4,
           len,
           0.08,
-          0.65,
-          j % 3 ? '#b7654c' : '#ee9c61',
+          1,
+          j ? '#bd694d' : '#d98654',
         );
       }
       x += w;
     }
   }
-  box(room, 263, -1, 106, 6, 3, 224, '#df8650', 0.55);
-  box(room, 130, -1, 215, 260, 3, 6, '#f29150', 0.55);
-  box(room, 130, 80, -3, 260, 160, 6, '#eea36f');
+  for (const x of [-3, wide + 3])
+    box(room, x, -1, deep / 2, 6, 3, deep + 12, '#df8650', 0.55);
+  for (const z of [-3, deep + 3])
+    box(room, wide / 2, -1, z, wide, 3, 6, '#f29150', 0.55);
+  for (const wall of [walls.north, walls.south]) {
+    box(wall, wide / 2, 80, -3, wide, 160, 6, '#eea36f');
+    panelling(wall, wide, true);
+    plaster(wall, wide);
+  }
+  box(walls.east, -3, 80, deep / 2, 6, 160, deep, '#cd7754');
+  for (const wall of [walls.west, walls.east]) panelling(wall, deep, false);
   // The outside view is recessed into a real opening in the window wall.
   for (const [z, h, d, height] of [
     [36, 80, 72, 160],
-    [205, 80, 14, 160],
+    [(198 + deep) / 2, 80, deep - 198, 160],
     [135, 21, 126, 42],
     [135, 150, 126, 20],
   ])
-    box(room, -3, h, z, 6, height, d, '#cd7754');
-  for (const length of [260, 212]) {
-    const alongX = length === 260;
-    const rail = (u, h, v, w, height, d, color, r = 0) =>
-      alongX
-        ? box(room, u, h, v, w, height, d, color, r)
-        : box(room, v, h, u, d, height, w, color, r);
-    for (let i = 0; i < length; i += 10)
-      rail(i + 5, 19, 1, 9.8, 37, 3, i % 20 ? '#ac5c45' : walnut, 0.55);
-    for (const [y, h, d, color] of [
-      [4, 7, 6, trim],
-      [36, 5, 6, walnut],
-      [39, 1, 6, brass],
-      [155, 10, 7, trim],
-      [151, 2, 8, walnut],
-      [160, 4, 11, '#d2774b'],
-    ])
-      rail(length / 2, y, -0.5, length, h, d, color, 0.6);
-    rail(length / 2, 159, 5.1, length, 1, 1, brass);
-  }
-  // A few irregular flecks break up the plaster at the native pixel scale.
-  const plaster = surface(
-    room,
-    130,
-    94,
-    0.12,
-    260,
-    110,
-    () => {
-      for (let i = 0; i < 630; i++)
-        rect(
-          rand() * 260,
-          rand() * 110,
-          (i % 3) + 1,
-          1,
-          i % 2 ? '#d99162' : '#ffba7b',
-        );
-    },
-    true,
-  );
-  plaster.paint();
-  for (const [x, z] of [
-    [1, 1],
-    [262, -1],
-    [-1, 214],
-  ]) {
-    box(room, x, 81, z, 10, 162, 10, walnut, 1.3);
-    box(room, x, 160, z, 11, 5, 11, '#ef9655', 0.8);
-    box(room, x + 3, 80, z + 5, 1, 156, 0.4, '#ffb263');
-  }
+    box(walls.west, -3, h, z, 6, height, d, '#cd7754');
+  // A corner post stands for as long as either of its walls does.
+  const posts = [
+    [root, 1, 1, ['north', 'west']],
+    [root, wide + 2, -1, ['north', 'east']],
+    [root, -1, deep + 2, ['west', 'south']],
+    [opposite, 1, 1, ['south', 'east']],
+  ].map(([parent, x, z, beside]) => {
+    const post = group(parent);
+    box(post, x, 81, z, 10, 162, 10, walnut, 1.3);
+    box(post, x, 160, z, 11, 5, 11, '#ef9655', 0.8);
+    box(post, x + 3, 80, z + 5, 1, 156, 0.4, '#ffb263');
+    return { post, beside };
+  });
   // Woven design wraps the low, raised rug.
   drum(room, 142, 1, 125, 77, 2, '#792d3c', 77, 64);
   const rug = surface(
@@ -134,7 +120,7 @@ export function interior(root, state) {
   rug.paint();
   shadow(room, 41, 0.17, 108, 112, 216);
   shadow(room, 172, 0.17, 32, 211, 84);
-  const window = group(root, 'window');
+  const window = group(walls.west, 'window');
   const sky = document.createElement('canvas');
   sky.width = 164;
   sky.height = 232;
@@ -164,11 +150,54 @@ export function interior(root, state) {
     }
     box(window, 11, 83, z + sign * 3, 13, 4, 17, brass, 1.5);
   }
-  return view;
+  return { view, walls, posts, opposite };
 }
 
-export function wall(root, state) {
-  const board = group(root, 'board');
+function panelling(wall, length, alongX) {
+  const rail = (u, h, v, w, height, d, color, r = 0) =>
+    alongX
+      ? box(wall, u, h, v, w, height, d, color, r)
+      : box(wall, v, h, u, d, height, w, color, r);
+  for (let i = 0; i < length; i += 10)
+    rail(i + 5, 19, 1, 9.8, 37, 3, i % 20 ? '#ac5c45' : walnut, 0.55);
+  for (const [y, h, d, color] of [
+    [4, 7, 6, trim],
+    [36, 5, 6, walnut],
+    [39, 1, 6, brass],
+    [155, 10, 7, trim],
+    [151, 2, 8, walnut],
+    [160, 4, 11, '#d2774b'],
+  ])
+    rail(length / 2, y, -0.5, length, h, d, color, 0.6);
+  rail(length / 2, 159, 5.1, length, 1, 1, brass);
+}
+
+// A few irregular flecks break up the plaster at the native pixel scale.
+function plaster(wall, length) {
+  surface(
+    wall,
+    length / 2,
+    94,
+    0.12,
+    length,
+    110,
+    () => {
+      for (let i = 0; i < 730; i++)
+        rect(
+          rand() * length,
+          rand() * 110,
+          (i % 3) + 1,
+          1,
+          i % 2 ? '#d99162' : '#ffba7b',
+        );
+    },
+    true,
+  ).paint();
+}
+
+export function wall({ north, west }, state) {
+  // Both were measured from the middle of the corkboard's first place.
+  const board = group(north, 'board', cork.x - 42);
   box(board, 42, 109, 3, 60, 66, 6, trim, 1);
   box(board, 42, 109, 6, 56, 62, 2, '#c67a4d');
   for (const [x, y, w, h, color] of [
@@ -201,7 +230,7 @@ export function wall(root, state) {
         box(pin, -1, 1 - 3 * j, 1, 13 - 4 * j, 1, 0.5, '#995348');
     ball(pin, 0, h / 2 - 2, 2, 3, 3, 3, '#d53e3b');
   }
-  const calendar = group(root, 'calendar');
+  const calendar = group(north, 'calendar', cork.x - 42);
   box(calendar, 56, 95, 8, 23, 28, 2, cream, 0.6);
   const date = surface(
     calendar,
@@ -213,7 +242,7 @@ export function wall(root, state) {
     () => drawDate(state.now),
     true,
   );
-  const clock = group(root, 'clock');
+  const clock = group(north, 'clock');
   drum(clock, 211, 125, 4, 19.5, 7, trim, 19, 32).rotation.x = Math.PI / 2;
   ring(clock, 211, 125, 7.5, 18, 1.9, brass);
   const dial = surface(
@@ -226,7 +255,7 @@ export function wall(root, state) {
     () => clockFace(state.now, [21, 23]),
     true,
   );
-  const shelf = group(root, 'robot');
+  const shelf = group(west, 'robot');
   box(shelf, 10, 124, 40, 21, 6, 68, '#c56b41', 1);
   for (const z of [12, 66]) box(shelf, 6, 115, z, 12, 14, 4, trim, 1);
   const books = ['#c3493e', '#506589', gold, '#39596e', '#9c4354', '#e4723b'];
@@ -237,20 +266,22 @@ export function wall(root, state) {
     box(shelf, 10, 127 + h, z, 13, 0.4, 3.5, cream);
     for (const y of [130, 125 + h]) box(shelf, 17.6, y, z, 0.6, 1, 4, brass);
   });
+  // A made-up tin robot with one antenna
   const bot = group(shelf, '', 12, 127, 26);
   bot.rotation.y = 1.05;
   drum(bot, 0, 1, 0, 10, 3, ink);
   for (const side of [-1, 1]) {
     box(bot, side * 3.6, 7, 0, 6, 9, 6, cream, 1);
-    box(bot, side * 4, 4, 2, 7, 4, 10, '#d04435', 1);
-    box(bot, side * 9, 14, 0, 5, 10, 7, '#e2cbab', 1.5);
-    rod(bot, [side * 3, 26, 0], [side * 9, 31, 0], 1.1, gold);
+    box(bot, side * 4, 4, 2, 7, 4, 10, '#e0a94b', 1);
+    box(bot, side * 9, 14, 0, 5, 10, 7, '#e0a45c', 1.5);
   }
-  box(bot, 0, 15, 0, 13, 10, 9, '#2f6891', 1.4);
+  box(bot, 0, 15, 0, 13, 10, 9, '#3f7a78', 1.4);
   box(bot, 0, 24, 0, 14, 10, 10, cream, 1.4);
   box(bot, 0, 24, 5, 12, 4, 2, ink);
   box(bot, 0, 24, 6, 7, 1.8, 1, '#88fffd');
-  box(bot, 0, 17, 4.5, 6, 3, 1, brass);
+  box(bot, 0, 17, 4.5, 6, 3, 1, cream);
+  rod(bot, [0, 28, 0], [0, 34, 0], 0.9, ink);
+  ball(bot, 0, 35, 0, 4, 4, 4, '#e2694a');
   return { dial, date };
 }
 
@@ -278,8 +309,8 @@ export function controller(parent, x, y, z, white = false) {
   return pad;
 }
 
-export function pegboard(root) {
-  const peg = group(root, 'pegboard');
+export function pegboard({ north }) {
+  const peg = group(north, 'pegboard');
   box(peg, 126, 122, 3, 88, 54, 5, walnut, 1);
   surface(
     peg,

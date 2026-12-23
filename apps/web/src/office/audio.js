@@ -176,3 +176,64 @@ export function sigh() {
     squeak(0.75 + i * 0.24, high * 0.8, high, 0.13, 0.016 - i * 0.004),
   );
 }
+
+// The hinge groans in steps on the way open and clicks shut.
+export function creak(open) {
+  if (!startAudio()) return;
+  if (open)
+    [131, 139, 147, 165].forEach((hz, i) =>
+      tone(hz, i * 0.13, 0.16, 0.035, 'sawtooth'),
+    );
+  else {
+    tone(147, 0, 0.16, 0.035, 'sawtooth');
+    tone(82, 0.5, 0.12, 0.1, 'triangle');
+  }
+}
+// Soft, low thumps for each pillow
+export function pat() {
+  if (!startAudio()) return;
+  [0, 0.09, 0.18].forEach((delay, i) =>
+    tone(150 - i * 18, delay, 0.14, 0.09, 'sine'),
+  );
+}
+
+// Quiet moving air: filtered noise, with a low motor note for the aircon.
+let air;
+/** Hum like the aircon or the fan, or pass null to stop. */
+export function hum(kind) {
+  if (air) {
+    const { gain, sources } = air;
+    air = null;
+    gain.gain.setTargetAtTime(0, gain.context.currentTime, 0.18);
+    for (const source of sources) source.stop(gain.context.currentTime + 1);
+  }
+  if (!kind || !startAudio()) return;
+  const cold = kind === 'aircon';
+  const gain = context.createGain(),
+    filter = context.createBiquadFilter(),
+    noise = context.createBufferSource(),
+    motor = context.createOscillator(),
+    level = context.createGain();
+  const buffer = context.createBuffer(
+    1,
+    context.sampleRate * 2,
+    context.sampleRate,
+  );
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  noise.buffer = buffer;
+  noise.loop = true;
+  filter.type = 'lowpass';
+  filter.frequency.value = cold ? 420 : 760;
+  motor.type = 'triangle';
+  motor.frequency.value = cold ? 58 : 92;
+  level.gain.value = cold ? 0.5 : 0.16;
+  gain.gain.setValueAtTime(0, context.currentTime);
+  gain.gain.setTargetAtTime(0.03, context.currentTime, 0.5);
+  noise.connect(filter).connect(gain);
+  motor.connect(level).connect(gain);
+  gain.connect(master);
+  noise.start();
+  motor.start();
+  air = { gain, sources: [noise, motor] };
+}

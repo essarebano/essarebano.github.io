@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
+- Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.
+- Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.
+- Gave the office warmer materials after an interior design review: cane and dark hardwood, a woven planter, a handwoven cloth above the couch, a small side table and a green border on the rug that ties in the couch and door.
+- Sharpened the office after separate 2D and 3D pixel-art reviews. Each art pixel now covers the same area on any screen, 2D edges have no gaps, floorboards no longer break into dots, and night is darker so that lamps and screens stand out.
+- Added detail to the backs of the screens and TV console, a lighter door, a lamp that glows through its top, clearer moving air and fan blades, and a smooth start to each turn. The room settles when the mouse stops.
+- Fixed the 3D portrait monitor passing through the shelf, window glow on the backs of the monitors, lamp glow outside the 2D walls, and air drawn over the 2D furniture. The jacket now keeps to the door when it opens.
+- Replaced the shelf robot’s colors and antennae, the mark on the mini computer and the purple team chat with designs that do not resemble existing products.
+- Fixed the 2D desk standing on top of the TV console. The console now hides the desk’s front leg.
+- Added a window aircon and an electric fan on a shared timer that takes turns between them, with air circulating around the room.
+- Replaced the desk lamp with a light bar on the main monitor, put the headphones on a stand and gave everything on the desk its own place. The two lamps have separate switches.
+
 - Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
 - Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
 - The office TV starts on in the afternoon and can be switched off from the channel cycle.

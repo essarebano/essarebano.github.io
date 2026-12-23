@@ -38,7 +38,7 @@ It is an opportunity to explore:
 
 ### The Office
 
-The homepage is a small room you can look around in 3D or 2D. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Log In** to reach the desktop. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
+The homepage is a small room you can look around and rotate in 3D or 2D, with a desk on one side and a lounge on the other. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Log In** to reach the desktop. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
 
 ### The desktop
 

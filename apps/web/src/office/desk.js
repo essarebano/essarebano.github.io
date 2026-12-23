@@ -9,6 +9,7 @@ import {
   box,
   add,
   oval,
+  face,
   gradient,
   glow,
   ink,
@@ -20,11 +21,12 @@ import {
   rand,
   pick,
 } from './pixel';
+import { across, places } from './layout';
 
-export const notebook = { x: 77, y: 191 };
-export const cans = P(51, 57, 188);
+export const notebook = { x: 72, y: 193 };
+export const cans = P(36, 57, 22);
 export const mug = P(49, 57, 44);
-export const light = P(30, 56, 23);
+export const light = P(24, 128, 112);
 
 export function desk() {
   for (const x of [7, 63])
@@ -59,68 +61,36 @@ export function desk() {
   tile(36, 56, 51, 35, 87, '#84515b', seam);
   tile(38, 56, 53, 31, 83, '#41384f');
 }
-export function lamp(on) {
-  const [x, y] = light;
-  oval(x, y + 1, 11, 5, '#84363870');
-  oval(x, y - 1, 10, 4, '#3a3040', ink);
-  oval(x - 2, y - 2, 7, 2, '#695065');
-  const points = [
-    [x, y - 2],
-    [x - 9, y - 26],
-    [x + 9, y - 44],
-  ];
-  path(points, ink, 4);
-  path(points, '#e59854', 2);
-  oval(x - 8, y - 25, 3, 3, '#ab6246', ink);
-  poly(
-    [
-      [x + 1, y - 32],
-      [x + 7, y - 45],
-      [x + 16, y - 45],
-      [x + 26, y - 32],
-    ],
-    '#dc6541',
-    ink,
-  );
-  poly(
-    [
-      [x + 6, y - 38],
-      [x + 8, y - 44],
-      [x + 15, y - 44],
-      [x + 19, y - 37],
-    ],
-    '#ff9853',
-  );
-  line([x + 9, y - 44], [x + 7, y - 39], '#ffe099', 2);
-  line([x + 4, y - 36], [x + 22, y - 36], '#a0443b');
-  oval(x + 14, y - 32, 12, 4, on ? '#fff5a1' : '#d98851', ink);
-  oval(x + 14, y - 30, 4, 3, on ? '#fffee0' : '#fee4a0');
+// A light bar clipped to the top edge of the main monitor
+export function lightBar(on) {
+  const at = (z, h = 0) => P(24, 128 + h, z);
+  const [a, b] = [at(141), at(83)];
   if (on) {
+    // The beam falls on the keys, clear of the screen.
     poly(
-      [
-        [x + 3, y - 31],
-        [x + 25, y - 31],
-        [x + 42, y + 2],
-        [x + 9, y + 6],
-        [x - 4, y],
-      ],
-      '#ffdc622b',
+      [P(34, 78, 134), P(34, 78, 88), P(70, 57, 78), P(70, 57, 136)],
+      '#ffdc6224',
     );
-    oval(x + 15, y + 2, 21, 6, '#ffe79159');
-    glow(x + 14, y - 31, 39, '#ff8823', 0.76);
-    glow(x + 14, y - 1, 35, '#ffbc31', 0.86, 0.46);
+    glow(...P(50, 58, 106), 46, '#ffbc31', 0.62, 0.5);
   }
+  face(P(18, 122, 116), P(18, 122, 107), 10, '#383047', ink);
+  face(a, b, 5, '#51465c', ink);
+  line(add(a, 1, -5), add(b, 0, -5), '#a394ab');
+  for (const z of [139, 86]) face(at(z), at(z - 2), 5, '#8f8092');
+  line(add(a, 1, 0), add(b, 0, 0), on ? '#fff5b4' : '#8a6a5c', 2);
+  if (on) glow(...at(112), 34, '#ffb347', 0.5, 0.6);
 }
-// A seeded plume widens towards the pool of light. Keep it behind the
-// monitors and coffee cup, and separate from the lamp's clickable silhouette.
-export function lampDust(t) {
-  const [x, y] = light;
+// A seeded plume drifts through the pool of light below the screens.
+export function barDust(t) {
   for (let i = 0; i < 26; i++) {
     const phase = rand() * 6.28;
     const age = (rand() + t * (0.09 + rand() * 0.13)) % 1;
     const drift = Math.sin(t * 1.25 + phase);
-    const u = x + 15 + (rand() - 0.5) * (56 - 35 * age) + drift * 3;
-    const v = y + 6 - 36 * age;
+    const [u, v] = P(
+      38 + rand() * 26,
+      59 + 19 * age,
+      88 + rand() * 46 + drift * 3,
+    );
     const brightness = Math.sin(Math.PI * age) * (0.76 + 0.24 * drift);
     if (brightness < 0.2) continue;
     if (brightness > 0.86 && i % 3 === 0) {
@@ -160,28 +130,27 @@ export function mount() {
 }
 
 export const miniCenter = [128, 177];
-export const kvmCenter = [182, 164];
+export const kvmCenter = [177, 162];
 
 export function macMini(active) {
-  const silver = ['#e4dfdf', '#9693a4', '#bebdce', '#fff6e8'];
+  const silver = ['#e4dfdf', '#bebdce', '#9693a4', '#fff6e8'];
   oval(128, 185, 17, 5, '#57284079');
   box(13, 56, 110, 17, 2, 17, metal);
   box(12, 58, 109, 19, 7, 19, silver);
-  // Subtle engraved mark, front ports and power indicator
-  oval(129, 173, 3, 2, '#6d6978');
-  rect(131, 169, 2, 2, '#6d6978');
+  // A plain engraved line, front ports and power indicator
+  rect(126, 173, 5, 1, '#6d6978');
   for (const z of [120, 124])
     line(P(31, 61, z), P(31, 61, z - 2), '#373048', 2);
   rect(...P(31, 62, 112), 2, 2, active ? '#ffffff' : '#827d92');
 }
 export function kvm(laptop) {
-  const f = (z, h) => P(38, h, z);
-  box(25, 56, 71, 13, 6, 20, metal);
+  const f = (z, h) => P(33, h, z);
+  box(20, 56, 71, 13, 6, 20, metal);
   for (let i = 0; i < 2; i++) {
     const active = laptop === (i === 1);
     const color = active ? (laptop ? '#ffbd55' : '#6ffff1') : '#817890';
     const z = 86 - 9 * i;
-    oval(...P(31, 62, z), 3, 1, color, ink);
+    oval(...P(26, 62, z), 3, 1, color, ink);
     line(f(z + 2, 59), f(z - 1, 59), color);
   }
 }
@@ -210,9 +179,9 @@ export function keyboard() {
     }
 }
 export function laptop(active, sleeping) {
-  box(19, 56, 150, 22, 2, 34, metal);
-  const a = P(19, 58, 184),
-    b = P(19, 58, 150);
+  box(19, 56, 155, 22, 2, 34, metal);
+  const a = P(19, 58, 189),
+    b = P(19, 58, 155);
   poly([a, b, add(b, -4, -23), add(a, -4, -23)], '#1e1b2d', ink);
   poly(
     [add(a, 2, -4), add(b, -2, -2), add(b, -5, -21), add(a, -1, -21)],
@@ -223,8 +192,8 @@ export function laptop(active, sleeping) {
         : gradient(...add(a, 0, -24), ...a, ['#213863', '#5568a6', '#77bccc']),
   );
   if (sleeping) {
-    oval(76, 192, 3, 3, gold);
-    oval(77, 191, 2, 2, '#121326');
+    oval(71, 194, 3, 3, gold);
+    oval(72, 193, 2, 2, '#121326');
   } else
     for (const u of [4, 15]) {
       poly(
@@ -247,11 +216,11 @@ export function laptop(active, sleeping) {
       );
     glow(...add(a, 14, -15), 24, '#7587ff', 0.44);
   }
-  tile(21, 58, 152, 11, 30, '#221f37');
+  tile(21, 58, 157, 11, 30, '#221f37');
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 9; i++)
-      rect(...P(22 + j * 3, 58, 154 + i * 3), 2, 1, '#938499');
-  tile(34, 58, 161, 6, 12, '#928497');
+      rect(...P(22 + j * 3, 58, 159 + i * 3), 2, 1, '#938499');
+  tile(34, 58, 166, 6, 12, '#928497');
 }
 export function coffee(empty) {
   const [x, y] = mug;
@@ -270,32 +239,36 @@ export function coffee(empty) {
   rect(x - 5, y - 8, 2, 2, '#cf5139');
   rect(x - 2, y - 8, 2, 2, '#cf5139');
 }
+/** The headset on its stand, in the corner the desk lamp used to have. */
 export function headphones() {
   const [x, y] = cans;
-  oval(x, y, 16, 8, '#79323f61');
-  for (let i = 0; i < 3; i++) {
-    let pts = Array.from({ length: 40 }, (_, j) => [
-      x + Math.cos(-3.7 + j * 0.11) * 13,
-      y - 3 + Math.sin(-3.7 + j * 0.11) * 10 - i,
-    ]);
-    path(pts, i === 0 ? ink : i === 1 ? '#544158' : '#252039', i === 0 ? 5 : 3);
-  }
-  for (const [u, v] of [
-    [-10, 1],
-    [9, 6],
-  ]) {
-    oval(x + u, y + v, 6, 7, '#272134', ink);
-    oval(x + u + 2, y + v - 2, 5, 5, '#766078', ink);
-    oval(x + u + 2, y + v - 2, 3, 3, '#4d3856');
-    rect(x + u + 1, y + v - 3, 2, 2, gold);
+  oval(x, y + 1, 12, 6, '#79323f61');
+  oval(x, y, 9, 4, '#91443b', ink);
+  oval(x, y - 2, 9, 4, '#eda565');
+  rect(x - 2, y - 28, 5, 26, ink);
+  rect(x - 1, y - 28, 3, 26, '#b76040');
+  rect(x - 1, y - 28, 1, 26, '#ffcd81');
+  const band = (r, lift) =>
+    Array.from({ length: 24 }, (_, i) => {
+      const a = Math.PI * (1 + i / 23);
+      return [x + r * Math.cos(a), y - 18 - lift + r * 1.15 * Math.sin(a)];
+    });
+  path(band(10, 0), ink, 5);
+  path(band(10, 0), '#352c44', 3);
+  path(band(11, 1).slice(6, 18), '#8b7088');
+  for (const u of [-10, 11]) {
+    oval(x + u, y - 14, 4, 7, '#4b3f59', ink);
+    oval(x + u + (u < 0 ? 2 : -2), y - 14, 2, 6, '#211b2e');
+    rect(x + u - 1, y - 16, 2, 3, gold);
   }
 }
 
-export const bag = [147, 266];
-
 export function laptopBag(open) {
-  const [x, y] = bag;
-  const at = (u, v) => [x + u, y - v - u * 0.29];
+  // On the bench by the door, along the wall the far corner looks at
+  const place = across(places.bag);
+  const [x, y] = add(P(place.x, 26, place.z), 3, -12);
+  const size = 0.78;
+  const at = (u, v) => [x + u * size, y - (v + u * 0.5) * size];
   const shape = (points, color, edge = ink) =>
     poly(
       points.map((p) => at(...p)),
@@ -308,7 +281,6 @@ export function laptopBag(open) {
       color,
       width,
     );
-  oval(x - 1, y + 10, 31, 8, '#32172f88');
   // Woven graphite briefcase, carrying handles and leather reinforcement.
   for (const shift of [-8, 0]) {
     const loop = [

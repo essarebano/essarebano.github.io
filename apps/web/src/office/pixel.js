@@ -1,6 +1,8 @@
 // World units project to a 2:1 pixel grid. y is height, z runs along the window wall.
-export const W = 500,
-  H = 426,
+// The room reaches further left than the origin, so the canvas starts at -left.
+export const W = 672,
+  H = 510,
+  left = 130,
   ink = '#301e35',
   seam = '#643448',
   gold = '#ffcb76';
@@ -22,8 +24,16 @@ export function rect(x, y, w, h, color) {
 export const dot = ([x, y], color, size = 1) => rect(x, y, size, size, color);
 export function line([x, y], [u, v], col, s = 1) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(x - u), Math.abs(y - v))));
+  // Round halves up the screen, like the fill of poly(), so that no gap shows
+  // between a shape and its outline.
   for (let i = 0; i <= n; i++)
-    rect(x + ((u - x) * i) / n, y + ((v - y) * i) / n, s, s, col);
+    rect(
+      x + ((u - x) * i) / n,
+      Math.ceil(y + ((v - y) * i) / n - 0.5),
+      s,
+      s,
+      col,
+    );
 }
 export function path(points, col, s = 1) {
   for (let i = 1; i < points.length; i++)
@@ -90,7 +100,7 @@ export function clip(points, fn) {
 export function tint(color, mode = 'source-atop') {
   c.save();
   c.globalCompositeOperation = mode;
-  rect(0, 0, W, H, color);
+  rect(-left, 0, W, H, color);
   c.restore();
 }
 export function face(a, b, h, col, out) {
@@ -110,7 +120,7 @@ export function box(x, y, z, w, h, d, [top, left, right, edge], outline = ink) {
   face(a, b, h, left, outline);
   face(b, e, h, right, outline);
   tile(x, y + h, z, w, d, top, outline);
-  if (edge) path([add(a, 1, 1 - h), add(b, 0, 1 - h), add(e, -1, 1 - h)], edge);
+  if (edge) path([add(a, 2, 2 - h), add(b, 0, 1 - h), add(e, -2, 2 - h)], edge);
 }
 export const wood = ['#eda565', '#b76040', '#91443b', '#ffcd81'],
   darkwood = ['#ad5742', '#7f3c3a', '#592e39', '#de8251'],
@@ -136,7 +146,7 @@ export function glyph(rows, x, y, color) {
 const displays = new Map();
 // Paint in a screen's native grid first, then project whole columns into the
 // room. Every glyph keeps the same thickness on both display orientations.
-export function display(x, y, width, height, slope, paint) {
+export function display(x, y, width, height, slope, paint, scale = 1) {
   const target = c;
   // Reuse one scratch surface per native display size across animation frames.
   const key = width + 'x' + height;
@@ -154,16 +164,16 @@ export function display(x, y, width, height, slope, paint) {
   } finally {
     c = target;
   }
-  for (let u = 0; u < width; u++)
+  for (let u = 0; u < width * scale; u++)
     c.drawImage(
       bitmap,
-      u,
+      u / scale,
       0,
-      1,
+      1 / scale,
       height,
       x + u,
       Math.round(y + u * slope),
       1,
-      height,
+      height * scale,
     );
 }
