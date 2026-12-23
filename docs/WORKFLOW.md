@@ -52,6 +52,7 @@ One ruleset, `main-1`, protects `main`. Keep these rules on under **Settings →
 - **Require a pull request before merging**, with 0 required approvals while there is one maintainer, conversation resolution on, and squash as the only merge method.
 - **Require status checks to pass**, with the check `check` from GitHub Actions and branches up to date. The name must match exactly. A name that no job reports blocks every PR.
 - **Require linear history**.
+- **Require code scanning results** from CodeQL. It uses the default setup under **Settings → Advanced Security**, so no workflow file is needed. It runs beside `check`, and a merge waits for both.
 
 Leave the bypass list empty. In an emergency, add the administrator role, record the reason in the PR and remove it afterwards.
 
