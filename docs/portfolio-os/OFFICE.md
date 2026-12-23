@@ -14,7 +14,7 @@ The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Us
 
 ### Rotating the room
 
-Use the two rotate buttons, or ← and → while either has focus. In 3D each press is a quarter turn, and a drag can go all the way round. The walls nearest you sink out of the way. The 2D room is drawn from two sides, and the buttons flip between them. Switching between 2D and 3D keeps the side you were on.
+Use the two rotate buttons, or ← and → while either has focus. In 3D each press is a quarter turn, and a drag can go all the way round. The walls nearest you sink out of the way. The 2D room is drawn from two sides, and the buttons flip between them. Switching between 2D and 3D keeps the side you were on. [Watch it turn](evidence/office/rotate.webp).
 
 | View | In sight |
 | --- | --- |
