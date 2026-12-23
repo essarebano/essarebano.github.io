@@ -122,7 +122,7 @@ export function look(role: Role, seed: number, festive = false): Look {
     extras: [],
     tall: 0.93 + chance(seed + 0.15) * 0.14,
   };
-  const santa: Extra[] = festive && chance(seed + 0.25) > 0.75 ? ['santa'] : [];
+  const santa: Extra[] = festive && chance(seed + 0.25) > 0.86 ? ['santa'] : [];
 
   switch (role) {
     case 'student':
@@ -321,13 +321,15 @@ export interface Place {
   y?: number;
   z: number;
   heading?: Heading;
+  /** What is left of the direction between two headings, in radians */
+  slant?: number;
 }
 
-/** Draws someone about 10 units tall. Phase counts steps. */
+/** Draws someone about 11 units tall. Phase counts steps. */
 export function drawPerson(
   list: List,
   wear: Look,
-  { x, y = 0, z, heading = 0 }: Place,
+  { x, y = 0, z, heading = 0, slant = 0 }: Place,
   pose: Pose = 'stand',
   phase = 0,
   cover: Cover = undefined,
@@ -337,143 +339,240 @@ export function drawPerson(
 ) {
   const { tall, skin, hair, top, legs, extras } = wear;
   const raised = pose === 'cheer' || cover === 'bag';
-  const swing = Math.sin(phase * Math.PI * 2);
-  const moving = pose === 'walk' || pose === 'run';
-  const hop = pose === 'run' ? Math.abs(swing) * 0.9 : 0;
-  const seated = pose === 'sit' || pose === 'ride';
-  const leg = 4.2 * tall;
-  const hip = seated ? (pose === 'sit' ? 1.4 : 6) : leg + hop;
-  list.at(x, y, z, heading);
-  if (seated)
-    for (const side of [-1, 1])
-      list.box(1.6, hip - 1.2, side, 4, 1.5, 1.4, legs);
-  else
-    for (const side of [-1, 1]) {
-      const step = moving ? swing * side * (pose === 'run' ? 2.2 : 1.4) : 0;
-      list.box(step, hop, side, 1.7, leg, 1.5, wear.skirt ? skin : legs);
-      list.box(step + 0.3, hop, side, 2.3, 0.9, 1.6, wear.shoes);
+  const turn = phase * Math.PI * 2;
+  const swing = Math.sin(turn);
+  const running = pose === 'run';
+  const moving = running || pose === 'walk';
+  const hop = running ? Math.abs(swing) * 0.9 : 0;
+  const leg = 4.6 * tall;
+  const hip = pose === 'sit' ? 1.4 : pose === 'ride' ? 5.2 : leg + hop;
+  const cloth = wear.skirt ? skin : legs;
+  list.at(x, y, z, heading, slant);
+  for (const side of [-1, 1])
+    if (pose === 'sit') {
+      list.slope(1.8, hip - 1.1, side, 4, 1.4, 1.4, cloth, 0.96, 0.9);
+      list.box(3.9, hip - 1.1, side, 1, 1.9, 1.3, wear.shoes);
+    } else if (pose === 'ride') {
+      // Bent at the knee, with the feet below the seat
+      list.bar(0, hip + 0.7, side, 2.6, hip, side * 1.5, 1.5, cloth);
+      list.bar(1.1, hip - 3.6, side * 1.5, 2.6, hip, side * 1.5, 1.2, cloth);
+      list.box(1.6, hip - 4, side * 1.5, 2, 0.8, 1.1, wear.shoes);
+    } else {
+      // One foot lifts and swings forward while the other pushes back.
+      const step = moving ? swing * side * (running ? 2.4 : 1.6) : 0;
+      const lift = moving
+        ? Math.max(0, Math.cos(turn) * side) * (running ? 1.8 : 0.8) + hop * 0.4
+        : 0;
+      list.slope(
+        step,
+        lift + 0.4,
+        side * 0.95,
+        1.2,
+        hip - lift,
+        1.2,
+        cloth,
+        1.4,
+        1.35,
+        -step,
+      );
+      list.box(step + 0.45, lift, side * 0.95, 2.2, 0.9, 1.3, wear.shoes);
     }
-  if (wear.skirt && !seated) list.box(0, hip - 1.4, 0, 3, 2, 4, legs);
-  const body = 4 * tall;
-  list.box(0, hip, 0, 2.7, body, 4, top);
+  if (wear.skirt && pose !== 'sit' && pose !== 'ride')
+    list.slope(0, hip - 1.6, 0, 3.3, 2.4, 4, legs, 0.72, 0.8);
+  const body = 3.9 * tall;
+  const bend = pose === 'ride' ? 1.1 : running ? 0.7 : 0;
+  // Narrow at the waist and wide at the shoulders
+  list.slope(0, hip, 0, 2.1, body, 2.9, top, 1.1, 1.4, bend);
+  const neck = hip + body;
+  const shoulder = neck - 0.5;
   for (const side of [-1, 1]) {
-    const reach = moving ? -swing * side * 1.4 : pose === 'ride' ? 1.8 : 0.2;
     // One arm of an enforcer holds the light wand.
     if (side < 0 && (pose === 'halt' || pose === 'direct')) continue;
-    if (raised)
-      list.box(
-        0.3,
-        hip + body - 0.6 + swing * 0.8,
-        side * 2.4,
-        1.2,
-        4,
-        1.1,
+    const z = side * 2.4;
+    if (raised) {
+      const up = shoulder + 1.8 + swing * 0.7;
+      list.bar(bend, shoulder, z, 0.5, up, side * 2.9, 1.1, top);
+      list.bar(0.5, up, side * 2.9, 0.8, up + 2.1, side * 2.4, 0.9, skin);
+    } else if (pose === 'ride') {
+      list.bar(bend, shoulder, z, 1.9, shoulder - 1.7, z, 1.1, top);
+      list.bar(
+        1.9,
+        shoulder - 1.7,
+        z,
+        3.6,
+        shoulder - 2,
+        side * 1.9,
+        0.9,
         skin,
       );
-    else list.box(reach, hip + 0.7, side * 2.5, 1.2, body - 1, 1, top);
+    } else {
+      const reach = moving ? -swing * side * (running ? 2 : 1.5) : 0;
+      const elbow = shoulder - 1.8 * tall;
+      list.bar(
+        bend,
+        shoulder,
+        z,
+        bend + reach * 0.4,
+        elbow,
+        side * 2.6,
+        1.1,
+        top,
+      );
+      list.bar(
+        bend + reach * 0.4,
+        elbow,
+        side * 2.6,
+        bend + reach + (running ? 1 : 0),
+        elbow - (running ? 0.8 : 1.9) * tall,
+        side * 2.5,
+        0.9,
+        skin,
+      );
+    }
   }
-  const neck = hip + body;
-  list.box(0.2, neck, 0, 2.8, 2.8, 2.8, skin);
-  list.box(-0.1, neck + 2.1, 0, 3.2, 1.1, 3.1, hair);
-  list.box(
-    -1.4,
-    neck + (wear.longHair ? -1.2 : 1),
-    0,
-    0.9,
-    wear.longHair ? 3.6 : 1.4,
-    3,
-    hair,
-  );
+  // Everything on the head follows the way that the body bends.
+  const head = bend * 1.1;
+  const covered = extras.includes('hijab');
+  list.ball(head + 0.15, neck, 0, 2.6, 2.9, 2.5, skin);
+  if (!covered) {
+    list.ball(head - 0.3, neck + 0.9, 0, 2.8, 2.3, 2.9, hair);
+    if (wear.longHair)
+      list.slope(head - 1.2, neck - 1.2, 0, 1, 3.4, 2.4, hair, 1, 1.1);
+  }
 
   for (const extra of extras)
     switch (extra) {
       case 'backpack':
-        list.box(-2.3, hip + 0.4, 0, 1.9, 3.4, 3.2, wear.accent);
+        list.slope(-1.9, hip + 0.5, 0, 1.8, 3.3, 2.8, wear.accent, 0.6, 0.85);
         break;
       case 'bag':
-        list.box(0.4, hip - 1.4, 2.9, 3, 2.2, 0.9, wear.accent);
+        list.box(0.3, hip - 1.2, 3, 2.8, 2, 0.8, wear.accent);
+        list.bar(0.3, hip + 0.8, 3, 0, shoulder, 1.6, 0.35, wear.accent);
         break;
       case 'ecobag':
-        list.box(0.4, hip - 2, 2.9, 2.2, 3, 1.2, wear.accent);
+        list.slope(0.3, hip - 2, 3, 1.8, 2.8, 0.9, wear.accent, 1.2, 1.2);
         break;
       case 'lanyard':
-        list.box(1.3, hip + 1, 0, 0.5, 2, 1, white);
+        list.box(1.25, hip + 0.8, 0, 0.4, 1.6, 0.9, white);
         break;
       case 'cap':
-        list.box(0.3, neck + 2.2, 0, 4, 1.1, 3.2, wear.accent);
+        list.ball(head - 0.1, neck + 1.6, 0, 3, 1.9, 3, wear.accent);
+        list.box(head + 1.7, neck + 2, 0, 1.5, 0.4, 2, wear.accent);
         break;
       case 'hijab':
-        list.box(-0.3, neck - 0.8, 0, 3, 4, 3.4, wear.accent);
+        list.ball(head - 0.25, neck - 0.3, 0, 3, 3.6, 3.1, wear.accent);
+        list.slope(0, neck - 1.4, 0, 2.8, 1.6, 4, wear.accent, 0.7, 0.6);
+        list.ball(head + 0.5, neck + 0.4, 0, 2, 2.1, 1.9, skin);
         break;
       case 'headphones':
-        list.box(0, neck + 1, 0, 1, 2.5, 3.6, black);
+        for (const side of [-1.4, 1.4])
+          list.box(head, neck + 0.8, side, 1.1, 1.3, 0.6, black);
+        list.box(head, neck + 2.9, 0, 0.7, 0.5, 3, black);
         break;
       case 'mask':
-        list.box(1.4, neck + 0.3, 0, 0.7, 1.1, 2.4, packed('#cfe3f2'));
+        list.box(head + 1.2, neck + 0.3, 0, 0.6, 1, 1.9, packed('#cfe3f2'));
         break;
       case 'vest':
-        list.box(0, hip + 0.6, 0, 3.1, 2, 4.2, lime);
+        list.slope(
+          0,
+          hip + 0.5,
+          0,
+          2.6,
+          2.6,
+          3.3,
+          lime,
+          1.02,
+          1.25,
+          bend * 0.7,
+        );
         break;
       case 'hardHat':
-        list.box(0.2, neck + 2, 0, 3.8, 1.5, 3.6, gold);
+        list.ball(head + 0.1, neck + 1.4, 0, 3.2, 2.4, 3.2, gold);
+        list.tube(head + 0.4, neck + 2, 0, 4, 0.4, 3.7, gold);
         break;
       case 'peaked':
-        list.box(0.3, neck + 2.1, 0, 4, 1.4, 3.4, navy);
+        list.tube(head, neck + 1.9, 0, 2.9, 1.2, 2.9, navy, 'y', 1.25);
+        list.box(head + 1.6, neck + 1.8, 0, 1.2, 0.4, 2, black);
         break;
       case 'straw':
-        list.box(0, neck + 2.2, 0, 5.2, 0.7, 5.2, packed('#d9bd7a'));
-        list.box(0, neck + 2.8, 0, 3, 1, 3, packed('#d9bd7a'));
+        list.tube(
+          head,
+          neck + 1.8,
+          0,
+          5.4,
+          1.8,
+          5.4,
+          packed('#d9bd7a'),
+          'y',
+          0.3,
+        );
         break;
       case 'bib':
-        list.box(1.3, hip + 0.9, 0, 0.6, 1.8, 2.6, white);
+        list.box(1.25 + bend * 0.4, hip + 0.9, 0, 0.5, 1.8, 2.3, white);
         break;
       case 'santa':
-        list.box(0, neck + 2.3, 0, 3.6, 0.8, 3.4, white);
-        list.box(-0.3, neck + 3, 0, 2.6, 1.8, 2.4, red);
+        list.tube(head, neck + 1.9, 0, 3.2, 0.8, 3.2, white);
+        list.tube(head, neck + 2.6, 0, 2.8, 2.4, 2.8, red, 'y', 0.2, 0, -1.4);
+        list.ball(head - 1.6, neck + 4.5, 0, 1.1, 1.1, 1.1, white);
         break;
       case 'plume':
-        list.box(0, neck + 2.2, 0, 3.2, 2.4, 3.2, red);
-        list.box(0.6, neck + 4.4, 0, 1, 2, 1, gold);
+        list.tube(head, neck + 1.9, 0, 2.8, 2.6, 2.8, red, 'y', 1.1);
+        list.tube(head + 0.5, neck + 4.2, 0, 0.9, 2.4, 0.9, gold, 'y', 0.4);
         break;
       case 'flowers':
-        list.box(-0.2, neck + 2.9, 0, 2.6, 0.9, 2.6, pink);
+        list.tube(head, neck + 2.2, 0, 3.2, 0.9, 3.2, pink, 'y', 0.9);
         break;
       case 'umbrella':
         if (!cover) drawUmbrella(list, neck, wear.accent);
         break;
     }
   if (pose === 'halt') {
-    list.box(0.6, hip + body - 1, -2.6, 1.2, 5, 1.2, skin);
-    list.box(0.6, hip + body + 4, -2.6, 1.6, 5.4, 1.6, wandStop, 0.9);
+    list.bar(0, shoulder, -2.4, 0.7, shoulder + 4, -2.6, 1.1, skin);
+    list.tube(0.7, shoulder + 4, -2.6, 1.3, 5, 1.3, wandStop, 'y', 0.8, 0.9);
   } else if (pose === 'direct') {
-    list.box(1.2 + swing * 2, hip + body - 1, -2.6, 3.4, 1.2, 1.2, skin);
-    list.box(2.4 + swing * 4.6, hip + body, -2.6, 5, 1.6, 1.6, wandGo, 0.9);
+    const [px, pz] = [1.6 + swing * 1.8, -2.8 - Math.cos(turn)];
+    list.bar(0, shoulder, -2.4, px, shoulder + 1.6, pz, 1.1, skin);
+    list.bar(
+      px,
+      shoulder + 1.6,
+      pz,
+      px + 1 + swing * 3,
+      shoulder + 5.4,
+      pz,
+      1.2,
+      wandGo,
+      0.9,
+    );
   }
-  if (cover === 'raincoat')
-    list.box(0, hip - (seated ? 0 : 1.6), 0, 3.5, body + 1.8, 4.8, gold);
-  else if (cover === 'bag')
-    list.box(0.3, neck + 3.4, 0, 4.4, 1.6, 3.6, wear.accent);
-  else if (cover === 'umbrella' && !seated)
+  if (cover === 'raincoat') {
+    const from = hip - (pose === 'sit' || pose === 'ride' ? 0 : 2);
+    list.slope(0, from, 0, 3.5, neck - from + 0.2, 4.6, gold, 0.8, 0.95, bend);
+    if (pose !== 'ride')
+      list.ball(head - 0.4, neck - 0.1, 0, 2.9, 3.4, 3.1, gold);
+  } else if (cover === 'bag')
+    list.box(0.4, neck + 3.6, 0, 3.8, 1.3, 3.2, wear.accent);
+  else if (cover === 'umbrella' && pose !== 'sit' && pose !== 'ride')
     drawUmbrella(
       list,
       neck,
       umbrellas[Math.floor(chance(seed + 0.33) * umbrellas.length)],
       open,
     );
-  return { hip, neck };
+  return { hip, neck, head };
 }
 
+/** The ribs fold down around the pole as it closes. */
 function drawUmbrella(list: List, neck: number, cloth: Color, open = 1) {
-  const wide = 1.6 + open * 7.9;
-  list.box(1, neck - 2, 1.4, 0.5, 6, 0.5, steel);
-  list.box(0.6, neck + 3.6, 0.8, wide, 1, wide, cloth);
-  list.box(0.6, neck + 4.5, 0.8, wide * 0.58, 1, wide * 0.58, cloth);
+  const wide = 1.4 + open * 8.4;
+  const tall = 2.4 + (1 - open) * 2.6;
+  list.tube(1, neck - 2.2, 1.6, 0.5, 7.4, 0.5, steel);
+  list.tube(0.9, neck + 5.6 - tall, 1.2, wide, tall, wide, cloth, 'y', 0.08);
 }
 
 /** A small dog, at the feet of whoever owns it */
 export function drawDog(
   list: List,
-  { x, y = 0, z, heading = 0 }: Place,
+  { x, y = 0, z, heading = 0, slant = 0 }: Place,
   seed: number,
   phase = 0,
 ) {
@@ -481,15 +580,33 @@ export function drawDog(
     Math.floor(chance(seed + 0.55) * 4)
   ];
   const swing = Math.sin(phase * Math.PI * 2);
-  list.at(x, y, z, heading);
-  for (const end of [-1.7, 1.5])
-    for (const side of [-0.7, 0.7])
-      list.box(end + swing * side, 0, side, 0.8, 1.6, 0.7, fur);
-  list.box(0, 1.4, 0, 4.4, 1.9, 2, fur);
-  list.box(2.6, 2.6, 0, 2.2, 2, 2, fur);
-  list.box(3.8, 2.8, 0, 0.8, 0.8, 1, black);
-  list.box(2, 4.2, 0, 0.8, 1, 2.2, packed('#6d4630'));
-  list.box(-2.5, 2.8 + swing * 0.3, 0, 0.8, 1.9, 0.7, fur);
+  list.at(x, y, z, heading, slant);
+  for (const end of [-1.5, 1.5])
+    for (const side of [-0.6, 0.6]) {
+      const step = swing * Math.sign(side * end) * 0.8;
+      list.slope(end + step, 0, side, 0.6, 1.9, 0.6, fur, 1.4, 1.3, -step);
+    }
+  list.tube(0, 1.4, 0, 4.2, 1.9, 1.9, fur, 'x', 1.1);
+  list.slope(1.8, 2.4, 0, 1.4, 1.4, 1.4, fur, 0.8, 0.9, 0.7);
+  list.ball(2.8, 2.9, 0, 2.1, 2, 2, fur);
+  list.slope(3.9, 3, 0, 1.5, 1, 1, fur, 0.7, 0.8);
+  list.box(4.6, 3.6, 0, 0.5, 0.5, 0.6, black);
+  for (const side of [-0.8, 0.8])
+    list.slope(2.3, 4.1, side, 0.8, 1.2, 0.6, packed('#6d4630'), 0.3, 0.6);
+  list.slope(-2, 2.6, 0, 0.7, 1.9, 0.6, fur, 0.5, 0.5, -1, swing * 0.7);
+}
+
+/** A thin wheel with a hub, for anything that people push or ride */
+export function drawWheel(
+  list: List,
+  x: number,
+  z: number,
+  size: number,
+  wide: number,
+  hub: Color = steel,
+) {
+  list.tube(x, 0, z, size, size, wide, black, 'z');
+  list.tube(x, size * 0.27, z, size * 0.46, size * 0.46, wide + 0.3, hub, 'z');
 }
 
 /** What some people push, carry or ride */
@@ -501,53 +618,110 @@ export function drawGear(
   seed: number,
   phase: number,
 ) {
-  const { x, y = 0, z, heading = 0 } = place;
+  const { x, y = 0, z, heading = 0, slant = 0 } = place;
+  list.at(x, y, z, heading, slant);
   if (role === 'dogStroller') {
     // The dog rides in the baby stroller.
-    list.at(x, y, z, heading);
-    list.box(2.6, 4.6, 0, 2.6, 0.6, 3.4, steel);
-    list.box(6.4, 2.2, 0, 6, 2.8, 4, wear.accent);
-    list.box(4.4, 4.8, 0, 2.2, 3.2, 4.2, wear.accent);
-    for (const end of [4.2, 8.6]) list.box(end, 0, 0, 1.8, 1.8, 4.4, black);
+    for (const end of [4.4, 8.8])
+      for (const side of [-1.7, 1.7]) drawWheel(list, end, side, 2, 0.6);
+    for (const side of [-1.6, 1.6]) {
+      list.bar(8.6, 1, side, 2.4, 6, side, 0.45, steel);
+      list.bar(4.6, 1, side, 7.4, 3.4, side, 0.45, steel);
+    }
+    list.box(2.4, 5.8, 0, 0.6, 0.6, 3.6, black);
+    list.slope(6.6, 2.6, 0, 4.8, 2.4, 3, wear.accent, 1.2, 1.2);
+    // The hood shades the back half.
+    list.slope(4.8, 5, 0, 2.6, 2.8, 3.6, wear.accent, 0.7, 0.8, 0.7);
     const fur =
       chance(seed + 0.55) > 0.5 ? packed('#f4efe4') : packed('#c98f52');
-    list.box(7.2, 4.6, 0, 2.6, 2.9, 2.4, fur);
-    list.box(8.7, 5, 0, 0.7, 0.9, 1, black);
-    list.box(6.8, 7.1, 0, 0.9, 1, 2.8, packed('#6d4630'));
+    list.ball(7.4, 4.6, 0, 2.3, 2.3, 2.2, fur);
+    list.box(8.6, 5.2, 0, 0.7, 0.7, 0.8, black);
+    for (const side of [-0.9, 0.9])
+      list.slope(7, 6.4, side, 0.8, 1.1, 0.6, packed('#6d4630'), 0.3, 0.6);
   } else if (role === 'dogWalker') {
-    list.at(x, y, z, heading);
-    list.box(4.2, 3.4, 1.8, 5, 0.4, 0.4, wear.accent);
-    const reach = heading === 0 ? 7 : heading === 1 ? -7 : 0;
-    const ahead = heading === 2 ? -7 : heading === 3 ? 7 : 0;
+    list.bar(1.2, 4.4, 2.6, 6.4, 3.2, 2.2, 0.3, wear.accent);
+    const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
+    // Forward and to the right of whoever holds the leash
+    const [fx, fz] = [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+    ][heading];
+    const dx = fx * 7.4 - fz * 2.2;
+    const dz = fz * 7.4 + fx * 2.2;
     drawDog(
       list,
-      { x: x + reach, y, z: z + ahead + 1.8, heading },
+      {
+        x: x + dx * ahead - dz * right,
+        y,
+        z: z + dx * right + dz * ahead,
+        heading,
+        slant,
+      },
       seed,
-      phase,
+      phase * 1.6,
     );
   } else if (role === 'taho') {
-    // Two steel buckets on a shoulder pole
-    list.at(x, y, z, heading);
-    list.box(0, 7.6, 0, 18, 0.7, 0.9, wood);
-    for (const end of [-8, 8]) {
-      list.box(end, 5.2, 0, 0.5, 2.6, 0.5, steel);
-      list.box(end, 2, 0, 4.2, 3.6, 4.2, steel);
-      list.box(end, 5.5, 0, 4.4, 0.6, 4.4, white);
+    // Two aluminum buckets on a shoulder pole
+    list.box(0, 8.4, 0.6, 17, 0.6, 0.7, wood);
+    for (const end of [-7.6, 7.6]) {
+      for (const side of [-1.3, 1.3])
+        list.bar(end + side, 5.6, 0.6, end, 8.4, 0.6, 0.3, steel);
+      list.tube(end, 1.6, 0.6, 3.8, 4, 3.8, steel);
+      list.tube(end, 5.4, 0.6, 4.1, 0.7, 4.1, white, 'y', 0.8);
     }
   } else if (role === 'cyclist') {
-    list.at(x, y, z, heading);
-    for (const end of [-3.8, 4.2]) {
-      list.box(end, 0, 0, 3.6, 3.6, 0.7, black);
-      list.box(end, 1.1, 0, 1.4, 1.4, 1, steel);
-    }
-    list.box(0.2, 2.6, 0, 7, 1, 0.8, wear.accent);
-    list.box(-0.8, 3.4, 0, 1, 2.4, 0.8, wear.accent);
-    list.box(3.2, 3.4, 0, 0.9, 3.4, 3, wear.accent);
+    for (const end of [-3.9, 4.1]) drawWheel(list, end, 0, 4.4, 0.6);
+    const frame = wear.accent;
+    list.bar(-3.9, 2.2, 0, -1, 5, 0, 0.6, frame);
+    list.bar(-0.2, 2, 0, -1, 5, 0, 0.6, frame);
+    list.bar(-0.2, 2, 0, 2.9, 5.2, 0, 0.6, frame);
+    list.bar(-3.9, 2.2, 0, -0.2, 1.9, 0, 0.5, frame);
+    list.bar(4.1, 2.2, 0, 2.8, 6.2, 0, 0.6, steel);
+    list.box(0.9, 4.6, 0, 3.6, 0.6, 0.6, frame);
+    list.box(-1, 5, 0, 2, 0.6, 1.2, black);
+    list.box(3, 6.2, 0, 0.6, 0.5, 3.8, black);
   } else if (role === 'sweeper') {
-    list.at(x, y, z, heading);
     const push = Math.sin(phase * Math.PI * 2) * 1.2;
-    list.box(3.4 + push, 1, 1, 0.6, 6, 0.6, wood);
-    list.box(3.8 + push, 0, 1, 2.2, 1.6, 4, packed('#d9bd7a'));
+    list.bar(4.4 + push, 1.4, 1, 1.4, 6.4, 1.6, 0.5, wood);
+    list.slope(
+      4.8 + push,
+      0,
+      1,
+      2.4,
+      1.8,
+      3.4,
+      packed('#d9bd7a'),
+      0.4,
+      0.4,
+      -0.6,
+    );
+  } else if (role === 'child') {
+    // Nobody that small walks through Makati alone.
+    const parent = look('casual', seed + 0.31);
+    const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
+    const [fx, fz] = [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+    ][heading];
+    const dx = fz * 4.6;
+    const dz = -fx * 4.6;
+    drawPerson(
+      list,
+      parent,
+      {
+        x: x + dx * ahead - dz * right,
+        y,
+        z: z + dx * right + dz * ahead,
+        heading,
+        slant,
+      },
+      'walk',
+      phase * 0.7,
+    );
   }
 }
 

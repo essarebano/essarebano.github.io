@@ -46,9 +46,16 @@ export const mall = {
   door: 388,
 };
 export const mallFront = mall.z + mall.deep / 2;
+/**
+ * The stairs of the station climb away from the viewer, from the sidewalk to
+ * the landing beside each platform. The steps from the walkway start at gate.
+ */
+export const stairs = { foot: -278, top: -317, gate: -280 };
 /** The walkway from the station to the offices, over Ayala Avenue to the park */
 export const walkway = { height: 24, x: 402, back: -278, front: -156 };
 export const crossing = 202;
+/** The height of a floor in the unfinished tower */
+export const storey = 13.5;
 export const market = { left: 206, right: 250 };
 export const busStops = { avenue: 398, terminal: -58 };
 export const paths = { park: -140, sidewalk: -178, offices: -260 };
@@ -161,7 +168,7 @@ export function buildCity(list: List, far = false) {
 
   function tree(x: number, z: number, size = 1, y = 0) {
     const id = x * 3.1 + z * 1.7;
-    list.box(x, y, z, 1.8 * size, 9 * size, 1.8 * size, trunk);
+    list.tube(x, y, z, 2.6 * size, 10 * size, 2.6 * size, trunk, 'y', 0.55);
     for (let i = 0; i < 5; i++) {
       const angle = i * 2.4 + chance(id) * 6;
       const reach = i ? 4.6 * size : 0;
@@ -175,19 +182,40 @@ export function buildCity(list: List, far = false) {
     }
   }
   function palm(x: number, z: number, y = 0) {
-    list.box(x, y, z, 1.3, 19, 1.3, trunk);
-    for (let i = 0; i < 6; i++) {
-      const angle = (i / 6) * Math.PI * 2 + x;
-      for (let reach = 1; reach < 4; reach++)
-        list.box(
-          x + Math.cos(angle) * reach * 2.2,
-          y + 20 - reach * reach * 0.35,
-          z + Math.sin(angle) * reach * 2.2,
-          2.6,
-          0.9,
-          2.6,
-          leaves[i % 3],
-        );
+    const lean = (chance(x) - 0.5) * 3;
+    list.tube(x, y, z, 2, 20, 2, trunk, 'y', 0.6, 0, lean);
+    for (let i = 0; i < 7; i++) {
+      const angle = (i / 7) * Math.PI * 2 + x;
+      const [ax, az] = [Math.cos(angle), Math.sin(angle)];
+      const color = leaves[i % 3];
+      // Each frond rises from the crown, then bends down to a thin tip.
+      const [bx, bz] = [x + lean + ax * 4.4, z + az * 4.4];
+      list.slope(
+        x + lean,
+        y + 19.4,
+        z,
+        1.6,
+        1.8,
+        1.6,
+        color,
+        1.2,
+        1.2,
+        4.4 * ax,
+        4.4 * az,
+      );
+      list.slope(
+        bx + ax * 4,
+        y + 18,
+        bz + az * 4,
+        0.7,
+        3.2,
+        0.7,
+        color,
+        2.6,
+        2.6,
+        -4 * ax,
+        -4 * az,
+      );
     }
   }
   /** Air conditioners, tanks and a parapet, as seen from a higher floor */
@@ -215,6 +243,12 @@ export function buildCity(list: List, far = false) {
         [roof, white, shade][i % 3],
       );
     }
+    // A water tank on legs, as on most roofs
+    const [tx, tz] = [x + long * 0.3, z - deep * 0.28];
+    for (const side of [-1.8, 1.8])
+      list.box(tx + side, y, tz, 0.7, 3, 4, steel);
+    list.tube(tx, y + 3, tz, 6, 5, 6, white);
+    list.tube(tx, y + 8, tz, 6, 1.6, 6, roof, 'y', 0.2);
   }
 
   if (far) {
@@ -244,7 +278,7 @@ export function buildCity(list: List, far = false) {
       const z = -480 - chance(i + 340) * 760;
       if (i % 5 === 0) {
         wall(x, z, 24, 11, 20, cream);
-        list.box(x, 11, z, 28, 3, 24, [brick, red, green][i % 3]);
+        list.slope(x, 11, z, 29, 8, 25, [brick, red, green][i % 3], 0.35, 0);
       } else list.leaf(x, 6, z, 12 + chance(i) * 9, leaves[i % 4]);
     }
     for (let i = 0; i < 34; i++)
@@ -294,7 +328,7 @@ export function buildCity(list: List, far = false) {
     flat(-280, edsa.left, 200, 400, paving, 0, 2);
     flat(edsa.right, 900, 200, 400, tint(grass, 0.95), 0, 2);
     for (let z = -2180; z < -470; z += 60) {
-      list.box(edsa.middle, 0, z, 6, railway.height - 4, 6, concrete);
+      list.tube(edsa.middle, 0, z, 7, railway.height - 4, 7, concrete);
       list.box(edsa.middle, railway.height - 4, z + 30, 30, 4, 60, concrete);
     }
     return;
@@ -306,6 +340,10 @@ export function buildCity(list: List, far = false) {
   flat(edsa.right, 900, -470, ayala.far, grass, 0, 2);
   flat(edsa.right, 900, ayala.near, 200, grass, 0, 2);
   flat(-280, 900, ayala.far, ayala.near, asphalt, 0, 2.4);
+
+  // Both sidewalks lie a step above the road.
+  flat(-280, edsa.left, -300, ayala.far - 2, tint(paving, 1.05), 1);
+  flat(-280, edsa.left, ayala.near + 2, -170, tint(paving, 1.05), 1);
 
   // Ayala Avenue
   for (const edge of [ayala.far - 1, ayala.near + 1])
@@ -366,7 +404,8 @@ export function buildCity(list: List, far = false) {
           y,
           z + deep / 2,
           2,
-          4 - y,
+          // The walls end below the deck of the avenue.
+          (z > -268 && z < -172 ? -4 : 4) - y,
           deep,
           tint(concrete, dim),
         );
@@ -377,14 +416,21 @@ export function buildCity(list: List, far = false) {
   flat(edsa.left, edsa.right, -268, ayala.far, paving, 1, 5);
   flat(edsa.left, edsa.right, ayala.near, -172, paving, 1, 5);
   list.box(edsa.middle, 1, -172.6, 126, 4, 1.4, concrete);
-  list.box(edsa.middle, 1, -267.4, 126, 4, 1.4, concrete);
+  // The railing opens where the stairs of the station come down.
+  for (const [x, long] of [
+    [460, 16],
+    [edsa.middle, 62],
+    [570, 16],
+  ])
+    list.box(x, 1, -267.4, long, 4, 1.4, concrete);
+  for (const x of [476, 554]) flat(x - 8, x + 8, -283, -267, paving, 1, 4);
 
   // MRT
   for (let z = -455; z < 180; z += 52)
     if (z < -268 || z > -176) {
       const y = edsaHeight(z);
-      list.box(edsa.middle, y, z, 7, railway.height - 5 - y, 7, concrete);
-      list.box(edsa.middle, railway.height - 7, z, 24, 3, 9, shade);
+      list.tube(edsa.middle, y, z, 8, railway.height - 11 - y, 8, concrete);
+      list.slope(edsa.middle, railway.height - 11, z, 8, 7, 8, shade, 3.2, 1.2);
     }
   flat(499, 531, -470, 200, concrete, railway.height, 4);
   for (const x of [499.6, 530.4])
@@ -417,27 +463,36 @@ export function buildCity(list: List, far = false) {
       packed('#f0c63f'),
       railway.height + 2.4,
     );
-    list.box(
-      x + side * 6.6,
-      railway.height + 2,
-      mid,
-      1,
-      9,
-      deep,
-      tint(glass, 1.1),
-    );
-    // The roof rises toward the tracks in three steps.
-    for (let i = 0; i < 3; i++)
+    // A glass wall, with a way in from the stairs
+    for (const [from, to] of [
+      [railway.from, stairs.top - 8],
+      [stairs.top + 13, railway.to],
+    ])
       list.box(
-        x + side * (6 - i * 4),
-        railway.height + 14 + i * 1.8,
-        mid,
-        5,
-        1.8,
-        deep + 6,
-        i % 2 ? white : packed('#3d78b5'),
+        x + side * 6.6,
+        railway.height + 2,
+        (from + to) / 2,
+        1,
+        9,
+        to - from,
+        tint(glass, 1.1),
       );
+    // One sloping sheet that rises toward the tracks, on a thin frame
+    list.slope(
+      x + side * 6,
+      railway.height + 14,
+      mid,
+      7,
+      5.4,
+      deep + 6,
+      packed('#3d78b5'),
+      0.5,
+      1,
+      -side * 9,
+    );
+    list.box(x - side * 4, railway.height + 19, mid, 5, 0.9, deep + 6, white);
     for (let z = railway.from + 10; z < railway.to - 4; z += 22) {
+      if (z > stairs.top - 14 && z < stairs.top + 18) continue;
       list.box(x + side * 4.6, railway.height + 2, z, 2, 2, 8, trunk);
       list.box(
         x + side * 5.8,
@@ -449,38 +504,59 @@ export function buildCity(list: List, far = false) {
         packed('#f0c63f'),
       );
     }
-    // Stairs and an escalator from the street
+    // Stairs and an escalator go up from the sidewalk to a landing.
     for (let step = 0; step < 13; step++) {
-      list.box(
-        x + side * 15,
-        0,
-        railway.to + 4 - step * 3,
-        4,
-        2 + step * 2.2,
-        3,
-        step % 2 ? curb : concrete,
-      );
-      list.box(
-        x + side * 19,
-        0,
-        railway.to + 4 - step * 3,
-        3,
-        2 + step * 2.2,
-        3,
-        step % 2 ? steel : shade,
-      );
+      const z = stairs.foot - 1.5 - step * 3;
+      const tall = 0.9 + step * 2.68;
+      list.box(x + side * 15, 1, z, 5, tall, 3, step % 2 ? curb : concrete);
     }
+    const rise = railway.height + 1;
+    const run = stairs.foot - stairs.top;
+    list.slope(
+      x + side * 19.4,
+      1,
+      stairs.top + run / 2 + 2,
+      3,
+      rise,
+      run,
+      steel,
+      1,
+      0.08,
+      0,
+      -run / 2,
+    );
+    for (const rail of [17.8, 21])
+      list.bar(
+        x + side * rail,
+        4,
+        stairs.foot,
+        x + side * rail,
+        railway.height + 6,
+        stairs.top,
+        0.7,
+        shade,
+      );
+    flat(
+      Math.min(x + side * 7, x + side * 21),
+      Math.max(x + side * 7, x + side * 21),
+      stairs.top - 8,
+      stairs.top + 1,
+      cream,
+      railway.height + 2,
+      3,
+    );
     for (let z = railway.from + 6; z < railway.to; z += 24)
-      list.box(x + side * 3, railway.height + 2, z, 1.2, 12, 1.2, steel);
+      list.tube(x + side * 6.2, railway.height + 2, z, 1.4, 13, 1.4, steel);
     for (let z = -400; z < -300; z += 45)
-      list.box(x, 0, z, 6, railway.height - 4, 6, concrete);
+      // The columns stand on the median, clear of the bus lanes.
+      list.tube(x - side * 7, 0, z, 5, railway.height - 4, 6, concrete);
   }
 
   // Tickets are sold on the floor below the tracks.
   wall(
     edsa.middle,
     railway.to - 22,
-    74,
+    58,
     11,
     42,
     white,
@@ -492,17 +568,17 @@ export function buildCity(list: List, far = false) {
     edsa.middle,
     railway.height - 5,
     railway.to - 21,
-    78,
+    60,
     1.6,
     48,
     packed('#3d78b5'),
   );
-  list.box(edsa.middle, railway.height + 31, railway.to - 1, 46, 2, 3, steel);
+  list.box(edsa.middle, railway.height + 31, railway.to + 2, 46, 2, 3, steel);
   for (const side of [-21, 21])
     list.box(
       edsa.middle + side,
       railway.height + 2,
-      railway.to - 1,
+      railway.to + 2,
       1.6,
       29,
       1.6,
@@ -510,7 +586,14 @@ export function buildCity(list: List, far = false) {
     );
   // The walkway
   const { height: deck, x: bridge, back, front } = walkway;
-  const rails = (x: number, z: number, long: number, wide: number) => {
+  const rails = (
+    x: number,
+    z: number,
+    long: number,
+    wide: number,
+    /** The ends of each railing, where a way joins this one */
+    gaps: readonly [number, number] = [0, 0],
+  ) => {
     flat(
       x - long / 2,
       x + long / 2,
@@ -534,80 +617,80 @@ export function buildCity(list: List, far = false) {
         list.box(x, deck + 3.4, z + (side * wide) / 2, long, 0.7, 1, steel);
       }
     else
-      for (const side of [-1, 1]) {
-        list.box(
-          x + (side * wide) / 2,
-          deck,
-          z,
-          0.7,
-          3.4,
-          wide === long ? 1 : 1,
-          steel,
-        );
-        list.box(
-          x + (side * long) / 2,
-          deck,
-          z,
-          0.7,
-          3.4,
-          wide,
-          packed('#8fc4d4'),
-        );
-        list.box(x + (side * long) / 2, deck + 3.4, z, 1, 0.7, wide, steel);
+      for (const [i, side] of [-1, 1].entries()) {
+        const open = gaps[i];
+        const at = z + open / 2;
+        const edge = x + (side * long) / 2;
+        list.box(edge, deck, at, 0.7, 3.4, wide - open, packed('#8fc4d4'));
+        list.box(edge, deck + 3.4, at, 1, 0.7, wide - open, steel);
       }
   };
   rails((bridge + 5 + 486) / 2, back, 486 - bridge - 5, 11);
-  rails(bridge, (back + front) / 2 - 0.5, 11, front - back + 11);
-  for (let z = -300; z < back; z += 6)
-    flat(480, 490, z, z + 6, curb, deck + (back - z) * 0.4, 3);
+  rails(bridge, (back + front) / 2 - 0.5, 11, front - back + 11, [12, 12]);
+  flat(
+    479.4,
+    486,
+    stairs.top + 1,
+    stairs.gate - 24,
+    cream,
+    railway.height + 2,
+    3,
+  );
+  // Into the mall, and up the steps to the platform
+  flat(386, 397, -284, -272, curb, deck, 2.4);
+  for (let step = 0; step < 8; step++)
+    flat(
+      480,
+      485,
+      stairs.gate - step * 3 - 3,
+      stairs.gate - step * 3,
+      step % 2 ? curb : concrete,
+      deck + 1.25 * (step + 1),
+      3,
+    );
   for (const [x, z] of [
-    [bridge, -184],
+    [bridge, -184.6],
     [bridge, ayala.median],
-    [bridge, -256],
+    [bridge, -267],
     [440, back],
-    [474, back],
+    [462, back],
   ])
-    list.box(x, 0, z, 3, deck - 2, 3, concrete);
+    list.tube(x, 0, z, 3.4, deck - 2, 3.4, concrete);
   // Stairs down to the bus terminal
-  for (let step = 0; step < 12; step++)
+  for (let step = 0; step < 14; step++)
     list.box(
       bridge + 2,
       0,
-      front + 6 + step * 2.4,
+      front + 5.2 + step * 2.4,
       9,
-      deck - 1 - step * 2,
+      deck - 0.8 - step * 1.65,
       2.4,
       step % 2 ? curb : concrete,
     );
 
   // The triangle park. Its long side slants toward the viewer.
-  for (let z = -172; z < 200; z += 4) {
+  for (let z = -172; z < 200; z += 2) {
     const right = 372 - (z + 172) * 0.42;
     flat(
       -280,
       right,
       z,
-      z + 4,
+      z + 2,
       chance(Math.floor(z / 12)) > 0.5 ? grass : lawn,
       0.8,
     );
-    flat(right, right + 2, z, z + 4, curb, 1.2);
+    flat(right, right + 2, z, z + 2, curb, 1.2);
   }
   flat(-280, 364, paths.park - 7, paths.park + 7, path, 1.1);
-  for (let i = 0; i < 34; i++) {
-    const z = -132 + i * 5;
-    const x = 262 + Math.sin(i * 0.22) * 46;
-    flat(x - 6, x + 6, z, z + 5, path, 1.1);
+  // Trails that bend. Short pieces keep their edges smooth.
+  for (let z = -133; z < 38; z += 1.5) {
+    const x = 262 + Math.sin((z + 132) * 0.044) * 46;
+    flat(x - 6, x + 6, z, z + 1.5, path, 1.1);
   }
-  for (let i = 0; i < 40; i++)
-    flat(
-      -60 + i * 8,
-      -52 + i * 8,
-      -14 + Math.sin(i * 0.3) * 6 - 5,
-      -14 + Math.sin(i * 0.3) * 6 + 5,
-      path,
-      1.05,
-    );
+  for (let x = -60; x < 260; x += 4) {
+    const z = -14 + Math.sin((x + 60) * 0.0375) * 6;
+    flat(x, x + 4, z - 5, z + 5, path, 1.05);
+  }
   for (let x = -270; x < 360; x += 27)
     if (Math.abs(x - crossing) > 16 && (x < 330 || x > 350))
       tree(x + chance(x) * 6, -156, 0.78, 1);
@@ -645,70 +728,84 @@ export function buildCity(list: List, far = false) {
     [292, -150],
     [246, -128],
   ]) {
-    list.box(x, 1, z, 9, 2, 2.6, trunk);
-    list.box(x, 3, z - 1.4, 9, 2.4, 0.7, trunk);
+    for (const side of [-3.4, 3.4])
+      list.box(x + side, 1, z, 0.8, 1.6, 2.4, steel);
+    list.box(x, 2.4, z, 9, 0.7, 2.8, trunk);
+    list.slope(x, 3.4, z - 1.2, 9, 2.4, 0.6, trunk, 1, 1, 0, -0.6);
   }
 
   // A plaza with café tables, and the bus terminal beside EDSA
-  for (let z = -170; z < 200; z += 4) {
+  for (let z = -170; z < 200; z += 2) {
     const left = 378 - (z + 172) * 0.42;
     flat(
       left,
       386,
       z,
-      z + 4,
+      z + 2,
       Math.floor(z / 4) % 4 ? paving : tint(paving, 1.07),
       0.4,
     );
   }
-  wall(421, -72, 34, 20, 104, cream, facades.bands, tint(glass, 0.85));
-  flat(403, 439, -125, -19, tint(green, 1.15), 21.5);
-  rooftop(421, -72, 20, 36, 106);
+  flat(386, edsa.left, -170, -113, paving, 1);
+  flat(386, 405, -113, 200, paving, 0.4);
+  wall(421, -67, 34, 20, 94, cream, facades.bands, tint(glass, 0.85));
+  flat(403, 439, -115, -19, tint(green, 1.15), 21.5);
+  rooftop(421, -67, 20, 36, 96);
   for (const z of [-104, -78, -52]) tree(416, z, 0.55, 21);
-  list.box(445, 15, -72, 17, 1.6, 100, blue);
-  for (let z = -116; z < -24; z += 18) list.box(452, 1, z, 1.2, 14, 1.2, steel);
+  list.slope(445, 15, -67, 17, 2.2, 94, blue, 0.7, 1, -2.4);
+  for (let z = -112; z < -20; z += 18)
+    list.tube(451, 1, z, 1.2, 14, 1.2, steel);
   flat(438, 452, -124, -20, curb, 1.2);
 
   for (const [i, { x, z }] of cafe.entries()) {
-    list.box(x, 0.4, z, 1, 11, 1, steel);
-    list.box(x, 10, z, 15, 1.4, 15, [red, cream, green][i % 3]);
-    list.box(x, 11.4, z, 9, 1.6, 9, [red, cream, green][i % 3]);
-    list.box(x, 3.6, z, 6, 0.8, 6, white);
+    const cloth = [red, cream, green][i % 3];
+    list.tube(x, 0.4, z, 0.9, 13, 0.9, steel);
+    list.tube(x, 9.6, z, 16, 4.2, 16, cloth, 'y', 0.08);
+    list.tube(x, 9, z, 16, 0.7, 16, tint(cloth, 0.85));
+    list.tube(x, 3.8, z, 6.4, 0.7, 6.4, white);
+    list.tube(x, 0.4, z, 3, 0.6, 3, steel);
+    for (const side of [-6, 6]) {
+      list.box(x + side, 0.4, z + 2, 3, 2, 3, trunk);
+      list.box(x + side * 1.24, 2.4, z + 2, 0.6, 3.4, 3, trunk);
+    }
   }
   for (const [x, z] of [
-    [349, -140],
-    [390, -96],
-    [390, -30],
+    [384, -128],
+    [399, -96],
+    [399, -30],
     [332, -8],
     [318, 24],
   ]) {
-    list.box(x, 0.4, z, 8, 3, 8, brick);
-    list.leaf(x, 6, z, 5, leaves[1]);
-    list.box(x + 2, 9, z + 4, 1.6, 1.6, 1.6, red);
-    list.box(x - 3, 7, z + 4, 1.6, 1.6, 1.6, white);
+    list.tube(x, 0.4, z, 6, 3.4, 6, brick, 'y', 1.3);
+    list.leaf(x, 6.4, z, 4.4, leaves[1]);
+    list.ball(x + 2, 8.6, z + 3, 1.6, 1.6, 1.6, red);
+    list.ball(x - 2.6, 7, z + 3.4, 1.6, 1.6, 1.6, white);
   }
   // The stop on the avenue
   const stop = busStops.avenue - 34;
-  list.box(stop, 13, -180, 40, 1.4, 11, packed('#3d78b5'));
-  for (const x of [-18, 0, 18]) list.box(stop + x, 1, -184, 1, 12, 1, steel);
-  list.box(stop, 1, -175.5, 38, 9, 0.7, packed('#8fc4d4'));
-  list.box(stop, 1, -177.5, 26, 2.4, 2.4, trunk);
-  list.box(stop + 23, 1, -183, 1, 15, 1, steel);
-  list.box(stop + 23, 14, -183, 7, 7, 1.2, blue);
+  list.slope(stop, 13, -180, 40, 1.8, 11, packed('#3d78b5'), 0.96, 0.7);
+  for (const x of [-18, 18]) list.tube(stop + x, 1, -184.4, 1, 12, 1, steel);
+  for (const x of [-18, 0, 18]) list.tube(stop + x, 1, -175.4, 1, 12, 1, steel);
+  // An ad hangs above the heads of people who come in from behind.
+  list.box(stop, 9.6, -175.4, 34, 3.4, 0.7, packed('#8fc4d4'));
+  for (const x of [-12, 12]) list.box(stop + x, 1, -176.6, 9, 2.2, 2, trunk);
+  list.tube(stop + 23, 1, -184, 0.9, 15, 0.9, steel);
+  list.box(stop + 23, 14, -184, 7, 7, 1, blue);
 
   // Street lamps
   for (const x of lampPosts)
     for (const [z, side] of [
       [-182, -1],
-      [-256, 1],
+      [-254.4, 1],
     ]) {
-      list.box(x, 1, z, 1, 21, 1, steel);
-      list.box(x, 21.5, z + side * 3, 1, 0.8, 7, steel);
+      list.tube(x, 1, z, 1.3, 21, 1.3, steel, 'y', 0.6);
+      list.bar(x, 21, z, x, 23, z + side * 6, 0.8, steel);
     }
 
   // A flagpole at the corner of the park
-  list.box(158, 1, -128, 7, 2, 7, curb);
-  list.box(158, 3, -128, 1, 44, 1, white);
+  list.tube(158, 1, -128, 7, 2, 7, curb);
+  list.tube(158, 3, -128, 1.1, 44, 1.1, white, 'y', 0.6);
+  list.ball(158, 47, -128, 2, 2, 2, packed('#f0c63f'));
 
   drawTowers();
   drawVillage();
@@ -739,34 +836,28 @@ export function buildCity(list: List, far = false) {
     wall(56, back, 44, 10, 42, white, facades.plain, glass, 168);
     wall(56, back, 32, 9, 32, packed('#a9cbd8'), facades.plain, glass, 178);
     wall(56, back, 18, 9, 18, white, facades.plain, glass, 187);
-    list.box(56, 196, back, 2, 34, 2, white);
+    list.tube(56, 196, back, 2.4, 34, 2.4, white, 'y', 0.25);
     wall(56, back + 6, 64, 14, 60, concrete, facades.bands);
 
     /** A blue tower that narrows on the way up, with a curved cap */
-    const slope = [48, 48, 47, 45, 42, 38];
-    slope.forEach((long, i) =>
-      wall(
-        138,
-        back - 4,
-        long,
-        27,
-        46 - (48 - long),
-        packed('#5f93bd'),
-        facades.bands,
-        packed('#2f5f8c'),
-        i * 27,
-      ),
-    );
+    const slope = [48, 48, 47, 45, 42, 38, 33];
     for (let i = 0; i < 6; i++)
       list.box(
-        138 + i * 2.4,
-        162 + i * 3.4,
+        138,
+        i * 27,
         back - 4,
-        34 - i * 4.8,
-        3.6,
-        34 - i * 3,
-        i % 2 ? packed('#86b7d8') : white,
+        slope[i],
+        27,
+        slope[i] - 2,
+        packed('#5f93bd'),
+        0,
+        facades.bands,
+        packed('#2f5f8c'),
+        i * 9,
       );
+    // Two slanted sails close the top.
+    list.slope(138, 162, back - 4, 36, 20, 33, packed('#86b7d8'), 0.3, 0.9, 11);
+    list.slope(130, 162, back - 4, 14, 12, 33.6, white, 0.3, 0.9, 6);
     wall(138, back + 2, 58, 11, 56, white, facades.bands);
 
     // Homes and offices on the far left
@@ -791,16 +882,7 @@ export function buildCity(list: List, far = false) {
       facades.bands,
       packed('#41707e'),
     );
-    for (let i = 0; i < 10; i++)
-      list.box(
-        280 + i * 2.4,
-        132 + i * 2.2,
-        back,
-        48 - i * 4.8,
-        2.4,
-        50,
-        i % 2 ? packed('#a9ced2') : packed('#8fb9bf'),
-      );
+    list.slope(280, 132, back, 48, 24, 50, packed('#a9ced2'), 0.04, 1, 23);
     wall(280, back + 3, 56, 12, 56, cream, facades.bands);
 
     /** A curved hotel with rows of balconies */
@@ -817,14 +899,26 @@ export function buildCity(list: List, far = false) {
       );
     list.box(338, 58, back, 44, 2.4, 44, packed('#b5654d'));
     list.box(338, 60, back, 18, 5, 18, packed('#e3cfa4'));
-    list.box(338, 65, back, 20, 2, 20, packed('#b5654d'));
+    list.slope(338, 65, back, 22, 7, 22, packed('#b5654d'), 0.1, 0.1);
 
     // Glass doors under a canopy, where people go in and out
     for (const [i, { x, z }] of entrances.entries()) {
       list.box(x, 0, z + 0.6, 15, 13, 1.2, tint(glass, 1.2));
       list.box(x, 0, z + 1, 11, 11, 1, packed('#22303a'));
       list.box(x, 0, z + 1.4, 0.8, 11, 0.8, white);
-      list.box(x, 13, z + 4, 19, 1.4, 8, i % 2 ? packed('#3d78b5') : bronze);
+      list.slope(
+        x,
+        12.6,
+        z + 4,
+        19,
+        2.2,
+        8,
+        i % 2 ? packed('#3d78b5') : bronze,
+        1,
+        0.3,
+        0,
+        -2.8,
+      );
       flat(x - 7, x + 7, z, z + 7, packed('#6b4a45'), 1.3);
     }
 
@@ -888,13 +982,24 @@ export function buildCity(list: List, far = false) {
     rooftop(338, second, 142, 46, 50);
 
     // One more tower is always going up.
-    const floors = 11;
+    // The floors are high enough for the people who build it.
+    const floors = 8;
+    // Builders come up inside the concrete core.
+    list.box(410, 38, second, 13, storey * 7, 11, tint(concrete, 0.9));
     for (let i = 0; i < floors; i++) {
-      list.box(410, 38 + i * 9, second, 44, 1.6, 40, concrete);
+      list.box(410, 38 + i * storey, second, 44, 1.6, 40, concrete);
       if (i < floors - 1)
         for (const x of [-20, -7, 7, 20])
           for (const z of [-17, 17])
-            list.box(410 + x, 39.6 + i * 9, second + z, 2, 7.4, 2, shade);
+            list.box(
+              410 + x,
+              39.6 + i * storey,
+              second + z,
+              2,
+              storey - 1.6,
+              2,
+              shade,
+            );
     }
     wall(410, second, 44, 38, 40, packed('#4f9d72'), facades.plain);
 
@@ -943,19 +1048,21 @@ export function buildCity(list: List, far = false) {
       facades.fins,
       packed('#4f8aa0'),
     );
-    for (let i = 0; i < 4; i++)
-      list.box(
-        door,
-        40 + i * 2,
-        mallFront + 1,
-        24 - i * 5,
-        2,
-        8,
-        i % 2 ? white : packed('#a9ced2'),
-      );
+    list.slope(door, 40, mallFront + 1, 24, 9, 8, packed('#c4e2e6'), 0, 1);
     list.box(door, 0, mallFront + 5.4, 14, 11, 0.8, packed('#2c3e4a'));
     list.box(door, 0, mallFront + 5.8, 0.8, 11, 0.8, white);
-    list.box(door, 12, mallFront + 9, 22, 1.4, 9, red);
+    list.slope(door, 12, mallFront + 9, 22, 2.4, 9, red, 1, 0.3, 0, -3);
+    // The doors at the end of the walkway
+    list.box(
+      393,
+      walkway.height,
+      mallFront + 5.2,
+      10,
+      11,
+      0.8,
+      packed('#2c3e4a'),
+    );
+    list.box(393, walkway.height + 11, mallFront + 5.6, 12, 1.2, 2, red);
     rooftop(x, z, tall, long, deep);
     // A garden and a skylight on the roof
     flat(x - 34, x - 4, z - 22, z + 14, green, tall + 1.4);
@@ -966,16 +1073,8 @@ export function buildCity(list: List, far = false) {
       [-12, 8],
     ])
       tree(x + dx, z + dz, 0.62, tall + 1);
-    for (let i = 0; i < 4; i++)
-      list.box(
-        x + 20,
-        tall + i * 2.4,
-        z,
-        30 - i * 7,
-        2.4,
-        40 - i * 4,
-        i % 2 ? packed('#bfe3ee') : packed('#8fc4d4'),
-      );
+    list.box(x + 20, tall, z, 32, 2, 42, white);
+    list.slope(x + 20, tall + 2, z, 30, 9, 40, packed('#a9d8e6'), 0, 0.86);
   }
 
   function drawVillage() {
@@ -1001,4 +1100,4 @@ export const billboards = [
   { x: 182, y: 50, z: -276, long: 26, tall: 15 },
 ];
 /** The crane on the unfinished tower */
-export const crane = { x: 398, y: 137, z: -404 };
+export const crane = { x: 398, y: 39.6 + 7 * storey, z: -404 };

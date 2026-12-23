@@ -475,9 +475,11 @@ export function createLife(start = 1) {
         ahead ? ahead.along - mover.long - 1 : Infinity,
         limit - mover.long,
       );
-      mover.along = Math.max(mover.along, to);
+      const moved = Math.max(0, to - mover.along);
+      mover.along += moved;
+      // Nothing on wheels slides sideways, so it steers over as it rolls.
       mover.shift -=
-        Math.sign(mover.shift) * Math.min(Math.abs(mover.shift), seconds * 14);
+        Math.sign(mover.shift) * Math.min(Math.abs(mover.shift), moved * 0.5);
       if (
         id === 3 &&
         mover.along + mover.long / 2 > alongNear(repair.hole) &&

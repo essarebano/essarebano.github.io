@@ -98,8 +98,9 @@ export function paintSky(
 
   function disk(path: number, sun: boolean) {
     if (path < -0.12 || path > 1.12) return;
-    // Both rise over the side street and set at the end of EDSA.
-    const cx = Math.round(width * (0.35 + path * 0.47));
+    // The view looks north. Both rise on the right, over the villages, and set
+    // on the left, behind the towers.
+    const cx = Math.round(width * (0.84 - path * 0.4));
     const cy = Math.round(
       tall * (1.02 - (sun ? 0.78 : 0.74) * Math.sin(Math.PI * path)),
     );

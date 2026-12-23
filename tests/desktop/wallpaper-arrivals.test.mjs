@@ -137,7 +137,8 @@ test('people come and go by train and by bus', () => {
 });
 
 test('a picnic starts with a walk and a blanket, and ends with packing', () => {
-  // The first group sits around this place.
+  // The first group sits around this place. Only the blanket is flat and lies
+  // on the grass there. Handles and leashes that pass by are higher.
   const [x, z] = [92, -96];
   const log = [];
   const note = (what) => log.at(-1) !== what && log.push(what);
@@ -145,10 +146,11 @@ test('a picnic starts with a walk and a blanket, and ends with packing', () => {
     const { crowd } = world.life;
     let cloth = 0;
     for (let i = 0; i < list.boxCount; i++) {
-      const [bx, , bz, long, tall] = list.boxes.subarray(
+      const [bx, by, bz, long, tall] = list.boxes.subarray(
         i * boxSize,
         i * boxSize + 5,
       );
+      if (by > 1.1) continue;
       if (tall > 0.35 && tall < 0.45 && Math.abs(bx - x) < 11)
         if (Math.abs(bz - z) < 7) cloth += long;
     }
@@ -168,7 +170,7 @@ test('a picnic starts with a walk and a blanket, and ends with packing', () => {
     for (let i = 0; i < list.boxCount; i++) {
       const k = i * boxSize;
       const { boxes } = list;
-      if (Math.abs(boxes[k + 4] - 0.4) < 0.05)
+      if (boxes[k + 1] < 1.1 && Math.abs(boxes[k + 4] - 0.4) < 0.05)
         if (Math.abs(boxes[k] - x) < 11 && Math.abs(boxes[k + 2] - z) < 7)
           cloth += boxes[k + 3];
     }
