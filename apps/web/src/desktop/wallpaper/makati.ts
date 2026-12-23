@@ -114,6 +114,18 @@ const [
 ].map(packed);
 const leaves = ['#4f9350', '#5fa557', '#3f7f4a', '#74b45c'].map(packed);
 
+/** Entrances along the offices: the middle of the door and the wall it is in */
+export const entrances = [
+  { x: -130, z: -275 },
+  { x: -60, z: -283 },
+  { x: -2, z: -274 },
+  { x: 56, z: -264 },
+  { x: 138, z: -270 },
+  { x: 182, z: -277 },
+  { x: 280, z: -269 },
+  { x: 338, z: -280 },
+];
+
 /** The land and everything built on it. Far things only fit the 3D view. */
 export function buildCity(list: List, far = false) {
   list.at(0, 0, 0);
@@ -807,6 +819,15 @@ export function buildCity(list: List, far = false) {
     list.box(338, 60, back, 18, 5, 18, packed('#e3cfa4'));
     list.box(338, 65, back, 20, 2, 20, packed('#b5654d'));
 
+    // Glass doors under a canopy, where people go in and out
+    for (const [i, { x, z }] of entrances.entries()) {
+      list.box(x, 0, z + 0.6, 15, 13, 1.2, tint(glass, 1.2));
+      list.box(x, 0, z + 1, 11, 11, 1, packed('#22303a'));
+      list.box(x, 0, z + 1.4, 0.8, 11, 0.8, white);
+      list.box(x, 13, z + 4, 19, 1.4, 8, i % 2 ? packed('#3d78b5') : bronze);
+      flat(x - 7, x + 7, z, z + 7, packed('#6b4a45'), 1.3);
+    }
+
     // The mall at the end of the walkway, with a garden on the roof
     drawMall();
 
@@ -887,6 +908,14 @@ export function buildCity(list: List, far = false) {
       0.4,
     );
     for (let z = -300; z > -460; z -= 40) tree(market.right + 0, z, 0.7);
+    // Offices behind it have doors on the side street.
+    for (const [x, z, side] of [
+      [264, -404, -1],
+      [191, -426, 1],
+    ]) {
+      list.box(x + side * 0.6, 0, z, 1.2, 11, 11, packed('#22303a'));
+      list.box(x + side * 4, 12, z, 8, 1.4, 16, white);
+    }
   }
 
   function drawMall() {

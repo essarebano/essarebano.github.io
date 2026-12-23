@@ -26,15 +26,16 @@ import {
   stallHours,
   sweepers,
   traffic,
+  trainAt,
   walkers,
   working,
 } from './life.ts';
+import { poseOf, type Prop } from './crowd.ts';
 import { chance, createList, packed, wrap } from './list.ts';
 import {
   ayala,
   billboards,
   buildCity,
-  busStops,
   cafe,
   crane,
   crossing,
@@ -50,6 +51,7 @@ import {
   coverOf,
   drawPerson,
   look,
+  shelter,
   type Look,
   type Pose,
   type Role,
@@ -72,6 +74,8 @@ import {
   type Now,
 } from './props.ts';
 import { drawVehicle, type Vehicle } from './vehicles.ts';
+
+const geared: Role[] = ['dogStroller', 'dogWalker', 'taho', 'cyclist'];
 
 /** Picnic blankets on the lawn */
 const groups = [
@@ -104,6 +108,8 @@ export function createWorld({
   const list = createList();
   // People keep their clothes, so choose them once.
   const wardrobe = new Map<string, Look>();
+  const eased = new Map<string, number>();
+  let before = 0;
   function dressed(role: Role, who: number) {
     const key = role + who;
     let found = wardrobe.get(key);
@@ -151,11 +157,7 @@ export function createWorld({
         }
         const role = kind as Role;
         const over = cover(role, mover.seed);
-        const quick =
-          role === 'runner' ||
-          role === 'jogger' ||
-          over === 'bag' ||
-          lane.use === 'cross';
+        const quick = role === 'runner' || role === 'jogger' || over === 'bag';
         const pose: Pose = role === 'cyclist' ? 'ride' : quick ? 'run' : 'walk';
         const phase = along / (quick ? 13 : 7);
         drawPerson(
@@ -166,12 +168,9 @@ export function createWorld({
           phase,
           over,
           mover.seed,
+          now.open(mover.seed),
         );
-        if (
-          ['dogStroller', 'dogWalker', 'taho', 'cyclist', 'sweeper'].includes(
-            role,
-          )
-        )
+        if (geared.includes(role))
           drawGear(
             list,
             role,
@@ -181,34 +180,54 @@ export function createWorld({
             phase,
           );
       }
+    // Everyone else walks from one door to another.
+    for (const one of life.crowd.walking()) {
+      if (one.z < -482) continue;
+      const { role, seed: who } = one;
+      const over = one.post?.cart ? undefined : cover(role, who);
+      const phase = one.paced / (one.speed > 15 ? 12 : 7);
+      const wear = dressed(role, who);
+      drawPerson(
+        list,
+        wear,
+        one,
+        over === 'bag' && one.moving ? 'run' : poseOf(one),
+        phase,
+        one.y > 32 ? undefined : over,
+        who,
+        now.open(who),
+      );
+      if (geared.includes(role)) drawGear(list, role, wear, one, who, phase);
+      one.prop?.(one, false);
+    }
     // Sweepers work along the curb.
     const cleaning = sweepers(moment.clock);
     for (let i = 0; i < 4 * cleaning; i++) {
-      const place = { x: wrap(30 + i * 110 + seconds * 3, 440), y: 1, z: -172 };
-      person('sweeper', i + 40, place, 'walk', steps(seconds, i, 0.8));
-      drawGear(
-        list,
+      const round = wrap(seconds * 3 + i * 70, 220);
+      const back = round > 110;
+      const phase = steps(seconds, i, 0.8);
+      person(
         'sweeper',
-        dressed('sweeper', i + 40),
-        place,
-        i,
-        steps(seconds, i, 0.8),
+        i + 40,
+        {
+          x: 20 + i * 108 + (back ? 220 - round : round),
+          y: 1,
+          z: -183,
+          heading: back ? 1 : 0,
+        },
+        'walk',
+        phase,
+        {
+          prop: (at) =>
+            drawGear(list, 'sweeper', dressed('sweeper', i + 40), at, i, phase),
+        },
       );
     }
   }
 
-  function drawTrains({ seconds, dark }: Now) {
+  function drawTrains({ dark }: Now) {
     railway.tracks.forEach((x, i) => {
-      // Each train slows into the station, waits and leaves.
-      const age = wrap(seconds + i * 13, 26) / 26;
-      const ease = (from: number, to: number) => {
-        const share = Math.min(1, Math.max(0, (age - from) / (to - from)));
-        return share;
-      };
-      const inward = 1 - (1 - ease(0, 0.38)) ** 2;
-      const outward = ease(0.58, 1) ** 2;
-      const travel = -900 + inward * 960 + outward * 1000;
-      const z = i ? -300 - travel : -420 + travel;
+      const { z } = trainAt(i, life.time());
       for (let car = 0; car < 3; car++) {
         const at = z + (car - 1) * 56;
         if (at < -1000 || at > 260) continue;
@@ -253,10 +272,9 @@ export function createWorld({
     const { clock: hour } = moment;
     const rules = rulesFor(moment);
     list.at(0, 0, 0);
-    if (dark > 0)
-      for (const x of lampPosts)
-        for (const z of [-185, -253])
-          list.box(x, 20.8, z, 2.4, 1, 4, beam, dark);
+    for (const x of lampPosts)
+      for (const z of [-185, -253])
+        list.box(x, 20.8, z, 2.4, 1, 4, dark ? beam : steel, dark);
 
     // Signs change every few seconds.
     billboards.forEach(({ x, y, z, long, tall }, id) => {
@@ -394,12 +412,14 @@ export function createWorld({
       );
     }
 
-    // The flag flies through the day.
-    if (hour > 6 && hour < 18)
+    // The flag goes up in the morning and comes down at sunset.
+    const hoist = now.ease('flag', hour > 6 && hour < 18 ? 1 : 0, 5);
+    if (hoist > 0)
       for (let i = 0; i < 9; i++) {
-        const y = 40 + Math.sin(seconds * 4 - i * 0.7) * 0.18 * i;
+        const y = 6 + hoist * 34 + Math.sin(seconds * 4 - i * 0.7) * 0.18 * i;
+        const reach = 0.3 + 0.7 * Math.min(1, hoist * 3);
         list.at(
-          159 + i * 2,
+          159 + i * 2 * reach,
           y,
           -128 + Math.sin(seconds * 3 - i * 0.6) * 0.3 * i,
         );
@@ -452,30 +472,34 @@ export function createWorld({
       list.at(56, 230, -300);
       list.box(0, 0, 0, 2.6, 2.4, 2.6, red, 1);
     }
-    for (let i = 0; i < 5 * busy; i++)
+    for (let i = 0; i < 5 * busy; i++) {
+      const x = 394 + i * 8;
+      const y = 39.6 + (i % 3) * 27;
       person(
         'builder',
         i + 60,
-        {
-          x: 394 + i * 8 + Math.sin(seconds * 0.4 + i) * 3,
-          y: 39.6 + (i % 3) * 27,
-          z: -386,
-          heading: 3,
-        },
+        { x: x + Math.sin(seconds * 0.4 + i) * 3, y, z: -386, heading: 3 },
         'walk',
         steps(seconds, i, 0.7),
+        // The hoist in the middle of the tower brings them up.
+        {
+          way: [
+            [410, 26, -404],
+            [410, y, -404],
+          ],
+        },
       );
+    }
 
     // In heavy traffic, each lane has an enforcer. One lets a lane pour through
-    // while the others hold theirs.
-    if (manned)
-      for (const [id, z] of [-252, -224, -214, -186].entries()) {
-        const go = poured === id;
-        const x = crossing + (id < 2 ? 11 : -11);
-        // They stand on a painted box to be seen.
-        list.at(x, 0, z);
-        list.box(0, 0, 0, 5, 1.6, 5, white);
-        list.box(0, 1.6, 0, 5, 1.8, 5, red);
+    // while the others hold theirs. They stand on a painted box to be seen.
+    for (const [id, z] of [-252, -224, -214, -186].entries()) {
+      const go = poured === id;
+      const x = crossing + (id < 2 ? 11 : -11);
+      list.at(x, 0, z);
+      list.box(0, 0, 0, 5, 1.6, 5, white);
+      list.box(0, 1.6, 0, 5, 1.8, 5, red);
+      if (manned)
         person(
           'enforcer',
           id + 20,
@@ -483,66 +507,36 @@ export function createWorld({
           go ? 'direct' : 'halt',
           seconds * (go ? 1.3 : 0),
         );
-      }
-    // Others help along the avenue.
-    if (traffic(hour) > 0.7 || rules.block || rules.closed.length)
-      for (const [i, place] of [
-        ...(manned
-          ? []
-          : [{ x: crossing + 26, y: 1, z: ayala.median, heading: 3 as const }]),
-        { x: 440, y: 1, z: -184, heading: 1 as const },
-        ...(rules.block
-          ? [{ x: 240, y: 0, z: -200, heading: 1 as const }]
-          : []),
-      ].entries())
-        person(
-          'enforcer',
-          i + 5,
-          place,
-          Math.sin(seconds * 1.3 + i) > -0.2 ? 'cheer' : 'stand',
-          seconds * 0.6,
-        );
-
-    // People wait for buses and jeepneys, and for the train.
-    const waiting = walkers(hour) * rules.crowd;
-    for (let i = 0; i < 16 * waiting; i++)
-      person(
-        (['office', 'student', 'casual', 'nurse'] as const)[i % 4],
-        i + 510,
-        {
-          x: busStops.avenue - 56 + i * 3.4,
-          y: 1,
-          z: -183 + (i % 3) * 2.4,
-          heading: i % 3 ? 3 : 1,
-        },
-      );
-    for (let i = 0; i < 22 * waiting; i++)
-      person((['office', 'casual', 'student'] as const)[i % 3], i + 540, {
-        x: 447 + (i % 2) * 3,
-        y: 1.2,
-        z: -112 + i * 4,
-        heading: 0,
-      });
-    for (let i = 0; i < 28 * waiting; i++) {
-      const side = i % 2;
-      person((['office', 'casual', 'student'] as const)[i % 3], i + 570, {
-        x: side ? 535 : 495,
-        y: railway.height + 2,
-        z: -410 + i * 4.6,
-        heading: side ? 1 : 0,
-      });
     }
+    // Others help along the avenue.
+    const help = (who: number, x: number, z: number, heading: 1 | 3) =>
+      person(
+        'enforcer',
+        who,
+        { x, y: 1, z, heading },
+        Math.sin(seconds * 1.3 + who) > -0.2 ? 'cheer' : 'stand',
+        seconds * 0.6,
+      );
+    if (traffic(hour) > 0.7 || rules.block || rules.closed.length) {
+      if (!manned) help(5, crossing + 26, ayala.median, 3);
+      help(6, 440, -184, 1);
+    }
+    if (rules.block) help(7, 232, -187, 1);
 
     // Coffee and lunch under the umbrellas
+    const waiting = walkers(hour) * rules.crowd;
     for (const [i, { x, z }] of cafe.entries())
-      for (const side of [-1, 1])
-        if (chance(i * 5 + side + Math.floor(hour)) < waiting * 1.2)
+      for (const side of [-1, 1]) {
+        // Each table changes hands at its own time.
+        const guest = Math.floor(seconds / 47 + chance(i * 5 + side + 3));
+        if (chance(i * 5 + side + guest * 7) < waiting * 1.2)
           person(
             side > 0 ? 'office' : 'casual',
-            i * 2 + side + 690,
+            3000 + i * 2 + side + (guest % 9) * 20,
             { x: x + side * 6, y: 1, z: z + 2, heading: side > 0 ? 1 : 0 },
             'sit',
           );
+      }
     list.at(0, 0, 0);
     for (const { x, z } of cafe) list.light(x, 1, z + 4, 17, amber, dark * 0.5);
 
@@ -559,20 +553,26 @@ export function createWorld({
       list.box(0, 10, 0, 15, 1.4, 13, cloth);
       list.box(0, 11.4, 0, 10, 1.6, 8.6, white);
       list.box(0, 13, 0, 5, 1.4, 4.6, cloth);
-      if (open < 0.15) continue;
       list.box(0, 0, 2, 12, 4.4, 4, wood);
-      for (let good = 0; good < 5; good++)
+      const wanted = open > 0.15 + chance(i) * 0.1;
+      const out = now.ease('market' + i, wanted ? 1 : 0, Infinity);
+      const here =
+        (wanted || out > 0) &&
+        person('casual', i + 640, { x, y: 0.4, z: z - 2.4, heading: 3 });
+      // Goods come out one by one and are packed away at night.
+      const goods = now.ease('market' + i, wanted && here ? 1 : 0, 5) * 5;
+      list.at(x, 0.4, z);
+      for (let good = 0; good < goods; good++)
         list.box(
           -4.6 + good * 2.3,
           4.4,
           2,
           1.7,
-          1.4,
+          1.4 * Math.min(1, goods - good),
           2.4,
           tents[(good + i) % 5],
         );
-      list.light(0, 1, 5, 15, amber, dark * 0.75 * open);
-      person('casual', i + 640, { x, y: 0.4, z: z - 2.4, heading: 3 });
+      list.light(0, 1, 5, 15, amber, dark * 0.15 * goods);
     }
   }
 
@@ -584,79 +584,63 @@ export function createWorld({
       // The stage needs the lawn behind the first two carts.
       const place = plan.event === 'concert' && x < 200 ? x - 88 : x;
       const open = stallHours[kind](hour) * (kind === 'juice' ? 1 - rain : 1);
-      drawStall(now, kind, place, z, open);
+      drawStall(now, kind, place, z, open > 0.5);
     }
 
     const picnic = picnics(hour) * rules.picnics;
-    for (const [id, { x, z, order }] of groups.entries()) {
-      if (picnic <= order) continue;
-      list.at(x, 1, z);
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 3; j++)
-          list.box(
-            -8 + i * 4,
-            0,
-            -4 + j * 4,
-            4,
-            0.4,
-            4,
-            (i + j) % 2
-              ? white
-              : [red, packed('#3f8fd0'), packed('#3fa866')][id % 3],
-          );
-      list.box(-3, 0.4, 1, 4, 2.4, 3, packed('#c98f52'));
-      list.box(3, 0.4, -1, 3, 0.8, 3, white);
-      list.box(3, 1.2, -1, 2, 0.8, 2, orange);
-      list.box(6, 0.4, 2, 1.4, 2.4, 1.4, packed('#5fb0e0'));
-      for (const [i, [dx, dz, heading]] of (
-        [
-          [-9, -3, 0],
-          [-2, -7, 3],
-          [9, 2, 1],
-          [4, 7, 2],
-        ] as const
-      ).entries())
+    for (const [id, group] of groups.entries())
+      drawPicnic(now, id, group, picnic > group.order);
+
+    // Someone is always resting on a bench.
+    for (const [i, x] of [70, 150, 292].entries()) {
+      const guest = Math.floor(seconds / 41 + i * 0.37);
+      if (chance(i + guest) > 0.3 && rain < 0.3 && dark < 0.9)
         person(
-          i % 3 === 2 ? 'child' : 'casual',
-          id * 10 + i + 80,
-          { x: x + dx, y: 1, z: z + dz, heading },
+          i % 2 ? 'elder' : 'student',
+          i + 4000 + (guest % 9) * 10,
+          { x: x + 2, y: 1.4, z: -149, heading: 3 },
           'sit',
         );
     }
 
-    // Someone is always resting on a bench.
-    for (const [i, x] of [70, 150, 292].entries())
-      if (chance(i + Math.floor(hour)) > 0.4 && rain < 0.3 && dark < 0.9)
-        person(
-          i % 2 ? 'elder' : 'student',
-          i + 660,
-          { x: x + 2, y: 1.4, z: -149, heading: 3 },
-          'sit',
-        );
-
     // Ice cream comes by in the afternoon.
-    if (hour > 13 && hour < 18 && rain < 0.3) {
-      list.at(236, 1, -114);
-      list.box(0, 1.6, 0, 13, 6, 6, white);
-      list.box(0, 3.4, 0, 13.3, 1.6, 6.3, red);
-      for (const x of [-3.6, 0, 3.6])
-        list.box(
-          x,
-          7.6,
-          0,
-          2.6,
-          2,
-          2.6,
-          [yellow, packed('#8a4fb0'), packed('#5b382a')][
-            Math.round((x + 3.6) / 3.6)
-          ],
-        );
-      for (const x of [-4, 4]) list.box(x, 0, 2.6, 3, 3, 1, black);
-      list.box(7, 6, 0, 0.6, 9, 0.6, steel);
-      list.box(6, 15, 0, 14, 1, 12, packed('#2f7fc4'));
-      person('casual', 671, { x: 246, y: 1, z: -114, heading: 1 });
-      for (let i = 0; i < 3; i++)
-        person('child', 672 + i, { x: 230 + i * 6, y: 1, z: -105, heading: 2 });
+    if (hour > 13 && hour < 17.6 && rain < 0.3) {
+      const cart: Prop = ({ x, z }, here) => {
+        list.at(x - 10, 1, z);
+        list.box(0, 1.6, 0, 13, 6, 6, white);
+        list.box(0, 3.4, 0, 13.3, 1.6, 6.3, red);
+        for (const side of [-3.6, 0, 3.6])
+          list.box(
+            side,
+            7.6,
+            0,
+            2.6,
+            here ? 2 : 0.6,
+            2.6,
+            [yellow, packed('#8a4fb0'), packed('#5b382a')][
+              Math.round((side + 3.6) / 3.6)
+            ],
+          );
+        for (const side of [-4, 4]) list.box(side, 0, 2.6, 3, 3, 1, black);
+        list.box(7, 6, 0, 0.6, 9, 0.6, steel);
+        list.box(6, 15, 0, 14, 1, 12, packed('#2f7fc4'));
+      };
+      const here = person(
+        'casual',
+        671,
+        { x: 246, y: 1, z: -114, heading: 1 },
+        'stand',
+        0,
+        { prop: cart, cart: true },
+      );
+      if (here)
+        for (let i = 0; i < 3; i++)
+          person('child', 672 + i, {
+            x: 230 + i * 6,
+            y: 1,
+            z: -105,
+            heading: 2,
+          });
     }
 
     // The guard makes sure that nobody flies a kite.
@@ -688,6 +672,76 @@ export function createWorld({
   }
   const paths = -131;
 
+  /**
+   * A family walks in with a rolled blanket and a basket. They spread it, sit
+   * down and eat, then pack everything before they go home.
+   */
+  function drawPicnic(
+    now: Now,
+    id: number,
+    { x, z }: { x: number; z: number },
+    wanted: boolean,
+  ) {
+    const { person, ease } = now;
+    const name = 'picnic' + id;
+    const cloth = [red, packed('#3f8fd0'), packed('#3fa866')][id % 3];
+    let laid = ease(name, wanted ? 1 : 0, Infinity);
+    if (!wanted && laid <= 0) return;
+    const bring: Prop = (at, here) => {
+      if (here) return;
+      list.at(at.x, at.y, at.z, at.heading);
+      list.box(1.6, 3.4, 2.6, 7, 1.8, 1.8, cloth);
+      list.box(0.6, 2, -3.2, 3.6, 2.6, 2.6, packed('#c98f52'));
+    };
+    // Whoever carries the blanket sits down last.
+    const sitting = laid >= 0.7 ? 'sit' : 'stand';
+    const seats = [
+      [-9, -3, 0],
+      [-2, -7, 3],
+      [9, 2, 1],
+      [4, 7, 2],
+    ] as const;
+    let leader = false;
+    for (const [i, [dx, dz, heading]] of seats.entries()) {
+      const here = person(
+        i % 3 === 2 ? 'child' : 'casual',
+        id * 10 + i + 5000,
+        { x: x + dx, y: 1, z: z + dz, heading },
+        sitting,
+        0,
+        i ? undefined : { prop: bring },
+      );
+      if (!i) leader = here;
+    }
+    laid = ease(name, wanted && leader ? 1 : 0, 4);
+    if (laid <= 0) return;
+    // It unrolls from the left. Food comes out of the basket after that.
+    const wide = Math.min(1, laid / 0.6) * 20;
+    list.at(x, 1, z);
+    for (let i = 0; i * 4 < wide; i++)
+      for (let j = 0; j < 3; j++) {
+        const long = Math.min(4, wide - i * 4);
+        list.box(
+          -10 + i * 4 + long / 2,
+          0,
+          -4 + j * 4,
+          long,
+          0.4,
+          4,
+          (i + j) % 2 ? white : cloth,
+        );
+      }
+    // The roll gets thinner as it goes.
+    const roll = 1.8 - wide * 0.09;
+    if (roll > 0) list.box(-10 + wide, 0, 0, roll, roll, 12, cloth);
+    list.box(-3, 0.4, 1, 4, 2.4 * Math.min(1, laid * 6), 3, packed('#c98f52'));
+    const food = Math.max(0, (laid - 0.7) / 0.3);
+    if (food <= 0) return;
+    list.box(3, 0.4, -1, 3 * food, 0.8, 3 * food, white);
+    list.box(3, 1.2, -1, 2 * food, 0.8, 2 * food, orange);
+    list.box(6, 0.4, 2, 1.4, 2.4 * food, 1.4, packed('#5fb0e0'));
+  }
+
   /** Describes one moment. The same list is used again for the next one. */
   function draw(total: number, seconds: number) {
     const moment = momentAt(calendar, total);
@@ -697,6 +751,13 @@ export function createWorld({
     const sun = heat(moment);
     const cover: Now['cover'] = (role, who) => coverOf(role, who, rain, sun);
     list.clear();
+    const { crowd } = life;
+    crowd.begin();
+    const passed = Math.min(0.5, Math.max(0, seconds - before));
+    before = seconds;
+    const { barred } = rulesFor(moment);
+    const open = (who: number) =>
+      Math.max(shelter(who, rain), shelter(who, sun));
     const now: Now = {
       list,
       moment,
@@ -706,23 +767,42 @@ export function createWorld({
       cover,
       festive,
       dressed,
-      person: (role, who, place, pose, phase) =>
-        drawPerson(
-          list,
-          dressed(role, who),
-          place,
-          pose,
-          phase,
-          // The station has a roof.
-          (place.y ?? 0) < 20 ? cover(role, who) : undefined,
-          who,
-        ),
+      open,
+      road: life.road,
+      resident: life.resident,
+      ease(key, goal, long) {
+        const from = eased.get(key) ?? 0;
+        if (long === Infinity) return crowd.isFresh() ? goal : from;
+        const reach = crowd.isFresh() ? 1 : passed / long;
+        const to = from + Math.min(reach, Math.max(-reach, goal - from));
+        eased.set(key, to);
+        return to;
+      },
+      person(role, who, { x, y = 0, z, heading = 0 }, pose, phase, extra) {
+        const place = { x, y, z, heading };
+        const key = role + who;
+        if (!crowd.hold({ key, role, who, place, ...extra }, barred))
+          return false;
+        if (!extra?.hide)
+          drawPerson(
+            list,
+            dressed(role, who),
+            place,
+            pose,
+            phase,
+            extra?.cart ? undefined : cover(role, who),
+            who,
+            open(who),
+          );
+        extra?.prop?.(place, true);
+        return true;
+      },
     };
     drawStreet(now);
     drawPark(now);
     drawHomes(now);
     drawTrains(now);
-    drawRoadwork(now, life.road.damage);
+    drawRoadwork(now);
     drawConcert(now);
     drawMarathon(now);
     drawFiesta(now);
@@ -732,6 +812,7 @@ export function createWorld({
     drawMovers(now);
     drawEncounters(now);
     drawRain(now);
+    crowd.end();
     list.at(0, 0, 0);
     return {
       moment,
@@ -750,7 +831,10 @@ export function createWorld({
     life,
     step: (seconds: number, total: number) =>
       life.step(seconds, momentAt(calendar, total)),
-    settle: (total: number) => life.settle(momentAt(calendar, total)),
+    settle(total: number) {
+      eased.clear();
+      life.settle(momentAt(calendar, total));
+    },
   };
 }
 export type World = ReturnType<typeof createWorld>;

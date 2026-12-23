@@ -11,7 +11,8 @@ export type Vehicle =
   | 'motorcycle'
   | 'delivery'
   | 'truck'
-  | 'mixer';
+  | 'mixer'
+  | 'digger';
 
 /** Length along the lane */
 export const lengths: Record<Vehicle, number> = {
@@ -25,6 +26,7 @@ export const lengths: Record<Vehicle, number> = {
   delivery: 13,
   truck: 50,
   mixer: 44,
+  digger: 32,
 };
 
 const colors = (...list: string[]) => list.map(packed);
@@ -89,6 +91,28 @@ function riderOf(seed: number) {
   return found;
 }
 const taxis = colors('#3fae62', '#2f7fc4', '#f0863a');
+
+export function drawDigger(list: List, x: number, z: number, swing: number) {
+  const yellow = packed('#f7c52e');
+  list.at(x, 0, z);
+  for (const side of [-4, 4]) list.box(0, 0, side, 16, 3.4, 3, tire);
+  list.box(1, 3.4, 0, 13, 5, 9, yellow);
+  list.box(-1, 8.4, 1.6, 6, 6, 5, glass);
+  list.box(-1, 14, 1.6, 7, 1, 6, yellow);
+  for (let i = 0; i < 6; i++)
+    list.box(-6 - i * 2.4, 8 + i * 1.7 + swing, -2, 3.2, 2.4, 2, yellow);
+  for (let i = 0; i < 6; i++)
+    list.box(
+      -20 - i * 0.9 + swing * i * 0.5,
+      15 - i * 2.4 + swing,
+      -2,
+      2.2,
+      2.8,
+      1.8,
+      yellow,
+    );
+  list.box(-25 + swing * 3, 1.5 + swing * 2, -2, 5, 3.4, 4, chrome);
+}
 
 /** Draws a vehicle from its middle. The front points along the heading. */
 export function drawVehicle(
@@ -210,6 +234,10 @@ export function drawVehicle(
         );
       }
       lamps(11, 3.4);
+      break;
+    case 'digger':
+      // The arm swings while it works and folds up on the road.
+      drawDigger(list, x, z, 0);
       break;
     case 'motorcycle':
     case 'delivery': {

@@ -265,6 +265,10 @@ export function look(role: Role, seed: number, festive = false): Look {
   }
 }
 
+/** Umbrellas open one after another, as each person has had enough. */
+export const shelter = (seed: number, weather: number) =>
+  Math.min(1, Math.max(0, (weather - 0.15 - chance(seed + 0.19) * 0.6) / 0.14));
+
 /**
  * How someone deals with the weather. A bag held overhead means that they
  * forgot their umbrella and run for it.
@@ -277,8 +281,8 @@ export function coverOf(
   heat: number,
 ): Cover {
   const plans = chance(seed + 0.27);
-  const wet = rain > 0.3;
-  if (!wet && heat < 0.5) return;
+  const wet = shelter(seed, rain) > 0;
+  if (!wet && !shelter(seed, heat)) return;
   switch (role) {
     case 'enforcer':
     case 'guard':
@@ -328,6 +332,8 @@ export function drawPerson(
   phase = 0,
   cover: Cover = undefined,
   seed = 0,
+  /** How far the umbrella is open */
+  open = 1,
 ) {
   const { tall, skin, hair, top, legs, extras } = wear;
   const raised = pose === 'cheer' || cover === 'bag';
@@ -452,14 +458,16 @@ export function drawPerson(
       list,
       neck,
       umbrellas[Math.floor(chance(seed + 0.33) * umbrellas.length)],
+      open,
     );
   return { hip, neck };
 }
 
-function drawUmbrella(list: List, neck: number, cloth: Color) {
+function drawUmbrella(list: List, neck: number, cloth: Color, open = 1) {
+  const wide = 1.6 + open * 7.9;
   list.box(1, neck - 2, 1.4, 0.5, 6, 0.5, steel);
-  list.box(0.6, neck + 3.6, 0.8, 9.5, 1, 9.5, cloth);
-  list.box(0.6, neck + 4.5, 0.8, 5.5, 1, 5.5, cloth);
+  list.box(0.6, neck + 3.6, 0.8, wide, 1, wide, cloth);
+  list.box(0.6, neck + 4.5, 0.8, wide * 0.58, 1, wide * 0.58, cloth);
 }
 
 /** A small dog, at the feet of whoever owns it */

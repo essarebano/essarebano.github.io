@@ -71,11 +71,15 @@ A big event comes about every other day. Small encounters, such as a loose dog o
 
 Traffic keeps to the right and never overlaps within a lane. Motorcycles squeeze between the lanes and wait at the front. In heavy traffic the lights only blink. Four enforcers let one lane at a time pour through the crossing, which Filipinos call *buhos*, and then let people cross. Some people push a dog in a baby stroller. A guard always patrols the lawn, so nobody flies a kite.
 
+Nobody and nothing pops into view. The owner asked for this on 23 December 2026. People come out of a train, a bus, an office, the mall, a house or the edge of the picture, walk to where they are going and leave the same way. They bring what they need. A family carries a rolled blanket to a picnic, spreads it, sits down and eats, then packs before it leaves. Vendors push their carts in and open the awning. Crews place each cone and build each stage piece by piece, and their digger and mixer drive in through traffic. Lanes empty before an event takes them. A scene asks for a person with `person()` and draws that person’s things only once it returns true. `ease()` opens, unrolls and folds things over a few seconds. The first picture after a load shows everyone in place.
+
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
 | `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and copies each frame to the canvas |
 | `wallpaper/calendar.ts` | Hours, events, weather and what they mean for the street |
 | `wallpaper/life.ts` | Traffic, enforcers and people in motion, without pictures |
+| `wallpaper/crowd.ts`, `routes.ts` | Everyone on foot, the ways they take and the doors, trains and buses they use |
+| `wallpaper/resident.ts` | The village car that stops at the gate and parks at home |
 | `wallpaper/list.ts` | The shared list of boxes, lights and leaves |
 | `wallpaper/makati.ts`, `homes.ts` | The city, the village and the settlement |
 | `wallpaper/world.ts`, `events.ts`, `props.ts`, `people.ts`, `vehicles.ts` | Everything that moves or changes |

@@ -8,7 +8,7 @@ import {
   type Color,
   type List,
 } from './list.ts';
-import { drawPerson } from './people.ts';
+import type { Prop } from './crowd.ts';
 import {
   amber,
   beam,
@@ -403,7 +403,7 @@ export function buildSettlement({ list, flat, tree }: Kit) {
 
 /** Life behind the wall and in the alleys */
 export function drawHomes(now: Now) {
-  const { list, moment, seconds, dark, rain, festive, person, dressed } = now;
+  const { list, moment, seconds, dark, rain, festive, person } = now;
   const { clock: hour, plan } = moment;
   const awakeNow = clamp(
     Math.min(ramp(hour, 5.4, 7), 1) * (hour < 22.6 ? 1 : 0),
@@ -426,11 +426,27 @@ export function drawHomes(now: Now) {
       );
     }
     list.light(x + 12, 1.8, z + 20, 17, packed('#5fe0f5'), dark * 0.7);
-    if (i < 5 && hour > 8 && hour < 17 && !rain && i % 2 === 0) {
-      const lap = Math.abs(wrap(seconds * 0.12 + i, 2) - 1);
-      list.box(x + 3 + lap * 17, 1.6, z + 20, 2.8, 1.8, 2.4, packed('#c98d62'));
-      list.box(x + 3 + lap * 17, 3, z + 20, 2.6, 0.8, 2.4, packed('#231b1f'));
-    }
+    if (i < 5 && hour > 8 && hour < 16.4 && rain < 0.2 && i % 2 === 0)
+      person('jogger', i + 810, { x: x + 3, y: 1.6, z: z + 13 }, 'stand', 0, {
+        // Out of the house, over the terrace and into the water
+        way: [
+          [x + 9, 1, z - 6],
+          [x + 9, 1, z + 9],
+        ],
+        hide: true,
+        prop: (at, here) => {
+          if (!here) return;
+          const lap = Math.abs(wrap(seconds * 0.12 + i, 2) - 1);
+          const reach = now.ease('swim' + i, 1, 2);
+          const far = at.x + lap * 17 * reach;
+          const row = at.z + 7 * reach;
+          list.at(0, 0, 0);
+          list.box(far, 1.6, row, 2.8, 1.8, 2.4, packed('#c98d62'));
+          list.box(far, 3, row, 2.6, 0.8, 2.4, packed('#231b1f'));
+        },
+      });
+    else now.ease('swim' + i, 0, 0.5);
+    list.at(0, 0, 0);
   }
   drawVehicle(
     list,
@@ -439,17 +455,18 @@ export function drawHomes(now: Now) {
     { x: mansions[0].x - 20, y: 1, z: mansions[0].z + 11 },
     { dark: 0, braking: false, seconds },
   );
-  drawVehicle(
-    list,
-    'car',
-    4.6,
-    { x: mansions[1].x - 20, y: 1, z: mansions[1].z + 11 },
-    { dark: 0, braking: false, seconds },
-  );
+  const { resident } = now;
+  if (!resident.away)
+    drawVehicle(
+      list,
+      resident.kind,
+      resident.seed,
+      { x: resident.x, y: 0.6, z: resident.z, heading: resident.heading },
+      { dark: resident.x > 612 ? 0 : dark, braking: resident.braking, seconds },
+    );
 
   // Nobody gets past the gate without an ID.
-  const beat = wrap(seconds, 34);
-  const lift = clamp(Math.min((beat - 10) / 1.5, (19 - beat) / 1.5));
+  const { lift } = resident;
   list.at(0, 0, 0);
   write(
     now,
@@ -478,54 +495,33 @@ export function drawHomes(now: Now) {
     'guard',
     11,
     { x: gate.x + 12, y: 1, z: gate.z + 9, heading: 1 },
-    beat > 3 && beat < 10 ? 'cheer' : 'stand',
+    resident.waiting ? 'cheer' : 'stand',
     seconds * 0.5,
   );
-  if (beat < 28) {
-    // A car waits, shows its sticker and drives in.
-    const z =
-      beat < 3
-        ? -222 - beat * 7
-        : beat < 11.5
-          ? -243
-          : -243 - (beat - 11.5) * 16;
-    if (z > -462)
-      drawVehicle(
-        list,
-        'suv',
-        Math.floor(seconds / 34) + 2.2,
-        { x: gate.x - 2, y: 0.5, z, heading: 2 },
-        { dark, braking: beat > 2 && beat < 11.5, seconds },
-      );
-  }
-  if (hour > 5.6 && hour < 9 && rain < 0.3)
-    person(
-      'jogger',
-      31,
-      { x: gate.x + 7, y: 0.6, z: -290 - wrap(seconds * 17, 170), heading: 2 },
-      'run',
-      seconds * 2.4,
-    );
-
   // Laundry dries wherever two walls stand close enough.
-  if (rain < 0.2 && hour > 6)
-    for (const [i, { x, z, wide, y }] of lines.entries()) {
-      list.at(x, y, z);
-      list.box(0, 0, 0, wide, 0.4, 0.4, white);
-      for (let shirt = 0; shirt < wide / 4; shirt++) {
-        const sway = Math.sin(seconds * 2.2 + shirt * 0.8 + i) * 0.6;
-        const long = 2.6 + chance(i * 9 + shirt) * 2;
-        list.box(
-          -wide / 2 + 2 + shirt * 4,
-          -long,
-          sway,
-          3,
-          long,
-          0.7,
-          [...bunting, white][Math.floor(chance(i * 7 + shirt + 3) * 6)],
-        );
-      }
+  const drying = rain < 0.2 && hour > 6 && hour < 18.5;
+  for (const [i, { x, z, wide, y }] of lines.entries()) {
+    list.at(x, y, z);
+    list.box(0, 0, 0, wide, 0.4, 0.4, white);
+    const count = Math.floor(wide / 4);
+    // The line runs over a pulley, so clothes slide out from the window.
+    const out = now.ease('laundry' + i, drying ? 1 : 0, 9) * count;
+    for (let shirt = 0; shirt < count; shirt++) {
+      const slide = out - count + shirt;
+      if (slide <= -0.6) continue;
+      const sway = Math.sin(seconds * 2.2 + shirt * 0.8 + i) * 0.6;
+      const long = 2.6 + chance(i * 9 + shirt) * 2;
+      list.box(
+        -wide / 2 + 2 + slide * 4,
+        -long,
+        sway,
+        3 * Math.min(1, slide + 0.6),
+        long,
+        0.7,
+        [...bunting, white][Math.floor(chance(i * 7 + shirt + 3) * 6)],
+      );
     }
+  }
 
   // Barefoot basketball, every afternoon until the light goes
   if (rain < 0.3 && hour > 7 && hour < 21.5) {
@@ -539,14 +535,22 @@ export function drawHomes(now: Now) {
         i === 0 && shot > 3 && shot < 3.8
           ? Math.sin(((shot - 3) / 0.8) * Math.PI) * 4
           : 0;
-      person(
+      const here = person(
         i % 3 ? 'jogger' : 'child',
         i + 820,
         { x, y: 1 + jump, z, heading: 2 },
         jump || i % 3 === 1 ? 'cheer' : 'run',
         steps(seconds, i, 2),
+        {
+          // Whoever owns the ball carries it here.
+          prop: (at, here) => {
+            if (i || here) return;
+            list.at(at.x, at.y, at.z);
+            list.box(1.6, 4, 2.6, 2.4, 2.4, 2.4, packed('#e8792e'));
+          },
+        },
       );
-      if (i) continue;
+      if (i || !here) continue;
       const fly = clamp((shot - 3.3) / 0.9);
       const dribble = Math.abs(Math.sin(seconds * 6)) * 5;
       list.at(0, 0, 0);
@@ -600,78 +604,69 @@ export function drawHomes(now: Now) {
   list.box(0, 13, 10, 41, 8.6, 0.8, packed('#c23a3a'), dark * 0.3);
   list.light(0, 1, 11, 19, beam, dark * 0.8);
 
-  // Neighbors, children and a few chickens in the alley
-  for (let i = 0; i < 7 * awakeNow; i++) {
-    const walk = wrap(seconds * (5 + chance(i) * 4) + i * 53, 340);
-    const back = i % 2;
-    const z = back ? 180 - walk : -160 + walk;
-    const wear = dressed(i % 3 ? 'casual' : 'child', i + 860);
-    drawPerson(
-      list,
-      wear,
-      { x: 669 + (i % 3) * 2.4, y: 0.8, z, heading: back ? 2 : 3 },
-      'walk',
-      walk / 7,
-      now.cover(i % 3 ? 'casual' : 'child', i + 860),
-      i + 860,
-    );
+  // A few chickens. They hardly move at night.
+  const up = hour > 5 && hour < 18 ? 1 : 0.1;
+  for (let i = 0; i < 5; i++) {
+    const x = 604 + i * 5 + Math.sin(seconds * 0.6 * up + i * 2) * 3;
+    const peck = Math.sin(seconds * 5 * up + i * 1.7) > 0.4 ? -0.9 : 0;
+    list.at(x, 0.8, -20 + (i % 2) * 3);
+    list.box(0, 0.6, 0, 2.2, 1.6, 1.4, i % 2 ? white : packed('#b5673a'));
+    list.box(1.2, 1.8 + peck, 0, 1, 1.4, 1, i % 2 ? white : packed('#b5673a'));
+    list.box(1.2, 3 + peck, 0, 0.8, 0.6, 0.6, red);
   }
-  if (hour > 5 && hour < 18)
-    for (let i = 0; i < 5; i++) {
-      const x = 604 + i * 5 + Math.sin(seconds * 0.6 + i * 2) * 3;
-      const peck = Math.sin(seconds * 5 + i * 1.7) > 0.4 ? -0.9 : 0;
-      list.at(x, 0.8, -20 + (i % 2) * 3);
-      list.box(0, 0.6, 0, 2.2, 1.6, 1.4, i % 2 ? white : packed('#b5673a'));
-      list.box(
-        1.2,
-        1.8 + peck,
-        0,
-        1,
-        1.4,
-        1,
-        i % 2 ? white : packed('#b5673a'),
-      );
-      list.box(1.2, 3 + peck, 0, 0.8, 0.6, 0.6, red);
-    }
 
   // Bulbs, a videoke night and flags for the feast
   list.at(0, 0, 0);
-  if (dark > 0)
-    for (let i = 0; i < 9; i++) {
-      const z = -150 + i * 24;
-      list.box(671, 14, z, 1.4, 1.6, 1.4, beam, dark);
-      list.light(671, 1, z, 15, amber, dark * 0.6);
-    }
+  for (let i = 0; i < 9; i++) {
+    const z = -150 + i * 24;
+    list.box(671, 14, z, 1.4, 1.6, 1.4, beam, dark);
+    list.light(671, 1, z, 15, amber, dark * 0.6);
+  }
   const sing = Math.min(since(moment, 19), -since(moment, 22.6));
-  if (sing > 0 && rain < 0.3) {
-    list.at(630, 0.8, 6);
-    list.box(0, 0, -4, 7, 10, 4, black);
-    list.box(0, 5, -1.8, 5.4, 4, 0.6, neon[Math.floor(seconds * 0.8) % 4], 1);
-    list.light(0, 1, 5, 20, neon[Math.floor(seconds * 0.8) % 4], 0.6);
-    person(
+  const videoke = sing > 0 && rain < 0.3;
+  let on = now.ease('videoke', videoke ? 1 : 0, Infinity);
+  if (videoke || on > 0) {
+    const color = neon[Math.floor(seconds * 0.8) % 4];
+    const machine: Prop = (at, here) => {
+      if (here) list.at(630, 0.8, 6);
+      else list.at(at.x + 6, at.y, at.z);
+      list.box(0, 0, -4, 7, 10, 4, black);
+      list.box(0, 5, -1.8, 5.4, 4, 0.6, on > 0.5 ? color : steel, on);
+      if (here) list.light(0, 1, 5, 20, color, 0.6 * on);
+    };
+    const here = person(
       'casual',
       880,
       { x: 627, y: 0.8, z: 12, heading: 2 },
-      'cheer',
+      on > 0.5 ? 'cheer' : 'stand',
       seconds * 0.6,
+      { prop: machine },
     );
-    for (let i = 0; i < 4; i++)
-      person(
-        'casual',
-        881 + i,
-        { x: 636 + (i % 2) * 5, y: 0.8, z: 10 + (i >> 1) * 6, heading: 1 },
-        'sit',
-      );
+    on = now.ease('videoke', videoke && here ? 1 : 0, 2);
+    if (videoke)
+      for (let i = 0; i < 4; i++)
+        person(
+          'casual',
+          881 + i,
+          { x: 636 + (i % 2) * 5, y: 0.8, z: 10 + (i >> 1) * 6, heading: 1 },
+          'sit',
+        );
   }
-  if (plan.event === 'fiesta' || festive)
-    for (let row = 0; row < 4; row++) {
-      const z = -140 + row * 46;
-      for (let i = 0; i < 9; i++) {
-        const x = 660 + i * 2.7;
-        list.at(x, 21 - Math.sin((i / 8) * Math.PI) * 3, z);
-        list.box(0, 0, 0, 2.7, 0.3, 0.3, white);
-        list.box(0, -2.4, 0, 1.8, 2.4, 0.4, bunting[(i + row) % 5], dark * 0.3);
-      }
-    }
+  const feast = now.ease(
+    'feast',
+    plan.event === 'fiesta' || festive ? 1 : 0,
+    30,
+  );
+  for (let i = 0; i < 36 * feast; i++) {
+    const row = i % 4;
+    const step = i >> 2;
+    list.at(
+      660 + step * 2.7,
+      21 - Math.sin((step / 8) * Math.PI) * 3,
+      -140 + row * 46,
+    );
+    list.box(0, 0, 0, 2.7, 0.3, 0.3, white);
+    list.box(0, -2.4, 0, 1.8, 2.4, 0.4, bunting[(step + row) % 5], dark * 0.3);
+  }
   list.at(0, 0, 0);
 }
