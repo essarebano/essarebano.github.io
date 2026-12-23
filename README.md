@@ -44,7 +44,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 ### Meet Hammy
 
-<img src="docs/portfolio-os/evidence/office/hammy.gif" width="420" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." />
+<p><img src="docs/portfolio-os/evidence/office/hammy.gif" width="420" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." /></p>
 
 Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he climbs on the desk and gets some work done.
 
@@ -57,10 +57,6 @@ Hammy is the office’s grumpy tech manager. He sleeps through the morning, watc
 
 Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop](docs/portfolio-os/DESIGN.md), [wallpaper](docs/portfolio-os/WALLPAPER.md) and [Terminal](docs/portfolio-os/TERMINAL.md).
 
-## 🤖 Built with AI
-
-I built this project with AI tools. The code, artwork, music, sounds and documentation were generated with AI under my guidance. The site itself runs no AI: Hammy and the Terminal answer from written rules in your browser.
-
 ## 🔎 Engineering highlights
 
 - **No backend, accounts or analytics.** Settings and guest files stay in the visitor’s browser.
@@ -69,6 +65,12 @@ I built this project with AI tools. The code, artwork, music, sounds and documen
 - **Accessibility from the start.** Windows, menus and games work with a keyboard, and reduced motion is respected throughout. The target is WCAG 2.2 AA. A full audit is still to come.
 - **Budgets in tests.** The desktop starts within 200 KiB of compressed JavaScript, and the 3D wallpaper loads later.
 - **Careful releases.** Every merge is tested and saved, then waits for approval. Any saved build can be restored.
+
+## 🤖 Built with AI
+
+I built this project with AI tools. The code, artwork, music, sounds and documentation were generated with AI under my guidance. Every change passes automated tests before it is released.
+
+The site itself runs no AI. The Terminal, and Hammy once you find him there, answer from written rules in your browser.
 
 ## 🏗️ Architecture
 

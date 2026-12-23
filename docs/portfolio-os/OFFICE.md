@@ -56,11 +56,11 @@ Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big
 | 5 pm to 5 am | Runs around the rug, stops to sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides behind the laptop bag, peeks out, complains |
 | At work | Types and pushes the mouse on the desk | Glares, types on | Stamps on the keys | Hides behind the monitor, peeks out, complains |
 
-He looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Say hi to Hammy**, and the chair moves without him.
+In the afternoon he looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Say hi to Hammy**, and the chair moves without him.
 
 Work happens at random and at any time of day. The first shift can start 20 seconds after the page opens, and later ones come a minute or more apart. For about 17 seconds he stamps across the keyboard and shoves the mouse with his whole body. The screens wake, the main monitor shows his code and ticket board, and its pointer follows the mouse.
 
-When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. The chair and his squeaks respect the sound and motion settings. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
+When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. Muting the room silences the chair and his squeaks. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
 
 `hamster/model.js` defines his body once, `hamster/mood.js` holds his poses and `hamster/routine.js` works out what he is doing and where. Both views and the tests read the same routine. The 3D room draws the model directly. After changing his body or a pose, run `pnpm sprites` to render the 2D sprite sheet and login portrait again. A unit test fails if either is out of date.
 

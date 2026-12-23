@@ -42,7 +42,7 @@ Much of the artwork, and all of the music and sound, has no image or audio file,
 
 | Design | Where it is |
 | --- | --- |
-| Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts) and [dialogue.ts](apps/web/src/terminal/dialogue.ts) |
+| Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [audio.js](apps/web/src/office/audio.js), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts), [dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) |
 | The office room, its objects, TV programs and lettering | [apps/web/src/office/](apps/web/src/office/), including `solid/` |
 | “After Hours” and the office sounds | [apps/web/src/office/audio.js](apps/web/src/office/audio.js) |
 | The Makati wallpaper, its buildings, people, vehicles and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |

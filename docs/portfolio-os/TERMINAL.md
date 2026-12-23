@@ -82,7 +82,7 @@ Commands always win over conversation, so `clear` works in the middle of a riddl
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
 6. **Close Hammy** or `exit` mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
-See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png), [companion](evidence/terminal/companion.png) and [other themes](evidence/terminal/themes.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png).
+See the current [desktop](evidence/readme/terminal.webp), [emulated phone](evidence/terminal/phone.png), [companion](evidence/terminal/companion.png) and [other themes](evidence/terminal/themes.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png).
 
 </details>
 
