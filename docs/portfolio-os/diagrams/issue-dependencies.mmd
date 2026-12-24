@@ -1,26 +1,26 @@
 flowchart TD
   Desktop["Desktop and Terminal foundation · #21 merged"]
-  Content["Approved content, CV and direct routes · #8 on hold"]
-  Desktop --> Sessions["Finish session qualification · #9"]
-  Content --> Sessions
-  Sessions --> Release["Public release qualification · #10"]
+  Content["Approved content, CV and direct routes · #8 open, needs content"]
+  Desktop --> Sessions["Session qualification · #9 closed"]
+  Sessions --> Release["Public release qualification · #10 open"]
   Content --> Release
-  Custom404["Custom 404 deployed and verified · #23"] --> Release
+  Custom404["Custom 404 deployed and verified · #23 closed"] --> Release
 
-  Desktop --> VFS["Shared revisioned filesystem · #11"]
+  Desktop --> VFS["Shared revisioned filesystem · #11 closed"]
   Sessions -. "Formal V01 prerequisite" .-> VFS
-  VFS --> Editor["Explorer, Editor and Terminal integration · #12"]
-  VFS --> Parser["Restricted syntax parser · first part of #13"]
-  Parser --> Shell["Bounded shell execution · second part of #13"]
+  VFS --> Editor["Explorer, Editor and Terminal integration · #12 closed"]
+  VFS --> Parser["Restricted syntax parser · first part of #13, merged"]
+  Parser --> Shell["Bounded shell execution · second part of #13, open"]
   Editor --> Shell
-  Shell --> Jobs["Jobs, scheduler, IPC and monitor · #14"]
-  VFS --> Tiling["Tiling, migration and safe reset · #15"]
+  Shell --> Jobs["Jobs, scheduler, IPC and monitor · #14 open"]
+  VFS --> Tiling["Tiling, migration and safe reset · #15 closed"]
   Sessions --> Tiling
-  Desktop --> Explorer["Architecture viewer · first part of #16"]
+  Desktop --> Explorer["Architecture viewer · first part of #16, shipped"]
   Jobs --> Explorer
   Concept["Owner selects the simulation and completion condition"]
-  Concept --> Simulation["Lazy-loaded simulation · second part of #16"]
-  Release --> Acceptance["Nine-app qualification · #17"]
+  Concept --> Simulation["Lazy-loaded simulation · second part of #16, open"]
+  Release --> Acceptance["Nine-app qualification · #17 open"]
+  Shell --> Acceptance
   Editor --> Acceptance
   Jobs --> Acceptance
   Tiling --> Acceptance

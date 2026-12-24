@@ -1,6 +1,7 @@
 {
   "name": "@portfolio/ui",
   "private": true,
+  "license": "SEE LICENSE IN ../../NOTICE.md",
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {

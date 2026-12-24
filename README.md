@@ -1,58 +1,108 @@
-# 🖥️ Portfolio
+# 🖥️ Essa Rebano’s portfolio
 
 > A personal portfolio. An engineering playground. An ongoing experiment.
 
-[![Version](https://img.shields.io/github/package-json/v/essarebano/essarebano.github.io?filename=package.json&label=version)](https://github.com/essarebano/essarebano.github.io/blob/main/package.json)
+**[🌐 Explore it live](https://essarebano.github.io/)** · [👋 About](https://essarebano.github.io/about/) · [📁 Projects](https://essarebano.github.io/projects/) · [⌨️ Terminal](https://essarebano.github.io/terminal.html) · [🧩 Components](https://essarebano.github.io/storybook/)
+
 [![Build](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml)
+[![Version](https://img.shields.io/github/package-json/v/essarebano/essarebano.github.io?filename=package.json&label=version)](package.json)
+[![Code license: MIT](https://img.shields.io/badge/code%20license-MIT-blue)](#-license)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)
-[![GitHub Pages](https://img.shields.io/badge/hosting-GitHub%20Pages-222222?logo=github)](https://essarebano.github.io/)
 
-An interactive, browser-based portfolio exploring software engineering, creative interfaces, and simulated computing environments.
+[![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and Hammy, a round tricolor hamster, sleeps on his back on the chair. A button reads Start computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
 
-**[🌐 Explore the portfolio](https://essarebano.github.io/)** · **[🗺️ Follow development](https://github.com/essarebano/essarebano.github.io/issues)**
+Hi, I’m Essa, a front-end engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
----
+**In a hurry?** [About](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. The case study, work history and CV are still being prepared in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
-## 👋 About
-
-More than a traditional developer portfolio, this project is a personal space for engineering, experimentation, and creative exploration.
-
-What began as an interactive terminal is gradually evolving into a desktop-inspired computing environment where professional work, applications, technical experiments, and interactive experiences coexist.
-
-## 💡 Motivation
+## 💡 Why
 
 Why build another traditional portfolio when I can build something I would enjoy exploring?
 
-This project gives me the freedom to explore ideas beyond conventional application development, challenge my technical capabilities, and turn curiosity into something tangible.
+What began as an interactive terminal is growing into Portfolio OS, a small computer in the browser. It gives me room to explore architecture, interaction design, retro computing and simulation, and to turn curiosity into something tangible.
 
-It is an opportunity to explore:
+## ✨ What’s inside
 
-- Software architecture and application design
-- Human-computer interaction
-- Retro computing experiences
-- Browser-based application runtimes
-- Interactive simulations
-- Modern engineering practices
+<table>
+  <tr>
+    <td width="50%"><img src="docs/portfolio-os/evidence/readme/desktop.webp" alt="The desktop on a sunny morning. Five app icons sit over a pixel-art view of Makati with towers, a busy avenue, a train station and a park." /></td>
+    <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Project explorer, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
+  </tr>
+  <tr>
+    <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, floods and street events.</td>
+    <td><strong>Real windows.</strong> Drag, resize, minimize, maximize or tile them, by pointer or keyboard. Light and dark themes included.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/portfolio-os/evidence/readme/terminal.webp" alt="The Terminal with a text globe that spells ESSA, a file tree, and an answer to the question What is this built with?" /></td>
+    <td align="center"><img src="docs/portfolio-os/evidence/readme/phone-desktop.webp" width="45%" alt="The desktop launcher on a phone-size screen, with app icons over the Makati wallpaper." /> <img src="docs/portfolio-os/evidence/readme/phone-terminal.webp" width="45%" alt="The Terminal on a phone-size screen, with Tab and arrow keys in a strip at the bottom." /></td>
+  </tr>
+  <tr>
+    <td><strong>A terminal that talks.</strong> Run commands, ask a question or play a game. Replies come from local rules, not an AI service.</td>
+    <td><strong>Made for phones too.</strong> Apps open full screen, and Home or Back returns to the launcher.</td>
+  </tr>
+</table>
 
-## ✨ Features
+### Meet Hammy
 
-### The Office
+<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." /></p>
 
-The homepage is a small room you can look around and rotate in 3D or 2D, with a desk on one side and a lounge on the other. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Log In** to reach the desktop. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
+Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he naps on the couch, or climbs on the desk and gets some work done.
 
-### The desktop
+### Things to try
 
-The live wallpaper shows a day in Makati in 3D or 2D pixel art, from sunrise to a busy evening. Settings controls its time, weather and events. The launcher shows Profile & CV, Project explorer, Terminal, Architecture and Settings. The computer mark opens About PortfolioOS, which also leads back to the office. Portfolio keeps About, Projects and GitHub available. Window lists running apps on larger screens. Open Settings to switch between floating and tiled windows, change the theme, reduce motion or animate on a device that reduces it, or reset guest files after confirmation.
+- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
+- **On the desktop**, open Settings and change the hour, start an event or flood the avenue outside.
+- **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
+- **In Architecture**, read the decisions and diagrams behind the site.
 
-Profile & CV and Project explorer share [public preview content](content/portfolio.md) with Terminal and the static routes `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/` and `/resume/`. They work without JavaScript. The [owner checklist](docs/portfolio-os/CONTENT.md) tracks the pending case study, career details and CV under [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop](docs/portfolio-os/DESIGN.md), [wallpaper](docs/portfolio-os/WALLPAPER.md) and [Terminal](docs/portfolio-os/TERMINAL.md).
 
-On wider screens, multiple app windows can stay open. After you open an app, the bottom taskbar shows familiar launcher icons beside **Open**, **Focus** and **Restore**. On compact screens, apps open fullscreen. Use **Home** or browser Back to return to the launcher and keep your session available.
+## 🔎 Engineering highlights
 
-In **Project explorer**, select **Try in Terminal** and press **Run** on the example. If you already have a draft, choose **Read project file** to keep it. Choose **How this file is read** for a source walkthrough, or **Back to project** to return. The [direct project page](https://essarebano.github.io/projects/portfolio-os/) offers the same command for the standalone Terminal.
+- **No backend, accounts or analytics.** Settings and guest files stay in the visitor’s browser.
+- **One source for content.** A Markdown file feeds the desktop apps, the Terminal and the static pages.
+- **Boundaries that hold.** Lint rules keep window logic, files and the shell free of React and of the web app.
+- **Accessibility from the start.** Windows, menus and games work with a keyboard, and reduced motion is respected throughout. The target is WCAG 2.2 AA. A full audit is still to come.
+- **Budgets in tests.** The desktop starts within 200 KiB of compressed JavaScript, and the 3D wallpaper loads later.
+- **Careful releases.** Every merge is tested and saved, then waits for approval. Any saved build can be restored.
 
-### The Terminal
+## 🤖 Built with AI
 
-Open **Terminal** and run `help`, ask “What is this built with?” or just say hello. It has path completion, suggestions from history, five themes, ASCII art and keys for touch screens. For a guided tour, choose **Browse projects** and follow the files. The [terminal guide](docs/portfolio-os/TERMINAL.md) lists the commands and covers the optional discovery, keyboard controls and local storage.
+I built this project with AI tools. The code, artwork, music, sounds and documentation were generated with AI under my guidance. Every change passes automated tests before it is released.
+
+The site itself runs no AI. The Terminal, and Hammy once you find him there, answer from written rules in your browser.
+
+## 🏗️ Architecture
+
+One pnpm workspace builds one static site. React draws the desktop, and four small packages hold the logic and shared controls.
+
+```mermaid
+flowchart LR
+  subgraph Site[The site, in apps/web]
+    Office[Office] --> Desktop[Desktop]
+    Desktop --> Apps[Apps]
+    Desktop --> Terminal[Terminal]
+    Desktop --> Wallpaper[Live wallpaper]
+    Pages[Static pages]
+  end
+  subgraph Packages[Workspace packages]
+    Runtime[runtime: windows and tiling]
+    UI[ui: shared controls]
+    Shell[shell: commands and parser]
+    Files[filesystem: guest files]
+  end
+  Markdown[content/portfolio.md] --> Pages
+  Markdown --> Apps
+  Markdown --> Terminal
+  Desktop --> Runtime
+  Desktop --> UI
+  Terminal --> Shell
+  Terminal --> Files
+```
+
+**Stack:** React, TypeScript, Vite, three.js, Zustand and Tailwind CSS, with Storybook, Playwright and GitHub Actions around them.
+
+The [architecture guide](docs/portfolio-os/ARCHITECTURE.md) maps the code and data flow. The [decision records](docs/decisions/) explain the choices.
 
 ## 🚀 Quick start
 
@@ -61,91 +111,30 @@ You need the Node version in `.node-version`, the pnpm version in `package.json`
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm exec playwright install chromium
-pnpm hooks:install
 pnpm start
 ```
-
-| Address | Page |
-| --- | --- |
-| `/` | Office |
-| `/desktop.html` | Desktop |
-| `/terminal.html` | Standalone Terminal |
-| `/about/`, `/projects/` | Pages that work without JavaScript |
 
 | I want to | Command |
 | --- | --- |
 | Work on shared controls | `pnpm storybook` |
-| Test the part I changed | `pnpm test tests/e2e/terminal.spec.ts` |
 | Check formatting, lint, types and unit tests | `pnpm check` |
+| Test one part in the browser | `pnpm test tests/e2e/terminal.spec.ts` |
 | Run everything before review | `pnpm verify` |
-| Inspect the production site and Storybook | `pnpm build` then `pnpm preview` |
+| Inspect the production site and Storybook | `pnpm build`, then `pnpm preview` |
 
-The [workflow guide](docs/WORKFLOW.md) covers a change from branch to merge. The [documentation map](docs/README.md) points to the right document for each task. Coding agents start with [AGENTS.md](AGENTS.md).
+The office is at `/`, the desktop at `/desktop.html` and the standalone Terminal at `/terminal.html`. Next, read the [workflow guide](docs/WORKFLOW.md) or find a document in the [documentation map](docs/README.md). Coding agents start with [AGENTS.md](AGENTS.md).
 
-## 🛠️ Technology stack
+## 🗺️ Status
 
-### Current implementation
+The live site is version 0.2.0. Version 1.0 is the goal: a desktop with nine apps.
 
-![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![CSS](https://img.shields.io/badge/CSS-1572B6)
-![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Node.js 26](https://img.shields.io/badge/Node.js-26-339933?logo=nodedotjs&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
-
-React, TypeScript and Vite power `apps/web`. Shared Tailwind CSS controls and Storybook live in [packages/ui](packages/ui/). The workspace uses the Node.js 26 LTS release pinned in `.node-version` and pnpm.
-
-### Desktop runtime
-
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=black)
-![Zustand](https://img.shields.io/badge/Zustand-443E38)
-![Monorepo](https://img.shields.io/badge/architecture-monorepo-8250DF)
-
-The desktop uses a headless Zustand window runtime. Each frame manages its own interruptible [window motion](docs/portfolio-os/DESIGN.md#window-motion). Dragging tracks the pointer directly. Minimize sends the app to its taskbar shortcut and keeps the session alive. Enable Reduce motion in Settings or in your operating system to skip transitions. Terminal, File explorer and Text editor share a virtual filesystem. Process services are planned.
-
-## 🏗️ Architecture
-
-Portfolio OS builds one static site from a React host and four private workspace packages. The [implementation review](docs/portfolio-os/IMPLEMENTATION-REVIEW.md) covers scalability, working demos and the remaining release gaps. The [architecture guide](docs/portfolio-os/ARCHITECTURE.md) maps the code and data flow.
-
-| Folder | Contents |
+| State | Work |
 | --- | --- |
-| `apps/web/src/` | One folder per surface: `office`, `desktop`, `terminal` and `portfolio`, plus browser storage in `adapters` |
-| `packages/` | The four workspace packages below |
-| `content/` | Public portfolio text |
-| `tests/` | Browser tests in `e2e`, unit tests beside them by area |
-| `docs/` | Guides, contracts and decision records |
+| ✅ Working | Office, desktop and phone sessions, tiling, Terminal, virtual files, architecture viewer and live wallpaper |
+| ✍️ Waiting for content | [Case study, work history and CV](https://github.com/essarebano/essarebano.github.io/issues/8) |
+| 📋 Planned | [Shell pipes and scripts](https://github.com/essarebano/essarebano.github.io/issues/13), [System monitor](https://github.com/essarebano/essarebano.github.io/issues/14), [an interactive simulation](https://github.com/essarebano/essarebano.github.io/issues/16) and [checks on real devices](https://github.com/essarebano/essarebano.github.io/issues/17) |
 
-| Package | Responsibility | Try it |
-| --- | --- | --- |
-| [Runtime](packages/runtime/src/windows.ts) | Window state and deterministic tiling | Tile Settings and Terminal, then return to floating. |
-| [Filesystem](packages/filesystem/src/index.ts) | Revisioned guest files, permissions and quotas | Run `cat /portfolio/README.txt` in Terminal. |
-| [Shell](packages/shell/src/index.ts) | Command catalog, typo matching and a separately tested parser | Run `help` in Terminal. Use `node --test tests/shell/parser.test.mjs` for quoting, pipes and redirects. Pipeline execution remains planned. |
-| [UI](packages/ui/src/index.ts) | Tailwind tokens and React controls | Run `pnpm storybook` and switch the toolbar theme. |
-
-### Portfolio OS specification
-
-Open the Portfolio OS desktop directly at [`/desktop.html`](https://essarebano.github.io/desktop.html). The standalone Terminal is available at [`/terminal.html`](https://essarebano.github.io/terminal.html). Revision 1.2 describes the nine-app target. Start with the [product requirements](docs/portfolio-os/SPEC.md), the [baseline review](docs/portfolio-os/REVIEW.md) and the [delivery roadmap](docs/portfolio-os/ROADMAP.md).
-
-[📐 Read the original architecture proposal](https://github.com/essarebano/essarebano.github.io/pull/5)
-
-## 🗺️ Roadmap
-
-The project evolves through incremental, milestone-based development.
-
-| Version | Milestone | Status |
-| --- | --- | --- |
-| `0.2.0` | Interactive terminal | ✅ Implemented |
-| `0.3` | Architecture and workspace foundation | [Workspace foundation complete](https://github.com/essarebano/essarebano.github.io/issues/6) |
-| `0.4` | Desktop environment and portfolio | [Window runtime](https://github.com/essarebano/essarebano.github.io/issues/7) and [desktop and mobile sessions](https://github.com/essarebano/essarebano.github.io/issues/9) complete · [Verified portfolio content pending](https://github.com/essarebano/essarebano.github.io/issues/8) |
-| `0.5` | Virtual filesystem and text editor | [Virtual filesystem](https://github.com/essarebano/essarebano.github.io/issues/11) and [shared file apps](https://github.com/essarebano/essarebano.github.io/issues/12) complete |
-| `0.6` | Restricted shell and execution engine | [Parser merged](https://github.com/essarebano/essarebano.github.io/pull/33) · [Terminal execution pending](https://github.com/essarebano/essarebano.github.io/issues/13) |
-| `0.7` | Process management and system monitor | 📋 [Job lifecycle and System monitor planned](https://github.com/essarebano/essarebano.github.io/issues/14) |
-| `0.8` | Window tiling and advanced settings | [Tiling, preference migration and confirmed reset](https://github.com/essarebano/essarebano.github.io/issues/15) |
-| `0.9` | Architecture explorer and simulation | Architecture viewer links to diagram and decision sources · [Simulation pending](https://github.com/essarebano/essarebano.github.io/issues/16) |
-| `1.0` | Stable Portfolio OS release | 🎯 Target |
-
-Milestones represent development goals rather than fixed release dates. Follow the [development tracker](https://github.com/essarebano/essarebano.github.io/issues) for progress.
+See the [roadmap](docs/portfolio-os/ROADMAP.md), the [changelog](CHANGELOG.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues).
 
 ## 🧭 Engineering philosophy
 
@@ -160,29 +149,21 @@ Milestones represent development goals rather than fixed release dates. Follow t
 | Delivery | Build incrementally and validate continuously. |
 | Curiosity | Never stop exploring. |
 
-## 📦 Delivery
+This project is never truly finished. It reflects my curiosity, interests, and growth as a software engineer. Some ideas will work. Others won’t. That’s part of the process.
 
-The site is hosted on GitHub Pages and delivered by GitHub Actions.
+## 📜 License
 
-1. A pull request runs the dependency audit, formatting, lint, type, unit and browser checks.
-2. A merge to `main` repeats them and saves the tested build to [Releases](https://github.com/essarebano/essarebano.github.io/releases).
-3. The release waits for one approval, publishes those files and checks the live pages.
+The original source code is under the [MIT License](LICENSE). These are **not** covered by it:
 
-Any saved build can be restored by its tag. See [releasing and rollback](docs/RELEASING.md) for the steps and the one-time approval setup, and the [changelog](CHANGELOG.md) for unreleased changes. Checks on a physical iPad are tracked in [#17](https://github.com/essarebano/essarebano.github.io/issues/17).
+- **Personal content.** Essa Rebano’s name, bio, CV, portfolio text, personal artwork and screenshots.
+- **Designs and writing.** Hammy, the look of the office, wallpaper, icons and Terminal art, the music and sounds, and the documentation. You may reuse the code around them with your own designs.
+- **Third-party work.** Libraries, fonts and brand names keep their own terms.
 
-## 🌱 Always evolving
+As far as the law gives Essa rights in them, personal content, designs and writing are © 2026 Essa Rebano, all rights reserved. [NOTICE.md](NOTICE.md) lists the files, owners and licenses.
 
-This project is never truly finished. It reflects my curiosity, interests, and growth as a software engineer.
+## 🔒 Privacy
 
-Some ideas will work. Others won't. That's part of the process.
-
-## 📜 Copyright
-
-Copyright © 2026 Essa Rebano. All rights reserved.
-
-This repository is publicly available for portfolio demonstration and professional evaluation. No additional permission is granted to reproduce, reuse, redistribute, or commercially exploit original project materials without prior written consent, except as permitted by applicable law and GitHub's Terms of Service.
-
-Third-party dependencies and assets remain subject to their respective licenses.
+The site has no accounts, analytics or cookies of its own. Your settings, recent commands and guest files stay in your browser. GitHub Pages hosts the site and [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
 
 ---
 

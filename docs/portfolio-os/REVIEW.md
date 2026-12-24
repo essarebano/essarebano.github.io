@@ -1,5 +1,7 @@
 # Review of Portfolio OS specification v1.2
 
+> **Historical snapshot, 2 December 2026.** Kept unchanged as a record. For today’s code see [Architecture](ARCHITECTURE.md), and for progress see the [roadmap](ROADMAP.md#status).
+
 **Scope.** This review covers the 12 supplied root documents, including the package README and AGENTS, all eight ADRs, and their fit with the current repository. It assesses readiness to plan the rebuild. Implementation, security testing of the future OS, release approval and capacity estimates are separate gates.
 
 For the current code and release gaps, see the [implementation review](IMPLEMENTATION-REVIEW.md). This document preserves the original baseline.
