@@ -6,7 +6,7 @@ Status: Approved
 
 Original source code is under the MIT License. Essa Rebano’s name, bio, CV, portfolio text, personal artwork and screenshots stay all rights reserved. The same applies to the written documentation, and to designs that code draws or plays, such as Hammy, the office, wallpaper, icons, Terminal art, music and sounds. The general code around those designs is MIT. The owner chose this on 23 December 2026.
 
-The project was built with AI tools under the owner’s guidance, and the notices say so. New characters and artwork must be original. [#92](https://github.com/essarebano/essarebano.github.io/pull/92) replaced the one character that belonged to someone else.
+The project was built with AI tools under the owner’s guidance, and the notices say so. New characters and artwork must be original.
 
 ## Consequences
 

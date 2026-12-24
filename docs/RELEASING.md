@@ -28,7 +28,7 @@ The approval comes from the `github-pages` environment. Until it has a reviewer,
 2. Select **Run workflow** on `main`, paste the tag into **rollback_build** and run it.
 3. Approve the deployment when it pauses.
 
-Prefer a build from `f88c4cb` or later. Builds from `5df5149` until just before `f88c4cb` show a character that belongs to someone else. See the [notices](../NOTICE.md#earlier-versions).
+Prefer a build from `f88c4cb` or later.
 
 The workflow verifies the tag, source and checksum, publishes the saved files, compares the live pages and links the run from the release notes. The next approved merge replaces the rollback, so revert or fix the faulty change on `main` too. A failed live comparison after a completed deploy needs a look at the live site.
 

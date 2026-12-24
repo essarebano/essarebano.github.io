@@ -55,10 +55,6 @@ Brands and map data that appear in these designs still belong to their own sourc
 
 Hammy is an original character made for this project. He has no connection to any other character with a similar name.
 
-## Earlier versions
-
-Earlier versions of the office and Terminal showed Dedenne, a Pokémon character that belongs to Nintendo, Creatures Inc. and GAME FREAK inc. [#92](https://github.com/essarebano/essarebano.github.io/pull/92) replaced it with Hammy. It remains in Git history, earlier pull requests and older saved builds. Those depictions were unofficial, and this project grants no rights in them.
-
 ## Other names and brands
 
 The office draws or names a Steam Deck (Valve), a PS4 (Sony) and a Mac mini (Apple). The books, cards, games and creatures in the hobby cabinet are made up for this room. The gradient wallpaper refers to a Pantone color. Links and labels mention GitHub. The city wallpaper is a miniature inspired by Makati, not a map. It shows an MRT station sign and, during roadworks, a DPWH sign. DPWH is the Philippine Department of Public Works and Highways.

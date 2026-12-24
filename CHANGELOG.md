@@ -28,10 +28,9 @@
 - Added a window aircon and an electric fan on a shared timer that takes turns between them, with air circulating around the room.
 - Replaced the desk lamp with a light bar on the main monitor, put the headphones on a stand and gave everything on the desk its own place. The two lamps have separate switches.
 
-- Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
+- Added Hammy, an original companion for the office and Terminal. He is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
 - Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
 - The office TV starts on in the afternoon and can be switched off from the channel cycle.
-- Removed images of the previous character from the documentation. Earlier versions stay in Git history.
 
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
 - Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
