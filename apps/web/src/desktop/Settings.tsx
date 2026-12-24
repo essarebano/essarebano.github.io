@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button, FieldRow } from '@portfolio/ui';
 import type { Preferences, WallpaperView } from './storage';
 import {
@@ -42,6 +42,52 @@ const texts: Record<keyof WallpaperOptions, [string, ...string[]]> = {
   christmas: ['Christmas decorations', 'In season', 'Always', 'Never'],
 };
 
+export const themes = [
+  ['auto', 'Auto'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+] as const;
+export const layouts = [
+  ['floating', 'Floating'],
+  ['tiled', 'Tiled'],
+] as const;
+
+const styles = [
+  ['3d', '3D pixel art'],
+  ['2d', '2D pixel art'],
+  ['gradient', 'Pastel gradient'],
+] as const;
+
+function Choice<T extends string>({
+  label,
+  options,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <FieldRow label={label}>
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.value as T)}
+      >
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </FieldRow>
+  );
+}
+
 export function Settings({
   systemReduced,
   preferences,
@@ -52,124 +98,90 @@ export function Settings({
   changeOptions,
   reset,
   resetting,
+  unsaved,
 }: {
   systemReduced: boolean;
   preferences: Preferences;
-  change: (preferences: Preferences) => void;
+  change: (change: Partial<Preferences>) => void;
   wallpaper: WallpaperView;
   changeWallpaper: (view: WallpaperView) => void;
   options: WallpaperOptions;
-  changeOptions: (options: WallpaperOptions) => void;
+  changeOptions: (change: Partial<WallpaperOptions>) => void;
   reset: () => Promise<string>;
   resetting: boolean;
+  /** Whether Text editor holds changes that a reset would lose. */
+  unsaved: () => boolean;
 }) {
   const [status, setStatus] = useState('');
+  const [losesText, setLosesText] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
   const plain = wallpaper === 'gradient';
   return (
     <div className="desk-settings">
-      <FieldRow label="Theme">
-        <select
+      <section aria-labelledby={id + 'appearance'}>
+        <h2 id={id + 'appearance'}>Appearance</h2>
+        <Choice
+          label="Theme"
+          options={themes}
           value={preferences.theme}
-          onChange={(event) =>
-            change({
-              ...preferences,
-              theme: event.currentTarget.value === 'dark' ? 'dark' : 'light',
-            })
-          }
-        >
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </FieldRow>
-      <FieldRow label="Desktop window layout">
-        <select
-          value={preferences.layout}
-          onChange={(event) =>
-            change({
-              ...preferences,
-              layout:
-                event.currentTarget.value === 'tiled' ? 'tiled' : 'floating',
-            })
-          }
-        >
-          <option value="floating">Floating</option>
-          <option value="tiled">Tiled</option>
-        </select>
-      </FieldRow>
-      <FieldRow label="Motion">
-        <select
-          value={
-            preferences.reduceMotion
-              ? 'reduce'
-              : preferences.animate
-                ? 'animate'
-                : 'system'
-          }
-          aria-describedby={systemReduced ? 'motion-note' : undefined}
-          onChange={(event) => {
-            const choice = event.currentTarget.value;
-            change({
-              ...preferences,
-              reduceMotion: choice === 'reduce',
-              animate: choice === 'animate',
-            });
-          }}
-        >
-          <option value="system">Same as this device</option>
-          <option value="reduce">Reduce motion</option>
-          <option value="animate">Always animate</option>
-        </select>
-      </FieldRow>
-      {systemReduced && (
-        <p id="motion-note">
-          This device asks for reduced motion.{' '}
-          {preferences.animate
-            ? 'You chose to animate the desktop anyway.'
-            : 'The wallpaper, its events and windows stay still unless you choose Always animate.'}
-        </p>
-      )}
-      <p>
-        This browser remembers your settings. Window layout applies on larger
-        screens. Small screens show one app at a time.
-      </p>
-      <fieldset>
-        <legend>Wallpaper</legend>
-        <FieldRow label="Style">
+          onChange={(theme) => change({ theme })}
+        />
+        <p>Auto is light by day and dark from 5 PM to 5 AM.</p>
+        <FieldRow label="Motion">
           <select
-            value={wallpaper}
-            onChange={(event) =>
-              changeWallpaper(event.currentTarget.value as WallpaperView)
+            value={
+              preferences.reduceMotion
+                ? 'reduce'
+                : preferences.animate
+                  ? 'animate'
+                  : 'system'
             }
+            aria-describedby={systemReduced ? id + 'motion' : undefined}
+            onChange={(event) => {
+              const choice = event.currentTarget.value;
+              change({
+                reduceMotion: choice === 'reduce',
+                animate: choice === 'animate',
+              });
+            }}
           >
-            <option value="3d">3D pixel art</option>
-            <option value="2d">2D pixel art</option>
-            <option value="gradient">Pastel gradient</option>
+            <option value="system">Same as this device</option>
+            <option value="reduce">Reduce motion</option>
+            <option value="animate">Always animate</option>
           </select>
         </FieldRow>
+        {systemReduced && (
+          <p id={id + 'motion'}>
+            This device asks for reduced motion.{' '}
+            {preferences.animate
+              ? 'You chose to animate the desktop anyway.'
+              : 'The wallpaper, its events and windows stay still unless you choose Always animate.'}
+          </p>
+        )}
+      </section>
+      <section aria-labelledby={id + 'wallpaper'}>
+        <h2 id={id + 'wallpaper'}>Wallpaper</h2>
+        <Choice
+          label="Style"
+          options={styles}
+          value={wallpaper}
+          onChange={changeWallpaper}
+        />
         {optionKeys.map((key) => {
           // A gradient has hours, but no streets or weather.
           if (plain && key !== 'time' && key !== 'minutes') return;
           const [label, ...names] = texts[key];
           return (
-            <FieldRow key={key} label={label}>
-              <select
-                value={options[key]}
-                // Only the cycle has a length.
-                disabled={key === 'minutes' && options.time !== 'cycle'}
-                onChange={(event) =>
-                  changeOptions({
-                    ...options,
-                    [key]: event.currentTarget.value,
-                  })
-                }
-              >
-                {choices[key].map((value, i) => (
-                  <option key={value} value={value}>
-                    {names[i]}
-                  </option>
-                ))}
-              </select>
-            </FieldRow>
+            <Choice
+              key={key}
+              label={label}
+              options={choices[key].map((value, i) => [value, names[i]])}
+              value={options[key]}
+              // Only the cycle has a length.
+              disabled={key === 'minutes' && options.time !== 'cycle'}
+              onChange={(value) => changeOptions({ [key]: value })}
+            />
           );
         })}
         <p>
@@ -186,15 +198,73 @@ export function Settings({
         >
           Restore wallpaper defaults
         </Button>
-      </fieldset>
-      <Button
-        tone="danger"
-        aria-disabled={resetting}
-        onClick={async () => setStatus(await reset())}
+      </section>
+      <section aria-labelledby={id + 'windows'}>
+        <h2 id={id + 'windows'}>Windows</h2>
+        <Choice
+          label="Desktop window layout"
+          options={layouts}
+          value={preferences.layout}
+          onChange={(layout) => change({ layout })}
+        />
+        <p>Small screens always show one app at a time.</p>
+      </section>
+      <section aria-labelledby={id + 'data'}>
+        <h2 id={id + 'data'}>Data</h2>
+        <p>
+          Settings, window positions, Terminal history and files stay in this
+          browser.
+        </p>
+        <Button
+          id="reset-desktop"
+          tone="danger"
+          aria-disabled={resetting}
+          onClick={() => {
+            if (resetting) return;
+            setStatus('');
+            setLosesText(unsaved());
+            dialog.current?.showModal();
+          }}
+        >
+          Reset this desktop…
+        </Button>
+        <p role="status">{resetting ? 'Resetting…' : status}</p>
+      </section>
+      <dialog
+        ref={dialog}
+        className="desk-dialog"
+        aria-labelledby={id + 'title'}
+        aria-describedby={id + 'cleared'}
       >
-        Reset guest files
-      </Button>
-      <p role="status">{resetting ? 'Clearing guest files…' : status}</p>
+        <h2 id={id + 'title'}>Reset this desktop?</h2>
+        <div id={id + 'cleared'}>
+          <p>This closes every window and clears:</p>
+          <ul>
+            {losesText && (
+              <li>
+                <strong>Unsaved text in Text editor</strong>
+              </li>
+            )}
+            <li>Theme, wallpaper, motion and window layout</li>
+            <li>Window sizes and positions</li>
+            <li>Terminal history, colors, sound and discoveries</li>
+            <li>Files saved in this browser</li>
+          </ul>
+          <p>You can’t undo this. The office keeps its own choices.</p>
+        </div>
+        <footer>
+          <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+          <Button
+            tone="danger"
+            onClick={async () => {
+              dialog.current?.close();
+              setStatus(await reset());
+            }}
+          >
+            Reset
+          </Button>
+        </footer>
+      </dialog>
     </div>
   );
 }

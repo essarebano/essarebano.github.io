@@ -1,94 +1,161 @@
 .portfolio-page {
-  background: #aeced6;
-  background-image: radial-gradient(#7497a6 0.7px, transparent 0.8px);
+  background: var(--wallpaper);
+  background-image: radial-gradient(var(--pattern) 0.7px, transparent 0.8px);
   background-size: 4px 4px;
-  color: #192633;
-  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-text);
   margin: 0;
-  padding: clamp(0.75rem, 6vw, 5rem);
+  padding: clamp(0.75rem, round(6vw, 1px), 5rem);
 }
-.portfolio-page main {
+.portfolio-page :is(main, .portfolio-header) {
   margin: auto;
   max-width: 44rem;
-  border: 2px solid currentColor;
-  background: #fffdf4;
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
 }
-.portfolio-page nav {
+.portfolio-page .portfolio-header {
   display: flex;
-  justify-content: space-evenly;
-  gap: 0.25rem;
   flex-wrap: wrap;
-  border-bottom: 2px solid;
+  justify-content: space-between;
+  border-bottom: 0;
 }
-.portfolio-page nav a {
-  padding: 0.85rem 0.6rem;
+.portfolio-header nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+.portfolio-header a {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding-inline: 0.75rem;
   color: inherit;
-  font-weight: 600;
+  font: var(--lettering-s);
 }
-.portfolio-page [aria-current] {
-  color: #fffdf4;
-  background: #192633;
+.portfolio-header .site-name {
+  gap: var(--space-2);
+  padding-inline: var(--space-3) var(--space-4);
+  text-decoration: none;
+}
+.portfolio-header .site-name:hover {
+  text-decoration: underline;
+}
+.portfolio-header nav a {
+  text-decoration: none;
+}
+.portfolio-header nav a:hover {
+  background: var(--hover);
+}
+.portfolio-page .portfolio-header [aria-current] {
+  color: var(--paper);
+  background: var(--ink);
 }
 .portfolio {
-  padding: clamp(1rem, 5%, 2.5rem);
+  padding: clamp(1rem, round(5%, 1px), 2.5rem);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 .portfolio > :first-child {
   margin: 0;
-  font-size: clamp(1.75rem, 6vw, 2.6rem);
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  font: var(--lettering-l);
 }
-.portfolio :is(h2, h3):not(:first-child) {
-  font-size: 1rem;
-  margin: 1.5rem 0 0.4rem;
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 0.4rem;
+.portfolio .section-title {
+  margin: var(--space-8) 0 var(--space-2);
+  border-bottom: var(--border);
+  padding-bottom: var(--space-1);
+  font: var(--lettering-m);
+}
+.portfolio .entry-title,
+.portfolio .project-title {
+  font-size: var(--type-m);
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1.25rem 0 0.2rem;
+}
+.portfolio .project-title {
+  margin-top: 0;
+  font: var(--lettering-m);
+}
+/* One level further down, inside a project in the desktop window. */
+.portfolio .projects .section-title {
+  margin-top: var(--space-6);
+  border-bottom: var(--hairline);
+  font: 700 var(--type-m) / 1.5 var(--font-text);
+}
+.portfolio .section-title + .entry > .entry-title,
+.portfolio .section-title + .entry-title {
+  margin-top: 0.6rem;
 }
 .portfolio p {
   margin: 0.6rem 0;
 }
-.portfolio .role {
-  font-size: 1.15rem;
+.portfolio .entry-detail {
+  margin: 0 0 0.4rem;
 }
-.portfolio a {
-  color: var(--focus, #124eb3);
+.portfolio ul {
+  margin: 0.4rem 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.portfolio li + li {
+  margin-top: 0.35rem;
+}
+.portfolio .projects {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio .projects > li {
+  border-top: var(--border);
+  padding-top: 0.75rem;
+}
+.portfolio .projects > li + li {
+  margin-top: 1.5rem;
+}
+.portfolio .role {
+  font-size: var(--type-l);
+}
+.portfolio a:not(.action) {
+  color: var(--focus);
   text-underline-offset: 0.2em;
 }
 .portfolio a:focus-visible,
-.portfolio-page nav a:focus-visible {
+.portfolio-header a:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -1px;
 }
 .portfolio code {
-  font-family: 'Fira Code', monospace;
-  background: var(--hover, #e0e9e6);
+  font-family: var(--font-code);
+  background: var(--hover);
 }
 
 .portfolio .demo-command {
   display: block;
   padding: 0.65rem;
-  font-size: clamp(0.8125rem, 3.5vw, 0.94rem);
+  font-size: var(--type-s);
   user-select: all;
 }
-.portfolio .demo-action {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 1rem;
-  margin-block: 0.25rem;
+.portfolio .text-link {
+  border: 0;
+  padding: 0;
   font: inherit;
-  font-weight: 600;
-  border: 2px solid var(--ink, #192633);
-  background: var(--ink, #192633);
-  color: var(--paper, #fffdf4);
-  text-decoration: none;
+  color: var(--focus);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
-.portfolio .demo-action:is(:hover, :focus-visible) {
-  color: var(--ink, #192633);
-  background: var(--selected, #c4e3fe);
+.portfolio .evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio .evidence li {
+  margin: 0;
 }
 
 /* Links on their own line get a full-height tap target. */
@@ -98,26 +165,43 @@
   min-height: 44px;
 }
 
-/* Leaves room for one menu row even when the system font is a wide one. */
-@media (max-width: 420px) {
+/* Two rows. Leaves room for one menu row even when the system font is a wide one. */
+@media (max-width: 520px) {
   .portfolio-page {
     padding-inline: 0.75rem;
   }
-  .portfolio-page nav {
-    gap: 0;
+  .portfolio-header nav {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid;
   }
-  .portfolio-page nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .portfolio-header nav a {
+    padding-inline: 0.6rem;
+  }
+  /* One each row. Two would only fit in some fonts, and move the page late. */
+  .portfolio .evidence {
+    flex-direction: column;
+  }
+  .portfolio .evidence .action {
     box-sizing: border-box;
-    padding-inline: 0.25rem;
-    font-size: 0.875rem;
+    width: 100%;
+  }
+}
+/* The name fits one line in every font. */
+@media (max-width: 340px) {
+  .portfolio > :first-child {
+    font: var(--lettering-m);
   }
 }
 
 @media (forced-colors: active) {
-  .portfolio-page [aria-current] {
+  .portfolio-header nav a {
+    text-decoration: none;
+  }
+  .portfolio-header nav a:hover {
+    background: var(--hover);
+  }
+  .portfolio-page .portfolio-header [aria-current] {
     outline: 2px solid;
     outline-offset: -4px;
   }
@@ -128,21 +212,29 @@
     padding: 0;
     background: none;
   }
-  .portfolio-page main {
+  .portfolio-page :is(main, .portfolio-header) {
     max-width: none;
     border: 0;
+    box-shadow: none;
   }
-  .portfolio-page nav,
-  .portfolio .demo-action {
+  .portfolio-page .portfolio-header,
+  .portfolio :is(.demo, .more) {
     display: none;
   }
   .portfolio {
     padding: 0;
   }
-  .portfolio a {
+  .portfolio a:not(.action) {
     color: inherit;
   }
-  .portfolio :is(h1, h2, h3) {
+  .portfolio :is(h1, h2, h3, h4),
+  .portfolio .entry-detail {
     break-after: avoid;
+  }
+  .portfolio li {
+    break-inside: avoid;
+  }
+  .portfolio .projects > li {
+    break-inside: auto;
   }
 }

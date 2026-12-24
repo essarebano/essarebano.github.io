@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from 'react';
 import { Gradient } from './Gradient';
-import type { Preferences, WallpaperView } from './storage';
+import type { WallpaperView } from './storage';
 import {
   dayOf,
   heldHour,
@@ -96,7 +96,7 @@ function Makati({
   covered,
   last,
 }: {
-  theme: Preferences['theme'];
+  theme: 'light' | 'dark';
   view: '2d' | '3d';
   options: WallpaperOptions;
   reduced: boolean;
@@ -121,7 +121,7 @@ function Makati({
     view === '3d' ? undefined : false,
   );
   const moment = useRef<{
-    theme?: Preferences['theme'];
+    theme?: 'light' | 'dark';
     reduced?: boolean;
     options?: WallpaperOptions;
     progress: number;

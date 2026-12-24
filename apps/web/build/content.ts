@@ -1,34 +1,351 @@
-const fields = [
-  'Role',
-  'Skills',
+import { demoSlug } from '../src/portfolio/demo.ts';
+
+// Reads the small Markdown subset described in docs/portfolio-os/CONTENT.md.
+// Anything that would reach visitors as a raw symbol fails the build instead.
+
+export interface SkillGroup {
+  title: string;
+  skills: string[];
+}
+export interface Job {
+  role: string;
+  company: string;
+  /** YYYY-MM */
+  start: string;
+  /** YYYY-MM or present */
+  end: string;
+  location?: string;
+  highlights: string[];
+}
+export interface CvFile {
+  file: string;
+  /** YYYY-MM */
+  updated: string;
+  bytes: number;
+}
+export type Block =
+  | { kind: 'heading' | 'text'; text: string }
+  | { kind: 'list'; items: string[] };
+export interface Project {
+  slug: string;
+  title: string;
+  summary: string;
+  source?: string;
+  demo?: string;
+  notes: Block[];
+}
+/** A string is a plain note that the section is still on its way. */
+export interface Content {
+  name: string;
+  Role: string;
+  Skills: string | SkillGroup[];
+  Experience: string | Job[];
+  CV: string | CvFile;
+  Projects: Project[];
+}
+
+type Where = readonly string[];
+function fail(where: Where, problem: string): never {
+  throw new Error('portfolio.md: ' + [...where, problem].join(' › '));
+}
+
+const symbols: [RegExp, string][] = [
+  [/^#{1,6}(\s|$)/, 'a heading at this level'],
+  [
+    /^(>|\+\s|\d+[.)]\s|\||={3,}$|-{3,}$|\*{3,}$|(_\s*){3,}$|:?-+:?(\s*\|\s*:?-+:?)+$)/,
+    'a quote, table or rule',
+  ],
+  [/^[-*](\s|$)/, 'a rule, or an empty or nested bullet'],
+  [/~~/, 'strikethrough or code marks'],
+  [/\[\^[^\]]+\]/, 'a footnote'],
+  [/<!--/, 'a comment, which would be public'],
+  [/`/, 'code marks'],
+  [/^\[[ xX]\]\s/, 'a checkbox'],
+  [/\[[^\]]*\][([]|^\[[^\]]+\]:|<https?:/, 'a Markdown link'],
+  [
+    /\*\*|__|(^|[\s(“"])([*_])(?=[^\s.])[^*_]*[^\s*_]\2(?=$|[\s.,;:!?)”"])/,
+    'bold or italic marks',
+  ],
+  // Inside words too, but a star between numbers is a multiplication.
+  [
+    /(?<!\d)\*(?=[\p{L}\p{N}“"'(])[^*]*[\p{L}\p{N}.,!?”"')]\*(?!\d)/u,
+    'bold or italic marks',
+  ],
+  [/\\([\\`*_#[\]<>-]|$)/, 'a backslash escape or line break'],
+];
+function plain(where: Where, text: string) {
+  for (const [pattern, name] of symbols)
+    if (pattern.test(text))
+      fail(where, `${name} would show as symbols. Use plain text: “${text}”`);
+  return text;
+}
+
+const fieldLine = /^([A-Z][A-Za-z]*):(?:\s+(.*))?$/;
+
+/** Reads the “Field: value” lines at the top, then returns what follows. */
+function readFields<Required extends string, Optional extends string = never>(
+  where: Where,
+  lines: string[],
+  required: readonly Required[],
+  optional: readonly Optional[] = [],
+) {
+  const known: readonly string[] = [...required, ...optional];
+  const values: Record<string, string> = {};
+  let at = lines.findIndex((line) => line.trim());
+  for (; at >= 0 && lines[at]?.trim(); at++) {
+    const [, key, value = ''] = fieldLine.exec(lines[at].trim()) ?? [];
+    if (!key) {
+      if (!Object.keys(values).length) break;
+      fail(
+        where,
+        `Expected “Field: value” on one line, or a blank line before the text. Found “${lines[at]}”`,
+      );
+    }
+    if (!known.includes(key))
+      fail([...where, key], 'Unknown field. Use ' + known.join(', '));
+    if (key in values) fail([...where, key], 'Repeated field');
+    if (!value.trim()) fail([...where, key], 'This field is empty');
+    values[key] = plain([...where, key], value.trim());
+  }
+  for (const key of required)
+    if (!(key in values)) fail([...where, key], 'This field is missing');
+  const rest = at < 0 ? [] : lines.slice(at);
+  const stray = rest.find((line) =>
+    known.includes(fieldLine.exec(line.trim())?.[1] ?? ''),
+  );
+  if (stray)
+    fail(where, `Move “${stray.trim()}” up, before the first blank line`);
+  return {
+    values: values as Record<Required, string> &
+      Partial<Record<Optional, string>>,
+    rest,
+  };
+}
+
+function readBlocks(where: Where, lines: string[], headings = false) {
+  const blocks: Block[] = [];
+  let open: Block | undefined;
+  for (const raw of lines) {
+    const line = raw.trim();
+    const item = /^[-*]\s+(.+)$/.exec(line)?.[1];
+    const heading = headings && /^####\s+(.+)$/.exec(line)?.[1];
+    if (!line) {
+      // A blank line ends a paragraph. A list goes on to the next bullet.
+      if (open?.kind !== 'list') open = undefined;
+    } else if (heading) {
+      blocks.push({ kind: 'heading', text: heading });
+      open = undefined;
+    } else if (item) {
+      if (/^\s/.test(raw))
+        fail(where, `Lists can’t be nested. Found “${line}”`);
+      plain(where, item);
+      if (open?.kind === 'list') open.items.push(item);
+      else blocks.push((open = { kind: 'list', items: [item] }));
+    } else {
+      // Checked here too, because a joined line hides a symbol at its start.
+      plain(where, line);
+      if (open?.kind === 'text') open.text += ' ' + line;
+      else if (open?.kind === 'list' && /^\s/.test(raw))
+        open.items.push(open.items.pop() + ' ' + line);
+      else blocks.push((open = { kind: 'text', text: line }));
+    }
+  }
+  for (const block of blocks)
+    if (block.kind === 'list') block.items.map((item) => plain(where, item));
+    else plain(where, block.text);
+  return blocks;
+}
+
+function readBullets(where: Where, lines: string[]) {
+  const [list, ...others] = readBlocks(where, lines);
+  if (list?.kind !== 'list' || others.length)
+    fail(where, 'Expected one list of “- ” bullets');
+  return list.items;
+}
+
+function readPlain(where: Where, lines: string[]) {
+  const [first, ...others] = readBlocks(where, lines);
+  if (!first) fail(where, 'This section is empty');
+  if (first.kind === 'list' || others.length || fieldLine.test(first.text))
+    fail(
+      where,
+      'Expected one plain sentence, or entries that start with “### ”',
+    );
+  return first.text;
+}
+
+/** Titles that differ only in case or spacing look the same to visitors. */
+const same = (title: string) => title.toLowerCase().replace(/\s+/g, ' ');
+
+/** Returns nothing for a section that holds only plain text. */
+function readEntries(where: Where, lines: string[]) {
+  const [before, ...entries] = lines.join('\n').split(/^###(?=\s)/m);
+  if (!entries.length) return;
+  if (before.trim())
+    fail(where, 'Remove the plain text above the first “### ” entry');
+  const titles = new Set<string>();
+  return entries.map((entry) => {
+    const [first, ...body] = entry.split('\n');
+    const title = plain(where, first.trim());
+    if (!title) fail(where, 'An entry needs a title after “### ”');
+    return {
+      title,
+      where: [...where, title],
+      body,
+      repeated: titles.size === titles.add(same(title)).size,
+    };
+  });
+}
+
+function month(where: Where, value: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))
+    fail(where, `Use a year and month such as 2024-03. Found “${value}”`);
+  return value;
+}
+
+function link(where: Where, value: string | undefined) {
+  if (value && !(/^https:\/\/\S+$/.test(value) && URL.canParse(value)))
+    fail(where, `Use a full https:// address. Found “${value}”`);
+  return value;
+}
+
+function readJob({
+  title,
+  where,
+  body,
+}: NonNullable<ReturnType<typeof readEntries>>[number]): Job {
+  const { values, rest } = readFields(
+    where,
+    body,
+    ['Company', 'Start', 'End'],
+    ['Location'],
+  );
+  const start = month([...where, 'Start'], values.Start);
+  const end =
+    values.End === 'present' ? 'present' : month([...where, 'End'], values.End);
+  if (end < start) fail([...where, 'End'], `${end} is before Start, ${start}`);
+  return {
+    role: title,
+    company: values.Company,
+    start,
+    end,
+    location: values.Location,
+    highlights: readBullets(where, rest),
+  };
+}
+
+function readCv(
+  lines: string[],
+  readFile: (name: string) => Uint8Array | undefined,
+): string | CvFile {
+  if (!fieldLine.test(lines.find((line) => line.trim())?.trim() ?? ''))
+    return readPlain(['CV'], lines);
+  const { values, rest } = readFields(['CV'], lines, ['File', 'Updated']);
+  if (rest.some((line) => line.trim()))
+    fail(['CV'], 'Remove the text after the fields');
+  const where = ['CV', 'File'];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*\.pdf$/.test(values.File))
+    fail(where, `Use a name such as first-last-cv.pdf. Found “${values.File}”`);
+  const data = readFile(values.File);
+  if (!data)
+    fail(where, `${values.File} isn’t in the folder with portfolio.md`);
+  if (new TextDecoder().decode(data.subarray(0, 5)) !== '%PDF-')
+    fail(where, `${values.File} isn’t a PDF`);
+  return {
+    file: values.File,
+    updated: month(['CV', 'Updated'], values.Updated),
+    bytes: data.length,
+  };
+}
+
+// These name other pages, so a project can’t use them.
+const taken = [
+  'The Office',
+  'Desktop',
+  'Terminal',
+  'Profile',
+  'Projects',
   'Experience',
   'CV',
-  'Project',
-  'Overview',
-  'Case study',
-] as const;
+  'Page not found',
+];
 
-// Deliberately small Markdown subset. Only the named sections are made public.
-export function parsePortfolio(markdown: string) {
-  const [heading, ...sections] = markdown
-    .trim()
+function readProjects(lines: string[], name: string) {
+  const projects = (
+    readEntries(['Projects'], lines) ??
+    fail(['Projects'], 'Expected at least one “### ” entry')
+  ).map(({ title, where, body, repeated }): Project => {
+    if (repeated || [name, ...taken].some((page) => same(page) === same(title)))
+      fail(where, 'Another page already has this title');
+    const { values, rest } = readFields(
+      where,
+      body,
+      ['Slug', 'Summary'],
+      ['Source', 'Demo'],
+    );
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.Slug))
+      fail(
+        [...where, 'Slug'],
+        `Use lowercase words joined by hyphens. Found “${values.Slug}”`,
+      );
+    const notes = readBlocks(where, rest, true);
+    if (!notes.length) fail(where, 'Add project notes after a blank line');
+    return {
+      slug: values.Slug,
+      title,
+      summary: values.Summary,
+      source: link([...where, 'Source'], values.Source),
+      demo: link([...where, 'Demo'], values.Demo),
+      notes,
+    };
+  });
+  for (const [i, { slug, title }] of projects.entries())
+    if (projects.findIndex((project) => project.slug === slug) !== i)
+      fail(['Projects', title, 'Slug'], `“${slug}” is already used`);
+  if (!projects.some(({ slug }) => slug === demoSlug))
+    fail(
+      ['Projects'],
+      `Keep the project with the slug ${demoSlug}. Terminal and existing links use it`,
+    );
+  return projects;
+}
+
+export function parsePortfolio(
+  markdown: string,
+  readFile: (name: string) => Uint8Array | undefined = () => undefined,
+): Content {
+  const [heading, ...parts] = markdown
     .replaceAll('\r\n', '\n')
-    .split(/^## /m);
-  const name = heading
     .trim()
-    .match(/^# ([^\n]+)$/)?.[1]
-    ?.trim();
-  if (!name) throw new Error('Expected a single portfolio name');
-  const content = {} as Record<(typeof fields)[number], string>;
-  for (const section of sections) {
-    const [title, ...lines] = section.split('\n');
+    .split(/^## /m);
+  const name = /^# ([^\n]+)$/.exec(heading.trim())?.[1].trim();
+  if (!name) fail([], 'Expected “# ” and one name, then the “## ” sections');
+  const fields = ['Role', 'Skills', 'Experience', 'CV', 'Projects'] as const;
+  const sections = {} as Record<(typeof fields)[number], string[]>;
+  for (const part of parts) {
+    const [first, ...lines] = part.split('\n');
+    const title = first.trim();
     const key = fields.find((field) => field === title);
-    if (!key || key in content)
-      throw new Error('Unexpected or repeated section ' + title);
-    content[key] = lines.join('\n').trim();
+    if (!key) fail([title], 'Unknown section. Use ' + fields.join(', '));
+    if (key in sections) fail([title], 'Repeated section');
+    sections[key] = lines;
   }
   for (const field of fields)
-    if (!content[field]) throw new Error('Missing portfolio section ' + field);
-  return { name, ...content };
+    if (!sections[field]) fail([field], 'This section is missing');
+  return {
+    name: plain(['Name'], name),
+    Role: readPlain(['Role'], sections.Role),
+    Skills:
+      readEntries(['Skills'], sections.Skills)?.map(
+        ({ title, where, body, repeated }) => {
+          if (repeated) fail(where, 'Repeated skill group');
+          return { title, skills: readBullets(where, body) };
+        },
+      ) ?? readPlain(['Skills'], sections.Skills),
+    Experience:
+      readEntries(['Experience'], sections.Experience)?.map(readJob) ??
+      readPlain(['Experience'], sections.Experience),
+    CV: readCv(sections.CV, readFile),
+    Projects: readProjects(sections.Projects, name),
+  };
 }
-export type Content = ReturnType<typeof parsePortfolio>;

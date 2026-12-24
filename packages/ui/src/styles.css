@@ -1,3 +1,4 @@
+/* The host loads tokens.css, which sets the colors these controls use. */
 @layer theme, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
@@ -11,31 +12,8 @@
   --color-hover: var(--hover);
   --color-focus: var(--focus);
   --color-danger: var(--danger);
-}
-
-:root,
-[data-theme='light'] {
-  --icon-edge: #192633;
-  --paper: #fffdf4;
-  --ink: #192633;
-  --hover: #e0e9e6;
-  --focus: #124eb3;
-  --selected: #c4e3fe;
-  --danger: #9f2c1e;
-  --wallpaper: #aeced6;
-  --pattern: #7497a6;
-}
-[data-theme='dark'] {
-  --icon-edge: #b5dded;
-  --paper: #212f3c;
-  --ink: #fffdf4;
-  --hover: #31475c;
-  --selected: #284e70;
-  --focus: #ffcb6a;
-  --danger: #ffa697;
-  --wallpaper: #203e55;
-  --pattern: #365572;
-  color-scheme: dark;
+  --text-sm: var(--type-s);
+  --font-sans: var(--font-text);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -49,18 +27,20 @@
   }
 }
 
+.app-label,
+.menu-trigger {
+  font: var(--lettering-s);
+}
 .menu-trigger,
 .menu-panel {
   background: var(--paper);
   color: var(--ink);
-  font: inherit;
 }
 .menu-trigger {
   min-height: 44px;
   min-width: 44px;
-  padding-inline: 0.6rem;
+  padding-inline: 0.625rem;
   cursor: pointer;
-  font-weight: 600;
   border: 0;
 }
 .menu-trigger:has(+ .menu-panel:popover-open),
@@ -74,11 +54,16 @@
   margin: 0;
   --menu-width: min(240px, 100vw - 8px);
   width: var(--menu-width);
-  left: clamp(4px, var(--trigger-left), 100vw - var(--menu-width) - 4px);
-  max-height: calc(100dvh - 4.5rem);
+  left: clamp(
+    max(4px, env(safe-area-inset-left)),
+    var(--trigger-left),
+    100vw - var(--menu-width) - max(4px, env(safe-area-inset-right))
+  );
+  max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom));
   padding: 0.25rem;
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 #19263366;
+  border: var(--border);
+  box-shadow: var(--shadow);
+  font: var(--type-m) / 1.4 var(--font-text);
   overflow: auto;
 }
 .menu-panel :is(a, button),
@@ -87,11 +72,35 @@
   display: block;
   width: 100%;
   text-align: left;
-  font: inherit;
   color: inherit;
   margin: 0;
-  padding: 0.65rem;
+  padding: var(--space-3);
   min-height: 44px;
+}
+.menu-panel :is(a, button) {
+  font: var(--lettering-s);
+}
+/* Actions for the current item, below the list that shows which one it is. */
+.menu-panel [role='group'] {
+  border-top: var(--hairline);
+}
+.menu-panel .menu-options:first-child {
+  border-top: 0;
+}
+.menu-panel .menu-options p {
+  min-height: 0;
+  padding-bottom: 0;
+  font-size: var(--type-s);
+}
+.menu-panel [aria-pressed]::before {
+  content: '✓';
+  content: '✓' / '';
+  display: inline-block;
+  width: 1.375rem;
+  visibility: hidden;
+}
+.menu-panel [aria-pressed='true']::before {
+  visibility: visible;
 }
 .menu-panel button {
   cursor: pointer;
@@ -117,7 +126,7 @@
   align-items: stretch;
   color: var(--ink);
   background: var(--paper);
-  border-bottom: 1px solid currentColor;
+  border-bottom: var(--hairline);
 }
 .desk-title[data-active] {
   background: var(--selected);
@@ -125,9 +134,7 @@
 .desk-title button {
   min-height: 44px;
   min-width: 44px;
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
+  font: var(--lettering-s);
   cursor: pointer;
   color: inherit;
   background: transparent;
@@ -141,19 +148,29 @@
   min-width: 0;
   overflow-wrap: anywhere;
   border-left: 0;
-  font-size: 1rem;
+}
+.desk-title svg {
+  display: block;
+  width: 0.75rem;
+  margin: auto;
+  fill: currentColor;
+  shape-rendering: crispEdges;
 }
 .desk-title strong {
   align-self: center;
+  font: var(--lettering-s);
 }
-.desk-title button:first-child:enabled {
+.desk-title button:first-child {
   cursor: move;
   touch-action: none;
 }
-.desk-title button:enabled:hover {
+.desk-title button[aria-disabled] {
+  cursor: default;
+}
+.desk-title button:not([aria-disabled]):hover {
   background: var(--hover);
 }
-.desk-title button:enabled:active {
+.desk-title button:not([aria-disabled]):active {
   background: var(--selected);
   box-shadow: inset 0 0 0 2px var(--ink);
 }
@@ -162,9 +179,7 @@
   outline-offset: -3px;
 }
 .app-notice {
-  font:
-    1rem/1.5 system-ui,
-    sans-serif;
+  font: var(--type-m) / 1.5 var(--font-text);
   color-scheme: normal;
 }
 .app-notice a {
@@ -177,5 +192,12 @@
   .desk-title[data-active] {
     outline: 3px solid Highlight;
     outline-offset: -3px;
+  }
+  /* A taskbar button takes focus, so its outline stays free to show that. */
+  [data-state='active']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid Highlight;
   }
 }

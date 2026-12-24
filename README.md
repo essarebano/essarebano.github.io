@@ -25,16 +25,16 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/portfolio-os/evidence/readme/desktop.webp" alt="The desktop on a sunny morning. Five app icons sit over a pixel-art view of Makati with towers, a busy avenue, a train station and a park." /></td>
-    <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Project explorer, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
+    <td width="50%"><img src="docs/portfolio-os/evidence/readme/desktop.webp" alt="The desktop on a sunny morning. Seven app icons and a card that says Start here sit over a pixel-art view of Makati with towers, a busy avenue, a train station and a park." /></td>
+    <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Projects, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
   </tr>
   <tr>
     <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, floods and street events.</td>
-    <td><strong>Real windows.</strong> Drag, resize, minimize, maximize or tile them, by pointer or keyboard. Light and dark themes included.</td>
+    <td><strong>Real windows.</strong> Drag, resize, minimize, maximize or tile them, by pointer or keyboard. The theme follows the time of day, or you choose one.</td>
   </tr>
   <tr>
     <td><img src="docs/portfolio-os/evidence/readme/terminal.webp" alt="The Terminal with a text globe that spells ESSA, a file tree, and an answer to the question What is this built with?" /></td>
-    <td align="center"><img src="docs/portfolio-os/evidence/readme/phone-desktop.webp" width="45%" alt="The desktop launcher on a phone-size screen, with app icons over the Makati wallpaper." /> <img src="docs/portfolio-os/evidence/readme/phone-terminal.webp" width="45%" alt="The Terminal on a phone-size screen, with Tab and arrow keys in a strip at the bottom." /></td>
+    <td align="center"><img src="docs/portfolio-os/evidence/readme/phone-desktop.webp" width="45%" alt="The desktop launcher on a phone-size screen, with app icons and a Start here card over the Makati wallpaper." /> <img src="docs/portfolio-os/evidence/readme/phone-terminal.webp" width="45%" alt="The Terminal on a phone-size screen, with Tab and arrow keys in a strip at the bottom." /></td>
   </tr>
   <tr>
     <td><strong>A terminal that talks.</strong> Run commands, ask a question or play a game. Replies come from local rules, not an AI service.</td>
@@ -51,7 +51,7 @@ Hammy is the office’s grumpy tech manager. He sleeps through the morning, watc
 ### Things to try
 
 - **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
-- **On the desktop**, open Settings and change the hour, start an event or flood the avenue outside.
+- **On the desktop**, press Ctrl or Cmd+K to reach any app or setting. Open Settings to change the hour, start an event or flood the avenue outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
 
@@ -62,8 +62,9 @@ Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop
 - **No backend, accounts or analytics.** Settings and guest files stay in the visitor’s browser.
 - **One source for content.** A Markdown file feeds the desktop apps, the Terminal and the static pages.
 - **Boundaries that hold.** Lint rules keep window logic, files and the shell free of React and of the web app.
-- **Accessibility from the start.** Windows, menus and games work with a keyboard, and reduced motion is respected throughout. The target is WCAG 2.2 AA. A full audit is still to come.
+- **Accessibility from the start.** Windows, menus and games work with a keyboard, and reduced motion is respected throughout. The target is WCAG 2.2 AA. An automated scan checks every page, and a full audit is still to come.
 - **Budgets in tests.** The desktop starts within 200 KiB of compressed JavaScript, and the 3D wallpaper loads later.
+- **Links that open one app.** For example, [this one](https://essarebano.github.io/desktop.html#app=architecture&doc=0004) opens a single decision record.
 - **Careful releases.** Every merge is tested and saved, then waits for approval. Any saved build can be restored.
 
 ## 🤖 Built with AI

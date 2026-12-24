@@ -16,14 +16,12 @@ Work history is in preparation.
 
 A downloadable CV is not available yet.
 
-## Project
+## Projects
 
-Portfolio OS
+### Portfolio OS
 
-## Overview
-
-A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal.
-
-## Case study
+Slug: portfolio-os
+Summary: A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal.
+Source: https://github.com/essarebano/essarebano.github.io
 
 The full case study is in preparation.

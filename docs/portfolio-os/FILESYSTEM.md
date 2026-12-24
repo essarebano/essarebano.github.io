@@ -1,6 +1,6 @@
 # Virtual filesystem
 
-This contract is implemented. [V01](#v01-implementation) and [V02](#v02-integration) describe how. File explorer and Text editor are hidden from the launcher and taskbar, so visitors reach files through Terminal.
+This contract is implemented. [V01](#v01-implementation) and [V02](#v02-integration) describe how. Visitors reach files through File explorer, Text editor and Terminal.
 
 Mount /portfolio and /system read-only from trusted build content; /home/guest writable persistent; /tmp writable ephemeral. No real filesystem access. POSIX-like case-sensitive paths; normalize ., .., ~, repeated separators; root traversal stays at root. No symlinks or executable binaries. Reject NUL and invalid names. The implementation limits file text to 1 MiB per file and 10 MiB across writable mounts, with at most 1,000 writable nodes and 255 Unicode code points per path segment. Validate before mutation.
 
@@ -20,4 +20,6 @@ Terminal extends the V01 read interface with `pwd`, `cd [path]`, `tree [path]` a
 
 ## V02 integration
 
-File explorer and Text editor use the browser's shared VFS instance, so saving updates the explorer and Terminal immediately. The editor checks the opened file's revision before saving. A stale edit offers overwrite or save copy. Save copy requires an unused path. Closing a dirty editor and resetting guest files each require confirmation. The editor reports when a write remains in the current session, and protects trusted files in read-only mode.
+File explorer and Text editor use the browser's shared VFS instance, so saving updates the explorer and Terminal immediately. The editor checks the opened file's revision before saving. A stale edit offers overwrite or save copy. Save copy requires an unused path. A new file is saved at the path shown, `/home/guest/Untitled.txt` by default, and never replaces a file without asking. Closing a dirty editor, or opening another file over it, requires confirmation. **Reset this desktop…** in Settings is the one control that clears guest files. It also requires confirmation and does not run during a save.
+
+Both apps say when browser storage is unavailable or full and writes last only for the session, and the editor names the limit a refused write hit. Trusted files are read-only there, and the explorer hides their dotfiles as `ls` does.

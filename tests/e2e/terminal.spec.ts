@@ -61,7 +61,7 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'skills');
       await run(page, 'experience');
       await expect(log.locator('.output')).toHaveText([
-        'Portfolio OS · The full case study is in preparation. /projects/portfolio-os/ (new tab)',
+        'Portfolio OS · A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
         'Skills examples are in preparation. /about/ (new tab)',
         'Work history is in preparation. /experience/ (new tab)',
       ]);
@@ -336,10 +336,6 @@ for (const entry of ['standalone', 'desktop']) {
         'There’s no theme called sparkle',
       );
       await page.reload();
-      if (entry === 'desktop')
-        await page
-          .getByRole('button', { name: 'Terminal', exact: true })
-          .click();
       await expect(root).toHaveAttribute('data-terminal-theme', 'paper');
     });
   });
@@ -436,6 +432,15 @@ test('the welcome and the prompt fit a short screen, with direct links', async (
   await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
   if (info.project.name === 'touch') return;
+  // The default desktop window opens at the welcome's first line.
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
+  await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.locator('.terminal').evaluate((pane) => pane.scrollTop),
+  ).toBe(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
@@ -454,12 +459,71 @@ test('a phone reaches the portfolio and completes text without a keyboard', asyn
   for (const name of ['projects', 'skills', 'experience'])
     await strip.getByRole('button', { name }).tap();
   await expect(log.locator('.output')).toHaveCount(3);
+  // Focusing the prompt here would open the keyboard over the answer.
+  await expect(input).not.toBeFocused();
   await input.fill('cat /portfolio/Pr');
   await strip.getByRole('button', { name: 'Complete' }).tap();
   await expect(input).toHaveValue('cat /portfolio/Projects/');
   await strip.getByRole('button', { name: 'Previous command' }).tap();
   await expect(input).toHaveValue('experience');
+  // The name starts with what the key shows, and it is large enough to tap.
+  await expect(
+    strip.getByRole('button', { name: 'Complete' }),
+  ).toHaveAccessibleName(/^Tab\b/);
+  for (const target of [
+    input,
+    page.getByRole('link', { name: 'CV', exact: true }),
+  ]) {
+    const box = (await target.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(390);
+});
+
+test('a tapped step that goes away leaves focus at the line it ran', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'touch', 'Needs a coarse pointer.');
+  await page.goto('/terminal.html');
+  const { input, log } = terminal(page);
+  const at = () =>
+    page.evaluate(() => {
+      const el = document.activeElement!;
+      return el.closest('.entry:last-child') && el.textContent;
+    });
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).tap();
+  // Welcome choices stay, so they keep the focus.
+  await tap('Browse projects');
+  await expect(
+    page.getByRole('button', { name: 'Browse projects' }),
+  ).toBeFocused();
+  for (const [name, line] of [
+    ['Show hidden files', 'Show hidden files'],
+    ['Read .postcard', 'Read the postcard'],
+  ]) {
+    await tap(name);
+    await expect.poll(at, name).toContain(line);
+  }
+  await tap('Open Hammy');
+  await expect.poll(at).toContain('Open Hammy');
+  await input.fill('theme');
+  await input.press('Enter');
+  await tap('Use nord');
+  await expect.poll(at).toContain('theme nord');
+  await input.fill('do you like react');
+  await input.press('Enter');
+  await input.blur();
+  await tap('No thanks');
+  await expect.poll(at).toContain('No thanks');
+  await expect(input).not.toBeFocused();
+  page.once('dialog', (dialog) => dialog.accept());
+  await tap('Forget discovery');
+  await expect(log.locator('.output')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'help' }).first(),
+  ).toBeFocused();
 });
 
 test('keeps sentences and failed paths out of saved history', async ({

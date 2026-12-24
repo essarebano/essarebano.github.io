@@ -1,5 +1,3 @@
-import '@fontsource/jersey-10/latin-400.css';
-import '@fontsource/pixelify-sans/latin-400.css';
 import './style.css';
 import { createRoom } from './scene';
 import {
@@ -33,12 +31,22 @@ import {
   writeOfficeMotion,
   readOfficeMuted,
   writeOfficeMuted,
+  readOfficeGuest,
+  writeOfficeGuest,
+  readOfficeMarked,
+  writeOfficeMarked,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
+import landscape from '../desktop/coast.svg?no-inline';
 import { createArcade } from './arcade';
+import { isDarkPeriod, timeOfDay } from '../daytime';
+import { about, deskDevices, labelOf, names } from './objects';
+import { createPlacement } from './beside';
+import { createMessages } from './messages';
+import { createMarkers } from './markers';
 import { createCabinet } from './cabinet';
 import { handOver, newCooling, press, shiftOver } from './cooling';
 import { views } from './layout';
@@ -77,29 +85,20 @@ const state = {
   empty: false,
 };
 let scene = createRoom($('#scene'), state, readOfficeView(), loseRoom);
-const detail = createDetail(
-  $('#detail'),
-  (...anchor) => scene.project(...anchor),
-  state,
+const placement = createPlacement(
+  [$('.controls'), $('#look'), $('#enter')],
+  (key) => scene.bounds(key),
 );
+const messages = createMessages($('#tooltip'), $('#toast'), placement);
+const detail = createDetail($('#detail'), placement, state, () => {
+  mark();
+  followBag();
+});
 const arcade = createArcade($('#race'), state, () => scene.refresh('tv'));
 const cabinet = createCabinet($('#collection'));
-const tip = $('#tooltip');
 const touch = matchMedia('(pointer:coarse)').matches;
-const monitorHint = touch
-  ? 'Double-tap the main monitor'
-  : 'Double-click the main monitor';
+const twice = touch ? 'Double-tap' : 'Double-click';
 let phase = 'room';
-function timeOfDay(now) {
-  const h = now.getHours();
-  return h < 5 || h >= 20
-    ? 'night'
-    : h < 12
-      ? 'morning'
-      : h < 17
-        ? 'day'
-        : 'sunset';
-}
 let clockTimer;
 let calendarDate;
 function syncClock() {
@@ -149,7 +148,6 @@ function setLighting(time) {
     showChannel(tvMode(time));
     state.ps4 = false;
     if (workspace !== 'meeting') state.deckOn = workspace === 'evening';
-    clearNotice();
   }
   const habit = habitAt(state.time);
   state.time = time;
@@ -160,7 +158,7 @@ function setLighting(time) {
   const coffee = $('[data-object=coffee]');
   coffee.hidden = time !== 'morning';
   if (coffee.hidden) {
-    if (document.activeElement === coffee) tip.hidden = true;
+    if (messages.labels('coffee')) messages.hideLabel();
     state.empty = false;
     sips = 0;
     refreshLabel('coffee');
@@ -169,6 +167,7 @@ function setLighting(time) {
     option.setAttribute('aria-pressed', option.dataset.mode === state.mode);
   $('#time i').innerHTML = icon(state.time === 'night' ? 'moon' : 'sun');
   document.body.dataset.time = state.time;
+  $('#login').dataset.theme = isDarkPeriod(time) ? 'dark' : 'light';
   scene.refresh();
 }
 function icons() {
@@ -189,14 +188,14 @@ for (let i = 0; i < Math.max(52, Math.min(190, innerWidth * 0.1)); i++) {
     'left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%';
   constellations[i % constellations.length].append(s);
 }
-if (readOfficeMuted()) audio.mute(true);
-function sound() {
-  audio.mute(!audio.muted);
-  writeOfficeMuted(audio.muted);
-  audio.chirp();
+if (readOfficeMuted() === false) audio.mute(false);
+function setMuted(muted) {
+  audio.mute(muted);
+  writeOfficeMuted(muted);
   // Nothing hums until sound is allowed, so catch up with the room.
-  audio.hum(audio.muted ? null : state.cooling.running);
+  audio.hum(muted ? null : state.cooling.running);
   updateSound();
+  refreshLabel('music');
 }
 function updateSound() {
   const b = $('#sound');
@@ -205,7 +204,10 @@ function updateSound() {
   b.setAttribute('aria-label', b.title);
 }
 updateSound();
-$('#sound').onclick = sound;
+$('#sound').onclick = () => {
+  setMuted(!audio.muted);
+  audio.chirp();
+};
 if (!document.fullscreenEnabled) $('#fullscreen').hidden = true;
 $('#fullscreen').onclick = async () => {
   try {
@@ -222,12 +224,12 @@ document.onfullscreenchange = () => {
   el.title = on ? 'Exit full screen' : 'Full screen';
   el.setAttribute('aria-label', el.title);
 };
-let toastTimer;
+// Objects answer beside themselves. Other notices stay near the top.
 function toast(text) {
-  if (phase !== 'room') return;
-  clearTimeout(toastTimer);
-  $('#toast').textContent = text;
-  toastTimer = setTimeout(() => ($('#toast').textContent = ''), 2350);
+  if (phase === 'room') messages.say(text);
+}
+function answer(key, text) {
+  if (phase === 'room') messages.say(about(key, text), key);
 }
 const lighting = $('#lighting');
 const timeControl = $('#time');
@@ -249,10 +251,6 @@ document.addEventListener('focusin', dismissMenu);
 function chooseTime(mode) {
   state.mode = mode;
   setLighting(mode === 'auto' ? timeOfDay(state.now) : mode);
-  if (!lighting.hidden) {
-    setMenu(false);
-    timeControl.focus();
-  }
   audio.chirp();
 }
 for (const option of lighting.querySelectorAll('[data-mode]'))
@@ -260,13 +258,14 @@ for (const option of lighting.querySelectorAll('[data-mode]'))
 function cycleTime() {
   const modes = ['morning', 'day', 'sunset', 'night'];
   chooseTime(modes[(modes.indexOf(state.time) + 1) % modes.length]);
-  toast($('[data-mode=' + state.time + ']').textContent);
+  answer('window', $('[data-mode=' + state.time + ']').textContent);
 }
 const lamps = { lights: '#barLight', lamp: '#floorLamp' };
 function describeLamps() {
   for (const [key, setting] of Object.entries(lamps))
     for (const el of [$(setting), $('[data-object=' + key + ']')])
       el.setAttribute('aria-pressed', state[key]);
+  Object.keys(lamps).forEach(refreshLabel);
 }
 function toggleLamp(key) {
   state[key] = !state[key];
@@ -316,19 +315,19 @@ function describeCooling() {
     { aircon: 'Aircon has power', fan: 'Fan has power' }[running] ??
       'Nothing has power',
   );
+  for (const key of ['aircon', 'fan', 'switcher']) refreshLabel(key);
 }
 function cool(key) {
   setCooling(press(state.cooling, key, performance.now()));
   const { running, auto } = state.cooling;
-  const name = { aircon: 'Aircon on', fan: 'Fan on' }[running];
-  toast(
-    !name
-      ? 'Aircon and fan off'
-      : auto
-        ? name +
-          ' · Timer switches to the ' +
-          (running === 'fan' ? 'aircon' : 'fan')
-        : name,
+  const next = running === 'fan' ? 'aircon' : 'fan';
+  answer(
+    key,
+    !running
+      ? 'Off'
+      : key === 'switcher'
+        ? names[running] + ' on, ' + next + ' next'
+        : 'On' + (auto ? ' · Timer switches to the ' + next : ''),
   );
   audio.chirp(running ? 330 : 440, running ? 495 : 220);
 }
@@ -338,7 +337,7 @@ function toggleDoor() {
   refreshLabel('door');
   scene.refresh('door');
   audio.creak(state.door.open);
-  toast(state.door.open ? 'The door creaks open a crack' : 'Door closed');
+  answer('door', state.door.open ? 'Creaks open a crack' : 'Closed');
 }
 function fluffCouch() {
   state.fluffed = performance.now();
@@ -349,14 +348,17 @@ function fluffCouch() {
     disturb('fluff');
     followMood();
   }
-  toast(
+  answer(
+    'couch',
     company ? 'Pillows fluffed. Hammy is not amused.' : 'Pillows fluffed ♡',
   );
 }
+// A click on the artwork has no control to return focus to.
+const opener = (event) => (event.target === scene.canvas ? null : event.target);
 let nextPin = 0;
-function pin(index = nextPin) {
+function pin(event, index = nextPin) {
   nextPin = (index + 1) % pins.length;
-  detail.pin(index, corkCenter);
+  detail.pin(index, opener(event));
   audio.chirp(550, 660);
 }
 function setPlaying(playing) {
@@ -370,26 +372,33 @@ audio.onMusicHeard((heard) => {
 });
 function play() {
   // This tap already restarted the music, so it should not pause it again.
-  if (audio.musicReturned()) return toast('♫  After Hours');
-  if (!state.playing && audio.muted) return toast('Unmute sound to play music');
+  if (audio.musicReturned()) return answer('music', '♫ After Hours');
+  // Asking for music also asks for sound, even after an earlier mute.
+  const unmuting = !state.playing && audio.muted;
+  if (unmuting) setMuted(false);
   function unavailable() {
     setPlaying(false);
-    toast('Audio unavailable');
+    answer('music', 'Audio unavailable');
   }
   if (!audio.music(!state.playing, unavailable)) return unavailable();
   setPlaying(!state.playing);
-  toast(state.playing ? '♫  After Hours' : 'Music paused');
+  answer(
+    'music',
+    !state.playing
+      ? 'Music paused'
+      : '♫ After Hours' + (unmuting ? ' · Sound on' : ''),
+  );
 }
 let sips = 0;
 function sip() {
   if (state.empty) {
     state.empty = false;
     sips = 0;
-    toast('Freshly brewed!');
+    answer('coffee', 'Freshly brewed');
     audio.chirp();
   } else {
     if (++sips === 3) state.empty = true;
-    toast(state.empty ? 'Empty mug · Refill coffee' : 'A warm sip of coffee ♡');
+    answer('coffee', state.empty ? 'The mug is empty' : 'A warm sip ♡');
     audio.chirp(380, 250);
   }
   refreshLabel('coffee');
@@ -401,7 +410,7 @@ const channels = {
   series: 'Series',
   movie: 'Movie',
   game: 'Game',
-  off: 'TV off',
+  off: 'Off',
 };
 function updateTV() {
   document.body.dataset.tv = state.channel;
@@ -414,23 +423,14 @@ function updateTV() {
   refreshLabel('handheld');
   followMood();
 }
-let noticeTimer;
-function clearNotice() {
-  clearTimeout(noticeTimer);
-  $('#tvNotice').textContent = '';
-}
 function toggleDeck() {
-  clearNotice();
   state.deckOn = !state.deckOn;
   if (!state.deckOn && !state.ps4 && state.channel === 'game')
     showChannel('news');
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
-  $('#tvNotice').textContent = state.deckOn
-    ? 'Game console\nis on'
-    : 'Game console\nis off';
-  noticeTimer = setTimeout(clearNotice, 2500);
   audio.chirp(440, state.deckOn ? 880 : 220);
+  answer('handheld', state.deckOn ? 'On' : 'Off');
 }
 // Hammy notices when the picture changes.
 function showChannel(channel) {
@@ -439,19 +439,17 @@ function showChannel(channel) {
 }
 function changeTV(channel, ps4 = false) {
   state.ps4 = ps4;
-  clearNotice();
   showChannel(channel);
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
   audio.chirp(390, 520);
-  toast(channels[channel]);
 }
 function playRace(event) {
   changeTV('game', true);
   // Pointer visitors return to the room, keyboard visitors to the console.
-  arcade.open(event.target === scene.canvas ? null : event.target);
+  arcade.open(opener(event));
 }
-function cycleTV() {
+function cycleTV(key) {
   // His afternoon show can be switched off, if you dare.
   const last = habitAt(state.time) === 'watch' ? 'off' : 'news';
   const next = {
@@ -463,6 +461,7 @@ function cycleTV() {
     game: last,
   };
   changeTV(next[state.channel]);
+  answer(key, channels[state.channel]);
 }
 function describeInput() {
   document.body.dataset.source = state.laptop ? 'laptop' : 'mini';
@@ -471,12 +470,17 @@ function describeInput() {
     state.laptop ? 'Laptop connected' : 'Mac mini connected',
   );
 }
-function switchInput(laptop = !state.laptop) {
+function switchInput(key, laptop = !state.laptop) {
   state.laptop = laptop;
   describeInput();
   scene.refresh('computer', 'portrait', 'laptop', 'kvm', 'mini');
   audio.chirp(440, laptop ? 550 : 660);
-  toast(laptop ? 'KVM · Laptop connected' : 'KVM · Mac mini connected');
+  answer(
+    key,
+    key === 'kvm'
+      ? names[laptop ? 'laptop' : 'mini'] + ' connected'
+      : 'Connected to screens',
+  );
 }
 let idleTimer;
 let monitorTap;
@@ -515,40 +519,49 @@ function resetIdle() {
     if (state.work) return resetIdle();
     state.sleeping = true;
     monitorTap = undefined;
-    tip.hidden = true;
+    messages.hideLabel();
     updateScreens();
     scene.refresh('computer', 'portrait', 'laptop');
   }, 30000);
 }
-function wake() {
+function wake(key) {
   state.sleeping = false;
   updateScreens();
   scene.refresh('computer', 'portrait', 'laptop');
   resetIdle();
   audio.chirp(330, 550);
-  toast('Screens awake');
+  answer(key, 'Screens awake');
 }
 function togglePortrait() {
   state.portraitOn = !state.portraitOn;
   updateScreens();
   scene.refresh('computer', 'portrait', 'laptop');
   audio.chirp(440, state.portraitOn ? 660 : 220);
-  toast(state.portraitOn ? 'Portrait monitor on' : 'Portrait monitor off');
+  answer('portrait', state.portraitOn ? 'On' : 'Off');
 }
 function startMonitor(event) {
-  // Keyboard and assistive activations do not require a timed pointer gesture.
   const now = performance.now();
-  if (event.detail === 0 || now - monitorTap <= 480) return enter();
+  const second = now - monitorTap <= 480;
   monitorTap = now;
-  toast(monitorHint);
+  // The click that wakes the screen also counts as the first of two.
+  if (state.sleeping) return wake('computer');
+  // Keyboard and assistive activations do not require a timed pointer gesture.
+  if (opener(event) || second) return enter();
+  answer('computer', twice + ' to start');
 }
-function openBag() {
-  state.bagOpen = !state.bagOpen;
-  $('[data-object=bag]').setAttribute('aria-expanded', state.bagOpen);
+// The bag is open exactly while its note is, however that note closes.
+function followBag() {
+  const open = detail.subject() === 'bag';
+  if (open === state.bagOpen) return;
+  state.bagOpen = open;
+  $('[data-object=bag]').setAttribute('aria-expanded', open);
   refreshLabel('bag');
   scene.refresh('bag');
-  audio.chirp(280, state.bagOpen ? 420 : 210);
-  toast(state.bagOpen ? 'Notebook, cord & charger' : 'Laptop bag closed');
+}
+function openBag(event) {
+  audio.chirp(280, 420);
+  const inside = 'Notebook, cord & charger';
+  detail.door('bag', inside, 'Profile', '/about/', opener(event));
 }
 const pushInterval = 900;
 let lastPush = -Infinity;
@@ -579,9 +592,10 @@ function followMood() {
   }
   const button = $('[data-object=hamster]');
   if (button.hidden !== !spot) {
-    if (document.activeElement === button) tip.hidden = true;
+    if (messages.labels('hamster')) messages.hideLabel();
     button.hidden = !spot;
-    refreshLabel('chair');
+    // The outline of the chair holds him only while he sits in it.
+    scene.highlight(marked);
   }
   if (spot) place();
   clearTimeout(moodTimer);
@@ -640,12 +654,13 @@ function poke() {
   if (state.motion?.kind === 'flight') return;
   disturb('poke');
   audio.peep();
-  toast(
+  answer(
+    'hamster',
     state.work
-      ? 'Hammy is working. He glares at you.'
+      ? 'Busy working. He glares at you.'
       : state.lounge
         ? 'This is his couch now.'
-        : 'Hammy freezes!',
+        : 'He freezes!',
   );
   followMood();
 }
@@ -664,7 +679,8 @@ function spinChair(event) {
   document.body.dataset.chair = kind;
   audio.chairSound(kind);
   if (state.reduceMotion)
-    toast(
+    answer(
+      'chair',
       {
         nudge: 'A little nudge',
         spin: 'A spin around the room',
@@ -682,116 +698,94 @@ function spinChair(event) {
     scene.restChair();
   }, state.motion.duration);
 }
+// Where each object's focus ring sits in 2D, and what selecting it does.
 const targets = {
-  computer: ['Start monitor', monitor.x, monitor.y, startMonitor],
-  portrait: ['Portrait monitor', portrait.x, portrait.y, togglePortrait],
-  mini: ['Mac mini', ...miniCenter, () => switchInput(false)],
-  kvm: ['Switch KVM input', ...kvmCenter, () => switchInput()],
-  clock: [
-    'Wall clock',
-    ...clockCenter,
-    () => detail.magnify('clock', clockCenter),
-  ],
-  laptop: ['Connect laptop', notebook.x, notebook.y, () => switchInput(true)],
+  computer: [monitor.x, monitor.y, startMonitor],
+  portrait: [portrait.x, portrait.y, togglePortrait],
+  mini: [...miniCenter, () => switchInput('mini', false)],
+  kvm: [...kvmCenter, () => switchInput('kvm')],
+  clock: [...clockCenter, (event) => detail.magnify('clock', opener(event))],
+  laptop: [notebook.x, notebook.y, () => switchInput('laptop', true)],
   keyboard: [
-    'Keyboard and mouse',
     176,
     190,
     () => {
       audio.chirp(320, 390);
-      toast(monitorHint);
+      answer('keyboard', twice + ' the main monitor to start');
     },
   ],
-  board: ['Explore corkboard', ...corkCenter, () => pin()],
+  board: [...corkCenter, (event) => pin(event)],
   calendar: [
-    'Calendar',
     ...calendarCenter,
-    () => detail.magnify('calendar', calendarCenter),
+    (event) => detail.magnify('calendar', opener(event)),
   ],
-  window: ['Change time of day', 87, 120, cycleTime],
-  music: ['Play music', ...cans, play],
-  coffee: ['Sip coffee', mug[0], mug[1] - 7, sip],
-  lights: ['Monitor lamp', ...light, () => toggleLamp('lights')],
-  aircon: ['Aircon', 0, 0, () => cool('aircon')],
-  fan: ['Electric fan', 0, 0, () => cool('fan')],
-  switcher: ['Aircon and fan timer', 0, 0, () => cool('switcher')],
-  bag: ['Open laptop bag', 0, 0, openBag],
+  window: [87, 120, cycleTime],
+  music: [...cans, play],
+  coffee: [mug[0], mug[1] - 7, sip],
+  lights: [...light, () => toggleLamp('lights')],
+  aircon: [0, 0, () => cool('aircon')],
+  fan: [0, 0, () => cool('fan')],
+  switcher: [0, 0, () => cool('switcher')],
+  bag: [0, 0, openBag],
   robot: [
-    'Robot figurine',
     model[0],
     model[1] - 20,
-    () => {
+    (event) => {
       audio.chirp(620, 930);
-      toast('Shelf sentry reporting for duty!');
+      const duty = 'Shelf sentry reporting for duty!';
+      detail.door('robot', duty, 'Projects', '/projects/', opener(event));
     },
   ],
-  pegboard: ['Controller pegboard', ...pegCenter, cycleTV],
-  tv: ['Cycle TV channel', ...television, cycleTV],
-  gamepad: ['Game controller', ...gamepadCenter, playRace],
-  ps4: ['Play on PS4', ...consoleCenter, playRace],
-  handheld: ['Steam Deck', ...handheld, toggleDeck],
-  chair: ['Spin chair with Hammy', seat[0], seat[1] - 60, spinChair],
-  hamster: ['Say hi to Hammy', seat[0], seat[1], poke],
-  couch: ['Fluff the pillows', 0, 0, fluffCouch],
-  lamp: ['Standing lamp', 0, 0, () => toggleLamp('lamp')],
-  door: ['Open the door', 0, 0, toggleDoor],
-  cabinet: [
-    'Hobby cabinet',
-    0,
-    0,
-    (event) =>
-      cabinet.open(event.target === scene.canvas ? null : event.target),
-  ],
+  pegboard: [...pegCenter, () => cycleTV('pegboard')],
+  tv: [...television, () => cycleTV('tv')],
+  gamepad: [...gamepadCenter, playRace],
+  ps4: [...consoleCenter, playRace],
+  handheld: [...handheld, toggleDeck],
+  chair: [seat[0], seat[1] - 60, spinChair],
+  hamster: [seat[0], seat[1], poke],
+  couch: [0, 0, fluffCouch],
+  lamp: [0, 0, () => toggleLamp('lamp')],
+  door: [0, 0, toggleDoor],
+  cabinet: [0, 0, (event) => cabinet.open(opener(event))],
 };
-const deskDevices = ['computer', 'laptop', 'keyboard', 'portrait'];
-function label(key) {
-  if (state.sleeping && deskDevices.includes(key))
-    return 'Wake screens · ' + targets[key][0];
-  if (key === 'portrait')
-    return state.portraitOn
-      ? 'Turn portrait monitor off'
-      : 'Turn portrait monitor on';
-  if (key === 'handheld')
-    return 'Steam Deck · ' + (state.deckOn ? 'On' : 'Off');
-  if (key === 'bag' && state.bagOpen) return 'Close laptop bag';
-  if (key === 'music' && state.playing) return 'Pause music';
-  if (key === 'door' && state.door.open) return 'Close the door';
-  if (key === 'coffee' && state.empty) return 'Refill coffee';
-  if (key === 'chair' && document.body.dataset.hammyPlace !== 'chair')
-    return 'Spin chair';
-  return targets[key][0];
-}
+const label = (key) => labelOf(key, state, audio.muted);
 function refreshLabel(key) {
-  const button = $(`[data-object="${key}"]`);
   const name = label(key);
-  button.setAttribute('aria-label', name);
-  if (document.activeElement === button && !tip.hidden) tip.textContent = name;
+  $(`[data-object="${key}"]`).setAttribute('aria-label', name);
+  if (messages.labels(key)) messages.label(key, name);
 }
-function tooltip(key, x, y) {
-  tip.hidden = !key || !$('#detail').hidden;
-  if (key) {
-    tip.textContent =
-      key === 'computer' && !state.sleeping ? monitorHint : label(key);
-    const edge = tip.offsetWidth / 2 + 8;
-    tip.style.left =
-      Math.max(edge, Math.min(document.documentElement.clientWidth - edge, x)) +
-      'px';
-    tip.style.top = Math.max(60, y - 18) + 'px';
-  }
+// Outline what the pointer is on, else what the keyboard or a note is on.
+let hovered, focused, marked, tapTimer;
+function mark() {
+  const key = hovered ?? focused ?? detail.subject();
+  if (key === marked) return;
+  marked = key;
+  scene.highlight(key);
+}
+function hover(key) {
+  clearTimeout(tapTimer);
+  hovered = key;
+  mark();
 }
 const buttons = [];
-for (const [key, [name, x, y]] of Object.entries(targets)) {
+for (const [key, [x, y]] of Object.entries(targets)) {
   const btn = document.createElement('button');
   btn.dataset.object = key;
-  btn.setAttribute('aria-label', name);
+  btn.setAttribute('aria-label', label(key));
   btn.onclick = (event) => activate(key, event);
   if (key === 'bag') btn.setAttribute('aria-expanded', 'false');
   btn.onfocus = () => {
-    // Bring an object on the far side round before pointing at it.
+    focused = key;
+    mark();
+    // Bring an object on the far side round, or slide to it on a phone.
     if (phase === 'room') scene.reveal(key);
-    tooltip(key, ...scene.project(key, x, y));
+    messages.label(key, label(key));
   };
-  btn.onblur = () => (tip.hidden = true);
+  btn.onblur = () => {
+    focused = undefined;
+    mark();
+    messages.hideLabel();
+  };
   $('#hotspots').append(btn);
   buttons.push([btn, x, y]);
 }
@@ -806,26 +800,17 @@ planWork(20, 30, 0.9);
 window.addEventListener('focus', syncClock);
 window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
+let markers;
 function place() {
-  buttons.forEach(([b, x, y]) => {
-    const [u, v] = scene.project(b.dataset.object, x, y);
-    if (
-      document.activeElement === b &&
-      !tip.hidden &&
-      b.matches(':focus-visible')
-    )
-      tooltip(b.dataset.object, u, v);
-    b.style.left = u + 'px';
-    b.style.top = v + 'px';
-  });
-  // The TV has its back to visitors on the far side.
-  $('#tvNotice').style.visibility = scene.shows('tvNotice') ? '' : 'hidden';
   document.body.dataset.facing = scene.facing();
-  const [right, top] = scene.project('tvNotice', 441, 204);
-  $('#tvNotice').style.right =
-    Math.max(8, document.documentElement.clientWidth - right) + 'px';
-  $('#tvNotice').style.top = top + 'px';
+  messages.place();
   detail.place();
+  markers?.place();
+  for (const [button, x, y] of buttons) {
+    const [u, v] = scene.project(button.dataset.object, x, y);
+    button.style.left = u + 'px';
+    button.style.top = v + 'px';
+  }
 }
 // Fingers cover more than the pixel under them.
 let reach = touch ? 14 : 2;
@@ -841,42 +826,64 @@ function objectAt(x, y) {
 }
 function activate(key, event) {
   if (phase !== 'room') return;
+  const closesBag = key === 'bag' && state.bagOpen;
   detail.hide();
   arcade.close();
   cabinet.close();
-  clearNotice();
-  $('#toast').textContent = '';
-  if (['board', 'calendar', 'clock'].includes(key)) tip.hidden = true;
+  messages.clear();
   if (key !== 'chair') lastPush = -Infinity;
   if (key !== 'computer') monitorTap = undefined;
   if (!key) return;
-  if (state.sleeping && deskDevices.includes(key)) return wake();
-  if (key === 'board' && event.target === scene.canvas) {
+  if (state.sleeping && key !== 'computer' && deskDevices.includes(key))
+    return wake(key);
+  if (closesBag) {
+    audio.chirp(280, 210);
+    return answer('bag', 'Closed');
+  }
+  if (key === 'board' && !opener(event)) {
     const [column, row] = scene.boardPoint(event.clientX, event.clientY);
     if (column > 0) {
-      if (row > 0) detail.magnify('calendar', calendarCenter);
-      else pin(1);
-    } else pin(row > 0 ? 2 : row > -13 ? 3 : 0);
-  } else targets[key][3](event);
+      if (row > 0) detail.magnify('calendar');
+      else pin(event, 1);
+    } else pin(event, row > 0 ? 2 : row > -13 ? 3 : 0);
+  } else targets[key][2](event);
 }
 let floorTap = -Infinity;
 function connectRoom() {
   const { canvas } = scene;
+  let finger = touch;
   canvas.onpointerdown = (e) => {
-    reach = e.pointerType === 'mouse' ? 2 : 14;
-    tip.hidden = true;
+    finger = e.pointerType !== 'mouse';
+    reach = finger ? 14 : 2;
+    messages.hideLabel();
   };
   canvas.onpointermove = (e) => {
     // A held button may be turning the room, which leaves the label behind.
     if (e.pointerType === 'touch' || e.buttons) return;
     const key = objectAt(e.clientX, e.clientY);
     canvas.style.cursor = key ? 'pointer' : 'default';
-    tooltip(key, e.clientX, e.clientY);
+    if (key !== hovered) hover(key);
+    if (!key || messages.answers(key)) return messages.hideLabel();
+    if (messages.labels(key)) return;
+    const words =
+      key === 'computer' && !state.sleeping
+        ? about(key, twice + ' to start')
+        : label(key);
+    messages.label(key, words);
   };
-  canvas.onpointerleave = () => (tip.hidden = true);
+  canvas.onpointerleave = (e) => {
+    if (e.pointerType === 'touch') return;
+    hover();
+    messages.hideLabel();
+  };
   canvas.onclick = (e) => {
-    tip.hidden = true;
+    messages.hideLabel();
     const key = objectAt(e.clientX, e.clientY);
+    // A finger cannot hover, so confirm what it selected.
+    if (finger) {
+      hover(key);
+      tapTimer = setTimeout(hover, 900);
+    }
     // Two taps on empty space face the room forward again.
     const now = performance.now();
     if (!key && now - floorTap <= 480) scene.recenter();
@@ -884,6 +891,7 @@ function connectRoom() {
     activate(key, e);
   };
   scene.onOrbit(place);
+  scene.highlight(marked);
   place();
   document.body.dataset.view = scene.solid ? '3d' : '2d';
   const next = scene.solid ? '2D' : '3D';
@@ -893,7 +901,9 @@ function connectRoom() {
 }
 function showRoom(view) {
   detail.hide();
-  tip.hidden = true;
+  messages.hideLabel();
+  messages.clear();
+  hover();
   const side = scene.facing();
   scene.dispose();
   scene = createRoom($('#scene'), state, view, loseRoom);
@@ -923,26 +933,55 @@ $('#view').onclick = () => {
 };
 function rotate(direction) {
   if (phase !== 'room') return;
-  detail.hide();
-  tip.hidden = true;
-  scene.rotate(direction);
+  messages.hideLabel();
+  hover();
+  // A phone first slides to the edge of the room and then turns it.
+  if (scene.rotate(direction)) {
+    if (!scene.shows(detail.subject())) detail.hide();
+    toast(views[scene.facing()]);
+  }
   place();
-  toast(views[scene.facing()]);
   audio.chirp(direction > 0 ? 392 : 523, direction > 0 ? 523 : 392);
 }
 for (const button of document.querySelectorAll('[data-turn]'))
   button.onclick = () => rotate(Number(button.dataset.turn));
-$('#rotate').addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-  if (!direction) return;
-  event.preventDefault();
-  $('[data-turn="' + direction + '"]').focus();
-  rotate(direction);
-});
+$('#lookReset').onclick = () => scene.recenter();
 // Nothing to switch to when the browser could not start the 3D room.
 $('#view').hidden = !scene.solid && readOfficeView() === '3d';
 connectRoom();
+
+// Notes close when the visitor turns to something else. Looking around keeps
+// them, and a tap on the room is handled with the object under it.
+document.addEventListener('pointerdown', ({ target }) => {
+  if (
+    target !== scene.canvas &&
+    !$('#detail').contains(target) &&
+    !$('#look').contains(target)
+  )
+    detail.hide();
+});
+// The race, the cabinet and the scrolling menu need these keys for themselves.
+document.addEventListener('keydown', (event) => {
+  const name = { ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Reset' }[
+    event.key
+  ];
+  if (
+    !name ||
+    phase !== 'room' ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.shiftKey ||
+    !$('#race').hidden ||
+    !$('#collection').hidden ||
+    !lighting.hidden
+  )
+    return;
+  event.preventDefault();
+  const button = $('#look' + name);
+  if ($('#look').contains(document.activeElement)) button.focus();
+  button.click();
+});
 
 for (const event of ['pointerdown', 'pointermove', 'keydown'])
   document.addEventListener(event, resetIdle, { capture: true });
@@ -980,44 +1019,75 @@ function zoom(inward, done) {
 
 function login() {
   if (phase !== 'boot') return;
-  cancelAnimationFrame(animation);
-  clearTimeout(bootTimer);
+  history.pushState({ office: 'login' }, '');
+  showLogin();
+}
+
+function showLogin() {
+  leaveRoom();
+  fetchDesktop();
+  phase = 'login';
   $('#boot').hidden = true;
   $('#skip').hidden = true;
   $('#room').hidden = true;
   $('#scene').hidden = true;
   $('#login').hidden = false;
-  phase = 'login';
   focusNext('#loginButton');
 }
 
-function enter() {
-  if (phase !== 'room') return;
-  phase = 'boot';
-  monitorTap = undefined;
+// Fetch what comes next during the zoom. The build lists the desktop's files
+// in an inert template, which is empty after the first call.
+function fetchDesktop() {
+  new Image().src = landscape;
+  const files = $('#desktop-files');
+  if (files) document.head.append(files.content);
+}
+
+// Stop everything the room is doing before another screen takes over.
+function leaveRoom() {
+  cancelAnimationFrame(animation);
+  clearTimeout(bootTimer);
   clearTimeout(idleTimer);
+  monitorTap = undefined;
   detail.hide();
   arcade.close();
   cabinet.close();
   audio.hum(null);
-  clearNotice();
   setMenu(false);
   if (state.sleeping) {
     state.sleeping = false;
     updateScreens();
     scene.refresh('computer', 'portrait', 'laptop');
   }
-  tip.hidden = true;
-  $('#toast').textContent = '';
+  messages.hideLabel();
+  messages.clear();
+  hover();
+  markers?.dismiss();
   $('#room').inert = true;
   $('#room').classList.add('zoom');
+  stopMusic();
+}
+
+function stopMusic() {
   // Interrupted music shows as paused, but would return with the next tap.
   audio.music(false);
-  if (state.playing) {
-    state.playing = false;
-    refreshLabel('music');
-    if (state.reduceMotion) scene.refresh();
+  if (!state.playing) return;
+  state.playing = false;
+  refreshLabel('music');
+  if (state.reduceMotion) scene.refresh();
+}
+
+function enter() {
+  if (phase !== 'room') return;
+  if (readOfficeGuest()) {
+    // The browser may restore this page later, so leave the room usable.
+    stopMusic();
+    location.assign(desktopAddress());
+    return;
   }
+  phase = 'boot';
+  leaveRoom();
+  fetchDesktop();
   // Unlock audio on the user gesture, then sound the chord when the display powers up.
   audio.startAudio();
   if (state.reduceMotion) {
@@ -1029,22 +1099,33 @@ function enter() {
   zoom(true, () => {
     $('#boot').hidden = false;
     audio.boot();
-    bootTimer = setTimeout(login, 950);
+    bootTimer = setTimeout(login, 400);
   });
 }
 $('#skip').onclick = login;
 $('#enter').onclick = enter;
 
-// The existing desktop already handles direct visits. Avoid replaying its boot after ours.
-$('#loginButton').onclick = (event) => {
+// The desktop has its own short boot for direct visits. Skip it after the office.
+function desktopAddress() {
   try {
     sessionStorage.setItem('portfolio.boot.v1', 'done');
+    return './desktop.html';
   } catch {
-    event.currentTarget.href = './desktop.html#office';
+    return './desktop.html#office';
   }
+}
+$('#loginButton').onclick = (event) => {
+  writeOfficeGuest();
+  const link = event.currentTarget;
+  link.href = desktopAddress();
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  // The desktop takes login's place in history, so Back returns to the office.
+  event.preventDefault();
+  location.replace(link.href);
 };
-function back() {
-  if (phase !== 'login') return;
+
+function showOffice() {
+  cancelAnimationFrame(animation);
   phase = 'leaving';
   $('#room').hidden = false;
   $('#scene').hidden = false;
@@ -1052,6 +1133,7 @@ function back() {
   function ready() {
     scene.move(0);
     $('#scene').style.removeProperty('--blackout');
+    placement.measure();
     place();
     $('#room').classList.remove('zoom');
     $('#room').inert = false;
@@ -1064,16 +1146,31 @@ function back() {
   if (state.reduceMotion) ready();
   else zoom(false, ready);
 }
+// Login owns one history entry. Every way back pops it, so none pile up.
+function back() {
+  if (phase !== 'login') return;
+  phase = 'leaving';
+  history.back();
+}
+function followHistory() {
+  if (history.state?.office === 'login') {
+    if (phase !== 'login') showLogin();
+  } else if (phase === 'login' || phase === 'leaving') showOffice();
+}
+window.addEventListener('popstate', followHistory);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) followHistory();
+});
 $('.back').onclick = back;
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (lighting.hidden && (arcade.close(true) || cabinet.close(true))) return;
   if (!lighting.hidden) {
     setMenu(false);
     timeControl.focus();
+    return;
   }
-  detail.hide();
-  tip.hidden = true;
+  if (arcade.close(true) || cabinet.close(true) || detail.hide(true)) return;
+  messages.hideLabel();
   if (phase === 'boot') login();
   else back();
 });
@@ -1108,3 +1205,14 @@ window.addEventListener('pageshow', updateMotion);
 updateMotion();
 $('#fallback').hidden = true;
 $('#room').hidden = false;
+// Reloading at login keeps login, with the office still one step back.
+followHistory();
+placement.measure();
+if (phase === 'room' && !readOfficeMarked()) {
+  writeOfficeMarked();
+  markers = createMarkers(
+    $('#hotspots'),
+    ['computer', 'robot', 'lamp', 'chair'],
+    (key) => scene.bounds(key),
+  );
+}

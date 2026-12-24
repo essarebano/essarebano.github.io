@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { parsePortfolio } from '../../apps/web/build/content';
 import { outputMeter } from './output-meter';
+
+// The taskbar entry of the active app minimizes it too, under the same name.
+const minimizeButton = (page: Page, name: string) =>
+  page.locator('.desk-title').getByRole('button', { name: 'Minimize ' + name });
 
 const key = 'portfolio.terminal.discovery.v1';
 const button = (page: Page, name: string) =>
@@ -239,18 +245,18 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   await expect(button(page, 'Mute Hammy')).toBeVisible();
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-starts', '1');
-  await button(page, 'Minimize Terminal').click();
+  await minimizeButton(page, 'Terminal').click();
   await expect(html).toHaveAttribute('data-stops', '1');
-  await button(page, 'Restore Terminal').click();
+  await button(page, 'Terminal').click();
   await holdNextRead(page);
   await run(page, 'ls /portfolio/Projects');
   await expect(html).toHaveAttribute('data-held', 'yes');
-  await button(page, 'Minimize Terminal').click();
+  await minimizeButton(page, 'Terminal').click();
   await page.evaluate(() => window.dispatchEvent(new Event('resume-read')));
   await expect(
     page.getByRole('log', { includeHidden: true }).locator('.output').last(),
   ).toContainText('PortfolioOS.txt');
-  await button(page, 'Restore Terminal').click();
+  await button(page, 'Terminal').click();
   await expect(page.getByText('Squeak? A clue in Projects.')).toBeVisible();
   await expect(html).toHaveAttribute('data-voice-workers', '1');
   await button(page, 'Mute Hammy').click();
@@ -491,6 +497,283 @@ test('Hammy has a moving face that follows the mood, the prompt and a pause', as
   await page.waitForTimeout(400);
   expect(await face.innerHTML()).toBe(paused);
   await expect(input(page)).toBeInViewport({ ratio: 1 });
+});
+
+// Every answer is checked against the published file, so it cannot drift into
+// a career fact that isn’t there.
+const content = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
+const github = 'https://github.com/essarebano';
+const contact = [
+  'No email address, phone number or availability is published here yet.',
+  github,
+] as const;
+// A section is one sentence until its real entries are published.
+const { CV, Experience, Skills, Projects } = content;
+const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
+const about = [`${content.name} · ${content.Role}`, '/about/'] as const;
+const experience = [
+  typeof Experience === 'string' ? Experience : Experience[0].role,
+  '/experience/',
+] as const;
+const skills = [
+  typeof Skills === 'string' ? Skills : Skills[0].title,
+  '/about/',
+] as const;
+const project = [
+  Projects[0].summary,
+  `/projects/${Projects[0].slug}/`,
+] as const;
+const source = ['github.com/essarebano', github] as const;
+const unpublished = ['That isn’t published here', '/about/'] as const;
+const questions: [string, readonly [string, string]][] = [
+  ['contact', contact],
+  ['email', contact],
+  ['hire', contact],
+  ['how can i contact you', contact],
+  ['whats your emial', contact],
+  ['are you open to work', contact],
+  ['we are hiring', contact],
+  ['can we set up a call', contact],
+  ['when can you start', contact],
+  ['send me your linkedin', contact],
+  ['i have a job for you', contact],
+  ['when could you start', contact],
+  ['touch base about a role', contact],
+  ['phone', contact],
+  ['links', contact],
+  ['cv', cv],
+  ['resume', cv],
+  ['can i see your resumee', cv],
+  ['got a resume i can look at', cv],
+  ['about', about],
+  ['about me', about],
+  ['tell me about yourself', about],
+  ['what do you do', about],
+  ['profile', about],
+  ['bio', about],
+  ['whats your job title', about],
+  ['work experience', experience],
+  ['where have you worked', experience],
+  ['who do you work for', experience],
+  ['where are you working now?', experience],
+  ['how senior are you', experience],
+  ['your expirience', experience],
+  ['how long have you been coding', experience],
+  ['are you a senior developer', experience],
+  ['what are your skills', skills],
+  ['do you know react', skills],
+  ['what tech do you use', skills],
+  ['are you good with css', skills],
+  ['what have you built', project],
+  ['side projects', project],
+  ['projects please', project],
+  ['your protfolio', project],
+  ['show me your projects', ['PortfolioOS.txt', '/projects/']],
+  ['whats your github', source],
+  ['can i see your code', source],
+  ['where are you based', unpublished],
+  ['expected salary', unpublished],
+  ['do you need visa sponsorship', unpublished],
+  ['notice period', unpublished],
+  ['education', unpublished],
+  ['do you have references', unpublished],
+];
+
+async function openHammy(page: Page) {
+  await run(page, 'cat /portfolio/Projects/.postcard');
+  await button(page, 'Open Hammy').click();
+}
+
+for (const entry of ['standalone', 'desktop'])
+  for (const hammy of ['closed', 'open'])
+    test(`recruiter phrases get an answer with a working link, ${entry} with Hammy ${hammy}`, async ({
+      page,
+    }) => {
+      test.slow();
+      await silence(page);
+      if (entry === 'desktop') await open(page);
+      else await page.goto('/terminal.html');
+      if (hammy === 'open') await openHammy(page);
+      const terminal = page.locator('.terminal');
+      for (const [question, [answer, href]] of questions) {
+        await run(page, 'clear');
+        await run(page, question);
+        await expect(last(page), question).toContainText(answer);
+        await expect(
+          terminal.locator(`a[href="${href}"]`).first(),
+          question,
+        ).toBeVisible();
+      }
+      for (const href of new Set(questions.map(([, [, link]]) => link)))
+        if (href.startsWith('/'))
+          expect((await page.request.get(href)).status(), href).toBe(200);
+    });
+
+const misses = [
+  'xyzzy',
+  'gti status',
+  'hlep',
+  'cat',
+  'cat nothing.txt',
+  'cd nowhere',
+  'ls /portfolio/README.txt/x',
+  'echo hi > note.txt',
+  'man nothing',
+  'theme sparkle',
+  'art sparkle',
+  'play chess',
+  'help me please now ok | cat',
+];
+
+for (const hammy of ['closed', 'open'])
+  test(`every miss offers two next steps, with Hammy ${hammy}`, async ({
+    page,
+  }) => {
+    await silence(page);
+    await page.goto('/terminal.html');
+    if (hammy === 'open') await openHammy(page);
+    const choices = page.locator(
+      '.terminal > .terminal-choices button:visible',
+    );
+    for (const miss of misses) {
+      await run(page, 'clear');
+      await run(page, miss);
+      await expect(last(page).locator('.error'), miss).toBeVisible();
+      await expect
+        .poll(async () => new Set(await choices.allTextContents()).size, {
+          message: miss,
+        })
+        .toBeGreaterThanOrEqual(2);
+    }
+    for (const miss of [
+      'what is your number one tip',
+      'why',
+      'do you like cheese',
+    ]) {
+      await run(page, 'clear');
+      await run(page, miss);
+      await expect(button(page, 'See all commands'), miss).toBeVisible();
+      await expect(last(page), miss).not.toContainText(contact[0]);
+    }
+    if (hammy === 'open') {
+      await run(page, 'do you like react');
+      await button(page, 'No thanks').click();
+      await expect(button(page, 'See all commands')).toBeVisible();
+    }
+    for (const typo of ['xyzzy', 'gti status', 'lss', 'cd..x', 'conatct']) {
+      await run(page, typo);
+      await expect(last(page)).toContainText(/^Command not found: /);
+    }
+    await run(page, 'xyzzy');
+    await choices.filter({ hasText: 'See all commands' }).click();
+    await expect(last(page)).toContainText('List available commands');
+  });
+
+test('exit closes Hammy, and its buttons say what they do', async ({
+  page,
+}) => {
+  await silence(page);
+  await page.goto('/terminal.html');
+  await openHammy(page);
+  const panel = page.getByRole('region', { name: 'Terminal companion' });
+  await expect(button(page, 'Close Hammy')).toBeVisible();
+  await button(page, 'Turn sound on').click();
+  await expect(button(page, 'Mute Hammy')).toBeVisible();
+  await run(page, 'exit');
+  await expect(last(page)).toContainText('back at the prompt');
+  await expect(panel.locator('.hamster')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toBeVisible();
+});
+
+test('the live log reads each reply once, typed or thrown', async ({
+  page,
+}) => {
+  await silence(page);
+  await page.goto('/terminal.html');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const log = page.getByRole('log');
+  // What a screen reader would be told: added or changed text it can reach.
+  await log.evaluate((node) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const changed of record.type === 'characterData'
+          ? [record.target]
+          : record.addedNodes) {
+          const element =
+            changed instanceof Element ? changed : changed.parentElement;
+          if (element?.closest('[aria-hidden="true"]')) continue;
+          const copy = changed.cloneNode(true);
+          if (copy instanceof Element)
+            for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+              hidden.remove();
+          heard.push(copy.textContent ?? '');
+        }
+    }).observe(node, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  const times = (text: string) =>
+    page.evaluate(
+      (part) =>
+        (window as unknown as { heard: string[] }).heard.filter((line) =>
+          line.includes(part),
+        ).length,
+      text,
+    );
+
+  await run(page, 'rock');
+  await expect(last(page).locator('.sr-only')).toHaveCount(0);
+  expect(await times('I picked')).toBe(1);
+
+  await openHammy(page);
+  await run(page, 'how are you?');
+  const reply = last(page).locator('.from-companion > span').last();
+  await expect(reply.locator('[aria-hidden]')).toHaveCount(0);
+  const text = await reply.innerText();
+  expect(await times(text)).toBe(1);
+});
+
+test('the drawings stop while the desktop window is minimized', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Phones have no minimize button.');
+  await silence(page);
+  await page.addInitScript(() => {
+    // The gradient rests at a held hour. The city behind windows never does.
+    localStorage.setItem('portfolio.wallpaper.view.v1', '"gradient"');
+    localStorage.setItem(
+      'portfolio.wallpaper.options.v1',
+      JSON.stringify({
+        time: 'morning',
+        minutes: '5',
+        weather: 'auto',
+        event: 'random',
+        streets: 'busy',
+        christmas: 'season',
+      }),
+    );
+    const request = window.requestAnimationFrame.bind(window);
+    let frames = 0;
+    window.requestAnimationFrame = (callback) => {
+      document.documentElement.dataset.frames = String(++frames);
+      return request(callback);
+    };
+  });
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openHammy(page);
+  const frames = () => page.locator('html').getAttribute('data-frames');
+  const before = await frames();
+  await expect.poll(frames).not.toBe(before);
+  await minimizeButton(page, 'Terminal').click();
+  await page.waitForTimeout(500);
+  const resting = await frames();
+  await page.waitForTimeout(500);
+  expect(await frames()).toBe(resting);
 });
 
 for (const [name, viewport] of Object.entries({

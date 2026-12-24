@@ -4,34 +4,9 @@ One pnpm workspace produces a static GitHub Pages site. There is no server and n
 
 ## Current system
 
-An arrow points from each part to what it uses or opens.
+![System diagram from the visitor through the office, desktop, pages and Terminal to browser storage](diagrams/system.svg)
 
-```mermaid
-flowchart TD
-  Visitor --> Office[Office homepage]
-  Visitor --> Desktop[React desktop host]
-  Visitor --> Standalone[Standalone Terminal page]
-  Visitor --> Pages[Static portfolio pages]
-  Office --> Desktop
-  Desktop --> Apps[Portfolio, Architecture and Settings]
-  Desktop --> FileApps[File explorer and Text editor]
-  Desktop --> Terminal
-  Desktop --> Wallpaper[Live wallpaper]
-  Desktop --> Runtime[Window runtime]
-  Desktop --> UI[Shared controls]
-  Desktop --> Local[(localStorage)]
-  Standalone --> Terminal
-  Office --> Three[three.js]
-  Office --> Local
-  Wallpaper -->|on demand| Three
-  Runtime --> Zustand[Zustand vanilla store]
-  Terminal --> Shell[Shell catalog and parser]
-  Terminal --> Local
-  Terminal --> Files[Virtual filesystem]
-  FileApps --> Files
-  Files --> Adapter[Guest storage adapter]
-  Adapter --> DB[(IndexedDB)]
-```
+A visitor can start in the office, on the desktop, on a static page or in Terminal. The [diagram source](diagrams/system.mmd) lists every connection as text. An arrow points from each part to what it uses or opens. The picture leaves out the live wallpaper and three.js, which draws its 3D view and the office’s.
 
 The build turns one Markdown file into everything a visitor reads about Essa.
 
@@ -123,7 +98,7 @@ The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md)
 
 ## Adding an application
 
-1. Add a stable ID, title, initial bounds and minimums in [apps.ts](../../apps/web/src/desktop/apps.ts). Give the ID a decorative [icon](../../packages/ui/src/Icon.tsx) and include it in the icon story.
+1. Add a stable ID, which is also its [link](#links), a title, initial bounds and minimums in [apps.ts](../../apps/web/src/desktop/apps.ts). Give the ID a decorative [icon](../../packages/ui/src/Icon.tsx) and include it in the icon story.
 2. Compose the view in [the host](../../apps/web/src/desktop/main.tsx). Use dynamic import for heavy optional views. Keep view-specific state in the component. Clean up timers, listeners and subscriptions on unmount. A minimized app stays mounted.
 3. Use [shared controls](DESIGN.md#shared-controls) via `@portfolio/ui`. Give reusable additions their own stories. Keep browser storage access in the host adapters.
 4. Test keyboard launch, error handling, minimize/restore, close, compact Home and Back, tiling fallback and a fresh reload. Confirm optional code stays out of the initial requests. Run `pnpm verify` and record device gaps in the PR.
@@ -134,7 +109,7 @@ The [content guide](CONTENT.md) describes the current Markdown subset. Vite vali
 
 ## Persistence
 
-The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling never writes geometry. Only guest files and open edits are cleared on a confirmed file reset. Fresh loads start with no windows or jobs.
+The guest adapter uses IndexedDB with an in-memory fallback. Preferences use `portfolio.preferences.v2`. Its theme is `auto`, `light` or `dark`. Read valid v1 theme and motion settings as floating and write v2 on the next change. Invalid records trigger a warning and fall back to valid legacy preferences or defaults. Tiling, snapping and maximizing never write geometry. A confirmed [desktop reset](DESIGN.md#reset) clears guest files, then every `portfolio.` record except the office’s. Fresh loads start with no windows or jobs, or with the one app in the [address](#links).
 
 The browser keeps these versioned records in localStorage. Each name starts with `portfolio.`.
 
@@ -144,12 +119,19 @@ The browser keeps these versioned records in localStorage. Each name starts with
 | `geometry.v1.<app>` | One app’s floating position and size |
 | `wallpaper.view.v1`, `wallpaper.options.v1` | Wallpaper style, and its time, weather, events, streets and decorations |
 | `office.view.v1`, `office.motion.v1`, `office.muted.v1` | 2D or 3D room, room motion and sound |
+| `office.guest.v1`, `office.marked.v1` | That you have continued as a guest, and that the office has pointed out what to touch |
 | `terminal.history.v1` | The most recent 100 recognized desktop commands, up to 160 characters each |
 | `terminal.discovery.v1`, `terminal.voice.v1`, `terminal.theme.v1` | Companion progress, muted voice and color theme |
 
 Session storage holds two flags, `portfolio.boot.v1` and `essa-session`, so the startup screens show once per tab. Guest files live in the `portfolio.guest-files` IndexedDB database.
 
-The desktop writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. Across tabs, the last write to a given record wins. Natural questions, drafts and transcripts stay in memory. The standalone Terminal keeps its history in memory only.
+The desktop writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. A record is read again before each use, so another tab’s change is kept: choosing a layout never undoes a theme chosen elsewhere, and open tabs follow a new preference at once. For any other record the last write wins. Leaving the page asks first while a file is saved for the session only. Natural questions, drafts and transcripts stay in memory. The standalone Terminal keeps its history in memory only.
+
+## Links
+
+`/desktop.html#app=projects` opens one app. `#app=architecture&doc=0004` opens one Architecture document. [links.ts](../../apps/web/src/desktop/links.ts) builds the full set of valid addresses from [apps.ts](../../apps/web/src/desktop/apps.ts) and [documents.ts](../../apps/web/src/desktop/documents.ts), and the desktop compares the address with that set. Any other address opens an empty desktop, and its text is never shown or run. Links hold no paths, guest text or commands. [ADR 0003](../decisions/0003-clean-desktop-persistence.md) records the decision.
+
+The address and page title follow the active window with `history.replaceState`, so they add no history entries. A refresh opens the app in the address and nothing else. A new address in an open desktop adds its app and leaves the other windows alone. On a phone, opening an app still adds the one entry that Back uses. A visitor who arrives by a link has no such entry, so Back returns to where they came from, and Home shows the launcher. If they open another app from the linked one, Back returns to the linked app first. Home clears the link, so Back then leaves from the launcher.
 
 ## Analytics
 
@@ -157,13 +139,11 @@ No analytics service is wired into the desktop. The proposed allowlist covers pa
 
 ## Architecture application
 
-The desktop loads this guide and the decision records with the Architecture window. Overview describes the running system. Window launch and Read a file trace interactions to their source. The roadmap shows the target dependencies separately.
+The desktop loads this guide and the decision records with the Architecture window. Overview opens with the system diagram and describes the running system. Window launch and Read a file trace interactions to their source. The roadmap shows the target dependencies separately.
 
-The document picker also opens the build and release workflow and the issue dependency map. Each diagram has a full-size image, a text version of its connections, and expandable, downloadable Mermaid source. The [diagrams directory](diagrams/) keeps each `.mmd` file beside its PNG export. Update the source and regenerate its PNG together when the release workflow or issue dependencies change. Both PNGs use Mermaid 11.17.2 with the shared [settings](diagrams/mermaid.json), which disable HTML labels. They were exported with Mermaid CLI 11.17.1 at double scale on white:
+The document picker also opens the system diagram on its own, the build and release workflow and the issue dependency map. Decisions lists every record. The Projects app opens Architecture on the overview or on that list. Each diagram has a full-size image, a text version of its connections, and expandable, downloadable Mermaid source. **Full screen** opens a diagram at actual size, so its labels can be read on a phone. It adds one history entry, so Back closes only the picture. **Close** and Escape go back past that entry, and a refresh or Forward that lands on it steps back to the app. **Fit** shows the whole diagram, and that is also the smallest zoom. Zooming keeps the same part in view, with the buttons or a pinch.
 
-```sh
-mmdc -c mermaid.json -b white -s 2 -w 2000 -i build-and-release.mmd -o build-and-release.png
-```
+The [diagrams directory](diagrams/) keeps each Mermaid `.mmd` file beside its SVG image. After changing a source, run `pnpm diagrams`. A new box or arrow also needs a place in the layouts in [render-diagrams.mjs](../../scripts/render-diagrams.mjs), and the command stops until it has one. A unit test fails when a source and its image differ.
 
 The app reads only solid arrows and dotted arrows with a quoted label. Keep each connection on its own line. The browser tests count the connections, so update them when a diagram gains or loses one.
 

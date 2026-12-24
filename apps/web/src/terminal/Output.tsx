@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
+import { portfolio } from '../portfolio/data';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
 import type { Mood } from './dialogue';
+import { Facts } from './Facts';
 import { home, type FileResult } from './files';
 import { Hands } from './Hands';
 import { chant, type Duel } from './hands-art';
@@ -174,8 +176,8 @@ function Help() {
         </section>
       ))}
       <p>
-        You can also ask in plain words, like “Can I see your CV?” or “What is
-        this built with?”
+        You can also ask in plain words, like “Can I see your CV?”, “Are you
+        open to work?” or “What is this built with?”
       </p>
     </div>
   );
@@ -250,14 +252,11 @@ export function CommandOutput({
             </strong>
           )}
           <span>
-            {partial === undefined ? (
-              entry.output
-            ) : (
-              <>
-                <span aria-hidden="true">{partial}</span>
-                <span className="sr-only">{entry.output}</span>
-              </>
-            )}
+            {partial !== undefined && <span aria-hidden="true">{partial}</span>}
+            {/* Stays mounted, so the live log reads the reply once. */}
+            <span className={partial === undefined ? undefined : 'sr-only'}>
+              {entry.output}
+            </span>
           </span>
           {entry.links?.map((href) => (
             <span key={href}>
@@ -306,44 +305,25 @@ export function CommandOutput({
     case 'whoami':
       return (
         <p>
-          {__PORTFOLIO__.name} · {__PORTFOLIO__.Role}{' '}
-          <PageLink href="/about/" />
+          {portfolio.name} · {portfolio.Role} <PageLink href="/about/" />
         </p>
       );
     case 'projects':
-      return (
-        <p>
-          {__PORTFOLIO__.Project} · {__PORTFOLIO__['Case study']}{' '}
-          <PageLink href="/projects/portfolio-os/" />
-        </p>
-      );
     case 'skills':
-      return (
-        <p>
-          {__PORTFOLIO__.Skills} <PageLink href="/about/" />
-        </p>
-      );
     case 'experience':
-      return (
-        <p>
-          {__PORTFOLIO__.Experience} <PageLink href="/experience/" />
-        </p>
-      );
     case 'resume':
-      return (
-        <p>
-          {__PORTFOLIO__.CV} <PageLink href="/resume/" />
-        </p>
-      );
+      return <Facts command={entry.command} PageLink={PageLink} />;
     case 'contact':
       return (
         <p>
-          No email address or availability is published here yet. For now, the
-          public way to reach Essa is GitHub:{' '}
+          No email address, phone number or availability is published here yet.
+          For now, the public way to reach Essa is GitHub:{' '}
           <a href={github} target="_blank" rel="noopener noreferrer">
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>
           </a>
+          . The rest of what is published is on the profile page:{' '}
+          <PageLink href="/about/" />
         </p>
       );
     case 'github':

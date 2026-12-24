@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="1372" viewBox="0 0 576 1372" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#192633">
+<title>Build and release workflow</title>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#192633"/></marker></defs>
+<rect width="576" height="1372" fill="#fffdf4"/>
+<g fill="none" stroke="#192633" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)">
+<path data-from="Checkout" data-to="PR" d="M142 120L142 154"/>
+<path data-from="PR" data-to="Fast" d="M142 242L142 276"/>
+<path data-from="PR" data-to="Build" d="M268 198L434 198L434 276"/>
+<path data-from="Build" data-to="Browser" d="M434 364L434 398"/>
+<path data-from="Fast" data-to="Gate" d="M142 364L142 520"/>
+<path data-from="Browser" data-to="Gate" d="M434 486L434 564L268 564"/>
+<path data-from="Gate" data-to="Review" d="M142 608L142 642"/>
+<path data-from="Review" data-to="Main" d="M142 730L142 764"/>
+<path data-from="Main" data-to="Archive" d="M142 852L142 886"/>
+<path data-from="Archive" data-to="Approval" d="M142 974L142 1008"/>
+<path data-from="Approval" data-to="Pages" d="M142 1096L142 1130"/>
+<path data-from="Pages" data-to="Smoke" d="M142 1218L142 1252"/>
+<path data-from="Archive" data-to="Pages" stroke-dasharray="5 4" d="M268 930L328 930L328 1174L268 1174"/>
+</g>
+<rect x="278" y="1021.5" width="100" height="61" fill="#fffdf4"/><text x="328" font-style="italic"><tspan x="328" y="1038.25">Approved</tspan><tspan x="328" y="1057.25">restore if</tspan><tspan x="328" y="1076.25">needed</tspan></text>
+<rect x="16" y="32" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Checkout"><tspan x="142" y="81.25">Scoped branch</tspan></text>
+<rect x="16" y="154" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="PR"><tspan x="142" y="203.25">Pull request</tspan></text>
+<rect x="16" y="276" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Fast"><tspan x="142" y="296.75">Fast checks audit</tspan><tspan x="142" y="315.75">dependencies, then run</tspan><tspan x="142" y="334.75">format, lint, types, unit</tspan><tspan x="142" y="353.75">and release tests</tspan></text>
+<rect x="308" y="276" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="434" data-node="Build"><tspan x="434" y="315.75">One production build of the</tspan><tspan x="434" y="334.75">site and Storybook</tspan></text>
+<rect x="308" y="398" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="434" data-node="Browser"><tspan x="434" y="428.25">Six browser jobs share the</tspan><tspan x="434" y="447.25">Playwright tests on that</tspan><tspan x="434" y="466.25">build</tspan></text>
+<rect x="16" y="520" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Gate"><tspan x="142" y="559.75">The check job passes only</tspan><tspan x="142" y="578.75">if every job passed</tspan></text>
+<rect x="16" y="642" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Review"><tspan x="142" y="681.75">Review the diff and test</tspan><tspan x="142" y="700.75">evidence</tspan></text>
+<rect x="16" y="764" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Main"><tspan x="142" y="813.25">Reviewed merge to main</tspan></text>
+<rect x="16" y="886" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Archive"><tspan x="142" y="916.25">Repeat the checks and</tspan><tspan x="142" y="935.25">retain the tested build</tspan><tspan x="142" y="954.25">with its SHA</tspan></text>
+<rect x="16" y="1008" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Approval"><tspan x="142" y="1047.75">Owner approves the waiting</tspan><tspan x="142" y="1066.75">release</tspan></text>
+<rect x="16" y="1130" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Pages"><tspan x="142" y="1179.25">GitHub Pages deployment</tspan></text>
+<rect x="16" y="1252" width="252" height="88" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="142" data-node="Smoke"><tspan x="142" y="1291.75">Verify every HTML page over</tspan><tspan x="142" y="1310.75">HTTPS, and the nested 404</tspan></text>
+</svg>

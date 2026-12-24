@@ -147,7 +147,9 @@ for (const view of ['3d', '2d'] as const) {
     await object(page, 'cabinet').focus();
     await facing(page, 2);
     // Without motion the room is already there when the button takes focus.
-    await expect(page.locator('#tooltip')).toHaveText('Hobby cabinet');
+    await expect(page.locator('#tooltip')).toHaveText(
+      'Hobby cabinet · Look closer',
+    );
     const [x, y] = await at(page, 'cabinet');
     await tap(page, x, y);
     await expect(page.locator('#collection')).toBeVisible();
@@ -198,7 +200,7 @@ for (const view of ['3d', '2d'] as const) {
     const door = object(page, 'door');
     await door.press('Enter');
     await expect(door).toHaveAttribute('aria-expanded', 'true');
-    await expect(door).toHaveAccessibleName('Close the door');
+    await expect(door).toHaveAccessibleName('Door · Close');
     await wait(page, 1500);
     await door.press('Enter');
     await expect(door).toHaveAttribute('aria-expanded', 'false');
@@ -269,7 +271,9 @@ test('Hammy sometimes moves to the couch and minds when it is fluffed', async ({
   await expect(body).toHaveAttribute('data-hammy-place', 'couch');
   await page.clock.fastForward(3000);
   await expect(body).toHaveAttribute('data-hamster', 'watch');
-  await expect(object(page, 'chair')).toHaveAccessibleName('Spin chair');
+  await expect(object(page, 'chair')).toHaveAccessibleName(
+    'Desk chair · Give it a spin',
+  );
   await object(page, 'couch').press('Enter');
   await expect(body).toHaveAttribute('data-hamster', 'startled');
   await page.clock.fastForward(1500);

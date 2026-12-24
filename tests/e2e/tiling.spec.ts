@@ -1,4 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+// The taskbar entry of the active app minimizes it too, under the same name.
+const minimizeButton = (page: Page, name: string) =>
+  page.locator('.desk-title').getByRole('button', { name: 'Minimize ' + name });
 test.use({ viewport: { width: 1320, height: 850 }, reducedMotion: 'reduce' });
 test('migrates legacy preferences and round-trips two windows without saving tile positions', async ({
   page,
@@ -49,11 +53,11 @@ test('migrates legacy preferences and round-trips two windows without saving til
     .toEqual(floating);
   await layout.selectOption('tiled');
   await page.reload();
-  await expect(page.getByText('No open windows')).toBeVisible();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(terminal).toBeVisible();
+  await expect(settings).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open Settings' }).click();
   await expect(layout).toHaveValue('tiled');
   await layout.selectOption('floating');
-  await page.getByRole('button', { name: 'Open Terminal' }).click();
   await expect
     .poll(async () => [
       await terminal.boundingBox(),
@@ -74,7 +78,7 @@ test('rejects invalid layout records and warns without deleting the record', asy
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Window layout')).toHaveValue('floating');
-  await expect(page.getByLabel('Theme')).toHaveValue('light');
+  await expect(page.getByLabel('Theme')).toHaveValue('auto');
   await expect(page.getByText(/Local storage failed/)).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem('portfolio.preferences.v2')),
@@ -87,7 +91,7 @@ test('falls back to the active app when minimum sizes cannot fit, then tiles aga
   await page.goto('/desktop.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Window layout').selectOption('tiled');
-  for (const name of ['Terminal', 'Profile & CV', 'Architecture']) {
+  for (const name of ['Terminal', 'Profile', 'Architecture']) {
     await page
       .getByRole('button', { name: 'Open ' + name, exact: true })
       .click();
@@ -100,7 +104,7 @@ test('falls back to the active app when minimum sizes cannot fit, then tiles aga
   ).toBeInViewport();
   await page.setViewportSize({ width: 1320, height: 850 });
   await expect(page.locator('.desk-frame:visible')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Minimize Terminal' }).click();
+  await minimizeButton(page, 'Terminal').click();
   await expect(page.locator('.desk-frame:visible')).toHaveCount(3);
   await page
     .getByRole('button', { name: 'Restore Terminal', exact: true })

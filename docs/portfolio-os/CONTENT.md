@@ -4,20 +4,87 @@
 
 ## Editing
 
-Edit [content/portfolio.md](../../content/portfolio.md). Keep one H1 name and one of each named H2 section. Use plain paragraphs. The parser rejects missing, empty, duplicate and unknown H2 sections. Other headings inside a section can become visible text. Review every line as publishable copy. React escapes the text. Keep drafts and personal data out of the public repository. All sections are public, including the temporary copy.
+Edit [content/portfolio.md](../../content/portfolio.md). It holds one `# ` name and five sections: `## Role`, `## Skills`, `## Experience`, `## CV` and `## Projects`. Review every line as publishable copy, and keep drafts and personal data out of the public repository. Comments fail the build too, because they would be public.
+
+Skills, Experience and CV can each hold one plain sentence while the real content is on its way, or the entries below. Projects always holds entries. An entry starts with `### ` and its title. `Field: value` lines come next, each on one line. A blank line ends them.
+
+```md
+## Skills
+
+### <group>
+
+- <skill>
+- <skill>
+
+## Experience
+
+### <role>
+
+Company: <company>
+Start: <YYYY-MM>
+End: <YYYY-MM or present>
+Location: <optional>
+
+- <what you did>
+- <what changed because of it>
+
+## CV
+
+File: first-last-cv.pdf
+Updated: <YYYY-MM>
+
+## Projects
+
+### <title>
+
+Slug: <lowercase-words>
+Summary: <one or two sentences on one line>
+Source: <optional https address>
+Demo: <optional https address>
+
+<notes>
+```
+
+- Jobs and projects appear in the order of the file, so put the newest first.
+- The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
+- Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
+- The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
+- Links go in `Source` and `Demo`. Bold, italics, strikethrough, code marks, tables, rules, footnotes, nested lists and links inside the text fail the build, because visitors would see the symbols.
+- A project title can’t repeat another project’s or a page name such as Terminal, Desktop or Profile, whatever the case.
+- A project page lives at `/projects/<slug>/`. Keep the slug of a published project. `portfolio-os` must stay, because Terminal and shared links use it.
+
+The build stops at the first mistake and names the section, the entry and the field, for example `portfolio.md: Experience › <role> › End › This field is missing`. React escapes the text on every surface. No guest Markdown or MDX is evaluated.
 
 | Source | Visitors see it in |
 | --- | --- |
-| Name, Role, Skills | Profile & CV, `/about/`, `whoami` and `skills` |
-| Experience | Profile & CV, `/about/`, `/experience/` and `experience` |
-| CV | Profile & CV, `/about/` and `/resume/` |
-| Project, Overview, Case study | Project explorer, `/projects/`, `/projects/portfolio-os/` and the `projects` summary |
+| Name, Role | Header and top of every static page, the profile window, `/about/` and `whoami` |
+| Skills | The profile window, `/about/` and `skills` |
+| Experience | In full in the profile window, `/experience/` and `experience`. `/about/` lists roles, companies and dates |
+| CV | The profile window, `/about/`, `/resume/` and `resume` |
+| Projects | In full in the projects window and on `/projects/<slug>/`. `/projects/` and `projects` list titles and summaries |
 
-The name and role also build each page’s description and link preview in `apps/web/build/meta.ts`. Routes and links are code-owned in `apps/web/src/portfolio/Article.tsx`. The current project has a fixed slug. Adding another project will need its own validated identifier, title, slug, publication status and technologies. No guest Markdown or MDX is evaluated.
+`apps/web/build/content.ts` checks the file. `apps/web/src/portfolio/Entries.tsx` draws jobs, skills and the CV link for all three surfaces, and `Article.tsx` arranges them.
+
+## Sample content
+
+`tests/sample/` holds a fictional person with two jobs, two skill groups, a CV file and two projects. Playwright builds it into `dist/sample/` and serves it on a port 1000 above the normal one. The published build has no setting that selects it, and a test searches the production files for its text. To look at it:
+
+```sh
+node apps/web/node_modules/vite/bin/vite.js apps/web --config tests/sample/vite.config.ts
+```
+
+## Search and shared links
+
+`apps/web/build/meta.ts` holds descriptions, the preview image, icon links, `Person` structured data for `/` and `/about/`, and the generated `sitemap.xml` and `robots.txt`. Page titles follow `<Page> · Essa Rebano`: the three app pages set their own `<title>`, and portfolio pages use the names in `pageTitles` in `Article.tsx`.
+
+`/experience/` and `/resume/` only say their content is on the way. While their section is a plain sentence, the build keeps them out of the sitemap and marks them `noindex`. Adding entries publishes them.
+
+`pnpm share-art` redraws the preview image and icons in `apps/web/public/`. After a release, paste a link into two apps and record the result on [#67](https://github.com/essarebano/essarebano.github.io/issues/67).
 
 ## Owner checklist
 
 - Supply public skills examples, roles and dates. Confirm wording, links, asset rights and what can be attributed to Essa.
 - Approve a case study covering the problem, contribution, decision and a reproducible demo.
-- Review a redacted PDF including its metadata. Only after approval add the file under `apps/web/public/`, link the actual file in the article and replace the temporary CV assertion with checks for a valid download.
+- Review a redacted PDF including its metadata. Only after approval add the file to `content/` and fill in the CV fields.
+- Update the tests that expect the temporary sentences in `tests/content/content.test.mjs`, `portfolio.spec.ts`, `meta.spec.ts` and `terminal.spec.ts`.
 - Run `pnpm verify`. Check direct links without JavaScript and both Terminal entry points. After an approved deployment verify HTTPS links and the PDF from a fresh device. Record the SHA and evidence on #8 before closing it.

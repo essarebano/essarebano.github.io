@@ -1,0 +1,29 @@
+.facts {
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.facts > li + li,
+.facts .entry + .entry {
+  margin-top: 0.6rem;
+}
+.facts h3 {
+  margin: 0;
+  color: var(--amber);
+  font-size: var(--type-m);
+}
+.facts .entry-detail {
+  color: var(--muted);
+}
+.facts .entry ul {
+  margin: 0;
+  padding-left: 2ch;
+  list-style: '- ';
+}
+.facts .standalone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

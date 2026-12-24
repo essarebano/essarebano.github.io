@@ -1,20 +1,24 @@
 import { AppNotice, Button, WindowTitle } from '@portfolio/ui';
+import { useWindowGesture } from './useWindowGesture';
 import { useWindowMotion } from './useWindowMotion';
+import { focusWindow, rememberControl, scrollWindow } from './windowFocus';
 import {
   Component,
   useRef,
   useLayoutEffect,
-  useState,
   type ReactNode,
-  type PointerEvent,
   type KeyboardEvent,
 } from 'react';
 import {
-  clampBounds,
+  edges,
+  resizeBounds,
+  shownBounds,
+  snapBounds,
   type AppManifest,
   type AppWindow,
   type Bounds,
   type Size,
+  type SnapTarget,
 } from '@portfolio/runtime';
 import type { RecoveryLink } from './apps';
 
@@ -48,7 +52,10 @@ class AppBoundary extends Component<
             </a>
           </p>
         )}
-        <p>Reloading closes all windows and clears drafts and transcripts.</p>
+        <p>
+          Reloading closes all windows but this one and clears drafts and
+          transcripts.
+        </p>
         <Button onClick={() => location.reload()}>Reload desktop</Button>
       </AppNotice>
     ) : (
@@ -57,7 +64,7 @@ class AppBoundary extends Component<
   }
 }
 
-type Operation = 'move' | 'resize';
+export type Operation = 'move' | 'resize';
 const directions = [
   ['ArrowLeft', -1, 0],
   ['ArrowRight', 1, 0],
@@ -71,17 +78,21 @@ interface FrameProps {
   area: Size;
   layer: number;
   compact: boolean;
+  keyboard: boolean;
   hasHome: boolean;
   active: boolean;
   tile?: Bounds;
   obscured: boolean;
   reduced: boolean;
+  panel?: Operation;
+  setPanel: (operation?: Operation) => void;
   source?: DOMRect;
   children: ReactNode;
-  place: (bounds: Bounds) => void;
+  place: (bounds: Bounds, exact?: boolean) => void;
   save: () => void;
   focus: () => void;
   maximize: () => void;
+  snap: (target: SnapTarget) => void;
   stop: (close: boolean) => void;
 }
 export function WindowFrame({
@@ -91,23 +102,24 @@ export function WindowFrame({
   area,
   layer,
   compact,
+  keyboard,
   hasHome,
   active,
   tile,
   obscured,
   reduced,
+  panel,
+  setPanel,
   source,
   children,
   place,
   save,
   focus,
   maximize,
+  snap,
   stop,
 }: FrameProps) {
   const { title } = manifest;
-
-  const [panel, setPanel] = useState<Operation | null>(null);
-  const bounds = clampBounds(win.bounds, manifest.minimum, area);
   // Keep the outgoing tile intact after the runtime releases its slot.
   const lastTile = useRef<Bounds | undefined>(undefined);
   useLayoutEffect(() => {
@@ -117,18 +129,12 @@ export function WindowFrame({
   const fixed = compact || Boolean(visibleTile);
   const rect =
     visibleTile ??
-    (compact || win.maximized ? { ...area, x: 0, y: 0 } : bounds);
-  const drag = useRef<{
-    id: number;
-    x: number;
-    y: number;
-    bounds: Bounds;
-    preview?: Bounds;
-  } | null>(null);
-  const suppressClick = useRef(false);
+    (compact
+      ? { ...area, x: 0, y: 0 }
+      : shownBounds(win, manifest.minimum, area));
+  const pressedWith = useRef('');
   const trigger = useRef<HTMLButtonElement | null>(null);
   const frameRef = useRef<HTMLElement>(null);
-  const [gesture, setGesture] = useState<Operation | null>(null);
   const motion = useWindowMotion(
     frameRef,
     win.id,
@@ -136,6 +142,7 @@ export function WindowFrame({
       rect,
       minimized: win.minimized,
       maximized: win.maximized,
+      snapped: win.snapped,
       compact,
       obscured,
       tiled: Boolean(visibleTile),
@@ -143,11 +150,23 @@ export function WindowFrame({
     reduced,
     source,
   );
+  const gesture = useWindowGesture(frameRef, {
+    win,
+    minimum: manifest.minimum,
+    area,
+    enabled: !fixed && !win.maximized && !win.minimized,
+    hold: motion.hold,
+    release: motion.release,
+    pickUp: () => setPanel(),
+    place,
+    snap,
+    save,
+  });
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (fixed) {
-      if (panel) setPanel(null);
+      if (panel) setPanel();
       if (
         lastFocused.current?.isConnected === false &&
         document.activeElement === document.body
@@ -158,213 +177,219 @@ export function WindowFrame({
       panelRef.current?.querySelector('button')?.focus();
     }
   }, [panel, fixed]);
+  // Only an on-screen keyboard hides what is being typed. Scrolling for any
+  // other height, such as a new taskbar, would cut off what just opened.
   useLayoutEffect(() => {
     const focused = document.activeElement;
     if (
+      keyboard &&
       focused instanceof HTMLElement &&
       focused.matches('input, textarea, select') &&
       frameRef.current?.contains(focused)
     ) {
       focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-  }, [area.height]);
+  }, [area.height, keyboard]);
 
-  function clearGesture() {
-    drag.current = null;
-    if (frameRef.current) frameRef.current.style.translate = '';
-    setGesture(null);
-  }
-  useLayoutEffect(() => {
-    if (fixed || win.maximized || win.minimized) clearGesture();
-  }, [fixed, win.maximized, win.minimized, area.width, area.height]);
   function closePanel() {
-    setPanel(null);
-    trigger.current?.focus();
-  }
-  function change(start: Bounds, op: Operation, dx: number, dy: number) {
-    place(
-      op === 'move'
-        ? { ...start, x: start.x + dx, y: start.y + dy }
-        : {
-            ...start,
-            width: Math.min(area.width - start.x, start.width + dx),
-            height: Math.min(area.height - start.y, start.height + dy),
-          },
-    );
+    setPanel();
+    if (trigger.current) trigger.current.focus();
+    else focusWindow(frameRef.current!);
+    trigger.current = null;
   }
   function step(op: Operation, dx: number, dy: number) {
-    change(bounds, op, dx * 16, dy * 16);
+    const x = dx * 16;
+    const y = dy * 16;
+    place(
+      op === 'move'
+        ? { ...rect, x: rect.x + x, y: rect.y + y }
+        : resizeBounds(rect, 'se', x, y, manifest.minimum, area),
+    );
     save();
   }
   function dismiss(close: boolean) {
-    clearGesture();
-    setPanel(null);
+    gesture.end();
+    setPanel();
     stop(close);
-  }
-  function endGesture(e: PointerEvent<HTMLButtonElement>) {
-    if (drag.current?.id !== e.pointerId) return;
-    const { preview } = drag.current;
-    clearGesture();
-    if (preview) place(preview);
-    if (suppressClick.current) save();
   }
   function handle(operation: Operation) {
     return {
       'aria-expanded': panel === operation,
       onClick(e: React.MouseEvent<HTMLButtonElement>) {
-        trigger.current = e.currentTarget;
-        if (!suppressClick.current)
-          setPanel(panel === operation ? null : operation);
-        suppressClick.current = false;
+        if (win.maximized || (e.detail > 0 && gesture.dragged.current)) return;
+        // A mouse can drag, so clicking a title only brings the window forward.
+        // Keyboards and assistive technology report no click count.
+        const adjust =
+          panel !== operation &&
+          (operation === 'resize' ||
+            e.detail === 0 ||
+            pressedWith.current !== 'mouse');
+        trigger.current = adjust ? e.currentTarget : null;
+        setPanel(adjust ? operation : undefined);
       },
-      onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-        if (e.button !== 0 || drag.current) return;
-        motion.takeControl();
-        suppressClick.current = false;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, bounds };
-      },
-      onPointerMove(e: PointerEvent<HTMLButtonElement>) {
-        const g = drag.current;
-        if (!g || g.id !== e.pointerId) return;
-        const dx = e.clientX - g.x,
-          dy = e.clientY - g.y;
-        if (!suppressClick.current && Math.max(Math.abs(dx), Math.abs(dy)) < 4)
-          return;
-        if (!suppressClick.current) {
-          suppressClick.current = true;
-          setGesture(operation);
-          setPanel(null);
-        }
-        if (operation === 'move') {
-          // Direct manipulation stays local to the compositor until release.
-          const next = clampBounds(
-            { ...g.bounds, x: g.bounds.x + dx, y: g.bounds.y + dy },
-            manifest.minimum,
-            area,
-          );
-          g.preview = next;
-          frameRef.current!.style.translate = `${next.x - g.bounds.x}px ${next.y - g.bounds.y}px`;
-        } else change(g.bounds, operation, dx, dy);
-      },
-      onPointerUp: endGesture,
-      onPointerCancel: endGesture,
-      onLostPointerCapture: endGesture,
+      ...gesture.handlers(operation === 'resize' ? 'se' : undefined),
       onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-        suppressClick.current = false;
         const d = directions.find(([key]) => key === e.key);
-        if (!d) return;
+        if (!d || win.maximized) return;
         e.preventDefault();
         step(operation, d[1], d[2]);
       },
     };
   }
+  function toggleSize() {
+    setPanel();
+    maximize();
+  }
+  const help = (
+    <span className={panel ? '' : 'sr-only'} id={win.id + '-geometry-help'}>
+      Drag, use arrow keys, or select a handle
+    </span>
+  );
+  const preview =
+    gesture.target && snapBounds(gesture.target, manifest.minimum, area);
   return (
-    <section
-      ref={frameRef}
-      id={'window-' + win.id}
-      tabIndex={-1}
-      className="desk-frame"
-      aria-label={title + ' window'}
-      onFocusCapture={(event) => {
-        lastFocused.current = event.target;
-        focus();
-      }}
-      onPointerDownCapture={focus}
-      hidden={obscured || (win.minimized && motion.phase === 'minimized')}
-      inert={win.minimized}
-      data-phase={
-        gesture === 'move'
-          ? 'moving'
-          : gesture === 'resize'
-            ? 'resizing'
-            : motion.phase
-      }
-      style={{
-        zIndex: layer,
-        left: rect.x,
-        top: rect.y,
-        width: compact ? '100%' : rect.width,
-        height: compact ? '100%' : rect.height,
-      }}
-    >
-      <WindowTitle
-        title={title}
-        active={active}
-        maximized={win.maximized}
-        move={
-          fixed
-            ? undefined
-            : {
-                'aria-describedby': win.id + '-geometry-help',
-                ...handle('move'),
-              }
-        }
-        minimize={hasHome ? undefined : () => dismiss(false)}
-        maximize={
-          fixed
-            ? undefined
-            : () => {
-                setPanel(null);
-                maximize();
-              }
-        }
-        close={() => dismiss(true)}
-      />
-      {panel && !fixed && (
+    <>
+      {preview && (
         <div
-          className="geometry-panel"
-          ref={panelRef}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              closePanel();
-            }
+          className="snap-preview"
+          aria-hidden="true"
+          style={{
+            zIndex: layer,
+            left: preview.x,
+            top: preview.y,
+            width: preview.width,
+            height: preview.height,
           }}
-          role="group"
-          aria-label={panel === 'move' ? 'Move window' : 'Resize window'}
-        >
-          {directions.map(([key, dx, dy], index) => (
-            <button key={key} onClick={() => step(panel, dx, dy)}>
-              {
-                (panel === 'move'
-                  ? ['Left', 'Right', 'Up', 'Down']
-                  : ['Narrower', 'Wider', 'Shorter', 'Taller'])[index]
-              }
-            </button>
-          ))}
-          <button onClick={closePanel}>Done</button>
-        </div>
+        />
       )}
-      <div
-        className={
-          win.id === 'terminal'
-            ? 'desk-content desk-content-terminal'
-            : 'desk-content'
-        }
+      <section
+        ref={frameRef}
+        id={'window-' + win.id}
+        tabIndex={-1}
+        className="desk-frame"
+        aria-label={title + ' window'}
+        onFocusCapture={(event) => {
+          lastFocused.current = event.target;
+          rememberControl(event.currentTarget, event.target);
+          focus();
+        }}
+        onKeyDown={(event) => scrollWindow(event, !reduced)}
+        onPointerDownCapture={(event) => {
+          pressedWith.current = event.pointerType;
+          focus();
+        }}
+        onMouseDown={(event) => {
+          if (
+            pressedWith.current !== 'mouse' ||
+            !(event.target instanceof Element) ||
+            !event.target.closest('.desk-title > :first-child, .desk-edge')
+          )
+            return;
+          // Leave the keyboard in the app, and select no text during a drag.
+          event.preventDefault();
+          focusWindow(event.currentTarget);
+        }}
+        hidden={obscured || (win.minimized && motion.phase === 'minimized')}
+        inert={win.minimized}
+        data-phase={gesture.phase ?? motion.phase}
+        style={{
+          zIndex: layer,
+          left: rect.x,
+          top: rect.y,
+          width: compact ? '100%' : rect.width,
+          height: compact ? '100%' : rect.height,
+        }}
       >
-        <AppBoundary title={title} id={win.id} recovery={recovery}>
-          {children}
-        </AppBoundary>
-      </div>
-      {!fixed && (
-        <footer className="desk-grip">
-          <span
-            className={panel ? '' : 'sr-only'}
-            id={win.id + '-geometry-help'}
+        {!hasHome && (
+          <WindowTitle
+            title={title}
+            active={active}
+            maximized={win.maximized}
+            move={
+              fixed
+                ? undefined
+                : {
+                    'aria-describedby': win.id + '-geometry-help',
+                    ...handle('move'),
+                    onDoubleClick() {
+                      if (
+                        pressedWith.current === 'mouse' &&
+                        !gesture.dragged.current
+                      )
+                        toggleSize();
+                    },
+                  }
+            }
+            minimize={() => dismiss(false)}
+            maximize={fixed ? undefined : toggleSize}
+            close={() => dismiss(true)}
+          />
+        )}
+        {panel && !fixed && (
+          <div
+            className="geometry-panel"
+            ref={panelRef}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                closePanel();
+              }
+            }}
+            role="group"
+            aria-label={panel === 'move' ? 'Move window' : 'Resize window'}
           >
-            Drag, use arrow keys, or select a handle
-          </span>
-          <button
-            aria-label={'Resize ' + title}
-            aria-describedby={win.id + '-geometry-help'}
-            disabled={win.maximized}
-            {...handle('resize')}
-          >
-            Resize
-          </button>
-        </footer>
-      )}
-    </section>
+            {directions.map(([key, dx, dy], index) => (
+              <button key={key} onClick={() => step(panel, dx, dy)}>
+                {
+                  (panel === 'move'
+                    ? ['Left', 'Right', 'Up', 'Down']
+                    : ['Narrower', 'Wider', 'Shorter', 'Taller'])[index]
+                }
+              </button>
+            ))}
+            <button onClick={closePanel}>Done</button>
+            {help}
+          </div>
+        )}
+        <div
+          className={
+            win.id === 'terminal'
+              ? 'desk-content desk-content-terminal'
+              : 'desk-content'
+          }
+        >
+          <AppBoundary title={title} id={win.id} recovery={recovery}>
+            {children}
+          </AppBoundary>
+        </div>
+        {!fixed && (
+          <>
+            {!panel && help}
+            <button
+              className="desk-grip"
+              aria-label={'Resize ' + title}
+              aria-describedby={win.id + '-geometry-help'}
+              disabled={win.maximized}
+              {...handle('resize')}
+            >
+              <svg aria-hidden="true" viewBox="0 0 12 12">
+                <path d="M10 0h2v2h-2zM5 5h2v2H5zM10 5h2v2h-2zM0 10h2v2H0zM5 10h2v2H5zM10 10h2v2h-2z" />
+              </svg>
+            </button>
+          </>
+        )}
+        {!fixed &&
+          !win.maximized &&
+          edges.map((edge) => (
+            <div
+              key={edge}
+              aria-hidden="true"
+              className="desk-edge"
+              data-edge={edge}
+              {...gesture.handlers(edge)}
+            />
+          ))}
+      </section>
+    </>
   );
 }

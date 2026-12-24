@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeControl } from './close-app';
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });
@@ -8,12 +9,19 @@ test.describe('direct Pages entry points', () => {
     for (const [route, heading] of [
       ['/about/', 'Essa Rebano'],
       ['/experience/', 'Experience'],
-      ['/projects/', 'Portfolio OS'],
+      ['/projects/', 'Projects'],
+      ['/projects/portfolio-os/', 'Portfolio OS'],
       ['/resume/', 'CV'],
     ]) {
       expect((await page.goto(route))?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-      await expect(page.locator('script,[download]')).toHaveCount(0);
+      await expect(
+        page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link'),
+      ).toHaveText(['Profile', 'Projects', 'CV', 'Desktop']);
+      // Structured data is inert; no page script runs here.
+      await expect(
+        page.locator('script:not([type="application/ld+json"]),[download]'),
+      ).toHaveCount(0);
       await expect(page.locator('main')).toHaveCSS('border-top-width', '2px');
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
         320,
@@ -27,7 +35,10 @@ test.describe('direct Pages entry points', () => {
       }
     }
     await page.getByRole('link', { name: 'Projects' }).click();
-    await page.getByRole('link', { name: 'View project notes' }).click();
+    await page
+      .getByRole('listitem')
+      .getByRole('link', { name: 'Portfolio OS' })
+      .click();
     await expect(page).toHaveURL('/projects/portfolio-os/');
     // Firefox exposes the 304 when Pages revalidates the cached document.
     expect([200, 304]).toContain((await page.reload())?.status());
@@ -47,7 +58,8 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
   await page
-    .getByRole('button', { name: 'Profile & CV', exact: true })
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name: 'Profile' })
     .press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Essa Rebano' }),
@@ -56,19 +68,22 @@ test('opens both portfolio apps with usable profile and source links', async ({
     page.getByText('A downloadable CV is not available yet.'),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: /Open profile/ }),
+    page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
   ).toHaveAttribute('target', '_blank');
-  await page.getByRole('button', { name: 'Close Profile & CV' }).click();
+  await (await closeControl(page, 'Profile')).click();
   await page
-    .getByRole('button', { name: 'Project explorer', exact: true })
+    .getByRole('navigation', { name: 'Applications' })
+    .getByRole('button', { name: 'Projects' })
     .click();
   await expect(
     page.getByText('cat /portfolio/Projects/PortfolioOS.txt'),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: /View source/ })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Source (new tab)' }),
+  ).toHaveAttribute(
     'href',
     'https://github.com/essarebano/essarebano.github.io',
   );
@@ -87,7 +102,7 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
   const save = page
     .frameLocator('#storybook-preview-iframe')
     .getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toHaveCSS('background-color', 'rgb(25, 38, 51)');
+  await expect(save).toHaveCSS('background-color', 'rgb(255, 218, 134)');
   await page.reload();
   await expect(save).toHaveCSS('min-height', '44px');
   await page.goto('/storybook/?path=/docs/controls-button--docs');
@@ -97,4 +112,158 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
       .getByRole('heading', { name: 'Button', exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Storybook opens on an introduction and shows every foundation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.goto('/storybook/');
+  await expect(page).toHaveURL(/introduction--welcome$/);
+  const preview = page.frameLocator('#storybook-preview-iframe');
+  await expect(
+    preview.getByRole('heading', { name: 'Portfolio OS' }),
+  ).toBeVisible();
+  const index = await (await page.request.get('/storybook/index.json')).json();
+  const sections = Object.values<{ title: string }>(index.entries).map(
+    ({ title }) => title.split('/')[0],
+  );
+  expect([...new Set(sections)].slice(0, 2)).toEqual([
+    'Introduction',
+    'Foundations',
+  ]);
+  for (const [story, shown] of [
+    ['foundations-colors--semantic-pairs', '--paper'],
+    ['foundations--type', '--lettering-m'],
+    ['foundations--spacing', '--space-4'],
+    ['foundations--frames', '--shadow-lifted'],
+    ['foundations--motion', '--motion-fast'],
+    ['foundations--logo-and-icons', '16-pixel grid'],
+  ]) {
+    await page.goto('/storybook/iframe.html?viewMode=story&id=' + story);
+    await expect(page.getByText(shown).first()).toBeVisible();
+    // The fonts and logo come from the site around the catalog.
+    const missing = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.images].filter((image) => !image.naturalWidth).length;
+    });
+    expect(missing).toBe(0);
+  }
+});
+
+const repository = 'https://github.com/essarebano/essarebano.github.io';
+const guide = repository + '/blob/main/docs/portfolio-os/ARCHITECTURE.md';
+
+test.describe('evidence on the project page', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+  test('links to source, architecture, decisions and Storybook', async ({
+    page,
+  }) => {
+    await page.goto('/projects/portfolio-os/');
+    await expect(
+      page.getByRole('heading', { name: 'Look under the hood' }),
+    ).toBeVisible();
+    const row = page.locator('.evidence').getByRole('link');
+    await expect(row).toHaveText([
+      'Source (new tab)',
+      'Architecture (new tab)',
+      'Decisions (new tab)',
+      'Storybook (new tab)',
+    ]);
+    expect(
+      await row.evaluateAll((links) =>
+        links.map((link) => link.getAttribute('href')),
+      ),
+    ).toEqual([
+      repository,
+      guide,
+      repository + '/tree/main/docs/decisions',
+      '/storybook/',
+    ]);
+    for (const link of await row.all())
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(
+      page.getByRole('link', { name: 'Open Architecture' }),
+    ).toHaveAttribute('href', guide);
+    expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
+      320,
+    );
+  });
+});
+
+test('the projects window opens Architecture and Decisions in place', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/desktop.html');
+  const projects = page.locator('#window-projects');
+  const architecture = page.locator('#window-architecture');
+  const open = () => page.locator('#launch-projects').click();
+  await open();
+  const row = projects.locator('.evidence');
+  await expect(
+    row.getByRole('link', { name: 'Source (new tab)' }),
+  ).toHaveAttribute('href', repository);
+  await expect(
+    row.getByRole('link', { name: 'Storybook (new tab)' }),
+  ).toHaveAttribute('href', '/storybook/');
+
+  await row.getByRole('button', { name: 'Decisions' }).click();
+  await expect(architecture).toBeFocused();
+  await expect(
+    architecture.getByRole('heading', { name: 'Decisions' }),
+  ).toBeVisible();
+  const first = architecture.getByRole('button', { name: /^ADR 0001:/ });
+  await first.press('Enter');
+  await expect(
+    architecture.getByRole('heading', { name: /^ADR 0001:/ }),
+  ).toBeFocused();
+
+  // Asking again moves the open window to the right document. A small screen
+  // hides the projects window by now, so the click goes straight to the button.
+  for (const button of [
+    row.locator('button', { hasText: 'Architecture' }),
+    projects.locator('button', { hasText: 'Open Architecture' }),
+  ]) {
+    await architecture
+      .getByRole('combobox', { name: 'Document' })
+      .selectOption('decisions');
+    await button.dispatchEvent('click');
+    await expect(
+      architecture.getByRole('heading', { name: 'How this desktop works' }),
+    ).toBeVisible();
+    await expect(architecture).toBeFocused();
+  }
+});
+
+test('the demo file adds to the project page and ends with a next step', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const sentences = (text: string) =>
+    text
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((sentence) =>
+        sentence
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]/g, '')
+          .trim(),
+      )
+      .filter((sentence) => sentence.split(' ').length > 2);
+  await page.goto('/projects/portfolio-os/');
+  const shown = sentences(await page.getByRole('main').innerText());
+  expect(shown.length).toBeGreaterThan(3);
+
+  await page.goto('/terminal.html?demo=project');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  const output = page.getByRole('log').locator('.file-output');
+  await expect(output).toContainText('engineering notes');
+  const text = await output.innerText();
+  expect(sentences(text).length).toBeGreaterThan(5);
+  expect(sentences(text).filter((one) => shown.includes(one))).toEqual([]);
+  expect(text.trim().split('\n').at(-1)).toMatch(/^Next step: /);
+  // The step it names is there.
+  await expect(
+    page.getByRole('link', { name: 'How this file is read (new tab)' }),
+  ).toBeVisible();
 });

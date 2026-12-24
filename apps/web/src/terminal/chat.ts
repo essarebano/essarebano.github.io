@@ -50,9 +50,9 @@ export const followUps: Partial<Record<string, Choice[]>> = {
     { label: 'Browse the project files', run: 'ls /portfolio/Projects' },
     go.stack,
   ],
-  skills: [go.projects, go.experience],
+  skills: [go.projects, go.experience, go.stack],
   experience: [go.skills, go.resume],
-  resume: [go.experience, go.contact],
+  resume: [go.projects, go.contact],
   contact: [go.projects, go.resume],
   github: [go.projects, go.stack],
 };
@@ -565,7 +565,7 @@ const scenes: Scene[] = [
     starters,
   ],
   [
-    /^(what can (i|you) do( here)?|what are you capable of|what do you do|how (do|does) (i use )?this( work)?|where (do|should) i start|i('m| am) (lost|new here|confused)|get(ting)? started|help me|i need help|what now|what next)$/,
+    /^(what can (i|you) do( here)?|what are you capable of|how (do|does) (i use )?this( work)?|where (do|should) i start|i('m| am) (lost|new here|confused)|get(ting)? started|help me|i need help|what now|what next)$/,
     [topics.terminal],
     [go.projects, go.stack, go.help],
   ],
@@ -699,16 +699,23 @@ const depthReply = (topic: Topic, level: number, context: Context): Reply => {
   };
 };
 
-/** Personal questions with no published answer. With the companion open, “you”
- * means the companion, so only questions that name Essa count. */
+/** Questions with no published answer. With the companion open, “you” means the
+ * companion in personal questions, but still Essa in work ones. */
 export function unpublished(input: string, companion = false): Reply | null {
   const q = normalize(input);
-  if (
-    !(companion ? /\bessa\b/ : /\b(essa|you|your)\b/).test(q) ||
-    !/\b(how old|age|live|lives|located|location|based|nationality|married|salary|rate|education|degree|university|college|graduated?|school|hobbies|birthday|relocate|visa|remote|time ?zone|languages? do(es)? (you|essa) speak)\b/.test(
-      q,
-    )
-  )
+  const you = /\b(essa|you|your)\b/.test(q);
+  const work =
+    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b/;
+  const personal =
+    /\b(how old|age|live|lives|nationality|married|hobbies|birthday|languages? do(es)? (you|essa) speak)\b/;
+  // Recruiters also type these as headings, without “you”.
+  const heading =
+    /^(what('?s| is) )?(the |your )?(expected |desired )?(salary|compensation|day rate|notice period|visa|location)( (expectations?|requirements?|sponsorship|status))?$|^((what('?s| is| are| about)|any|show me|tell me about) )?(the |your )?(academic |educational |professional |work |home |postal )?(education|degrees?|university|qualifications?|certificat(es?|ions?)|references?|referees?|testimonials?|relocation|remote work|address|age|nationality|hobbies)( please)?$/;
+  if (!(
+    heading.test(q) ||
+    (you && work.test(q)) ||
+    ((companion ? /\bessa\b/.test(q) : you) && personal.test(q))
+  ))
     return null;
   return {
     text: 'That isn’t published here, and I’d rather not guess. These pages have what is.',
@@ -760,6 +767,19 @@ export function assurance(input: string): Reply | null {
   return isQuestion(input) && (topic === 'privacy' || topic === 'quality')
     ? { text: depth[topic].lines[0], next: depth[topic].next }
     : null;
+}
+
+/** A short line, or one with flags, paths or operators, that was meant as a
+ * command. A short remark about “you” or “me” is talking to someone. */
+export function readsAsCommand(input: string) {
+  const q = normalize(input);
+  return (
+    !isQuestion(input) &&
+    /^[\w./~-]/.test(q) &&
+    (/(^|\s)(--?[a-z]|\.{0,2}\/|~|\||&&|[<>]( |$))/.test(q) ||
+      (q.split(' ').length < 3 &&
+        !/\b(i|you|your|yourself|me|my|we|us|hammy)\b/.test(q)))
+  );
 }
 
 /** A reply for the standard prompt, or null when the line reads as a command. */

@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The taskbar entry of the active app minimizes it too, under the same name.
+const minimizeButton = (page: Page, name: string) =>
+  page.locator('.desk-title').getByRole('button', { name: 'Minimize ' + name });
+
 test.use({
   viewport: { width: 1280, height: 860 },
   reducedMotion: 'no-preference',
@@ -29,17 +33,20 @@ async function pauseFrames(page: Page) {
 
 test('window motion is interruptible and never delays focus, input, or a restored session', async ({
   page,
-}) => {
+}, info) => {
+  const touch = info.project.name === 'touch';
   await pauseFrames(page);
   await desktop(page);
   await button(page, 'Terminal').press('Enter');
   const frame = page.locator('#window-terminal');
-  await expect(frame).toBeFocused();
+  const content = frame.getByRole('textbox', { name: 'Terminal command' });
+  // Focus returns to the prompt, or to the window where typing needs a tap.
+  const focused = touch ? frame : content;
+  await expect(focused).toBeFocused();
   await expect(frame).toHaveAttribute('data-phase', 'opening');
   const finish = () =>
     frame.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
   await finish();
-  const content = frame.getByRole('textbox', { name: 'Terminal command' });
   await content.fill('Retain this input');
   const controls = frame.locator('.desk-title button:last-child');
   const close = await controls.boundingBox();
@@ -55,13 +62,13 @@ test('window motion is interruptible and never delays focus, input, or a restore
   const after = await frame.boundingBox();
   expect(Math.abs(before!.width - after!.width)).toBeLessThan(1);
   await finish();
-  await button(page, 'Minimize Terminal').press('Enter');
+  await minimizeButton(page, 'Terminal').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'minimizing');
   await expect(frame).toHaveAttribute('inert', '');
   await expect(button(page, 'Terminal')).toBeFocused();
   await button(page, 'Restore Terminal').press('Enter');
   await expect(frame).toHaveAttribute('data-phase', 'restoring');
-  await expect(frame).toBeFocused();
+  await expect(focused).toBeFocused();
   await expect(content).toHaveValue('Retain this input');
   await expect
     .poll(() => frame.evaluate((el) => el.getAnimations().length))
@@ -69,13 +76,14 @@ test('window motion is interruptible and never delays focus, input, or a restore
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(frame).toHaveAttribute('data-phase', 'idle');
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
-  await button(page, 'Minimize Terminal').click();
+  await minimizeButton(page, 'Terminal').click();
   await expect(frame).toBeHidden();
 });
 
 test('moving tracks the pointer, settles at release and saves only the final position', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await desktop(page);
   await button(page, 'Settings').click();
   const frame = page.locator('#window-settings');
@@ -101,7 +109,6 @@ test('moving tracks the pointer, settles at release and saves only the final pos
   expect(await frame.boundingBox()).toEqual(moved);
   expect(JSON.parse((await stored())!).x).toBe(start.x + 120);
   await page.reload();
-  await button(page, 'Settings').click();
   await expect.poll(() => frame.boundingBox()).toEqual(moved);
 });
 
@@ -148,17 +155,20 @@ test('the local Reduce motion preference also bypasses lifecycle animations', as
 }) => {
   await desktop(page);
   await button(page, 'Settings').click();
-  await page.getByLabel('Motion').selectOption('reduce');
+  const choice = page.getByLabel('Motion');
+  await choice.selectOption('reduce');
   await button(page, 'Maximize Settings').click();
   const frame = page.locator('#window-settings');
   await expect(frame).toHaveAttribute('data-phase', 'idle');
   expect(
     await frame.evaluate((el) => el.getAnimations({ subtree: true }).length),
   ).toBe(0);
-  await button(page, 'Minimize Settings').click();
+  // Restoring returns to the control last used, so use the choice first.
+  await choice.focus();
+  await minimizeButton(page, 'Settings').click();
   await expect(frame).toBeHidden();
   await button(page, 'Restore Settings').click();
-  await expect(frame).toBeFocused();
+  await expect(choice).toBeFocused();
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
@@ -205,7 +215,7 @@ test('minimizing a tile preserves its taskbar target and resting geometry', asyn
   const tile = await frame.boundingBox();
   const icon = page.locator('#switch-settings svg');
   const target = await icon.boundingBox();
-  await button(page, 'Minimize Settings').click();
+  await minimizeButton(page, 'Settings').click();
   await expect(frame).toHaveAttribute('data-phase', 'minimized');
   await expect(frame).toBeHidden();
   expect((await icon.boundingBox())!.x).toBe(target!.x);
@@ -213,6 +223,50 @@ test('minimizing a tile preserves its taskbar target and resting geometry', asyn
   await expect(frame).toHaveAttribute('data-phase', 'idle');
   expect(await frame.boundingBox()).toEqual(tile);
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('a snap starts from where the pointer let go, and a lift does not animate', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Drives a mouse pointer.');
+  await pauseFrames(page);
+  await desktop(page);
+  await button(page, 'Settings').click();
+  const frame = page.locator('#window-settings');
+  const finish = () =>
+    frame.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+  await finish();
+  const title = button(page, 'Move Settings');
+  const grab = async () => {
+    const at = (await title.boundingBox())!;
+    await page.mouse.move(at.x + 60, at.y + 20);
+    await page.mouse.down();
+  };
+  await grab();
+  await page.mouse.move(4, 400, { steps: 4 });
+  const held = (await frame.boundingBox())!;
+  await page.mouse.up();
+  await expect(frame).toHaveAttribute('data-phase', 'snapping');
+  const released = (await frame.boundingBox())!;
+  for (const side of ['x', 'y', 'width', 'height'] as const)
+    expect(Math.abs(released[side] - held[side])).toBeLessThan(2);
+  await finish();
+  await expect(frame).toHaveAttribute('data-phase', 'idle');
+  expect((await frame.boundingBox())!.width).toBe(640);
+
+  await grab();
+  await page.mouse.move(500, 300, { steps: 4 });
+  await expect(frame).toHaveAttribute('data-phase', 'moving');
+  // The raised shadow is a CSS transition. The layout itself must not animate.
+  expect(
+    await frame.evaluate(
+      (el) =>
+        el.getAnimations().filter((a) => !(a instanceof CSSTransition)).length,
+    ),
+  ).toBe(0);
+  expect((await frame.boundingBox())!.width).toBe(420);
+  await page.mouse.up();
+  await expect(frame).toHaveAttribute('data-phase', 'idle');
 });
 
 test('a device with reduced motion says why the desktop is still and lets the visitor animate it', async ({
@@ -244,7 +298,8 @@ test('a device with reduced motion says why the desktop is still and lets the vi
   const before = await picture();
   await expect.poll(picture).not.toBe(before);
 
-  await button(page, 'Terminal').click();
+  // Settings is still open after the reload, so Terminal opens from the bar.
+  await button(page, 'Open Terminal').click();
   const terminal = page.locator('#window-terminal');
   await expect(
     terminal.getByRole('button', { name: 'Pause' }).first(),

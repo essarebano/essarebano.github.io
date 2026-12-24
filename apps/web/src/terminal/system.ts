@@ -7,7 +7,7 @@ import {
   type CommandName,
 } from '@portfolio/shell';
 import type { Choice } from './chat.ts';
-import { isQuestion } from './dialogue.ts';
+import { isQuestion, remark } from './dialogue.ts';
 import { operators, unsupported } from './request.ts';
 
 export interface Printed {
@@ -85,7 +85,7 @@ export function manual(name: string, role: string): Printed {
     return {
       output: 'No manual entry for ' + name + '.',
       error: true,
-      next: [{ label: 'See all commands', run: 'help' }],
+      next: recovery,
     };
   const command = page as CommandName;
   return {
@@ -113,6 +113,8 @@ const files: Choice = {
   run: 'tree /portfolio',
 };
 const source: Choice = { label: 'Find the source code', run: 'github' };
+/** Where to go after anything that failed without its own suggestions. */
+export const recovery = [help, files];
 
 // Habits from a real shell. Each reply says what is true here and never claims
 // to change anything on the visitor's device.
@@ -180,7 +182,7 @@ const habits: [RegExp, string, Choice[]][] = [
 ];
 export function habit(input: string): Printed | null {
   const line = input.trim().toLowerCase();
-  if (isQuestion(input)) return null;
+  if (isQuestion(input) || remark.test(line)) return null;
   if (line === 'uname' || line === 'uname -a')
     return { output: 'PortfolioOS browser, a desktop in a web page' };
   const match = habits.find(([test]) => test.test(line));

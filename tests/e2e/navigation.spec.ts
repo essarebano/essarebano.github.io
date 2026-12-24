@@ -7,9 +7,9 @@ test('opens a clean desktop through the office or directly', async ({
   for (const path of ['/', '/desktop.html']) {
     expect((await page.goto(path))?.status()).toBe(200);
     if (path === '/') {
-      await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
+      await page.getByRole('button', { name: 'Main monitor' }).press('Enter');
       await expect(page.locator('#boot')).toBeHidden();
-      await page.getByRole('link', { name: 'Log In' }).click();
+      await page.getByRole('link', { name: 'Continue as guest' }).click();
       await expect(page).toHaveURL('/desktop.html');
     }
     await expect(page.getByText('No open windows')).toBeVisible();
@@ -83,12 +83,14 @@ test.describe('with JavaScript disabled', () => {
     ).toBeVisible();
     const desktop = page.getByRole('link', { name: 'Open desktop' });
     await expect(desktop).toHaveAttribute('href', '/desktop.html');
-    await expect(
-      page.getByRole('link', { name: 'Browse projects' }),
-    ).toHaveAttribute('href', '/projects/');
-    await expect(
-      page.getByRole('link', { name: 'About Essa' }),
-    ).toHaveAttribute('href', '/about/');
+    await expect(page.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+      'href',
+      '/projects/',
+    );
+    await expect(page.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/about/',
+    );
     await expect(
       page.getByRole('link', { name: 'Open standalone Terminal' }),
     ).toHaveAttribute('href', '/terminal.html');

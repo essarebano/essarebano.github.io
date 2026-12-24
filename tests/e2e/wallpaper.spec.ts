@@ -32,6 +32,8 @@ async function chooseTheme(page: Page, theme: 'Light' | 'Dark') {
 }
 
 test.beforeEach(async ({ page }) => {
+  // The Auto theme is light at this hour.
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 10));
   await page.addInitScript(() =>
     sessionStorage.setItem('portfolio.boot.v1', 'done'),
   );
@@ -95,6 +97,17 @@ test('the wallpaper stays in 2D without a graphics card', async ({ page }) => {
   expect(scripts.filter((url) => /three|solid/.test(url))).toEqual([]);
 });
 
+test('the Auto theme starts the wallpaper in the evening at night', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/desktop.html');
+  const day = await picture(page);
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 21));
+  await page.reload();
+  expect((await picture(page)).light).toBeLessThan(day.light * 0.75);
+});
+
 test('Reduce motion holds a still picture for each theme', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
@@ -130,9 +143,7 @@ test('Settings holds an hour, an event and the weather', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
   const usual = await picture(page);
-  const open = () =>
-    page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await open();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const change = async (label: string, option: string) => {
     const before = await picture(page);
     await page.getByLabel(label).selectOption(option);
@@ -147,9 +158,9 @@ test('Settings holds an hour, an event and the weather', async ({ page }) => {
   await change('Weather', 'Rain');
   await change('Streets', 'Calm');
 
+  // A refresh keeps Settings open.
   await page.reload();
   expect((await picture(page)).light).toBeLessThan(usual.light * 0.75);
-  await open();
   await expect(page.getByLabel('Event')).toHaveValue('concert');
   await expect(page.getByLabel('Weather')).toHaveValue('rain');
 
@@ -229,7 +240,6 @@ test('a pastel gradient replaces the city and keeps day and night', async ({
 
   await page.reload();
   await expect(wallpaper).toHaveAttribute('data-view', 'gradient');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Style').selectOption('2d');
   await expect(wallpaper).toHaveAttribute('data-view', '2d');
   await expect(page.getByLabel('Weather')).toHaveCount(1);

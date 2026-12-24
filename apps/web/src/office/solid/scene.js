@@ -5,6 +5,7 @@ import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
 import { deskWork, hammyAt } from '../hamster/routine';
 import { lighting, particles } from './lighting';
+import { outlines } from './outline';
 import {
   aircon,
   breeze,
@@ -16,13 +17,24 @@ import {
   wallHanging,
 } from './lounge';
 import { cork, floor, places, wallOf } from '../layout';
-import { dragToLook, every, nearby, watchSize } from '../view';
+import {
+  dragToLook,
+  every,
+  frameRoom,
+  nearby,
+  slideRoom,
+  slideToEdge,
+  slideToward,
+  watchSize,
+} from '../view';
 
 const centre = new T.Vector3(floor.w / 2, 77 * heightScale, floor.d / 2);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
 const halfPi = Math.PI / 2,
   fullTurn = Math.PI * 2,
   quarterTurn = 420;
+// The room on screen, in art pixels and with a little air around it
+const size = { w: 685, h: 502 };
 
 // The room is drawn small, one pixel to a unit, and then enlarged to the pixels of
 // the screen. Each art pixel keeps the same size. Only its edge is blended where
@@ -124,6 +136,10 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     targetTilt = 0,
     homeYaw = 0,
     homeTilt = 0;
+  // Room units, for a phone that shows only part of the room at a time.
+  let shift = 0,
+    homeShift = 0,
+    frameSize;
   // Set while a button turns the room
   let turning = null;
   const { view: outside, walls, posts, opposite } = interior(root, state);
@@ -161,6 +177,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   opposite.getObjectByName('lamp').traverse((o) => (o.castShadow = false));
   const { update: updateLights, face: lightFar } = lighting(scene, root, state);
   const dust = particles(root, state);
+  const outline = outlines(root);
 
   // Walls between the camera and the room sink into the floor.
   const rise = { north: 1, west: 1, south: 0, east: 0 };
@@ -202,10 +219,11 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   function refresh(...objects) {
     if (state.reduceMotion) {
       // Keep the side of the room, but give up any angle in between.
-      homeYaw = yaw = quarter() * halfPi;
-      homeTilt = tilt = seconds = 0;
+      turning = null;
+      homeYaw = quarter() * halfPi;
+      homeTilt = seconds = 0;
       aim(0, 0);
-      move(zoom);
+      settle(1);
     }
     const all = !objects.length;
     if (all) {
@@ -235,6 +253,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     if (amount === 1) {
       turning = null;
       homeYaw = homeTilt = yaw = tilt = targetYaw = targetTilt = 0;
+      homeShift = shift = 0;
     }
     const orbit = 1 - amount;
     // Stay above the chair until the monitor fills the frame.
@@ -262,12 +281,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       T.MathUtils.clamp(front / 0.3, 0, 1),
     );
     if (state.reduceMotion && raise(1)) showWalls();
-    const size =
+    const span =
       height * orbit + Math.min(40 * heightScale, 72 / aspect) * amount;
-    camera.top = size / 2;
+    camera.top = span / 2;
     camera.bottom = -camera.top;
     camera.right = camera.top * aspect;
     camera.left = -camera.right;
+    const slide = (shift / Math.SQRT2) * orbit;
+    camera.left += slide;
+    camera.right += slide;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (!zoom) onViewChange?.();
@@ -277,16 +299,19 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     width = w;
     viewport = h;
     aspect = w / h;
-    const pad = h > 640 ? 112 : 60;
-    let pixels = Math.max((502 * h) / (h - pad), 685 / aspect);
     // Within reach of a whole number of screen pixels, frame the room to match.
     const screen = h * devicePixelRatio;
-    const exact = screen / Math.max(1, Math.round(screen / pixels));
-    const fits = exact >= pixels * 0.97 && exact <= pixels * 1.03;
-    if (fits) pixels = exact;
-    height = pixels / Math.SQRT2;
-    const columns = Math.round(pixels * aspect),
-      rows = Math.round(pixels);
+    let fits = false;
+    frameSize = frameRoom(w, h, size, (tall) => {
+      const exact = screen / Math.max(1, Math.round(screen / tall));
+      fits = exact >= tall * 0.97 && exact <= tall * 1.03;
+      return fits ? exact : tall;
+    });
+    const { tall, wide, spare } = frameSize;
+    shift = homeShift = T.MathUtils.clamp(homeShift, -spare, spare);
+    height = tall / Math.SQRT2;
+    const columns = Math.round(wide),
+      rows = Math.round(tall);
     enlarge.resize(
       renderer,
       columns,
@@ -294,31 +319,74 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       fits ? columns : Math.max(columns, Math.round(w * devicePixelRatio)),
       fits ? rows : Math.max(rows, Math.round(screen)),
     );
+    outline.resize(columns, rows);
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
     draw();
   }
   // Keep accessible focus targets and close-ups attached to their objects.
   root.updateMatrixWorld(true);
-  const anchors = new Map();
+  const boxes = new Map(),
+    anchors = new Map();
+  // Shadows and light reach further than the object they belong to.
+  function boxOf(object) {
+    const box = new T.Box3();
+    object.traverse((o) => {
+      if (!o.isMesh || o.material.transparent) return;
+      o.geometry.computeBoundingBox();
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    });
+    return box;
+  }
   root.traverse((object) => {
-    if (object.name && !anchors.has(object.name))
-      anchors.set(
-        object.name,
-        new T.Box3().setFromObject(object).getCenter(new T.Vector3()),
-      );
+    if (!object.name || boxes.has(object.name)) return;
+    const box = boxOf(object);
+    boxes.set(object.name, box);
+    anchors.set(object.name, box.getCenter(new T.Vector3()));
   });
   for (const [name, { x, y, z }] of Object.entries(places))
     anchors.set(name, new T.Vector3(x, y * heightScale, z));
-  anchors.set('tvNotice', new T.Vector3(235, 60 * heightScale, 19));
+  // Hammy counts as part of the chair while he sits in it.
+  const roamer = new T.Box3();
+  function boxFor(name) {
+    if (name !== 'hamster') return boxes.get(name);
+    const { spot } = hammyAt(state, performance.now());
+    if (!spot) return boxes.get('chair');
+    roamer.min.set(spot.x - 15, spot.y * heightScale, spot.z - 15);
+    roamer.max.set(spot.x + 15, (spot.y + 40) * heightScale, spot.z + 15);
+    return roamer;
+  }
+  const corner = new T.Vector3();
+  function onScreen() {
+    corner.project(camera);
+    return [((corner.x + 1) * width) / 2, ((1 - corner.y) * viewport) / 2];
+  }
   function project(name) {
-    const spot = name === 'hamster' && hammyAt(state, performance.now()).spot;
-    const v = (
-      spot
-        ? new T.Vector3(spot.x, (spot.y + 20) * heightScale, spot.z)
-        : anchors.get(name).clone()
-    ).project(camera);
-    return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
+    if (name === 'hamster') boxFor(name).getCenter(corner);
+    else corner.copy(anchors.get(name));
+    return onScreen();
+  }
+  function bounds(name) {
+    const { min, max } = boxFor(name);
+    const box = {
+      left: Infinity,
+      top: Infinity,
+      right: -Infinity,
+      bottom: -Infinity,
+    };
+    for (let i = 0; i < 8; i++) {
+      corner.set(
+        i & 1 ? max.x : min.x,
+        i & 2 ? max.y : min.y,
+        i & 4 ? max.z : min.z,
+      );
+      const [x, y] = onScreen();
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
+    }
+    return box;
   }
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
@@ -351,15 +419,21 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const hit = (x, y, reach = 2) => nearby(x, y, reach, pick);
 
   const look = dragToLook(canvas, signal, {
-    locked: () => state.reduceMotion || zoom > 0,
-    grab: () => [homeYaw, homeTilt],
-    turn([fromYaw, fromTilt], dx, dy) {
+    // A cropped room still slides under a finger with reduced motion.
+    locked: () => zoom > 0 || (state.reduceMotion && !frameSize.spare),
+    grab: () => [homeYaw, homeTilt, homeShift],
+    turn([fromYaw, fromTilt, fromShift], dx, dy) {
+      const [slid, rest] = slideRoom(fromShift, dx, frameSize);
+      homeShift = slid;
+      if (state.reduceMotion) return;
       turning = null;
-      homeYaw = fromYaw - dx * 2.2;
+      homeYaw = fromYaw - rest * 2.2;
       homeTilt = T.MathUtils.clamp(fromTilt + dy * 0.9, -0.2, 0.24);
       aim(0, 0);
     },
-    hover: (x, y) => aim(x * 0.105, y * 0.04),
+    hover(x, y) {
+      if (!state.reduceMotion) aim(x * 0.105, y * 0.04);
+    },
   });
   function aim(x, y) {
     targetYaw = homeYaw + x;
@@ -370,20 +444,23 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     homeYaw = quarters * halfPi;
     homeTilt = 0;
     aim(0, 0);
-    turning = still ? null : { yaw, tilt, start: null };
+    turning = still ? null : { yaw, tilt, shift, start: null };
     if (!still) return;
-    yaw = homeYaw;
-    tilt = 0;
-    move(zoom);
+    settle(1);
     raise(1);
     showWalls();
   }
   const quarter = () => Math.round(homeYaw / halfPi);
   const facing = () => ((quarter() % 4) + 4) % 4;
+  /** Returns whether the room turned, and did not only slide to its edge. */
   function rotate(direction) {
+    const next = slideToEdge(homeShift, direction, frameSize);
+    homeShift = next.shift;
+    if (!next.turns) return false;
     // From an angle in between, finish the turn that is already under way.
     const at = homeYaw / halfPi;
     turnTo(direction > 0 ? Math.floor(at + 1.05) : Math.ceil(at - 1.05));
+    return true;
   }
   /** Face one of the four views by the shorter way round. */
   function face(view, still) {
@@ -391,16 +468,16 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     turnTo(quarter() + (ahead === 3 ? -1 : ahead), still);
   }
   function recenter() {
+    homeShift = 0;
     turnTo(4 * Math.round(homeYaw / fullTurn));
   }
   function shows(name) {
     const wall = wallOf[name];
     return !wall || Boolean(standing[wall]);
   }
-  /** Turn an object that faces away towards the visitor. */
+  /** Turn an object that faces away towards the visitor, and slide to it. */
   function reveal(name) {
     const wall = wallOf[name];
-    if (!wall) return;
     const at = Math.PI / 4 + homeYaw;
     const seen = {
       north: Math.cos(at),
@@ -409,6 +486,26 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       east: -Math.sin(at),
     }[wall];
     if (seen < 0.2) face(wall === 'north' || wall === 'west' ? 0 : 2);
+    if (!frameSize.spare) return;
+    // Look ahead to where the object ends up after the turn.
+    const now = [yaw, tilt, shift];
+    [yaw, tilt, shift] = [homeYaw, homeTilt, homeShift];
+    move(zoom);
+    homeShift = slideToward(bounds(name), width, shift, frameSize);
+    [yaw, tilt, shift] = now;
+    move(zoom);
+  }
+  function settle(step) {
+    yaw += (targetYaw - yaw) * step;
+    tilt += (targetTilt - tilt) * step;
+    shift += (homeShift - shift) * step;
+    move(zoom);
+  }
+  function highlight(name) {
+    // Hammy may have just left the chair or returned to it.
+    swivel();
+    outline.show(name);
+    dirty = true;
   }
   // Safari can drop the graphics context of a page in the background.
   let lossTimer;
@@ -441,22 +538,21 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
     if (raise(Math.min(1, (t - previous) / 260))) showWalls();
     previous = t;
+    const difference =
+      Math.abs(targetYaw - yaw) +
+      Math.abs(targetTilt - tilt) +
+      Math.abs(homeShift - shift) / 200;
+    if (turning) {
+      turning.start ??= t;
+      const p = Math.min(1, (t - turning.start) / quarterTurn);
+      const eased = p * p * (3 - 2 * p);
+      yaw = T.MathUtils.lerp(turning.yaw, targetYaw, eased);
+      tilt = T.MathUtils.lerp(turning.tilt, targetTilt, eased);
+      shift = T.MathUtils.lerp(turning.shift, homeShift, eased);
+      if (p === 1) turning = null;
+      move(zoom);
+    } else if (difference > 0.0005) settle(state.reduceMotion ? 1 : blend);
     if (!state.reduceMotion) {
-      const difference =
-        Math.abs(targetYaw - yaw) + Math.abs(targetTilt - tilt);
-      if (turning) {
-        turning.start ??= t;
-        const p = Math.min(1, (t - turning.start) / quarterTurn);
-        const eased = p * p * (3 - 2 * p);
-        yaw = T.MathUtils.lerp(turning.yaw, targetYaw, eased);
-        tilt = T.MathUtils.lerp(turning.tilt, targetTilt, eased);
-        if (p === 1) turning = null;
-        move(zoom);
-      } else if (difference > 0.0005) {
-        yaw += (targetYaw - yaw) * blend;
-        tilt += (targetTilt - tilt) * blend;
-        move(zoom);
-      }
       // Follow every frame of a push, then ease off as the hamster settles.
       const waking = wakingDue(t);
       const dozing = hammyAt(state, performance.now()).mood === 'asleep';
@@ -513,6 +609,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     canvas,
     move,
     project,
+    bounds,
     boardPoint,
     onOrbit(callback) {
       onViewChange = callback;
@@ -527,6 +624,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     facing,
     shows,
     reveal,
+    highlight,
     dispose,
     solid: true,
   };

@@ -46,17 +46,34 @@ import {
 } from './hamster/mood';
 import { deskWork, hammyAt } from './hamster/routine';
 import { effects, marks } from './effects';
+import {
+  dragToLook,
+  every,
+  frameRoom,
+  nearby,
+  slideRoom,
+  slideToEdge,
+  slideToward,
+  watchSize,
+} from './view';
+import { traceSprite } from './trace';
 import * as lounge from './lounge';
 import { fanPose } from './cooling';
 import { across, fluff, places, swing, wallOf } from './layout';
-import { dragToLook, every, nearby, watchSize } from './view';
+
+// The drawing with a little air around it
+const size = { w: W * 1.02, h: H - 8 };
 
 // The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
 export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const canvas = document.createElement('canvas');
   const gl =
     view === '3d' &&
-    canvas.getContext('webgl2', { alpha: true, antialias: false });
+    canvas.getContext('webgl2', {
+      alpha: true,
+      antialias: false,
+      stencil: true,
+    });
   parent.append(canvas);
   if (gl) return createDiorama(parent, state, canvas, gl, onLost);
   const disposal = new AbortController(),
@@ -99,6 +116,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       side: building,
       left: -left,
       top: 0,
+      box: null,
     };
     let cropped = false;
     function paint() {
@@ -142,6 +160,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
           plane.visible = false;
           return;
         }
+        item.box = {
+          left: l - left,
+          top: t,
+          right: r + 1 - left,
+          bottom: b + 1,
+        };
         // The chair's shadow is narrower if it is first drawn in the air.
         const pad = name === 'chair' ? 20 : 10;
         l = Math.max(l - pad, 0);
@@ -383,11 +407,17 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const sortLayers = () =>
     layers.sort((a, b) => a.plane.position.z - b.plane.position.z);
   function restChair() {
+    paintChair();
+    // Trace a new expression, but not every breath or step of a spin.
+    retrace('chair');
+  }
+  function paintChair() {
     const doing = plush();
     const { behind, seated, roaming, front } = casts[side];
     seated.paint();
     arrange(doing);
     if (doing.spot) roaming.paint();
+    retrace('hamster');
     if (state.work && !side) mouseLayer.paint();
     behind.plane.visible = !state.reduceMotion && doing.mood !== 'asleep';
     front.plane.visible = !state.reduceMotion;
@@ -499,6 +529,9 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     targetY = 0;
   let homeX = 0,
     homeY = 0,
+    shift = 0,
+    homeShift = 0,
+    frameSize,
     width,
     viewport,
     onViewChange;
@@ -508,14 +541,20 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   }
   sortLayers();
   const look = dragToLook(canvas, signal, {
-    locked: () => state.reduceMotion || zoom > 0,
-    grab: () => [homeX, homeY],
-    turn([fromX, fromY], dx, dy) {
-      homeX = T.MathUtils.clamp(fromX + dx * 4, -1.5, 1.5);
+    // A cropped room still slides under a finger with reduced motion.
+    locked: () => zoom > 0 || (state.reduceMotion && !frameSize.spare),
+    grab: () => [homeX, homeY, homeShift],
+    turn([fromX, fromY, fromShift], dx, dy) {
+      const [slid, rest] = slideRoom(fromShift, dx, frameSize);
+      homeShift = slid;
+      if (state.reduceMotion) return;
+      homeX = T.MathUtils.clamp(fromX + rest * 4, -1.5, 1.5);
       homeY = T.MathUtils.clamp(fromY - dy * 4, -1.5, 1.5);
       aim(0, 0);
     },
-    hover: aim,
+    hover(x, y) {
+      if (!state.reduceMotion) aim(x, y);
+    },
   });
   // Hovering only shifts the depth. A longer drag also slides the room along.
   const slide = (pan) => Math.sign(pan) * Math.max(0, Math.abs(pan) - 0.5) * 30;
@@ -525,6 +564,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   }
   function recenter() {
     level();
+    homeShift = 0;
     turnTo(0);
   }
   /** Show the desk side or the far side. */
@@ -547,30 +587,51 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     layers.find((layer) => layer.name === name && layer.side === side);
   function shows(name) {
     const wall = wallOf[name];
-    return !wall || (wall === 'east' || wall === 'south') === Boolean(side);
+    return (
+      Boolean(drawn(name)) &&
+      (!wall || (wall === 'east' || wall === 'south') === Boolean(side))
+    );
+  }
+  /** Returns whether the other side came round, and not only this side's edge. */
+  function rotate(direction) {
+    const next = slideToEdge(homeShift, direction, frameSize);
+    homeShift = next.shift;
+    if (next.turns) turnTo(1 - side);
+    return next.turns;
   }
   function reveal(name) {
-    if (!shows(name) || !drawn(name)) turnTo(1 - side);
+    if (!shows(name)) turnTo(1 - side);
+    homeShift = slideToward(bounds(name), width, shift, frameSize);
+  }
+  function settle(step) {
+    panX += (targetX - panX) * step;
+    panY += (targetY - panY) * step;
+    shift += (homeShift - shift) * step;
+    move(zoom);
   }
   function resize(w, h) {
     width = w;
     viewport = h;
     aspect = w / h;
-    const pad = h > 640 ? 112 : 60;
-    viewHeight = Math.max(((H - 8) * h) / (h - pad), (W / aspect) * 1.02);
     // Give each art pixel the same size. Close to a whole number of screen
     // pixels, frame the room to match it exactly. Otherwise enlarge the art by a
     // whole number and let the browser reduce it smoothly.
     const screen = h * devicePixelRatio;
-    const exact = Math.max(1, Math.round(screen / viewHeight));
-    const fits =
-      screen / exact >= Math.max(viewHeight * 0.96, W / aspect) &&
-      screen / exact <= viewHeight * 1.05;
-    if (fits) viewHeight = screen / exact;
+    let fits = false;
+    frameSize = frameRoom(w, h, size, (tall) => {
+      const exact = screen / Math.max(1, Math.round(screen / tall));
+      fits =
+        exact >= Math.max(tall * 0.96, Math.min(W / aspect, tall)) &&
+        exact <= tall * 1.05;
+      return fits ? exact : tall;
+    });
+    const { tall, wide, spare } = frameSize;
+    shift = homeShift = T.MathUtils.clamp(homeShift, -spare, spare);
+    viewHeight = tall;
     const enlarge = fits
       ? 1
       : Math.min(4, Math.max(1, Math.ceil(screen / viewHeight)));
-    art.width = Math.round(viewHeight * aspect);
+    art.width = Math.round(wide);
     art.height = Math.round(viewHeight);
     canvas.width = art.width * enlarge;
     canvas.height = art.height * enlarge;
@@ -591,7 +652,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     camera.left = (-height * aspect) / 2;
     camera.right = -camera.left;
     camera.position.set(
-      (screen.x + left - W / 2) * zoom - slide(panX) * (1 - zoom),
+      (screen.x + left - W / 2) * zoom + (shift - slide(panX)) * (1 - zoom),
       4 + (H / 2 - screen.y - 4) * zoom - slide(panY) * (1 - zoom),
       600,
     );
@@ -624,8 +685,53 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       const p = side ? across(place) : place;
       [x, y] = P(p.x, p.y, p.z);
     }
-    const z = name === 'tvNotice' ? 32.2 : (drawn(name)?.plane.position.z ?? 0);
+    const z = drawn(name)?.plane.position.z ?? 0;
     return projectLayer(x, y, z);
+  }
+  function bounds(name) {
+    const spot = name === 'hamster' && plush().spot;
+    if (spot) {
+      const { x, y, z } = side ? across(spot) : spot;
+      const [u, v] = P(x, y, z);
+      const depth = casts[side].roaming.plane.position.z;
+      const [l, t] = projectLayer(u - 20, v - 44, depth),
+        [r, b] = projectLayer(u + 20, v, depth);
+      return { left: l, top: t, right: r, bottom: b };
+    }
+    // Hammy counts as part of the chair while he sits in it.
+    const item = name === 'hamster' ? drawn('chair') : drawn(name);
+    // Morning coffee has no artwork before its first morning, and an object of
+    // the other side has none here.
+    if (!item?.box) {
+      const [x, y] = project(name, ...mug);
+      return { left: x, top: y, right: x, bottom: y };
+    }
+    const { box, plane } = item;
+    const [l, t] = projectLayer(box.left, box.top, plane.position.z),
+      [r, b] = projectLayer(box.right, box.bottom, plane.position.z);
+    return { left: l, top: t, right: r, bottom: b };
+  }
+  // Trace the sprite once. Later frames only copy the tracing.
+  const tracing = document.createElement('canvas').getContext('2d');
+  let marked,
+    traced = false;
+  function highlight(name) {
+    marked = name;
+    traced = false;
+    dirty = true;
+  }
+  function retrace(...names) {
+    if (!names.length || names.includes(marked)) traced = false;
+  }
+  function drawOutline(ctx) {
+    const item = marked && drawn(marked);
+    if (!item?.plane.visible) return;
+    // A chair in motion leaves its outline behind.
+    if (marked === 'chair' && state.motion && !state.reduceMotion) return;
+    if (!traced) traceSprite(item.ctx, tracing);
+    traced = true;
+    placeLayer(ctx, item);
+    ctx.drawImage(tracing.canvas, item.left, item.top);
   }
   function boardPoint(x, y) {
     const [cx, cy] = project('board', ...corkCenter);
@@ -672,6 +778,11 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         layer.paint();
     }
     dust.plane.visible = state.lights && !state.reduceMotion;
+    if (state.reduceMotion && frameSize) {
+      level();
+      settle(1);
+    }
+    retrace(...objects);
     dirty = true;
   }
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
@@ -681,24 +792,28 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     ctx.resetTransform();
     ctx.clearRect(0, 0, art.width, art.height);
     ctx.imageSmoothingEnabled = false;
-    for (const { plane, ctx: source, left, top, side: on } of layers) {
-      if (!plane.visible || on !== side) continue;
-      plane.material.map.updateMatrix();
-      const [x, y] = projectLayer(0, 0, plane.position.z);
-      const scale = art.height / (camera.top * 2);
-      ctx.setTransform(
-        scale,
-        zoom * zoom * scale * 0.5,
-        0,
-        scale,
-        (x * art.width) / width,
-        (y * art.height) / viewport,
-      );
-      ctx.drawImage(source.canvas, left, top);
+    for (const layer of layers) {
+      if (!layer.plane.visible || layer.side !== side) continue;
+      layer.plane.material.map.updateMatrix();
+      placeLayer(ctx, layer);
+      ctx.drawImage(layer.ctx.canvas, layer.left, layer.top);
     }
+    drawOutline(ctx);
     fallback.clearRect(0, 0, canvas.width, canvas.height);
     fallback.imageSmoothingEnabled = false;
     fallback.drawImage(art, 0, 0, canvas.width, canvas.height);
+  }
+  function placeLayer(ctx, { plane }) {
+    const [x, y] = projectLayer(0, 0, plane.position.z);
+    const scale = art.height / (camera.top * 2);
+    ctx.setTransform(
+      scale,
+      zoom * zoom * scale * 0.5,
+      0,
+      scale,
+      (x * art.width) / width,
+      (y * art.height) / viewport,
+    );
   }
   const wakingDue = every(1000 / 24),
     dozingDue = every(1000 / 8),
@@ -712,6 +827,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   function follow(layer, busy) {
     if (busy || moving.has(layer)) {
       layer.paint();
+      if (layer.name) retrace(layer.name);
       dirty = true;
     }
     if (busy) moving.add(layer);
@@ -725,7 +841,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const dozing = plush().mood === 'asleep';
     const waking = wakingDue(t),
       breathing = dozingDue(t);
-    if (state.motion || (dozing ? breathing : waking)) restChair();
+    if (state.motion || (dozing ? breathing : waking)) paintChair();
     if (waking) {
       const now = performance.now();
       const { running } = state.cooling;
@@ -769,20 +885,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     if (parent.hidden || document.hidden) return;
     const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
     previous = t;
-    if (state.reduceMotion) {
-      if (panX || panY || targetX || targetY) {
-        level();
-        panX = panY = 0;
-        move(zoom);
-      }
-    } else {
-      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > 0.005) {
-        panX += (targetX - panX) * blend;
-        panY += (targetY - panY) * blend;
-        move(zoom);
-      }
-      animate(t);
-    }
+    const difference =
+      Math.abs(targetX - panX) +
+      Math.abs(targetY - panY) +
+      Math.abs(homeShift - shift) / 20;
+    if (difference > 0.005) settle(state.reduceMotion ? 1 : blend);
+    if (!state.reduceMotion) animate(t);
     if (dirty) {
       render();
       dirty = false;
@@ -802,15 +910,17 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     refreshClock,
     hit,
     project,
+    bounds,
     boardPoint,
     canvas,
     restChair,
     recenter,
-    rotate: () => turnTo(1 - side),
+    rotate,
     face,
     facing,
     shows,
     reveal,
+    highlight,
     dispose,
     onOrbit(callback) {
       onViewChange = callback;

@@ -11,6 +11,7 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 - Land is green, the name is red, and gold marks city lights and the cursor after the name. The name appears twice around the equator, so part of it always faces the visitor. A clear edge keeps red letters off green land.
 - The sun follows the visitor’s local clock. The night side dims and its cities light up. Each letter typed lights a few more.
 - `banner` prints another globe and the earlier one stops. `exit` switches everything off except the gold cursor, the light the [postcard](#navigation) mentions.
+- The greeting stands beside the globe at every width. In a narrow window the globe takes two fifths of the width, **Pause** sits below the greeting and the rest follows underneath, so a phone shows the greeting and the prompt together.
 - Motion that lasts needs a pause control under [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), so the globe has **Pause** and **Spin**. It also rests when it is scrolled away, the page is hidden or its window is not active. Reduced motion shows a still globe with the name in front. Screen readers skip it and read the welcome text.
 
 `globe.ts` returns each frame as rows of text with a role such as `land` or `name`, and the theme supplies the colors. `world.ts` holds the coastlines on a 3° grid, made from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
@@ -46,7 +47,9 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys.
+Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves very little height, the choices and the prompt’s name step aside so the end of the last reply stays above the prompt, and Hammy shows only his buttons. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
+
+The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
 `theme` lists Dracula, Nord, Gruvbox, Phosphor and Paper. A unit test keeps their text at a contrast of 4.5:1 or better.
 
@@ -54,14 +57,17 @@ Known commands turn green as you type. A failed command shows its status beside 
 
 | Say | Standard prompt | With Hammy open |
 | --- | --- | --- |
-| “Can I see your CV?”, “Are you open to work?” | Runs the matching command with a link. If something isn’t published, it says so. | Same answer |
+| “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
+| “expected salary”, “where are you based”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | His own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
-Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command. A longer line gets a conversational answer. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+
+Work, contact and CV questions run a command in both modes. No email address or phone number is published, so `contact` says that and links to GitHub and the profile page. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
 ## Navigation
 
@@ -70,7 +76,7 @@ Commands always win over conversation, so `clear` works in the middle of a riddl
 - Use `help` for the catalog. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
 - Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. `ls` accepts `-a` for dotfiles and `-l` for type, access and size. File operations run in submission order. Text stays inert in the transcript.
-- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. The launcher and taskbar hide File explorer and Text editor. Use Terminal to navigate the files.
+- The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. File explorer and Text editor use the same files, so `cat` reads what the editor saved.
 
 <details>
 <summary>Discovery walkthrough for reviewers (spoilers)</summary>

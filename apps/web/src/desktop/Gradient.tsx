@@ -1,5 +1,4 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import type { Preferences } from './storage';
 import { heldHour, progressAt, progressBy, quiet } from './wallpaper/calendar';
 import { gradientAt, paintOf } from './wallpaper/gradient';
 import { isHeld, type WallpaperOptions } from './wallpaper/options';
@@ -15,7 +14,7 @@ export function Gradient({
   covered,
   last,
 }: {
-  theme: Preferences['theme'];
+  theme: 'light' | 'dark';
   options: WallpaperOptions;
   reduced: boolean;
   covered: boolean;
@@ -39,7 +38,7 @@ export function Gradient({
           ? progressAt(heldHour(time, quiet))
           : last.current!;
     let painted = '';
-    /** Moves the colors toward this hour, or all the way */
+    /** Moves the colors toward this hour. Returns whether they are there. */
     const paint = (share: number) => {
       const goal = gradientAt(hourAt(now()));
       const from = shown.current ?? goal;
@@ -47,6 +46,11 @@ export function Gradient({
       const next = paintOf(shown.current);
       if (next !== painted) element.current!.style.backgroundImage = next;
       painted = next;
+      return goal.every((color, i) =>
+        color.every(
+          (channel, j) => Math.abs(channel - shown.current![i][j]) < 0.5,
+        ),
+      );
     };
     paint(shown.current && !reduced && !covered ? 0 : 1);
     if (reduced || covered) {
@@ -66,7 +70,9 @@ export function Gradient({
           (last.current! + (seconds * parts.length) / (+minutes * 60)) %
           parts.length;
       // A jump to another hour takes about a second.
-      paint(1 - Math.exp(-seconds * 3.5));
+      const there = paint(1 - Math.exp(-seconds * 3.5));
+      // A held hour needs no more frames.
+      if (there && isHeld(options)) cancelAnimationFrame(request);
     });
     return () => cancelAnimationFrame(request);
   }, [theme, options, reduced, covered, last]);

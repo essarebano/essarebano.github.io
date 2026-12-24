@@ -31,6 +31,14 @@ async function pauseOfficeClock(page: Page) {
   await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
 }
 
+/**
+ * Move a paused clock on with 20 pictures a second. runFor draws all 60, which
+ * takes too long for the 3D room without a GPU.
+ */
+async function pass(page: Page, time: number) {
+  for (let at = 0; at < time; at += 50) await page.clock.fastForward(50);
+}
+
 for (const [device, x, y] of [
   ['monitor', 132, 130],
   ['button', 0, 0],
@@ -53,19 +61,19 @@ for (const [device, x, y] of [
       await expect(page.locator('#skip')).toBeHidden();
       await page.clock.fastForward(180);
       await interact(page, x, y);
-      await page.clock.resume();
+      // Stop inside the short boot screen.
+      await pass(page, 1100);
     } else await page.locator('#enter').click();
     const skip = page.getByRole('button', { name: 'Skip startup' });
-    if (device === 'button') {
-      await skip.press('Enter');
-      await page.clock.resume();
-    } else
+    if (device === 'button') await skip.press('Enter');
+    else
       await expect(
         page.getByRole('img', { name: 'Steaming sweet potato' }),
       ).toBeVisible();
+    await page.clock.resume();
     await expect(page.getByRole('heading', { name: 'Guest' })).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Log In' }).click();
+    await page.getByRole('link', { name: 'Continue as guest' }).click();
     await expect(page).toHaveURL('/desktop.html');
     await expect(skip).toHaveCount(0);
     await page.getByRole('button', { name: 'Terminal', exact: true }).click();
@@ -82,8 +90,10 @@ test('return to the room and start the main monitor with the keyboard', async ({
   await page.goto('/');
   await page.locator('#enter').click();
   await page.getByRole('button', { name: 'Back to office' }).click();
-  await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
-  await expect(page.getByRole('link', { name: 'Log In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Main monitor' }).press('Enter');
+  await expect(
+    page.getByRole('link', { name: 'Continue as guest' }),
+  ).toBeVisible();
 });
 
 test('blocked audio cannot prevent startup', async ({ page }) => {
@@ -98,9 +108,11 @@ test('blocked audio cannot prevent startup', async ({ page }) => {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Play music' }).press('Enter');
-  await expect(page.locator('#toast')).toHaveText('Audio unavailable');
-  await page.getByRole('button', { name: 'Start monitor' }).press('Enter');
-  await page.getByRole('link', { name: 'Log In' }).click();
+  await expect(page.locator('#toast')).toHaveText(
+    'Headphones · Audio unavailable',
+  );
+  await page.getByRole('button', { name: 'Main monitor' }).press('Enter');
+  await page.getByRole('link', { name: 'Continue as guest' }).click();
   await expect(
     page.getByRole('navigation', { name: 'Applications' }),
   ).toBeVisible();
@@ -126,6 +138,8 @@ test('office follows stored motion preference and changes during startup', async
   );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
+  // Reloading keeps the visitor at login.
+  await page.getByRole('button', { name: 'Back to office' }).click();
   await page.locator('#enter').click();
   await expect(page.locator('#skip')).toBeHidden();
   await expect(page.locator('#loginButton')).toBeVisible();
@@ -151,35 +165,40 @@ test('explores the office without leaving the room', async ({ page }) => {
   await page.goto('/');
   const use = (name: string) =>
     page.getByRole('button', { name, exact: true }).press('Enter');
-  await use('Explore corkboard');
+  const board = page.locator('[data-object=board]');
+  const close = page.getByRole('button', { name: 'Close note' });
+  await use('Corkboard · Read a note');
   await expect(page.locator('#detail')).toContainText('Weekend list');
   await expect(page.locator('#tooltip')).toBeHidden();
-  await use('Explore corkboard');
+  await expect(close).toBeFocused();
+  await close.press('Enter');
+  await expect(board).toBeFocused();
+  await use('Corkboard · Read a note');
   await expect(page.locator('#detail canvas')).toBeVisible();
-  await expect(page.locator('[data-object=board]')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#detail')).toBeHidden();
+  await expect(board).toBeFocused();
   await use('Room settings');
   await page.getByRole('button', { name: 'Morning', exact: true }).click();
-  await use('Monitor lamp');
+  await use('Monitor lamp · On');
   await use('Room settings');
   const lamp = page.locator('#barLight');
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
   await lamp.click();
   await expect(lamp).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
-  await use('Sip coffee');
-  await expect(page.locator('#toast')).toContainText('coffee');
-  await use('Sip coffee');
-  await use('Sip coffee');
-  await expect(page.locator('#tooltip')).toHaveText('Refill coffee');
-  await use('Refill coffee');
-  await expect(page.locator('#tooltip')).toHaveText('Sip coffee');
-  await use('Play music');
+  await use('Coffee · Take a sip');
+  await expect(page.locator('#toast')).toHaveText('Coffee · A warm sip ♡');
+  await use('Coffee · Take a sip');
+  await use('Coffee · Take a sip');
+  await expect(page.locator('#tooltip')).toHaveText('Coffee · Refill');
+  await use('Coffee · Refill');
+  await expect(page.locator('#tooltip')).toHaveText('Coffee · Take a sip');
+  await use('Headphones · Play music · Turns sound on');
   await expect(page.locator('#toast')).toContainText('After Hours');
-  await expect(page.locator('#tooltip')).toHaveText('Pause music');
-  await use('Pause music');
-  await expect(page.locator('#tooltip')).toHaveText('Play music');
+  await expect(page.locator('#tooltip')).toHaveText('Headphones · Pause music');
+  await use('Headphones · Pause music');
+  await expect(page.locator('#tooltip')).toHaveText('Headphones · Play music');
   await expect(page).toHaveURL('/');
 });
 
@@ -199,7 +218,7 @@ test('login still skips the second boot with storage disabled', async ({
   await page.locator('#enter').click();
   await page.locator('#skip').press('Enter');
   await page.clock.resume();
-  await page.getByRole('link', { name: 'Log In' }).click();
+  await page.getByRole('link', { name: 'Continue as guest' }).click();
   await expect(page).toHaveURL('/desktop.html#office');
   await expect(page.getByRole('button', { name: 'Skip startup' })).toHaveCount(
     0,
@@ -224,7 +243,7 @@ test('the TV and coffee follow local time without resetting evening choices at n
   await expect(coffee).toBeVisible();
   const morning = await sky();
   for (let i = 0; i < 3; i++) await interact(page, 231, 151);
-  await expect(coffee).toHaveAccessibleName('Refill coffee');
+  await expect(coffee).toHaveAccessibleName('Coffee · Refill');
   await page.clock.fastForward(4 * 3600000);
   await expect(body).toHaveAttribute('data-activity', 'meeting');
   const afternoon = await sky();
@@ -250,7 +269,7 @@ test('the TV and coffee follow local time without resetting evening choices at n
   await expect(coffee).toBeHidden();
   await page.clock.fastForward(8 * 3600000);
   await expect(coffee).toBeVisible();
-  await expect(coffee).toHaveAccessibleName('Sip coffee');
+  await expect(coffee).toHaveAccessibleName('Coffee · Take a sip');
   await expect(body).toHaveAttribute('data-tv', 'news');
 });
 
@@ -327,6 +346,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
       );
       start.call(this, when);
     };
+    localStorage.setItem('portfolio.office.muted.v1', 'false');
   });
   await page.goto('/');
   await page
@@ -352,7 +372,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await page.clock.fastForward(1600);
   // With the seat in the air the same hotspot is now above the desk.
   await page.mouse.move(...point(page, 252, 121));
-  await expect(page.locator('#tooltip')).toContainText('Spin chair');
+  await expect(page.locator('#tooltip')).toContainText('Desk chair');
   await page.clock.fastForward(1999);
   await hamster('braced');
   await page.clock.fastForward(1);
@@ -409,7 +429,6 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   await mood('watch');
   await expect(body).toHaveAttribute('data-hammy-place', 'chair');
   await expect(hammy).toBeHidden();
-  await expect(chair).toHaveAccessibleName('Spin chair with Hammy');
   await tv.press('Enter');
   await mood('wow');
   await page.clock.fastForward(1300);
@@ -421,8 +440,7 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   // He leaves the chair at five and has his own control in the room.
   await page.clock.fastForward(60000);
   await expect(body).toHaveAttribute('data-hammy-place', 'floor');
-  await expect(chair).toHaveAccessibleName('Spin chair');
-  await expect(hammy).toHaveAccessibleName('Say hi to Hammy');
+  await expect(hammy).toHaveAccessibleName('Hammy · Say hi');
   await page.locator('[data-mode=night]').evaluate((el) => {
     (el as HTMLButtonElement).click();
   });
@@ -441,7 +459,7 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   await page.clock.fastForward(1600);
   await hammy.press('Enter');
   await mood('startled');
-  await expect(page.locator('#toast')).toContainText('Hammy freezes');
+  await expect(page.locator('#toast')).toHaveText('Hammy · He freezes!');
   await page.clock.fastForward(1500);
   await expect(body).toHaveAttribute('data-hamster', /run|sniff|groom/);
   await chair.press('Enter');
@@ -552,12 +570,15 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   await expect(page.locator('#detail')).toContainText('A little reminder');
   await interact(page, 500, 217);
   await expect(page.locator('#detail.calendar canvas')).toBeVisible();
+  await page.keyboard.press('Escape');
   await interact(page, 432, 151);
   await expect(page.locator('#detail.clock canvas')).toBeVisible();
   await interact(page, 132, 130);
   await expect(page.locator('#login')).toBeHidden();
   await interact(page, 132, 130);
-  await expect(page.getByRole('link', { name: 'Log In' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Continue as guest' }),
+  ).toBeVisible();
 });
 
 test('the TV cycles through broadcasts and only includes the game with power', async ({
@@ -579,10 +600,10 @@ test('the TV cycles through broadcasts and only includes the game with power', a
   }
   await power();
   await expect(deck).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#tvNotice')).toHaveText('Game console is on');
+  await expect(page.locator('#toast')).toHaveText('Steam Deck · On');
   await channel('news');
   await page.clock.fastForward(3000);
-  await expect(page.locator('#tvNotice')).toBeHidden();
+  await expect(page.locator('#toast')).toBeEmpty();
   for (const value of ['reality', 'series', 'movie', 'game', 'news']) {
     await tv();
     await channel(value);
@@ -630,14 +651,14 @@ for (const view of ['2d', '3d'])
     await button('Resume').press('Enter');
     // The other lanes are open, so the race goes on past several cars.
     await page.keyboard.press('ArrowLeft');
-    await page.clock.runFor(4000);
+    await pass(page, 4000);
     await expect(button('Pause')).toBeVisible();
     expect(await score()).toBeGreaterThan(early);
     if (test.info().project.name === 'touch') await button('Move right').tap();
     else await button('Move right').click();
     await page.keyboard.press('d');
     for (let i = 0; i < 10 && (await button('Pause').isVisible()); i++)
-      await page.clock.runFor(400);
+      await pass(page, 400);
     const end = await score();
     await expect(status).toHaveText(`Game over. You scored ${end}.`);
     await button('Play again').press('Enter');
@@ -664,6 +685,8 @@ test('desk screens sleep after 30 seconds and wake together without starting log
   await page.clock.fastForward(29999);
   await screens('awake');
   await interact(page, 147, 266);
+  // The open bag's note lies over the laptop until it is dismissed.
+  await page.keyboard.press('Escape');
   await page.clock.fastForward(29999);
   await screens('awake');
   await page.clock.fastForward(1);
@@ -678,6 +701,7 @@ test('desk screens sleep after 30 seconds and wake together without starting log
   await main();
   await screens('awake');
   await expect(portrait).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.fastForward(800);
   await main();
   await expect(page.locator('#login')).toBeHidden();
   await page.clock.fastForward(800);
@@ -785,6 +809,8 @@ test('the chair and Hammy swivel above stationary casters and settle back at res
     .locator('.avatar')
     .evaluate((image: HTMLImageElement) => image.decode());
   const chair = page.locator('[data-object=chair]');
+  // Focus would outline the chair, which is not what these pixels check.
+  const push = () => chair.dispatchEvent('click');
   const capture = async (ms: number) => {
     await page.clock.fastForward(ms);
     return sampleRoom(page, {
@@ -794,9 +820,9 @@ test('the chair and Hammy swivel above stationary casters and settle back at res
     });
   };
   const still = await capture(200);
-  await chair.press('Enter');
+  await push();
   await page.clock.fastForward(150);
-  await chair.press('Enter');
+  await push();
   const spinning = await capture(300);
   expect(spinning.wheels).toEqual(still.wheels);
   expect(spinning.headrest).not.toEqual(still.headrest);
@@ -809,7 +835,7 @@ test('the chair and Hammy swivel above stationary casters and settle back at res
   const asleep = await capture(9000);
   expect(asleep.headrest).toEqual(still.headrest);
   expect(asleep.wheels).toEqual(still.wheels);
-  await chair.press('Enter');
+  await push();
   // Without animation each mood is a single still picture.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('body')).toHaveClass(/reduce-motion/);
@@ -1141,21 +1167,379 @@ test('the 3D television animates its program and holds the picture with reduced 
   expect(await moving()).toBe(false);
 });
 
-test('muting the office keeps the headphones silent until explicit unmute', async ({
+const start = (page: Page) =>
+  page.getByRole('button', { name: 'Start computer', exact: true });
+const guest = (page: Page) =>
+  page.getByRole('link', { name: 'Continue as guest' });
+
+test('a first start reaches login in about 1.3 seconds', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await pauseOfficeClock(page);
+  await page.goto('/');
+  await start(page).click();
+  await pass(page, 850);
+  await expect(page.locator('#boot')).toBeHidden();
+  await pass(page, 350);
+  await expect(page.locator('#boot')).toBeVisible();
+  await expect(guest(page)).toBeHidden();
+  await pass(page, 200);
+  await expect(guest(page)).toBeVisible();
+});
+
+test('login needs no account and shows the desktop landscape for the room time', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await pauseOfficeClock(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mute sound', exact: true }).click();
-  const music = page.locator('[data-object=music]');
-  await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Play music');
+  for (const [mode, lit] of [
+    ['auto', /coast-[^/]+\.svg#morning/],
+    ['morning', /coast-[^/]+\.svg#morning/],
+    ['day', /coast-[^/#]+\.svg"/],
+    ['sunset', /coast-[^/]+\.svg#sunset/],
+    ['night', /coast-[^/]+\.svg#night/],
+  ] as const) {
+    await page.getByRole('button', { name: 'Room settings' }).click();
+    await page.locator(`[data-mode=${mode}]`).click();
+    await start(page).click();
+    await expect(guest(page)).toHaveAccessibleDescription('No account needed');
+    await expect(page.getByText('No account needed')).toBeVisible();
+    await expect(page.locator('#login')).toHaveCSS('background-image', lit);
+    for (const control of [
+      guest(page),
+      page.getByRole('button', { name: 'Back to office' }),
+    ])
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Escape');
+    await expect(start(page)).toBeFocused();
+  }
+});
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const)
+  test(
+    'Back at login shows the office and a second Back leaves, motion ' +
+      reducedMotion,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      // Step through each zoom. Drawing it live takes too long without a GPU.
+      await pauseOfficeClock(page);
+      const zoomUntil = (arrived: () => Promise<void>) =>
+        expect(async () => {
+          await page.clock.fastForward(1000);
+          await arrived();
+        }).toPass();
+      const atLogin = () => expect(guest(page)).toBeVisible({ timeout: 250 });
+      const inOffice = () => expect(start(page)).toBeFocused({ timeout: 250 });
+      await page.goto('/about/');
+      await page.goto('/');
+      const entries = () => page.evaluate(() => history.length);
+      const before = await entries();
+      const leave = {
+        button: () =>
+          page.getByRole('button', { name: 'Back to office' }).click(),
+        escape: async () => {
+          // A second press while leaving must not go back twice.
+          await page.keyboard.press('Escape');
+          await page.keyboard.press('Escape');
+        },
+        browser: () => page.evaluate(() => history.back()),
+      };
+      for (const way of ['button', 'escape', 'browser'] as const) {
+        await start(page).click();
+        await zoomUntil(atLogin);
+        expect(await entries()).toBe(before + 1);
+        await leave[way]();
+        await zoomUntil(inOffice);
+        await expect(page).toHaveURL('/');
+        expect(await entries()).toBe(before + 1);
+      }
+      // Forward returns to the same login, and it survives a reload.
+      await page.evaluate(() => history.forward());
+      await expect(guest(page)).toBeVisible();
+      await page.reload();
+      await expect(guest(page)).toBeVisible();
+      expect(await entries()).toBe(before + 1);
+      await page.evaluate(() => history.back());
+      await zoomUntil(inOffice);
+      await page.goBack();
+      await expect(page).toHaveURL('/about/');
+    },
+  );
+
+/**
+ * Startup ends by itself in about a second, so hold time still for Skip. The
+ * clock can only pause ahead of the page, and a minute outlasts a slow machine.
+ */
+async function skipStartup(page: Page) {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
+  await start(page).click();
+  await page.locator('#skip').click();
+  await page.clock.resume();
+}
+
+test('a returning visitor starts the desktop in one click', async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/about/');
+  await page.goto('/');
+  await skipStartup(page);
+  await guest(page).click();
+  await expect(page).toHaveURL('/desktop.html');
+  // The desktop replaced login, so one step back is the office.
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(start(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/about/');
+
+  // A new tab has no record of an earlier desktop boot.
+  const tab = await context.newPage();
+  await tab.emulateMedia({ reducedMotion: 'no-preference' });
+  await tab.goto('/');
+  // Record screens that would flash past between two checks.
+  await tab.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.desk-boot'))
+        sessionStorage.setItem('saw-boot', 'yes');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const before = await tab.evaluate(() => history.length);
+  await start(tab).click();
+  await expect(tab).toHaveURL('/desktop.html');
+  await expect(
+    tab.getByRole('navigation', { name: 'Applications' }),
+  ).toBeVisible();
+  expect(await tab.evaluate(() => sessionStorage.getItem('saw-boot'))).toBe(
+    null,
+  );
+  expect(await tab.evaluate(() => history.length)).toBe(before + 1);
+  await tab.goBack();
+  await expect(start(tab)).toBeVisible();
+  // Clearing site data restores the first trip.
+  await tab.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await tab.reload();
+  await skipStartup(tab);
+  await expect(guest(tab)).toBeVisible();
+  await expect(tab).toHaveURL('/');
+  expect(errors).toEqual([]);
+});
+
+test('a page restored from the back-forward cache matches its history entry', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+  const restore = () =>
+    window.dispatchEvent(
+      new PageTransitionEvent('pageshow', { persisted: true }),
+    );
+  await page.evaluate(restore);
+  await expect(guest(page)).toBeVisible();
+  // Login left through the desktop, then the browser restored the office.
+  await page.evaluate(() => history.replaceState(null, ''));
+  await page.evaluate(restore);
+  await expect(start(page)).toBeFocused();
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+});
+
+test('blocked storage repeats the first trip without failing', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new Error('Blocked');
+        },
+      });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (let visit = 0; visit < 2; visit++) {
+    await start(page).click();
+    await guest(page).click();
+    await expect(
+      page.getByRole('navigation', { name: 'Applications' }),
+    ).toBeVisible();
+    await page.goto('/');
+  }
+});
+
+test('the desktop downloads once, after Start computer', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  const requested = new Set<string>();
+  page.on('request', (request) =>
+    requested.add(new URL(request.url()).pathname),
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const files = await page
+    .locator('#desktop-files')
+    .evaluate((template: HTMLTemplateElement) =>
+      [...template.content.querySelectorAll('link')].map(
+        (link) =>
+          new URL(link.getAttribute('href')!, document.baseURI).pathname,
+      ),
+    );
+  expect(files.length).toBeGreaterThan(3);
+  // The office shares its storage module with the desktop.
+  const own = files.filter((file) => !requested.has(file));
+  expect(own).toContainEqual(expect.stringMatching(/desktop-[^/]+\.js$/));
+  expect(own).toContainEqual(expect.stringMatching(/desktop-[^/]+\.css$/));
+  await page.getByRole('button', { name: 'Robot figurine' }).press('Enter');
+  await page.waitForLoadState('networkidle');
+  for (const file of [...own, 'coast-'])
+    expect([...requested].join(' ')).not.toContain(file);
+
+  await start(page).click();
+  await expect(guest(page)).toBeVisible();
+  await expect
+    .poll(() => own.filter((file) => !requested.has(file)))
+    .toEqual([]);
+  await page.waitForLoadState('networkidle');
+  await guest(page).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Applications' }),
+  ).toBeVisible();
+  const loaded = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((entry) => entry as PerformanceResourceTiming)
+      .filter(({ name }) => /\.(js|css)$/.test(name))
+      .map(({ name, transferSize }) => ({
+        file: new URL(name).pathname,
+        transferSize,
+      })),
+  );
+  expect(loaded.map(({ file }) => file).sort()).toEqual([...files].sort());
+  for (const { file, transferSize } of loaded) {
+    // The preview server asks browsers to check for changes. An unchanged
+    // file counts as 300 bytes of headers. GitHub Pages skips even that.
+    expect(transferSize, file).toBeLessThanOrEqual(300);
+  }
+  expect(problems).toEqual([]);
+});
+
+// Count notes and playback claims, and keep when the last note stops.
+async function listen(page: Page) {
+  await page.addInitScript(() => {
+    const { start, stop } = OscillatorNode.prototype;
+    const heard = { notes: 0, end: 0, contexts: 0, session: { type: 'auto' } };
+    OscillatorNode.prototype.start = function (when) {
+      heard.notes++;
+      start.call(this, when);
+    };
+    OscillatorNode.prototype.stop = function (when = 0) {
+      heard.end = Math.max(heard.end, when - this.context.currentTime);
+      stop.call(this, when);
+    };
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        heard.contexts++;
+      }
+    };
+    Object.defineProperty(navigator, 'audioSession', { value: heard.session });
+    Object.assign(window, { heard });
+  });
+  return () =>
+    page.evaluate(() => {
+      const { notes, end, contexts, session } = (
+        window as unknown as {
+          heard: {
+            notes: number;
+            end: number;
+            contexts: number;
+            session: { type: string };
+          };
+        }
+      ).heard;
+      return { notes, end, contexts, session: session.type };
+    });
+}
+
+test('a first visit stays silent through the room, startup and login', async ({
+  page,
+}) => {
+  const heard = await listen(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await pauseOfficeClock(page);
+  await page.goto('/');
   await expect(page.locator('#sound')).toHaveAccessibleName('Unmute sound');
-  await expect(page.locator('#toast')).toContainText('Unmute');
-  await page.locator('#sound').click();
+  for (const name of ['Monitor lamp', 'Robot figurine', 'Desk chair'])
+    await page.getByRole('button', { name }).press('Enter');
+  await page.locator('#enter').click();
+  await pass(page, 3000);
+  await expect(page.locator('#loginButton')).toBeVisible();
+  expect(await heard()).toEqual({
+    notes: 0,
+    end: 0,
+    contexts: 0,
+    session: 'auto',
+  });
+});
+
+test('the startup chord ends within two seconds', async ({ page }) => {
+  const heard = await listen(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.muted.v1', 'false'),
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#enter').click();
+  await expect(page.locator('#loginButton')).toBeVisible();
+  const { notes, end } = await heard();
+  expect(notes).toBeGreaterThan(0);
+  expect(end).toBeLessThanOrEqual(2);
+});
+
+test('the headphones turn sound on, say so first and keep the choice', async ({
+  page,
+}) => {
+  const heard = await listen(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  const speaker = page.locator('#sound');
+  await expect(music).toHaveAccessibleName(
+    'Headphones · Play music · Turns sound on',
+  );
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect(page.locator('#toast')).toContainText('Sound on');
+  await expect(speaker).toHaveAccessibleName('Mute sound');
+  expect(await heard()).toMatchObject({ contexts: 1, session: 'playback' });
+  await page.reload();
+  await expect(speaker).toHaveAccessibleName('Mute sound');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
+  // A mute the visitor chose lasts until they ask for sound again.
+  await speaker.click();
+  await page.reload();
+  await expect(speaker).toHaveAccessibleName('Unmute sound');
+  await expect(music).toHaveAccessibleName(
+    'Headphones · Play music · Turns sound on',
+  );
+  await page.getByRole('button', { name: 'Robot figurine' }).press('Enter');
+  expect(await heard()).toMatchObject({ notes: 0, session: 'auto' });
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  // Muting the track releases the playback route.
+  await speaker.click();
+  expect((await heard()).session).toBe('auto');
 });
 
 test('a suspended audio device cannot leave music playing or block a retry', async ({
@@ -1182,12 +1566,14 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
   const music = page.locator('[data-object=music]');
   await music.press('Enter');
   await page.clock.fastForward(3000);
-  await expect(page.locator('#toast')).toHaveText('Audio unavailable');
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(page.locator('#toast')).toHaveText(
+    'Headphones · Audio unavailable',
+  );
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
   await page.clock.resume();
   const peak = await outputMeter(page);
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
   await expect.poll(peak).toBeGreaterThan(0.001);
   await page.locator('#sound').click();
   await expect.poll(peak).toBeLessThan(0.0001);
@@ -1199,6 +1585,8 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
  */
 async function likeAnIPad(page: Page) {
   await page.addInitScript(() => {
+    // A returning visitor who has turned sound on.
+    localStorage.setItem('portfolio.office.muted.v1', 'false');
     Object.defineProperty(navigator, 'audioSession', {
       value: { type: 'auto' },
     });
@@ -1289,16 +1677,16 @@ test('music interrupted by leaving the page shows as paused and returns with a t
   await music.press('Enter');
   await expect.poll(peak).toBeGreaterThan(0.001);
   await interrupt();
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
   // Any key or tap counts, not only one on an object that makes a sound.
   await page.keyboard.press('Shift');
   await page.keyboard.press('a');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
   await expect.poll(peak).toBeGreaterThan(0.001);
   await interrupt();
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
   await expect.poll(peak).toBeGreaterThan(0.001);
 });
 
@@ -1308,13 +1696,13 @@ test('starting the computer ends interrupted music', async ({ page }) => {
   await page.goto('/');
   const music = page.locator('[data-object=music]');
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
   await interrupt();
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
   await page.locator('#enter').click();
   await page.getByRole('button', { name: 'Back to office' }).click();
   await page.keyboard.press('a');
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
 });
 
 test('sound returns after the iPad sleeps, even if the old context claims to run', async ({
@@ -1335,14 +1723,14 @@ test('sound returns after the iPad sleeps, even if the old context claims to run
   await expect.poll(peak).toBeGreaterThan(0.001);
   await fan.press('Enter');
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Pause music');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
   for (let nights = 0; nights < 2; nights++) {
     await sleep();
-    await expect(music).toHaveAccessibleName('Play music');
+    await expect(music).toHaveAccessibleName('Headphones · Play music');
     await music.press('Enter');
-    await expect(music).toHaveAccessibleName('Pause music');
+    await expect(music).toHaveAccessibleName('Headphones · Pause music');
     await expect.poll(peak).toBeGreaterThan(0.001);
   }
   await music.press('Enter');
-  await expect(music).toHaveAccessibleName('Play music');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
 });

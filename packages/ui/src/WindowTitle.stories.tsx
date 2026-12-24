@@ -21,7 +21,7 @@ export const Inactive: Story = { args: { active: false } };
 export const Maximized: Story = { args: { maximized: true } };
 export const Compact: Story = {
   args: {
-    title: 'Project explorer',
+    title: 'Projects',
     move: undefined,
     minimize: undefined,
     maximize: undefined,

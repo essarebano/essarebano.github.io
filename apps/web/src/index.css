@@ -1,3 +1,5 @@
+@import '@portfolio/ui/tokens.css';
+
 @font-face {
   font-family: 'Fira Code';
   src: url('/fonts/fira-code-latin.woff2') format('woff2');
@@ -19,21 +21,8 @@
 :root {
   font-family:
     'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --text: #f8f8f2;
-  --terminal: #282a36;
-  --panel: #21222c;
-  --rule: #44475a;
-  --muted: #aeb6d3;
-  --accent: #bd93f9;
-  --cyan: #8be9fd;
-  --green: #50fa7b;
-  --pink: #ff79c6;
-  --amber: #ffb86c;
-  --red: #ff6e6e;
-  --gold: #ffd866;
-  color: var(--text);
-  background: #191a21;
-  color-scheme: dark;
+  color: var(--ink);
+  background: var(--wallpaper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -67,18 +56,13 @@ a {
 }
 
 a {
-  color: var(--accent);
+  color: var(--focus);
   text-underline-offset: 0.28em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
-}
-
-::selection {
-  background: var(--accent);
-  color: var(--panel);
 }
 
 .sr-only {
@@ -96,37 +80,18 @@ a {
   min-height: 100svh;
   place-items: center;
   padding: 1.5rem;
-  background: var(--terminal);
 }
 
 .boot-session {
   display: grid;
   justify-items: start;
   gap: 0.55rem;
-  font-size: 1rem;
-  color: var(--muted);
+  font: var(--type-m) / 1.5 var(--font-text);
 }
 
 .boot-session :is(strong, h1) {
   margin: 0;
-  font-size: clamp(1.6rem, 5vw, 2.5rem);
-  color: #f8f8f2;
-  letter-spacing: -0.04em;
-}
-
-.boot-mark {
-  color: var(--pink);
-  font-size: 2rem;
-  line-height: 1;
-  margin-bottom: 0.75rem;
-}
-
-.boot-mark i {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.12em;
-  margin-left: 0.18em;
-  background: var(--cyan);
+  font: var(--lettering-m);
 }
 
 .boot-message {
@@ -163,17 +128,6 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .boot-mark i {
-    animation: blink 0.8s steps(1, end) 5;
-  }
-  @keyframes blink {
-    60% {
-      opacity: 0;
-    }
-  }
-}
-
 @media (scripting: none) {
   .splash {
     display: none;
@@ -182,16 +136,14 @@ a {
 
 /* Match the desktop while its script loads. Links appear only if it is late. */
 .desktop-fallback {
+  background: var(--wallpaper);
   display: grid;
   min-height: 100dvh;
   place-items: center;
   padding: 1.5rem;
-  background: var(--wallpaper, #aeced6);
-  color: var(--ink, #192633);
-  font-family: system-ui, sans-serif;
 }
-.desktop-fallback :is(h1, a) {
-  color: var(--ink, #192633);
+.desktop-fallback a {
+  color: var(--ink);
 }
 @media (scripting: enabled) {
   .desktop-fallback a {

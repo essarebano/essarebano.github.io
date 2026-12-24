@@ -1,0 +1,26 @@
+/**
+ * Every document in Architecture, by the name its link uses. The desktop reads
+ * this list to check a link before it loads the documents themselves.
+ */
+export const documents = {
+  overview: 'Architecture overview',
+  system: 'System diagram',
+  'build-and-release': 'Build and release workflow',
+  'issue-dependencies': 'Issue dependencies',
+  launch: 'Window launch',
+  file: 'Read a file',
+  decisions: 'All decisions',
+  '0001': '0001 · Workspace',
+  '0002': '0002 · State',
+  '0003': '0003 · Persistence',
+  '0004': '0004 · Shell',
+  '0005': '0005 · Content',
+  '0006': '0006 · Deployment',
+  '0007': '0007 · Analytics',
+  '0008': '0008 · Storage',
+  '0009': '0009 · Components',
+  '0010': '0010 · Licensing',
+  roadmap: 'Roadmap',
+};
+export type DocumentId = keyof typeof documents;
+export const documentIds = Object.keys(documents) as DocumentId[];

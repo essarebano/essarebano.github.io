@@ -6,6 +6,8 @@ import {
 } from './wallpaper/options';
 
 const recordPrefix = 'portfolio.';
+// Only what the browser refused to save. Everything else is read again each
+// time, because another tab can change it.
 const memory = new Map<string, unknown>();
 const listeners = new Set<() => void>();
 let warning = false;
@@ -42,16 +44,48 @@ function readRecord<T>(key: string, valid: (value: unknown) => value is T) {
 }
 
 function writeRecord<T>(key: string, value: T) {
-  memory.set(key, value);
   try {
     localStorage.setItem(recordPrefix + key, JSON.stringify(value));
+    memory.delete(key);
   } catch {
+    memory.set(key, value);
     warn();
   }
 }
 
+const forgetters = new Set<() => void>();
+/** For modules that keep their own copy while storage is failing. */
+export function onReset(forget: () => void) {
+  forgetters.add(forget);
+}
+
+/**
+ * Forgets every desktop and Terminal record. The office keeps its own choices,
+ * which have their controls in the room. Returns false if storage refuses.
+ */
+export function clearDesktopRecords() {
+  const office = 'office.';
+  for (const key of memory.keys())
+    if (!key.startsWith(office)) memory.delete(key);
+  forgetters.forEach((forget) => forget());
+  try {
+    for (const key of Object.keys(localStorage))
+      if (
+        key.startsWith(recordPrefix) &&
+        !key.startsWith(recordPrefix + office)
+      )
+        localStorage.removeItem(key);
+  } catch {
+    return false;
+  }
+  // A damaged record is gone too. The next failed write warns again.
+  warning = false;
+  listeners.forEach((listener) => listener());
+  return true;
+}
+
 interface LegacyPreferences {
-  theme: 'light' | 'dark';
+  theme: 'auto' | 'light' | 'dark';
   reduceMotion: boolean;
 }
 
@@ -61,7 +95,7 @@ export interface Preferences extends LegacyPreferences {
   animate?: boolean;
 }
 const defaults: Preferences = {
-  theme: 'light',
+  theme: 'auto',
   reduceMotion: false,
   layout: 'floating',
 };
@@ -70,7 +104,8 @@ function isLegacy(value: unknown): value is LegacyPreferences {
   if (!value || typeof value !== 'object') return false;
   const { theme, reduceMotion } = value as Partial<Preferences>;
   return (
-    (theme === 'light' || theme === 'dark') && typeof reduceMotion === 'boolean'
+    (theme === 'auto' || theme === 'light' || theme === 'dark') &&
+    typeof reduceMotion === 'boolean'
   );
 }
 
@@ -102,8 +137,22 @@ export const reducesMotion = (
   system: boolean,
 ) => reduceMotion || (system && !animate);
 
-export function writePreferences(preferences: Preferences) {
+/** Saves one choice and keeps the others, including those of another tab. */
+export function writePreferences(change: Partial<Preferences>) {
+  const preferences = { ...readPreferences(), ...change };
   writeRecord('preferences.v2', preferences);
+  return preferences;
+}
+
+/** Reports choices made in another tab. */
+export function followPreferences(changed: (saved: Preferences) => void) {
+  function follow({ key }: StorageEvent) {
+    // Clearing all storage gives no key.
+    if (key === null || key === recordPrefix + 'preferences.v2')
+      changed(readPreferences());
+  }
+  window.addEventListener('storage', follow);
+  return () => window.removeEventListener('storage', follow);
 }
 
 // The Office remembers its view and an explicit motion choice on this device.
@@ -128,8 +177,12 @@ export const writeWallpaperView = (view: WallpaperView) =>
   writeRecord('wallpaper.view.v1', view);
 export const readWallpaperOptions = () =>
   readRecord('wallpaper.options.v1', isWallpaperOptions) ?? defaultOptions;
-export const writeWallpaperOptions = (options: WallpaperOptions) =>
+/** Saves one choice and keeps the others, including those of another tab. */
+export function writeWallpaperOptions(change: Partial<WallpaperOptions>) {
+  const options = { ...readWallpaperOptions(), ...change };
   writeRecord('wallpaper.options.v1', options);
+  return options;
+}
 
 export const readOfficeMotion = () =>
   readRecord(
@@ -139,7 +192,7 @@ export const readOfficeMotion = () =>
 export const writeOfficeMotion = (animate: boolean) =>
   writeRecord('office.motion.v1', animate);
 
-// Undefined until the visitor uses the speaker button in the room.
+// Undefined until the visitor turns sound on or off. The room then starts muted.
 export const readOfficeMuted = () =>
   readRecord(
     'office.muted.v1',
@@ -147,6 +200,18 @@ export const readOfficeMuted = () =>
   );
 export const writeOfficeMuted = (muted: boolean) =>
   writeRecord('office.muted.v1', muted);
+
+// Set once a visitor continues as a guest. Later starts skip the first trip.
+export const readOfficeGuest = () =>
+  readRecord('office.guest.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeGuest = () => writeRecord('office.guest.v1', true);
+
+// Set once the office has pointed out what a visitor can touch.
+export const readOfficeMarked = () =>
+  readRecord('office.marked.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeMarked = () => writeRecord('office.marked.v1', true);
 
 export const historyLimit = 100;
 export const desktopHistory = {

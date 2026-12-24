@@ -29,7 +29,7 @@ Copyright © 2026 Essa Rebano. All rights reserved. The MIT License does not cov
 
 - Essa Rebano’s name, likeness, biography, work history and CV, wherever they appear.
 - The portfolio text in [content/](content/), and the pages and files generated from it.
-- Artwork files: [clouds.svg](apps/web/src/office/clouds.svg), [hills.svg](apps/web/src/office/hills.svg), [favicon.ico](apps/web/public/favicon.ico) and Hammy’s [sprite sheet](apps/web/src/office/hamster/sheet.png) and [portrait](apps/web/src/office/hamster/portrait.png).
+- Artwork files: [clouds.svg](apps/web/src/office/clouds.svg), [coast.svg](apps/web/src/desktop/coast.svg), the share image [preview.jpg](apps/web/public/preview.jpg), the logo and icons [favicon.svg](apps/web/public/favicon.svg), [favicon.ico](apps/web/public/favicon.ico) and [apple-touch-icon.png](apps/web/public/apple-touch-icon.png), and Hammy’s [sprite sheet](apps/web/src/office/hamster/sheet.png) and [portrait](apps/web/src/office/hamster/portrait.png).
 - The designs that code draws or plays, listed in the next section.
 - Written documentation: every Markdown file in this repository, and the diagrams in [docs/portfolio-os/diagrams/](docs/portfolio-os/diagrams/). The words “associated documentation files” in the MIT License do not extend to them.
 - Screenshots and recordings under [docs/portfolio-os/evidence/](docs/portfolio-os/evidence/).
@@ -73,8 +73,7 @@ These ship in the published site. Each license text is served with it.
 | Zustand | Window state | MIT | [zustand.txt](apps/web/public/licenses/zustand.txt) |
 | three.js | 3D office and wallpaper | MIT | [three.txt](apps/web/public/licenses/three.txt) |
 | Tailwind CSS | Generated styles | MIT | [tailwindcss.txt](apps/web/public/licenses/tailwindcss.txt) |
-| Jersey 10 | Office lettering | OFL 1.1 | [jersey-10.txt](apps/web/public/licenses/jersey-10.txt) |
-| Pixelify Sans | Office lettering | OFL 1.1 | [pixelify-sans.txt](apps/web/public/licenses/pixelify-sans.txt) |
+| Jersey 10, as a smaller subset | Titles and labels | OFL 1.1 | [jersey-10.txt](apps/web/public/licenses/jersey-10.txt) |
 | Fira Code | Terminal type | OFL 1.1 | [Fira-Code-LICENSE.txt](apps/web/public/fonts/Fira-Code-LICENSE.txt) |
 | Storybook | Component catalog | MIT | [storybook.txt](apps/web/public/licenses/storybook.txt) |
 | Nunito Sans | Storybook’s own interface | OFL 1.1 | [nunito-sans.txt](apps/web/public/licenses/nunito-sans.txt) |

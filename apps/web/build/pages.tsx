@@ -1,19 +1,51 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
-import { Article, routes, type Route } from '../src/portfolio/Article.tsx';
+import { Article, pageTitles } from '../src/portfolio/Article.tsx';
+import { projectRoute } from '../src/portfolio/demo.ts';
 import { parsePortfolio } from './content.ts';
-import { pageMeta } from './meta.ts';
+import {
+  icons,
+  lettering,
+  pageMeta,
+  personData,
+  plainTokens,
+  robots,
+  sitemap,
+  tokens,
+} from './meta.ts';
 
 export const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
 
 export function portfolioPages(file: string): Plugin {
-  const content = parsePortfolio(readFileSync(file, 'utf8'));
+  // The CV sits beside the text and is published with it.
+  const beside = (name: string) => resolve(dirname(file), name);
+  const content = parsePortfolio(readFileSync(file, 'utf8'), (name) =>
+    existsSync(beside(name)) ? readFileSync(beside(name)) : undefined,
+  );
+  const cv = typeof content.CV === 'string' ? undefined : content.CV.file;
+  const titles = pageTitles(content);
+  // Work history is one step below the profile, and a project below the list.
+  const parents: Record<string, string> = {
+    '/experience/': '/about/',
+    ...Object.fromEntries(
+      content.Projects.map((project) => [projectRoute(project), '/projects/']),
+    ),
+  };
+  const menu = [
+    ...['/about/', '/projects/', '/resume/'].map((href) => [
+      href,
+      titles[href],
+    ]),
+    ['/desktop.html', 'Desktop'],
+  ];
   const pages = new Map<string, string>();
-  for (const route of Object.keys(routes) as Route[]) {
-    const title = routes[route] + ' · ' + content.name;
+  for (const [route, page] of Object.entries(titles)) {
+    const title = page + ' · ' + content.name;
     const meta = pageMeta(content, route, title);
+    const person = personData(content, route);
     const html = renderToStaticMarkup(
       <html lang="en">
         <head>
@@ -27,31 +59,44 @@ export function portfolioPages(file: string): Plugin {
             <meta key={tag.name ?? tag.property} {...tag} />
           ))}
           <link rel="canonical" href={meta.url} />
+          {icons.map((icon) => (
+            <link key={icon.href} {...icon} />
+          ))}
+          <link {...lettering} />
+          <link rel="stylesheet" href="/tokens.css" />
           <link rel="stylesheet" href="/portfolio.css" />
+          {person && (
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: person }}
+            />
+          )}
         </head>
         <body className="portfolio-page">
-          <main>
+          <header className="portfolio-header">
+            <a className="site-name" href="/">
+              <img src="/favicon.svg" alt="" width="32" height="32" />
+              {content.name}
+            </a>
             <nav aria-label="Portfolio">
-              <a href="/desktop.html">Desktop</a>
-              {Object.entries(routes).map(([href, title]) =>
-                href === '/projects/portfolio-os/' ? null : (
-                  <a
-                    key={href}
-                    aria-current={
-                      href === route
-                        ? 'page'
-                        : href === '/projects/' &&
-                            route === '/projects/portfolio-os/'
-                          ? 'location'
-                          : undefined
-                    }
-                    href={href}
-                  >
-                    {title}
-                  </a>
-                ),
-              )}
+              {menu.map(([href, label]) => (
+                <a
+                  key={href}
+                  aria-current={
+                    href === route
+                      ? 'page'
+                      : href === parents[route]
+                        ? 'location'
+                        : undefined
+                  }
+                  href={href}
+                >
+                  {label}
+                </a>
+              ))}
             </nav>
+          </header>
+          <main>
             <Article content={content} route={route} />
           </main>
         </body>
@@ -66,6 +111,7 @@ export function portfolioPages(file: string): Plugin {
       const route = path.replace(/index\.html$/, '');
       const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? content.name;
       const meta = pageMeta(content, route, title);
+      const person = personData(content, route);
       return [
         ...meta.tags.map((attrs) => ({
           tag: 'meta',
@@ -77,6 +123,21 @@ export function portfolioPages(file: string): Plugin {
           attrs: { rel: 'canonical', href: meta.url },
           injectTo: 'head' as const,
         },
+        ...icons.map((attrs) => ({
+          tag: 'link',
+          attrs,
+          injectTo: 'head' as const,
+        })),
+        ...(person
+          ? [
+              {
+                tag: 'script',
+                attrs: { type: 'application/ld+json' },
+                children: person,
+                injectTo: 'head' as const,
+              },
+            ]
+          : []),
       ];
     },
     generateBundle() {
@@ -86,16 +147,38 @@ export function portfolioPages(file: string): Plugin {
           fileName: route.slice(1) + 'index.html',
           source,
         });
+      for (const [fileName, source] of [
+        ['sitemap.xml', sitemap(content)],
+        ['robots.txt', robots],
+        ['tokens.css', readFileSync(tokens)],
+        ['404-tokens.css', plainTokens()],
+        ...(cv ? [[cv, readFileSync(beside(cv))] as const] : []),
+      ] as const)
+        this.emitFile({ type: 'asset', fileName, source });
     },
     configureServer(server) {
-      server.watcher.add(file);
+      server.watcher.add(cv ? [file, beside(cv)] : file);
       server.watcher.on('change', (path) => {
-        if (path === file) void server.restart();
+        if (path === file || (cv && path === beside(cv))) void server.restart();
       });
       server.middlewares.use((req, res, next) => {
-        const page = pages.get(
-          req.url?.split('?')[0].replace(/index\.html$/, '') ?? '',
-        );
+        const path = req.url?.split('?')[0] ?? '';
+        if (cv && path === '/' + cv) {
+          res.setHeader('Content-Type', 'application/pdf');
+          res.end(readFileSync(beside(cv)));
+          return;
+        }
+        if (path === '/tokens.css') {
+          res.setHeader('Content-Type', 'text/css');
+          res.end(readFileSync(tokens));
+          return;
+        }
+        if (path === '/404-tokens.css') {
+          res.setHeader('Content-Type', 'text/css');
+          res.end(plainTokens());
+          return;
+        }
+        const page = pages.get(path.replace(/index\.html$/, ''));
         if (!page) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.end(page);

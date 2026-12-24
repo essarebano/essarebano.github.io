@@ -3,8 +3,21 @@
   color: var(--text);
   background: var(--terminal);
   color-scheme: dark;
+  /* The faintest the drawings may be, for 4.5:1 on the background. */
+  --dim: 74%;
+}
+:where([data-terminal-theme]) a {
+  color: var(--accent);
+}
+:where([data-terminal-theme]) :focus-visible {
+  outline-color: var(--accent);
+}
+[data-terminal-theme] ::selection {
+  background: var(--accent);
+  color: var(--panel);
 }
 [data-terminal-theme='nord'] {
+  --dim: 81%;
   --text: #eceff4;
   --terminal: #2e3440;
   --panel: #272c36;
@@ -19,6 +32,7 @@
   --gold: #ebcb8b;
 }
 [data-terminal-theme='gruvbox'] {
+  --dim: 77%;
   --text: #ebdbb2;
   --terminal: #282828;
   --panel: #1d2021;
@@ -33,6 +47,7 @@
   --gold: #fabd2f;
 }
 [data-terminal-theme='phosphor'] {
+  --dim: 67%;
   --text: #b8ffc6;
   --terminal: #07140b;
   --panel: #040c07;
@@ -47,6 +62,7 @@
   --gold: #ffe66b;
 }
 [data-terminal-theme='paper'] {
+  --dim: 89%;
   --text: #24272e;
   --terminal: #faf7f0;
   --panel: #efe9dc;
@@ -77,10 +93,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 clamp(0.75rem, 2.5vw, 1.5rem);
-  background: var(--panel);
-  border-bottom: 1px solid var(--rule);
+  gap: var(--space-2);
+  padding-inline: var(--space-3) 0;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: var(--border);
 }
 
 .brand,
@@ -89,34 +106,52 @@
   align-items: center;
 }
 .brand {
-  gap: 0.6rem;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.brand-suffix {
-  color: var(--muted);
-  font-weight: 400;
-}
-.brand-mark {
-  color: var(--accent);
-}
-.masthead nav {
-  gap: clamp(0.5rem, 2.5vw, 1.6rem);
+  font: var(--lettering-s);
 }
 .profile-link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--muted);
-  font-size: 0.875rem;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 3rem;
+  padding-inline: var(--space-3);
+  color: inherit;
+  font: var(--lettering-s);
   text-decoration: none;
 }
 .profile-link:hover {
-  color: var(--accent);
+  background: var(--hover);
+}
+.masthead :focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 24rem) {
+  .profile-link {
+    padding-inline: 6px;
+  }
+}
+/* With room to spare, the site shows around the Terminal like a window. */
+@media (min-width: 48rem) and (min-height: 40rem) {
+  .layout {
+    padding: var(--space-6);
+    background: radial-gradient(var(--pattern) 0.7px, transparent 0.8px) 0 0 /
+      4px 4px;
+  }
+  .masthead,
+  .layout > .window {
+    border: var(--border);
+    box-shadow: var(--shadow);
+  }
+  .layout > .window {
+    border-top: 0;
+  }
 }
 
 .window {
+  /* Its height is what the keyboard and the bars leave. */
+  container-type: size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -128,7 +163,7 @@
   container-type: inline-size;
   overflow-y: auto;
   min-height: 0;
-  padding: 1rem clamp(0.75rem, 2.5vw, 1.5rem) 1.5rem;
+  padding: 1rem clamp(0.75rem, 2.5cqw, 1.5rem) 1.5rem;
   scrollbar-color: var(--rule) var(--terminal);
   scrollbar-width: thin;
   line-height: 1.5;
@@ -151,7 +186,7 @@
 }
 .echo-status {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   white-space: nowrap;
 }
 .echo-status[data-failed] {
@@ -230,10 +265,10 @@
   user-select: none;
 }
 .globe [data-role='star'] {
-  color: color-mix(in srgb, var(--muted) 55%, var(--terminal));
+  color: color-mix(in srgb, var(--muted) var(--dim), var(--terminal));
 }
 .globe [data-role='sea'] {
-  color: color-mix(in srgb, var(--cyan) 55%, var(--terminal));
+  color: color-mix(in srgb, var(--cyan) var(--dim), var(--terminal));
 }
 .globe [data-role='rim'] {
   color: var(--muted);
@@ -242,7 +277,7 @@
   color: var(--green);
 }
 .globe [data-role='dusk'] {
-  color: color-mix(in srgb, var(--green) 60%, var(--terminal));
+  color: color-mix(in srgb, var(--green) var(--dim), var(--terminal));
 }
 .globe [data-role='name'] {
   color: var(--red);
@@ -380,7 +415,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
 }
 /* Hammy plays one side, so both drawings share a scale. */
 .duel {
@@ -409,7 +444,7 @@
   border-radius: 0.25rem;
   background: var(--terminal);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   cursor: pointer;
 }
 .scene-control:hover {
@@ -420,16 +455,54 @@
   color: var(--accent);
 }
 
-/* Wide panes put the introduction beside the scene, like neofetch does. */
+/* Room for Pause under the greeting in a narrow pane. */
+.session-banner:has(.scene-control) {
+  --pause: 1.75rem;
+}
+/* The introduction sits beside the scene, like neofetch does. */
+.session-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 2rem;
+}
 @container (width >= 38rem) {
+  .session-banner .globe {
+    font-size: min(0.95cqw, 1.2cqh, 0.6875rem);
+  }
+}
+/* Narrow panes keep the greeting and Pause there, and the rest below. */
+@container (width < 38rem) {
   .session-banner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0 2rem;
+    --cell: min(1.1cqw, 0.9cqh);
+    grid-template-columns: calc(37.2 * var(--cell)) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(var(--pause, 0), 1fr);
+    align-items: start;
+    column-gap: 0.75rem;
   }
   .session-banner .globe {
-    font-size: min(0.95cqw, 1.2vh, 0.6875rem);
+    font-size: var(--cell);
+  }
+  .session-banner > div:not(.scene) {
+    display: contents;
+  }
+  .session-banner .scene {
+    grid-area: 1 / 1 / 4 / 3;
+    width: auto;
+    margin: 0;
+    align-self: stretch;
+  }
+  .banner-caption {
+    grid-area: 1 / 2;
+  }
+  .session-banner .intro {
+    grid-area: 2 / 2;
+  }
+  .session-banner .hint {
+    margin-top: 0.5rem;
+  }
+  .session-banner :is(.hint, .terminal-choices) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -444,7 +517,7 @@
 }
 .release {
   color: var(--cyan);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   white-space: nowrap;
 }
 .intro,
@@ -495,7 +568,7 @@
 .help-output h3 {
   margin: 0;
   color: var(--amber);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .help-output > p {
   grid-column: 1 / -1;
@@ -569,7 +642,7 @@
 .command-field input {
   position: relative;
   width: 100%;
-  min-height: 2.65rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0;
   border: 0;
   outline: none;
@@ -625,7 +698,7 @@
   border-radius: 0.25rem;
   background: transparent;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 .run-button:hover,
@@ -653,8 +726,8 @@
   overflow-x: auto;
   scrollbar-width: none;
   /* Fade the edge to show that the row scrolls. */
-  mask-image: linear-gradient(to left, transparent, #000 1.5rem);
-  padding: 0 clamp(0.75rem, 2.5vw, 1.5rem);
+  mask-image: linear-gradient(to left, transparent, black 1.5rem);
+  padding: 0 clamp(0.75rem, 2.5cqw, 1.5rem);
   border-top: 1px solid var(--rule);
   background: var(--panel);
 }
@@ -676,7 +749,7 @@
   border: 0;
   background: transparent;
   color: var(--cyan);
-  font-size: 0.875rem;
+  font-size: var(--type-s);
   cursor: pointer;
 }
 .shortcuts button:hover {
@@ -696,11 +769,11 @@
   align-items: center;
   gap: 1rem;
   min-height: 1.9rem;
-  padding-right: clamp(0.75rem, 2.5vw, 1.5rem);
+  padding-right: clamp(0.75rem, 2.5cqw, 1.5rem);
   border-top: 1px solid var(--rule);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--type-s);
 }
 .status-bar > :first-child {
   display: flex;
@@ -708,7 +781,7 @@
 }
 .status-mode {
   display: inline-block;
-  padding: 0.3rem clamp(0.75rem, 2.5vw, 1.5rem);
+  padding: 0.3rem clamp(0.75rem, 2.5cqw, 1.5rem);
   margin-right: 0.8rem;
   background: var(--accent);
   color: var(--panel);
@@ -730,9 +803,21 @@
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
+  .session-banner:has(.scene-control) {
+    --pause: 2.75rem;
+  }
   .shortcuts button {
     min-width: 44px;
     min-height: 44px;
+  }
+  /* A larger target that leaves the line height alone. */
+  .hint button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin: -0.75rem -0.2rem;
+  }
+  .welcome .terminal-choices {
+    margin-top: 0.8rem;
   }
   .touch-keys {
     display: flex;
@@ -745,8 +830,12 @@
   }
 }
 @media (max-width: 46rem) {
-  .keyboard-hints,
   .brand-suffix {
+    display: none;
+  }
+}
+@container (width < 46rem) {
+  .keyboard-hints {
     display: none;
   }
 }
@@ -775,7 +864,7 @@
   .command-preview {
     display: block;
     white-space: pre-wrap;
-    font-size: 0.875rem;
+    font-size: var(--type-s);
     overflow-wrap: anywhere;
     pointer-events: none;
   }
@@ -787,12 +876,24 @@
   }
 }
 @container (width < 35rem) {
+  .shortcuts {
+    padding-left: 0.25rem;
+  }
+  .shortcuts li button {
+    padding-inline: 0.4rem;
+  }
   .command-line,
   .echo {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.15rem 0.4rem;
     padding-right: 0;
+  }
+  .terminal .terminal-choices {
+    column-gap: 0.4rem;
+  }
+  .terminal .terminal-choices button {
+    padding-inline: 0.4rem;
   }
   .command-line label,
   .echo-line {
@@ -806,16 +907,16 @@
     color: var(--text);
   }
 }
-@media (max-width: 32rem) {
+@container (width < 32rem) {
   .terminal {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
   .command-field input,
   .command-ink {
-    font-size: 1rem;
+    font-size: var(--type-m);
   }
   .command-field input::placeholder {
-    font-size: 0.875rem;
+    font-size: var(--type-s);
   }
 }
 
@@ -832,7 +933,7 @@
   gap: 0.35rem 0.6rem;
   align-items: center;
   margin-block: 0.55rem;
-  font-size: 0.88rem;
+  font-size: var(--type-s);
 }
 .terminal-choices:empty {
   display: none;
@@ -874,7 +975,7 @@
   padding-top: 0.6rem;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--type-s);
   display: flex;
   align-items: center;
   gap: 0 clamp(0.6rem, 2cqw, 1.25rem);

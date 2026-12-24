@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
+import { demoProject, portfolio } from '../portfolio/data';
 import { demoCommand } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
@@ -28,6 +29,7 @@ import {
   introduction,
   newContext,
   playGame,
+  readsAsCommand,
   startGame,
   starters,
   unpublished,
@@ -65,7 +67,7 @@ import {
   unsupported,
   type Call,
 } from './request';
-import { echo, habit, manual } from './system';
+import { echo, habit, manual, recovery } from './system';
 import { TerminalActions } from './TerminalActions';
 import { isTheme, readTheme, saveTheme, themeNames } from './themes';
 import { useCompanion } from './useCompanion';
@@ -74,12 +76,12 @@ import './terminal.css';
 // The strip under the transcript. Everything else is listed by help.
 const shortcuts = {
   Portfolio: [
-    'whoami',
     'projects',
-    'skills',
     'experience',
     'resume',
     'contact',
+    'skills',
+    'whoami',
     'github',
   ],
   Files: ['ls', 'cat', 'cd', 'tree'],
@@ -92,6 +94,12 @@ const argumentValues = {
   play: gameNames,
   man: ['essa', ...listed],
 };
+
+// The command that was meant, and one other place to go.
+const useInstead = (name: string, run: string): Choice[] => [
+  { label: 'Use ' + name, run },
+  starters[name === 'help' ? 0 : 2],
+];
 
 const clock = (now: Date) =>
   String(now.getHours()).padStart(2, '0') +
@@ -146,6 +154,8 @@ export default function Terminal({
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ atEnd: false, height: 0 });
+  const pressed = useRef<Element | null>(null);
   const nextId = useRef(0);
   const systemStill = useReducedMotion();
   // The desktop has already weighed the system setting against its own.
@@ -185,6 +195,7 @@ export default function Terminal({
     [],
   );
   function add(entry: Entry) {
+    if (entry.error) entry.next ??= recovery;
     setEntries((current) => [...current.slice(-99), entry]);
   }
   function edit(value: string) {
@@ -217,7 +228,11 @@ export default function Terminal({
     const saved = historyStore?.read() ?? [];
     setHistory(saved);
     recall.current = null;
-    inputRef.current?.focus();
+    focusPrompt();
+  }
+  function focusPrompt() {
+    // On touch this would open the keyboard over the reply.
+    if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
   }
   function openCompanion(next?: Choice[]) {
     const id = nextId.current++;
@@ -233,7 +248,7 @@ export default function Terminal({
         next,
         ...stamp(),
       });
-    inputRef.current?.focus();
+    focusPrompt();
   }
 
   useLayoutEffect(() => {
@@ -250,8 +265,10 @@ export default function Terminal({
     const terminal = terminalRef.current;
     if (!terminal || !active) return;
     // Open at the first line of the welcome, then follow the prompt.
-    if (entries.length || demoRequest)
+    if (entries.length || demoRequest) {
+      view.current.atEnd = true;
       terminal.scrollTop = terminal.scrollHeight;
+    }
     // Narrow windows scroll the host pane instead of the transcript.
     if (
       embedded &&
@@ -261,6 +278,33 @@ export default function Terminal({
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }
   }, [entries, speech.partial, enabled, embedded, active, demoRequest, menu]);
+
+  // A phone keyboard changes the height. Stay at the end if the visitor is there.
+  useLayoutEffect(() => {
+    const terminal = terminalRef.current!;
+    const follow = () => {
+      view.current.height = terminal.clientHeight;
+      if (view.current.atEnd) terminal.scrollTop = terminal.scrollHeight;
+    };
+    const observer = new ResizeObserver(follow);
+    observer.observe(terminal);
+    return () => observer.disconnect();
+  }, []);
+
+  // A press can remove its own button. On touch nothing else takes the focus,
+  // so keep a screen reader's place at the line that ran, before its reply.
+  useLayoutEffect(() => {
+    if (!pressed.current || pressed.current.isConnected) return;
+    pressed.current = null;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    const find = (selector: string) =>
+      terminalRef.current?.querySelector<HTMLElement>(selector);
+    if (lost)
+      (find('.entry:last-child .echo') ?? find('.welcome .hint button'))?.focus(
+        { preventScroll: true },
+      );
+  });
 
   // The colored copy sits behind the input, so drop it once the input scrolls.
   useLayoutEffect(() => {
@@ -281,8 +325,8 @@ export default function Terminal({
   function summary() {
     const minutes = Math.floor(performance.now() / 60000);
     return [
-      ['System', __PORTFOLIO__.Project + ' v' + version],
-      ['Owner', __PORTFOLIO__.name + ', ' + __PORTFOLIO__.Role],
+      ['System', demoProject.title + ' v' + version],
+      ['Owner', portfolio.name + ', ' + portfolio.Role],
       ['Shell', 'zsh style, with a snail'],
       ['Theme', theme],
       ['Font', 'Fira Code'],
@@ -307,7 +351,7 @@ export default function Terminal({
           THEME: theme,
         });
       case 'man':
-        return manual(arg.trim(), __PORTFOLIO__.Role);
+        return manual(arg.trim(), portfolio.Role);
       case 'date':
         return { output: new Date().toString() };
       case 'history':
@@ -461,7 +505,7 @@ export default function Terminal({
           assurance(submitted))
         : null;
     if (plain) return answer(plain);
-    if (enabled && (!typo || known)) {
+    if (enabled && (known || (!typo && !readsAsCommand(submitted)))) {
       const reply = companion.talk(submitted, id);
       if (reply) {
         // Several of these lines offer a joke, so “yes” should tell one.
@@ -472,7 +516,7 @@ export default function Terminal({
           output: reply.text,
           mood: reply.mood,
           art: reply.art,
-          next: reply.known ? undefined : starters,
+          next: reply.lost ? starters : undefined,
         };
       }
     }
@@ -490,7 +534,7 @@ export default function Terminal({
             ? `Usage: ${usage[command as CommandName]}`
             : `${command} doesn’t take anything after it.`,
         error: true,
-        next: [{ label: 'Use ' + command, run: command }, ...starters.slice(2)],
+        next: useInstead(command, command),
       };
     return {
       command: 'unknown',
@@ -501,15 +545,12 @@ export default function Terminal({
           ? `Did you mean ${typo}?`
           : 'Type help to see what’s available, or ask in plain words.'),
       next: typo
-        ? [
-            {
-              label: 'Use ' + typo,
-              run: Object.hasOwn(usage, typo)
-                ? typo + submitted.slice(first.length)
-                : typo,
-            },
-            ...starters.slice(2),
-          ]
+        ? useInstead(
+            typo,
+            Object.hasOwn(usage, typo)
+              ? typo + submitted.slice(first.length)
+              : typo,
+          )
         : starters,
     };
   }
@@ -551,7 +592,14 @@ export default function Terminal({
       onRead(result);
       setEntries((items) =>
         items.map((item) =>
-          item.id === entry.id ? { ...item, ...result, cwd: from } : item,
+          item.id === entry.id
+            ? {
+                ...item,
+                ...result,
+                cwd: from,
+                next: result.error ? recovery : undefined,
+              }
+            : item,
         ),
       );
     });
@@ -803,21 +851,20 @@ export default function Terminal({
   function runShortcut(command: string) {
     if (command === 'cat') {
       if (!input) edit('cat ');
-    } else runCommand(command, true);
-    inputRef.current?.focus();
+      // This one only prepares the prompt, so the path needs typing.
+      inputRef.current?.focus();
+    } else {
+      runCommand(command, true);
+      focusPrompt();
+    }
   }
 
   return (
-    <Container
-      className={embedded ? 'embedded-terminal' : 'layout'}
-      data-terminal-theme={theme}
-    >
+    <Container className={embedded ? 'embedded-terminal' : 'layout'}>
       {!embedded && (
         <header className="masthead">
           <h1 className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              &gt;_
-            </span>
+            <img src="/favicon.svg" alt="" width="32" height="32" />
             <span>
               essa<span className="brand-suffix"> / portfolio</span>
             </span>
@@ -839,8 +886,25 @@ export default function Terminal({
         </header>
       )}
 
-      <section className="window" aria-label="Essa’s portfolio terminal">
-        <div className="terminal" ref={terminalRef} onClick={focusFromClick}>
+      <section
+        className="window"
+        data-terminal-theme={theme}
+        aria-label="Essa’s portfolio terminal"
+        onClickCapture={({ target }) => {
+          pressed.current = (target as Element).closest('button');
+        }}
+      >
+        <div
+          className="terminal"
+          ref={terminalRef}
+          onClick={focusFromClick}
+          onScroll={({ currentTarget: pane }) => {
+            // A new height can scroll it too. Only the visitor lets go of the end.
+            if (pane.clientHeight === view.current.height)
+              view.current.atEnd =
+                pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8;
+          }}
+        >
           {welcome && (
             <div className="welcome">
               <Banner
@@ -882,7 +946,7 @@ export default function Terminal({
           <div className="transcript" role="log" aria-label="Command output">
             {entries.map((entry) => (
               <div className="entry" key={entry.id}>
-                <div className="echo">
+                <div className="echo" tabIndex={-1}>
                   <Prompt
                     cwd={entry.cwd}
                     user={entry.user}
@@ -949,11 +1013,7 @@ export default function Terminal({
             openCompanion={() => openCompanion()}
             toggleSound={() => companion.toggleSound(nextId.current++)}
             forget={forget}
-            focusPrompt={() => {
-              // On touch this would reopen the keyboard over the reply.
-              if (window.matchMedia('(pointer: fine)').matches)
-                inputRef.current?.focus();
-            }}
+            focusPrompt={focusPrompt}
           />
           {last?.listPath && (
             <div className="terminal-choices">
@@ -1031,6 +1091,7 @@ export default function Terminal({
               <input
                 ref={inputRef}
                 id="command"
+                data-initial-focus={demoRequest ? undefined : ''}
                 name="command"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -1081,7 +1142,7 @@ export default function Terminal({
           <div className="touch-keys" role="group" aria-label="Terminal keys">
             <button
               type="button"
-              aria-label="Complete"
+              aria-label="Tab, complete"
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => (ghost ? acceptGhost() : complete(1, false))}
             >

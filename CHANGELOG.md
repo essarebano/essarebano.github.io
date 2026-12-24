@@ -42,6 +42,33 @@
 - Made the routines in the wallpaper believable. MRT passengers leave by the stairs on their own side, and nobody walks over the tracks or through walls. People stand on the ground, children walk with an adult, vehicles steer into the next lane, and the sun rises in the east.
 - Made rain matter in the wallpaper. Every shower leaves puddles that dry slowly. About half of the showers are heavy: muddy water covers Ayala Avenue, the EDSA underpass fills up and traffic waits on both sides until it drains. One driver tries anyway and floats, waving from the roof.
 
+- Shared links show a picture of the office, and every page title follows `<Page> · Essa Rebano`. Added a sitemap, `robots.txt`, `Person` structured data and new icons. Experience and CV stay out of search until their content is published. [#67](https://github.com/essarebano/essarebano.github.io/issues/67)
+- Portfolio content has a checked format for jobs, skill groups, projects and a CV file. The web pages, desktop and Terminal show the same facts, and a mistake fails the build with the section, entry and field. Every page shares one header with a shorter menu. [#74](https://github.com/essarebano/essarebano.github.io/issues/74)
+- Added **Look under the hood** to the Portfolio OS project. Architecture opens with a system diagram, lists every decision record and shows diagrams full screen. Diagram images shrank from 260 KB and 276 KB to under 7 KB. [#76](https://github.com/essarebano/essarebano.github.io/issues/76)
+
+- The office starts muted. The speaker button or the headphones turn sound on, and the choice is remembered. [#78](https://github.com/essarebano/essarebano.github.io/issues/78)
+- Starting the computer takes about 1.3 seconds on a first visit, and returning visitors open the desktop in one click. Login says that no account is needed. The desktop’s files load during the zoom. [#70](https://github.com/essarebano/essarebano.github.io/issues/70)
+- Office objects are outlined on hover and focus, and a first visit points out a few. Each message appears beside its object under one plain name. The robot figurine offers Projects and the laptop bag offers the Profile. [#77](https://github.com/essarebano/essarebano.github.io/issues/77)
+- Phones show the room closer. Drag to see the rest, or use the rotate buttons and the ← and → keys, which slide to the edge of the room before they turn it. **Reset view** and Home return to the start. One double-click starts a sleeping computer, and notes stay open until dismissed. [#77](https://github.com/essarebano/essarebano.github.io/issues/77)
+
+- The empty desktop shows a **Start here** card. Profile and Projects have one name everywhere and open inside the desktop. Links that leave it say so. [#71](https://github.com/essarebano/essarebano.github.io/issues/71)
+- The desktop theme defaults to Auto and follows the same hours as the office. Saved Light and Dark choices still win. A **View** menu changes the theme and layout, and **Reset this desktop…** lists what it clears before it asks. [#73](https://github.com/essarebano/essarebano.github.io/issues/73)
+- Windows cascade without hiding titles, resize from every edge and corner, and snap to screen edges or from the Window menu. Double-click a title to maximize. A window you return to restores focus to the control last used in it. [#69](https://github.com/essarebano/essarebano.github.io/issues/69)
+- File explorer and Text editor are back in the launcher. Save a file in the editor, find it under **My files** and read it with `cat` in Terminal. The editor saves with Ctrl or Cmd+S, explains why a save failed and asks before unsaved text is lost. [#82](https://github.com/essarebano/essarebano.github.io/issues/82)
+- Link to one app or Architecture document, such as `/desktop.html#app=architecture&doc=0004`. The address and page title follow the app in front, and a refresh keeps it. This amends [ADR 0003](docs/decisions/0003-clean-desktop-persistence.md). [#81](https://github.com/essarebano/essarebano.github.io/issues/81)
+- Added a command palette for windows, apps, theme, layout, links and documents. Open it with Ctrl or Cmd+K or **Commands** in the menu bar. **Close all windows** is in the About PortfolioOS menu. [#81](https://github.com/essarebano/essarebano.github.io/issues/81)
+
+- The office, login, desktop, pages, missing page and Terminal share one set of colors, pixel lettering, frames and buttons, and one logo. App icons are redrawn on its pixel grid. The taskbar shows only app names, and a corner grip replaces the Resize strip. Storybook opens on an introduction with pages for each foundation. [#72](https://github.com/essarebano/essarebano.github.io/issues/72)
+
+- Terminal answers more recruiter questions and common misspellings, and says when a detail isn’t published. Every failed line offers a way to carry on, and screen readers hear each reply once. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
+- On touch screens, Terminal buttons no longer open the keyboard over the answer. [#80](https://github.com/essarebano/essarebano.github.io/issues/80)
+- Terminal shows its greeting and prompt on small and landscape phones, and keeps the prompt and the end of the reply above the keyboard. [#79](https://github.com/essarebano/essarebano.github.io/issues/79)
+
+- Apps on phones have one slim bar with **Home**, a menu named after the app, View and Commands. Buttons are at least 44px, and bars and menus keep clear of notches and larger browser text. [#79](https://github.com/essarebano/essarebano.github.io/issues/79)
+- The desktop asks before you leave while text is unsaved or saved for the session only. Choices made in two tabs no longer undo each other.
+
+- Every pull request scans all pages and main screens for WCAG 2.2 A and AA failures, and keeps the first homepage visit within 256 KiB. [#83](https://github.com/essarebano/essarebano.github.io/issues/83)
+
 - Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With the companion open, it bounces, throws a paw and reacts to the result.
 - Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.
 
@@ -56,9 +83,9 @@
 - Smoothed the chair’s outline and its nudge, spin and flight. Liftoff blows smoke and embers, and landing kicks up dust.
 
 - Reduced the homepage plush image from 499 KB to 31 KB and added a check on homepage image and font size.
-- Added a description, canonical address and link preview text to every page. A preview image is still to come.
+- Added a description, canonical address and link preview text to every page.
 - Made keyboard focus visible on the office controls by day, after starting the computer and on login. Escape and camera drags now dismiss office labels, and focus stays on or near a control after it reaches its limit or closes.
-- The office remembers a mute. Room settings fit landscape phones, and Back to office no longer covers Log In on small screens.
+- The office remembers a mute. Room settings fit landscape phones, and Back to office no longer covers the login button on small screens.
 - Terminal keeps its hint visible until you type, links the pages it mentions and offers the project file directly after Browse projects.
 - Kept the wallpaper in proportion, matched the 404 page and the desktop loading screen to the current palette, and added a link from the desktop back to the office.
 - Added print styles, larger link targets and a one-row menu on phones to the portfolio pages. Selected items stay visible in high contrast themes.
@@ -81,11 +108,11 @@
 - Added source walkthroughs, diagram zoom and keyboard-accessible document controls to Architecture. Expanded the shared UI catalog and decision notes.
 
 - Added silent natural-language answers, directory navigation and a discoverable [Terminal companion](docs/portfolio-os/TERMINAL.md) with optional synthesized sound.
-- Removed the desktop countdown and hid File explorer and Text editor from the launcher and taskbar.
+- Removed the desktop countdown.
 - Documented the current workspace boundaries, package examples, scalability review and remaining release checks.
 - Added interruptible window opening, minimize, restore, maximize and tiling transitions, direct drag feedback and an accessible app loading indicator. System and desktop motion preferences take effect immediately.
-- Added a shared Markdown preview for Profile & CV, Project explorer, five static HTML routes and both Terminals. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) awaits verified content and CV.
-- Added deterministic tiling, versioned layout preferences and a confirmed guest-file reset in Settings. [#15](https://github.com/essarebano/essarebano.github.io/issues/15)
+- Added a shared Markdown preview for the Profile and Projects apps, five static HTML routes and both Terminals. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) awaits verified content and CV.
+- Added deterministic tiling and versioned layout preferences. [#15](https://github.com/essarebano/essarebano.github.io/issues/15)
 - Merging to `main` now prepares the release automatically. The owner approves it once on the run, with no SHA to enter, and the published files are the ones that were tested. Every release is compared with the live pages. A merge never publishes unless the environment has a reviewer.
 - Moved the Terminal’s files into one folder, added a documentation map and workflow and office guides, and shortened the README.
 - Failed browser runs keep a report with screenshots, newer PR pushes cancel older runs, and Dependabot groups its updates. A new test checks documentation links and the source links in Architecture.

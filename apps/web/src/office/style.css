@@ -1,11 +1,16 @@
+@import '@portfolio/ui/tokens.css';
+
+/* The room frames its notes and menus like the desktop, in its own colors. */
+#room {
+  --ink: var(--plum-edge);
+  --paper: var(--cream);
+  --hover: var(--brand);
+  --focus: var(--plum);
+  --shade: color-mix(in srgb, var(--plum-edge) 53%, transparent);
+}
 :root {
-  font:
-    24px/1 'Jersey 10',
-    monospace;
-  color: #fff0cf;
-  --edge: #1c142d;
-  --yellow: #ffda86;
-  --plum: #3b2c51;
+  font: var(--lettering-s);
+  color: var(--cream);
   --step: polygon(
     0 6px,
     3px 6px,
@@ -35,7 +40,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #201831;
+  background: var(--plum-shade);
 }
 [hidden] {
   display: none !important;
@@ -61,7 +66,7 @@ button:active {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px dashed #ffcf70;
+  outline: 3px dashed var(--brand);
   outline-offset: 6px;
 }
 canvas,
@@ -69,9 +74,9 @@ svg,
 i {
   display: block;
 }
+/* Icons are 12 pixels wide, drawn at twice that. */
 svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
 }
 #room,
 #sky,
@@ -174,8 +179,8 @@ body[data-time='night'] #sky::after {
   color: var(--shine);
 }
 body:is([data-time='morning'], [data-time='day']) :is(.brand, .hint) {
-  color: #392340;
-  text-shadow: 0 2px #fff2cd80;
+  color: var(--ink);
+  text-shadow: none;
 }
 body:is([data-time='morning'], [data-time='day']) #scene::before {
   background: radial-gradient(ellipse, #70274092, transparent 70%);
@@ -229,6 +234,12 @@ footer {
 }
 header {
   top: clamp(22px, 4vh, 46px);
+  /* Larger browser text moves the buttons below the name. */
+  flex-wrap: wrap;
+  gap: 12px 0;
+}
+header .controls {
+  margin-left: auto;
 }
 footer {
   bottom: clamp(24px, 4vh, 50px);
@@ -248,17 +259,13 @@ footer button {
   align-items: center;
 }
 .brand {
-  font-size: 44px;
-  letter-spacing: 0.2px;
+  font: var(--lettering-m);
   gap: 12px;
-  text-shadow: 0 4px #1d132c;
-  color: #fff1cf;
+  text-shadow: 2px 2px var(--ink);
   user-select: none;
 }
 .brand svg {
-  width: 49px;
-  height: 49px;
-  filter: drop-shadow(0 3px #1d132c);
+  width: 48px;
 }
 .controls {
   gap: 14px;
@@ -271,9 +278,8 @@ footer button {
   isolation: isolate;
   white-space: nowrap;
   --bg: var(--plum);
-  --top: #716085;
-  --base: #291e41;
-  --line: #1d132e;
+  --top: var(--plum-light);
+  --base: var(--plum-shade);
 }
 :is(.panel, .primary, #tooltip, #toast:not(:empty))::before,
 :is(.panel, .primary, #tooltip, #toast:not(:empty))::after {
@@ -284,7 +290,7 @@ footer button {
 }
 :is(.panel, .primary, #tooltip, #toast:not(:empty))::before {
   inset: -3px -3px -5px;
-  background: var(--line);
+  background: var(--ink);
 }
 :is(.panel, .primary, #tooltip, #toast:not(:empty))::after {
   inset: 0;
@@ -292,48 +298,49 @@ footer button {
   box-shadow:
     inset 0 3px var(--top),
     inset 0 -4px var(--base),
-    inset 3px 0 #ffffff12,
-    inset -3px 0 #0002;
+    inset 3px 0 color-mix(in srgb, var(--top) 25%, transparent);
 }
 .panel {
-  height: 46px;
-  min-width: 46px;
-}
-#view {
-  font-size: 24px;
+  height: 48px;
+  min-width: 48px;
 }
 #time {
-  padding: 0 16px;
-  font-size: 26px;
-  gap: 11px;
-}
-#time svg {
-  width: 23px;
-  height: 23px;
+  padding: 0 14px;
+  gap: 8px;
 }
 .hint {
   gap: 10px;
-  color: #ebd9e4;
-  font-size: 25px;
-  text-shadow: 2px 2px #1a122a;
-  letter-spacing: 0.3px;
+  text-shadow: 1px 1px var(--ink);
 }
 .hint svg {
-  width: 26px;
-  height: 28px;
-  filter: drop-shadow(1px 2px #190f21);
+  width: 22px;
+}
+.hint :is(span, small) {
+  display: block;
+  text-wrap: balance;
+}
+.hint small {
+  font: inherit;
+}
+@media (pointer: coarse) {
+  .hint small {
+    display: none;
+  }
 }
 .primary {
-  --bg: var(--yellow);
-  --top: #fff1b9;
-  --base: #e69958;
-  color: #302035;
-  font-size: 31px;
-  padding: 10px 22px 13px;
-  gap: 18px;
+  --bg: var(--brand);
+  --top: var(--brand-light);
+  --base: var(--brand-shade);
+  color: var(--brand-ink);
+  font: var(--lettering-m);
+  padding: 8px 20px 12px;
+  gap: 16px;
 }
-.primary svg {
-  width: 24px;
+/* Ways to look around without dragging. */
+#look {
+  display: flex;
+  gap: 12px;
+  margin: 0 auto 0 28px;
 }
 #hotspots button {
   position: fixed;
@@ -342,78 +349,103 @@ footer button {
   width: 30px;
   height: 30px;
 }
+/* Scripts place labels and messages beside their object. */
 #tooltip,
 #toast:not(:empty) {
   position: fixed;
+  top: 0;
+  left: 0;
   pointer-events: none;
-  transform: translate(-50%, -100%);
-  padding: 7px 12px 10px;
-  font-size: 22px;
+  padding: 6px 12px 10px;
   z-index: 2;
+  width: max-content;
+  max-width: min(300px, 100vw - 16px);
+  white-space: normal;
+  text-align: center;
 }
 #toast:not(:empty) {
+  color: var(--brand);
+}
+#toast:not(.beside, :empty) {
   top: 10%;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--yellow);
-}
-#tooltip,
-#toast:not(:empty) {
-  max-width: calc(100vw - 20px);
-  white-space: normal;
-  width: max-content;
-  text-align: center;
 }
 #lighting {
-  position: fixed;
+  /* Below the header, however many rows it has. */
+  position: absolute;
   z-index: 3;
   pointer-events: auto;
   overflow: auto;
   margin: 0;
-  inset: clamp(83px, 4vh + 60px, 106px) clamp(16px, 3vw, 54px) auto auto;
+  inset: calc(100% + 12px) 0 auto auto;
   width: 190px;
   max-height: calc(100dvh - 100px);
   padding: 6px;
-  background: #ffedc6;
-  color: #38223c;
-  border: 3px solid var(--edge);
-  box-shadow: 0 5px #1a122a88;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border);
+  box-shadow: var(--shadow);
 }
 #lighting button {
   width: 100%;
-  padding: 10px;
+  min-height: 44px;
+  padding: 0 10px;
   justify-content: space-between;
 }
 #lighting button[aria-pressed='true'],
 #lighting button:hover {
-  background: #ffd986;
+  background: var(--hover);
 }
 #lighting button[aria-pressed='true']::after {
-  content: '◆';
-  font-size: 14px;
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: currentColor;
 }
 #barLight,
 #motion {
-  border-top: 2px dashed #bc875a;
+  border-top: 2px dashed var(--brand-shade);
 }
 #lighting button:focus-visible,
 body:is([data-time='morning'], [data-time='day'])
   :is(#hotspots, header, footer)
-  button:focus-visible {
-  outline-color: #462042;
-  box-shadow: 0 0 0 5px #fff1cf;
+  button:focus-visible,
+#detail :focus-visible {
+  outline-color: var(--focus);
+  box-shadow: 0 0 0 5px var(--cream);
 }
 #lighting button:focus-visible {
   outline-offset: -3px;
 }
-#detail,
-#tvNotice {
+#markers span {
   position: fixed;
+  translate: -50% -50%;
   pointer-events: none;
-  z-index: 1;
+  animation: glint 0.9s steps(6) 2 backwards;
+}
+#markers svg {
+  width: 33px;
+  height: 33px;
+}
+@keyframes glint {
+  from {
+    scale: 0;
+  }
+  40% {
+    scale: 1.4;
+  }
+  70% {
+    scale: 0.7;
+  }
 }
 #detail {
-  filter: drop-shadow(0 4px 0 #25132c80);
+  position: fixed;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  filter: drop-shadow(4px 4px 0 var(--shade));
 }
 #detail canvas {
   image-rendering: pixelated;
@@ -424,29 +456,49 @@ body:is([data-time='morning'], [data-time='day'])
 .calendar canvas {
   width: 120px;
 }
-.note {
-  max-width: min(246px, 85vw);
+#detail .close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--cream);
+  background: var(--plum);
+  border: var(--border);
+}
+#detail :focus-visible {
+  outline-style: dashed;
+  outline-offset: -1px;
+}
+#detail.note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  max-width: min(290px, 100vw - 16px);
   padding: 12px;
-  background: #fff0c8;
-  border: 3px solid var(--edge);
-  color: #38223c;
-  white-space: pre-line;
-  font:
-    15px/1.3 'Pixelify Sans',
-    monospace;
+  background: var(--paper);
+  border: var(--border);
+  color: var(--ink);
+}
+.note :is(p, a, canvas) {
+  grid-column: 1 / -1;
 }
 .note strong {
-  display: block;
-  font:
-    26px/1 'Jersey 10',
-    monospace;
-  margin-bottom: 5px;
+  align-self: center;
+  font-weight: 400;
+}
+.note p {
+  margin: 0;
+  font: var(--type-m) / 1.4 var(--font-text);
+  white-space: pre-line;
+}
+.note .close {
+  grid-area: 1 / 2;
+}
+.note a {
+  margin: 6px 2px 2px;
 }
 .note canvas {
   width: 100%;
   max-height: 24vh;
   object-fit: cover;
-  margin-bottom: 8px;
 }
 /* The TV up close, for playing the race, and the open cabinet. */
 #race,
@@ -460,11 +512,11 @@ body:is([data-time='morning'], [data-time='day'])
   min-width: 250px;
   height: fit-content;
   padding: 10px;
-  background: #1c1a30;
-  border: 3px solid var(--edge);
+  background: var(--plum-shade);
+  border: var(--border);
   box-shadow:
-    0 0 0 3px #8f8092,
-    0 8px 0 3px #1a122a88;
+    0 0 0 2px var(--plum-light),
+    6px 6px 0 var(--shade);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -477,7 +529,7 @@ body:is([data-time='morning'], [data-time='day'])
   min-height: 1em;
   margin: 10px 0;
   text-align: center;
-  color: var(--yellow);
+  color: var(--brand);
 }
 .race-bar {
   display: flex;
@@ -487,20 +539,21 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .race-bar b {
   font-weight: 400;
-  color: var(--yellow);
+  color: var(--brand);
 }
 .race-bar button {
   min-width: 44px;
   min-height: 44px;
   background: var(--plum);
+  border: var(--border);
 }
 #race canvas + p + .race-bar button,
 #collection .exhibit + .race-bar button {
   flex: 1;
 }
 .race-bar [data-race='start'] {
-  background: var(--yellow);
-  color: #302035;
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 #race button:focus-visible,
 #collection button:focus-visible {
@@ -511,14 +564,11 @@ body:is([data-time='morning'], [data-time='day'])
     margin: 4px 0;
   }
 }
+/* The open cabinet. */
 #collection {
   width: min(430px, 100vw - 24px);
   max-height: calc(100dvh - 24px);
   overflow: auto;
-  background: #4d2836;
-  box-shadow:
-    0 0 0 3px #c4703f,
-    0 8px 0 3px #1a122a88;
 }
 #collection .tabs {
   display: grid;
@@ -528,11 +578,12 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #collection .tabs button {
   min-height: 44px;
-  background: #6d3b40;
+  background: var(--plum);
+  border: var(--border);
 }
 #collection .tabs button[aria-pressed='true'] {
-  background: var(--yellow);
-  color: #302035;
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 .exhibit {
   display: flex;
@@ -546,62 +597,16 @@ body:is([data-time='morning'], [data-time='day'])
   width: 144px;
   height: 192px;
   image-rendering: pixelated;
-  border: 3px solid var(--edge);
+  border: var(--border);
 }
 .exhibit strong {
   display: block;
-  font-weight: 400;
-  font-size: 28px;
-  color: var(--yellow);
+  font: var(--lettering-m);
+  color: var(--brand);
 }
 .exhibit p {
   margin: 10px 0 0;
-  font:
-    17px/1.35 'Pixelify Sans',
-    monospace;
-}
-/* Rotate buttons sit beside Start computer, or above the footer where it has no
- * room for them. */
-#rotate {
-  display: flex;
-  gap: 14px;
-  margin: 0 28px 0 auto;
-}
-@media (max-width: 640px) {
-  #rotate {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 18px);
-    translate: -50% 0;
-    margin: 0;
-  }
-}
-@media (max-width: 480px) {
-  #rotate .panel {
-    height: 44px;
-    min-width: 44px;
-  }
-}
-#tvNotice:not(:empty) {
-  transform-origin: top right;
-  transform: skewY(26.565deg);
-  background: #10162c;
-  border-left: 3px solid #f08a6f;
-  padding: 2px 5px;
-  color: #fff5df;
-  font-size: clamp(14px, 1.95vh, 24px);
-  white-space: pre;
-  text-align: right;
-}
-body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
-  border-color: #79ffca;
-}
-@media (max-width: 650px), (max-height: 620px) {
-  #tvNotice:not(:empty) {
-    transform: translateY(-100%);
-    font-size: 15px;
-    box-shadow: 0 2px #291e41;
-  }
+  font: var(--type-m) / 1.4 var(--font-text);
 }
 @media (max-width: 760px), (max-height: 560px) {
   header,
@@ -616,55 +621,75 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
     bottom: 22px;
   }
   .brand {
-    font-size: 32px;
-    gap: 5px;
-  }
-  .brand svg {
-    width: 36px;
-    height: 36px;
-  }
-  .controls {
-    gap: 10px;
-  }
-  .panel {
-    height: 37px;
-    min-width: 37px;
-  }
-  #time {
-    font-size: 21px;
-    padding: 0 9px;
+    font: var(--lettering-s);
     gap: 6px;
   }
-  #time svg,
-  .panel svg {
-    width: 18px;
-    height: 18px;
+  .brand svg {
+    width: 32px;
   }
-  .primary {
-    font-size: 24px;
-    padding: 9px 13px 11px;
+  .controls {
     gap: 8px;
   }
-  .primary svg,
-  .hint svg {
-    width: 18px;
+  .panel {
+    height: 44px;
+    min-width: 44px;
+  }
+  #time {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .primary {
+    font: var(--lettering-s);
+    min-height: 44px;
+    padding: 6px 14px 8px;
+    gap: 8px;
   }
   .hint {
-    font-size: 19px;
-    gap: 5px;
-    letter-spacing: 0;
+    gap: 6px;
   }
-  #toast:not(:empty) {
+  #toast:not(.beside, :empty) {
     top: max(72px, 14%);
+  }
+  #look {
+    gap: 10px;
+    margin-left: 16px;
+  }
+  /* These stand in for a drag, so keep them easy to tap. */
+  #look .panel {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  #look {
+    position: absolute;
+    bottom: calc(100% + 16px);
+    left: 50%;
+    margin: 0;
+    translate: -50%;
+  }
+  .hint small {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  #time i {
+    display: none;
+  }
+}
+/* Room for the widest time, also before the lettering arrives. */
+@media (max-width: 380px) {
+  header {
+    left: 12px;
+    right: 12px;
+  }
+  .controls {
+    gap: 5px;
   }
 }
 @media (max-width: 370px) {
-  #time i,
   .hint i {
     display: none;
-  }
-  .brand {
-    font-size: 26px;
   }
 }
 /* The 2D room folds shut and open again when it shows its other side. */
@@ -688,25 +713,19 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
   inset: 0;
   display: grid;
   place-content: center;
-  background: #241b38;
+  background: var(--plum-shade);
 }
 #fallback h1 {
   margin: 0 12px 12px;
+  font: var(--lettering-l);
 }
 #fallback a {
-  color: white;
+  color: inherit;
   padding: 12px;
-}
-#boot,
-#login,
-#skip {
-  color: white;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
 }
 #boot {
   display: flex;
-  background: #000;
+  background: var(--plum-shade);
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -737,18 +756,17 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
 }
 #progress {
   width: min(210px, 54vw);
-  height: 5px;
-  border-radius: 9px;
+  height: 8px;
   margin-top: 58px;
-  background: #383838;
+  background: var(--plum);
   overflow: hidden;
 }
 #progress:after {
   content: '';
   display: block;
   height: 100%;
-  background: white;
-  animation: load 0.87s ease-out;
+  background: var(--brand);
+  animation: load 0.37s ease-out;
 }
 @keyframes load {
   0% {
@@ -769,91 +787,102 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
     opacity: 0;
   }
 }
-#skip,
-.back,
-#loginButton {
-  font-size: 14px;
-  line-height: 1.2;
-  color: #fff;
-  text-decoration: none;
-  background: #14142859;
-  padding: 12px 20px;
-  border: 1px solid #ffffff47;
-  border-radius: 28px;
-  backdrop-filter: blur(22px);
-}
-#skip,
-.back {
+#skip {
   position: fixed;
   inset: auto auto 24px 24px;
 }
+/* The desktop's own landscape and panel colors, lit for the room's time. */
 #login {
+  --landscape: url('../desktop/coast.svg?no-inline');
   text-align: center;
-  background: #292144 url('./hills.svg?no-inline') center/cover no-repeat;
-  text-shadow: 0 1px 10px #260d3288;
+  color: var(--ink);
+  background: var(--wallpaper) var(--landscape) center / 100% 100% no-repeat;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: clamp(22px, 11dvh, 140px) 12px clamp(86px, 13dvh, 180px);
+  padding: clamp(22px, 11dvh, 140px) 12px 24px;
   flex-direction: column;
+  overflow: auto;
   animation: appear 0.4s;
 }
-#date {
-  font-size: clamp(17px, 3.1dvh, 26px);
-  font-weight: 500;
+#login > * {
+  flex: none;
 }
+/* Below the card in the corner. The screen scrolls when they don't all fit. */
+.back {
+  align-self: flex-start;
+  margin: clamp(18px, 13dvh - 68px, 112px) 0 0 12px;
+}
+body[data-time='morning'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#morning');
+}
+body[data-time='sunset'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#sunset');
+  background-color: #7d4177;
+}
+body[data-time='night'] #login {
+  --landscape: url('../desktop/coast.svg?no-inline#night');
+  background-color: #223862;
+}
+#login :focus-visible {
+  outline-style: dashed;
+  outline-color: var(--focus);
+  outline-offset: 3px;
+}
+#date {
+  font: var(--lettering-m);
+}
+.lock-time {
+  padding-bottom: 12px;
+}
+/* Eight screen pixels to one of the letters, then six and four. */
 #login time {
   display: block;
-  font-weight: 600;
-  font-size: clamp(58px, 14dvh, 126px);
-  line-height: 1.1;
-  letter-spacing: -0.05em;
+  font: 400 8rem/1 var(--font-title);
+}
+.account {
+  margin-top: auto;
+  width: min(300px, 100%);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+.account-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  background: var(--selected);
+  border-bottom: var(--border);
+}
+.account-body {
+  padding: 20px 24px 26px;
 }
 .avatar {
-  width: clamp(62px, 10dvh, 92px);
+  width: 80px;
   aspect-ratio: 1;
-  border-radius: 50%;
   padding: 6px;
-  background: linear-gradient(#ffdfae, #f59276);
-  box-shadow: 0 3px 16px #20143655;
+  border: var(--border);
+  background: var(--brand);
 }
 #login h1 {
-  font-size: 21px;
-  margin: 12px 0 18px;
-  font-weight: 550;
+  font: var(--lettering-m);
+  margin: 8px 0 0;
 }
-#loginButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  background: #ffffff38;
-  font-weight: 600;
-  font-size: 16px;
-  margin: 0;
-  padding: 10px 22px;
+#noAccount {
+  font: var(--type-m) / 1.3 var(--font-text);
+  margin: 0 0 16px;
 }
-#loginButton span {
-  font-size: 20px;
-}
-#loginButton:hover,
-.back:hover,
-#skip:hover {
-  background: #ffffff50;
-}
-@media (max-width: 480px) {
-  .brand {
-    font-size: 25px;
+/* In em, so larger text counts as a smaller screen. */
+@media (max-height: 50em) {
+  #login time {
+    font-size: 6rem;
   }
-  .brand svg {
-    width: 29px;
-    height: 29px;
-  }
-  .primary {
-    font-size: 21px;
-    padding: 10px;
-  }
-  .hint {
-    font-size: 17px;
+}
+@media (max-height: 40em) {
+  #login time {
+    font-size: 4rem;
   }
 }
 @media (max-width: 359px) {
@@ -864,21 +893,49 @@ body:has([data-object='handheld'][aria-pressed='true']) #tvNotice {
     max-width: 110px;
   }
 }
-@media (max-height: 520px) {
+@media (max-height: 32.5em) {
   #login {
-    padding: 20px 10px;
+    padding: 16px 10px 12px;
+  }
+  #date {
+    font: var(--lettering-s);
+  }
+  .account-bar {
+    min-height: 34px;
+  }
+  .account-body {
+    padding: 8px 24px 12px;
   }
   .avatar {
-    width: 54px;
+    display: none;
   }
   #login h1 {
-    margin: 4px 0 10px;
+    margin: 0;
+  }
+  #noAccount {
+    margin-bottom: 8px;
   }
   .back {
-    left: 10px;
-    bottom: 12px;
-    font-size: 12px;
-    padding: 10px;
+    margin: 12px 0 0;
+  }
+}
+/* Side by side where there is width for it. */
+@media (max-height: 32.5em) and (min-width: 40em) {
+  #login {
+    display: grid;
+    grid-template: auto 1fr / 1fr auto 1fr;
+  }
+  .lock-time,
+  .account {
+    grid-column: 2;
+    justify-self: center;
+  }
+  .account {
+    width: 300px;
+  }
+  .back {
+    grid-area: 2 / 1;
+    place-self: end start;
   }
 }
 
@@ -893,17 +950,22 @@ body.reduce-motion #sky::after {
 .brand {
   white-space: nowrap;
 }
-@media (max-width: 480px) {
-  .brand i {
-    display: none;
+@media (max-width: 359px) {
+  .controls {
+    gap: 4px;
   }
 }
-@media (max-width: 359px) {
-  .brand {
-    font-size: 21px;
+
+@media (max-width: 13em) {
+  footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px 0;
   }
-  .controls {
-    gap: 7px;
+}
+@media (max-width: 22em) {
+  #lighting {
+    max-height: calc(100dvh - 160px);
   }
 }
 
@@ -916,22 +978,12 @@ body.reduce-motion #sky::after {
   }
 }
 
-/* Keep Back to office clear of Log In when the screen is short and narrow. */
-@media (max-height: 520px) and (max-width: 420px) {
-  #login {
-    overflow: auto;
-    justify-content: flex-start;
-    gap: 8px;
-    padding-bottom: 12px;
-  }
-  #login .back {
-    position: static;
-    flex: none;
-  }
-}
-
 /* Windows contrast themes drop the drawn panels and the icons inside them. */
 @media (forced-colors: active) {
+  #lighting button[aria-pressed='true']::after {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
   .panel,
   .primary {
     forced-color-adjust: none;

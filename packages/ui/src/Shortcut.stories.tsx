@@ -19,7 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Launcher: Story = {};
 export const Active: Story = {
-  args: { action: 'Focus', 'aria-current': true },
+  args: { action: 'Minimize', 'aria-current': true },
 };
 export const Minimized: Story = { args: { action: 'Restore' } };
 
@@ -31,11 +31,11 @@ export const Switcher: Story = {
       <Shortcut
         label="Terminal"
         icon={<Icon name="terminal" />}
-        action="Focus"
+        action="Minimize"
         aria-current
       />
       <Shortcut
-        label="Project explorer"
+        label="Projects"
         icon={<Icon name="projects" />}
         action="Focus"
       />

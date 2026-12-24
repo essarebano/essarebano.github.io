@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 type ShortcutProps = Omit<ComponentProps<'button'>, 'children'> & {
   icon: ReactNode;
   label: string;
-  action?: 'Open' | 'Focus' | 'Restore';
+  action?: 'Open' | 'Focus' | 'Restore' | 'Minimize';
 };
 
 /** Use a text label for every app. Supply the action in the running app switcher. */
@@ -17,32 +17,34 @@ export function Shortcut({ icon, label, action, ...props }: ShortcutProps) {
           ? 'closed'
           : action === 'Restore'
             ? 'minimized'
-            : props['aria-current']
+            : action === 'Minimize' || props['aria-current']
               ? 'active'
               : 'running')
       }
-      className={`group flex cursor-pointer items-center border-0 text-ink font-semibold bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-11 gap-1.5 px-2 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
+      className={`group flex cursor-pointer items-center border-0 text-ink bg-transparent focus-visible:outline-2 focus-visible:outline-focus ${action ? 'relative min-h-12 gap-1.5 px-2 pb-1.5 hover:bg-hover aria-current:bg-selected' : 'flex-col gap-2 p-1.5'}`}
       {...props}
     >
       <span
         aria-hidden="true"
-        className={action ? 'size-6 shrink-0' : 'size-14'}
+        className={action ? 'size-8 shrink-0' : 'size-16'}
       >
         {icon}
         {action && action !== 'Open' && (
           <span
-            className={`absolute bottom-0.5 left-2 box-border h-1.5 w-6 border border-solid border-current ${action === 'Focus' ? 'bg-current' : ''}`}
+            className={`forced-color-adjust-none forced-colors:text-[ButtonText] absolute bottom-0.5 left-2 box-border h-1 w-8 border border-solid border-current ${action === 'Restore' ? '' : 'bg-current'}`}
           />
         )}
       </span>
       <span
         className={
           action
-            ? 'text-sm'
-            : 'bg-paper px-1.5 py-0.5 text-sm group-hover:bg-ink group-hover:text-paper group-focus-visible:bg-selected group-focus-visible:text-ink'
+            ? 'app-label'
+            : 'app-label bg-paper px-1.5 py-0.5 group-hover:bg-ink group-hover:text-paper group-focus-visible:bg-selected group-focus-visible:text-ink'
         }
       >
-        {action && <span className="max-xl:sr-only">{action} </span>}
+        {/* The icon and its mark show the state. Assistive technology also hears
+            what a press does. */}
+        {action && <span className="sr-only">{action} </span>}
         {label}
       </span>
     </button>

@@ -10,7 +10,9 @@ import {
   introduction,
   newContext,
   playGame,
+  readsAsCommand,
   startGame,
+  unpublished,
 } from '../../apps/web/src/terminal/chat.ts';
 import {
   converse,
@@ -24,7 +26,7 @@ import {
   parse,
   phrase,
 } from '../../apps/web/src/terminal/request.ts';
-import { echo, habit } from '../../apps/web/src/terminal/system.ts';
+import { echo, habit, manual } from '../../apps/web/src/terminal/system.ts';
 import { commands } from '../../packages/shell/src/index.ts';
 
 const now = new Date(2026, 11, 22, 14);
@@ -122,6 +124,10 @@ test('recruiter shorthand reaches a page before shell habits', () => {
   assert.equal(intent('this was a great experience'), null);
   assert.equal(habit('head over to projects'), null);
   assert.ok(habit('head notes.txt'));
+  for (const line of ['touch base about a role', 'ping me about a role'])
+    assert.equal(habit(line), null, line);
+  for (const line of ['touch notes', 'touch base.txt', 'ping example.com'])
+    assert.ok(habit(line), line);
 });
 
 test('sympathy needs a feeling, and danger gets a plain answer', () => {
@@ -188,6 +194,12 @@ test('Hammy understands ordinary greetings and real questions', () => {
   ])
     assert.ok(ask(line).known, line);
   assert.ok(!ask('flibber gibbet').known);
+  // Without an answer it also needs somewhere to go.
+  for (const line of ['flibber gibbet', 'why', 'do you like react'])
+    assert.ok(ask(line).lost, line);
+  const { progress } = ask('do you like react');
+  assert.ok(converse('no thanks', progress, 'calm', 0).lost);
+  assert.ok(!ask('hi there').lost);
   assert.match(assurance('do you use cookies?').text, /no analytics/);
   assert.equal(assurance('what is rain?'), null);
 });
@@ -196,4 +208,64 @@ test('echo refuses to chain commands but prints quoted operators', () => {
   for (const line of ['echo hi; ls', 'echo hi&&ls', 'echo a || b'])
     assert.match(echo(line, {}).output, /aren’t available/, line);
   assert.equal(echo('echo "a; b && c"', {}).output, 'a; b && c');
+});
+
+test('work questions about me get a straight answer in both modes', () => {
+  for (const line of [
+    'where are you based',
+    'whats your salary expectation',
+    'expected salary',
+    'notice period',
+    'do you need visa sponsorship',
+    'are you open to remote',
+    'where did you study',
+    'education',
+    'tell me about your education',
+    'do you have references',
+    'references',
+    'who can vouch for you',
+    'qualifications',
+    'are you certified',
+    'home address',
+  ])
+    for (const companion of [false, true])
+      assert.match(
+        unpublished(line, companion)?.text ?? '',
+        /isn’t published/,
+        line,
+      );
+  // With the companion open these ask about Hammy.
+  for (const line of ['how old are you', 'where do you live'])
+    assert.equal(unpublished(line, true), null, line);
+});
+
+test('only lines shaped like commands count as a miss beside Hammy', () => {
+  for (const line of [
+    'xyzzy',
+    'gti status',
+    'foo --bar -v now',
+    'contact | cat',
+    'blorp ~/x y z',
+  ])
+    assert.ok(readsAsCommand(line), line);
+  for (const line of [
+    'miss you',
+    'introduce yourself',
+    'what a lovely day',
+    'is it cold?',
+    '🙂',
+  ])
+    assert.ok(!readsAsCommand(line), line);
+});
+
+test('habits from other shells get their own replies and change nothing', () => {
+  const replies = ['sudo ls', 'vim', 'rm resume', 'git log', 'npm test'].map(
+    (line) => habit(line).output,
+  );
+  assert.equal(new Set(replies).size, replies.length);
+  for (const reply of [...replies, manual('essa', 'Engineer').output])
+    assert.doesNotMatch(
+      reply,
+      /\b(deleted|removed|installed|created|saved|updated|sent)\b/i,
+    );
 });

@@ -1,20 +1,41 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import overview from '../../../../docs/portfolio-os/ARCHITECTURE.md?raw';
+import systemSource from '../../../../docs/portfolio-os/diagrams/system.mmd?raw';
+import systemSourceUrl from '../../../../docs/portfolio-os/diagrams/system.mmd?url&no-inline';
+import systemImage from '../../../../docs/portfolio-os/diagrams/system.svg?no-inline';
 import buildSource from '../../../../docs/portfolio-os/diagrams/build-and-release.mmd?raw';
 import buildSourceUrl from '../../../../docs/portfolio-os/diagrams/build-and-release.mmd?url&no-inline';
-import buildImage from '../../../../docs/portfolio-os/diagrams/build-and-release.png';
+import buildImage from '../../../../docs/portfolio-os/diagrams/build-and-release.svg?no-inline';
 import dependenciesSource from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?raw';
 import dependenciesSourceUrl from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?url&no-inline';
-import dependenciesImage from '../../../../docs/portfolio-os/diagrams/issue-dependencies.png';
+import dependenciesImage from '../../../../docs/portfolio-os/diagrams/issue-dependencies.svg?no-inline';
+import { documents, type DocumentId } from './documents';
+import { readDiagram } from './diagram-source';
+import { DiagramPreview } from './Diagram';
 import './architecture.css';
 
 const repository =
   'https://github.com/essarebano/essarebano.github.io/blob/main/';
 const diagrams = [
   {
-    id: 'build-and-release',
-    title: 'Build and release workflow',
+    id: 'system' as const,
+    title: documents.system,
+    image: systemImage,
+    width: 796,
+    height: 656,
+    alt: 'System diagram from the visitor through the office, desktop, pages and Terminal to browser storage',
+    description:
+      'A visitor can start in the office, on the desktop, on a static page or in Terminal. The desktop hosts the apps. The build puts the same Markdown in the pages, the apps and Terminal.',
+    source: systemSource,
+    sourceUrl: systemSourceUrl,
+    relationship: 'connects to',
+  },
+  {
+    id: 'build-and-release' as const,
+    title: documents['build-and-release'],
     image: buildImage,
+    width: 576,
+    height: 1372,
     alt: 'Build and release flow from a scoped branch to GitHub Pages verification',
     description:
       'A main push tests and archives the build, then waits for the owner’s approval. Approval publishes the same files. An approved rollback verifies and restores a retained build.',
@@ -23,9 +44,11 @@ const diagrams = [
     relationship: 'leads to',
   },
   {
-    id: 'issue-dependencies',
-    title: 'Issue dependencies',
+    id: 'issue-dependencies' as const,
+    title: documents['issue-dependencies'],
     image: dependenciesImage,
+    width: 1420,
+    height: 918,
     alt: 'Map of release and implementation prerequisites for nine-app qualification',
     description:
       'Planning snapshot from December 2026. Issue #9 closed on 5 December. The viewer shipped independently of the planned job monitor in #14.',
@@ -45,7 +68,8 @@ const records = Object.entries(
   .map(([path, markdown]) => {
     const source = repository + path.slice(path.indexOf('docs/'));
     const [heading, ...body] = markdown.trim().split('\n');
-    return { path, title: heading.replace(/^# /, ''), source, body };
+    const id = path.match(/(\d+)-[^/]+$/)![1] as DocumentId;
+    return { id, title: heading.replace(/^# /, ''), source, body };
   });
 
 const diagram =
@@ -53,31 +77,11 @@ const diagram =
     .match(/## Target dependencies[\s\S]*?```mermaid\n([\s\S]*?)```/)?.[1]
     .trim() ?? '';
 function diagramEdges(source: string) {
-  const labels = new Map<string, string>();
-  const links: { from: string; to: string; note?: string }[] = [];
-
-  function readNode(expression: string) {
-    const match = /^\s*(\w+)(?:\[(.*)\])?\s*$/.exec(expression);
-    if (!match) return;
-    const [, id, label] = match;
-    if (label) labels.set(id, label.replace(/^"(.*)"$/, '$1'));
-    return id;
-  }
-
-  // The checked-in diagrams use solid arrows and quoted labels on dotted arrows.
-  for (const line of source.split('\n')) {
-    const [start, note, end] = line.split(
-      /\s+-->\s+|\s+-\.\s+"([^"]+)"\s+\.->\s+/,
-    );
-    const from = readNode(start);
-    const to = end && readNode(end);
-    if (from && to) links.push({ from, to, note });
-  }
-
+  const { labels, links } = readDiagram(source);
   return links.map(({ from, to, note }) => ({
     id: from + '-' + to,
-    from: labels.get(from) ?? from,
-    to: labels.get(to) ?? to,
+    from: labels.get(from)!,
+    to: labels.get(to)!,
     note,
   }));
 }
@@ -87,6 +91,7 @@ const renderedDiagrams = diagrams.map((item) => ({
   ...item,
   edges: diagramEdges(item.source),
 }));
+type RenderedDiagram = (typeof renderedDiagrams)[number];
 
 function renderInline(text: string, source: string) {
   return text.split(/(\[[^\]]+\]\([^)]+\)|`[^`]+`)/).map((part, index) => {
@@ -113,24 +118,6 @@ function renderInline(text: string, source: string) {
     }
     return part;
   });
-}
-
-const shortTitles: Record<string, string> = {
-  '0001': 'Workspace',
-  '0002': 'State',
-  '0003': 'Persistence',
-  '0004': 'Shell',
-  '0005': 'Content',
-  '0006': 'Deployment',
-  '0007': 'Analytics',
-  '0008': 'Storage',
-  '0009': 'Components',
-};
-function shortTitle(title: string) {
-  const number = title.match(/^ADR (\d+):/)?.[1];
-  return number && shortTitles[number]
-    ? number + ' · ' + shortTitles[number]
-    : title;
 }
 
 const launchSteps = [
@@ -161,8 +148,8 @@ const launchSteps = [
   ],
   [
     'Keyboard focus',
-    'The host focuses the frame. Loading the app leaves any later keyboard choice in place.',
-    'apps/web/src/desktop/main.tsx',
+    'The host focuses the window. Once loaded, the prompt takes typing unless you moved on or use touch.',
+    'apps/web/src/desktop/windowFocus.ts',
   ],
 ];
 const fileSteps = [
@@ -230,13 +217,23 @@ function Walkthrough({ file }: { file: boolean }) {
   );
 }
 
-function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
-  const [zoom, setZoom] = useState(1);
-  const viewport = useRef<HTMLDivElement>(null);
-  function fit() {
-    setZoom(1);
-    viewport.current?.scrollTo(0, 0);
-  }
+function TextVersion({ item }: { item: RenderedDiagram }) {
+  return (
+    <details>
+      <summary>Text version</summary>
+      <ul>
+        {item.edges.map(({ id, from, to, note }) => (
+          <li key={id}>
+            {from} {item.relationship} {to}
+            {note && ' (' + note + ')'}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Diagram({ item }: { item: RenderedDiagram }) {
   return (
     <>
       <h2>{item.title}</h2>
@@ -247,37 +244,7 @@ function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
           Filesystem → editor and parser → shell execution → jobs and monitor.
         </p>
       )}
-      <div className="zoom-actions" role="group" aria-label="Diagram zoom">
-        <button
-          aria-disabled={zoom === 1}
-          onClick={() => setZoom(Math.max(1, zoom / 2))}
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <output aria-label="Zoom level">{zoom}×</output>
-        <button
-          aria-disabled={zoom === 16}
-          onClick={() => setZoom(Math.min(16, zoom * 2))}
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button onClick={fit}>Fit</button>
-      </div>
-      <div
-        ref={viewport}
-        className="diagram-viewport"
-        tabIndex={0}
-        role="region"
-        aria-label="Diagram preview"
-      >
-        <img
-          style={{ width: zoom * 100 + '%' }}
-          src={item.image}
-          alt={item.alt}
-        />
-      </div>
+      <DiagramPreview item={item} title={item.title} />
       <p>{item.description}</p>
       {item.id === 'issue-dependencies' && (
         <details className="issue-paths" open>
@@ -300,17 +267,7 @@ function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
           </p>
         </details>
       )}
-      <details>
-        <summary>Text version</summary>
-        <ul>
-          {item.edges.map(({ id, from, to, note }) => (
-            <li key={id}>
-              {from} {item.relationship} {to}
-              {note && ' (' + note + ')'}
-            </li>
-          ))}
-        </ul>
-      </details>
+      <TextVersion item={item} />
       <details>
         <summary>Mermaid source</summary>
         <p>
@@ -338,14 +295,19 @@ function Diagram({ item }: { item: (typeof renderedDiagrams)[number] }) {
   );
 }
 
-function Overview({ select }: { select: (value: string) => void }) {
+const [system] = renderedDiagrams;
+
+function Overview({ select }: { select: (id: DocumentId) => void }) {
   return (
     <>
       <h2>How this desktop works</h2>
+      <DiagramPreview item={system} title={system.title} />
+      <TextVersion item={system} />
       <p>
         React draws the windows in your browser. A Zustand store tracks their
         size, position and stacking order. Minimize Terminal and its transcript
-        stays in memory. Refresh and you get a clean desktop.
+        stays in memory. Refresh and only the app in front opens again, without
+        its transcript.
       </p>
       <div className="trace-actions">
         <button onClick={() => select('launch')}>Window launch</button>
@@ -369,12 +331,12 @@ function Overview({ select }: { select: (value: string) => void }) {
         Architecture and the portfolio articles load on demand. The browser test
         enforces a 200 KiB gzip limit for startup scripts.
       </p>
-      <p>
+      <p className="document-link">
         <a href="/storybook/" target="_blank" rel="noopener">
           Explore Storybook (new tab)
         </a>
       </p>
-      <p>
+      <p className="document-link">
         <a
           href={repository + 'tests/e2e/budget.spec.ts'}
           target="_blank"
@@ -387,48 +349,51 @@ function Overview({ select }: { select: (value: string) => void }) {
   );
 }
 export default function Architecture({
-  traceRequest = 0,
+  selection,
+  request,
+  select,
 }: {
-  traceRequest?: number;
+  selection: DocumentId;
+  /** Changes when something outside this window asks for a document. */
+  request: number;
+  select: (id: DocumentId) => void;
 }) {
-  const [selection, setSelection] = useState(
-    traceRequest ? 'file' : 'overview',
-  );
-  const [seenTrace, setSeenTrace] = useState(traceRequest);
-  if (traceRequest !== seenTrace) {
-    setSeenTrace(traceRequest);
-    setSelection('file');
-  }
   const reader = useRef<HTMLDivElement>(null);
-  const focusWalkthrough = useRef(false);
+  const focusHeading = useRef(false);
+  function follow(id: DocumentId) {
+    focusHeading.current = true;
+    select(id);
+  }
   useLayoutEffect(() => {
     reader.current?.scrollTo(0, 0);
-    if (focusWalkthrough.current) {
+    if (focusHeading.current) {
       reader.current?.querySelector('h2')?.focus({ preventScroll: true });
-      focusWalkthrough.current = false;
+      focusHeading.current = false;
     }
-  }, [selection, traceRequest]);
+  }, [selection, request]);
   const selectedDiagram = renderedDiagrams.find(({ id }) => id === selection);
-  const record = records.find(({ path }) => path === selection);
+  const record = records.find(({ id }) => id === selection);
   return (
     <section className="architecture">
       <div className="document-tools">
         <div className="document-sections" role="group" aria-label="Sections">
           <button
-            onClick={() => setSelection('overview')}
-            aria-pressed={!selectedDiagram && !record}
+            onClick={() => select('overview')}
+            aria-pressed={
+              !selectedDiagram && !record && selection !== 'decisions'
+            }
           >
             Overview
           </button>
           <button
-            onClick={() => setSelection(diagrams[0].id)}
+            onClick={() => select(diagrams[0].id)}
             aria-pressed={!!selectedDiagram}
           >
             Diagrams
           </button>
           <button
-            onClick={() => setSelection(records[0].path)}
-            aria-pressed={!!record}
+            onClick={() => select('decisions')}
+            aria-pressed={!!record || selection === 'decisions'}
           >
             Decisions
           </button>
@@ -436,9 +401,9 @@ export default function Architecture({
         <select
           aria-label="Document"
           value={selection}
-          onChange={(event) => setSelection(event.target.value)}
+          onChange={(event) => select(event.target.value as DocumentId)}
         >
-          <option value="overview">Architecture overview</option>
+          <option value="overview">{documents.overview}</option>
           <optgroup label="Diagrams">
             {diagrams.map(({ id, title }) => (
               <option key={id} value={id}>
@@ -447,17 +412,18 @@ export default function Architecture({
             ))}
           </optgroup>
           <optgroup label="Walkthroughs">
-            <option value="launch">Window launch</option>
-            <option value="file">Read a file</option>
+            <option value="launch">{documents.launch}</option>
+            <option value="file">{documents.file}</option>
           </optgroup>
           <optgroup label="Decision records">
-            {records.map(({ path, title }) => (
-              <option key={path} value={path}>
-                {shortTitle(title)}
+            <option value="decisions">{documents.decisions}</option>
+            {records.map(({ id }) => (
+              <option key={id} value={id}>
+                {documents[id]}
               </option>
             ))}
           </optgroup>
-          <option value="roadmap">Roadmap</option>
+          <option value="roadmap">{documents.roadmap}</option>
         </select>
       </div>
       <div
@@ -467,15 +433,12 @@ export default function Architecture({
         role="region"
         aria-label="Document content"
       >
-        <article
-          key={selection + traceRequest}
-          data-diagram={selectedDiagram?.id}
-        >
+        <article key={selection + request} data-diagram={selectedDiagram?.id}>
           {selectedDiagram ? (
             <Diagram item={selectedDiagram} />
           ) : record ? (
             <>
-              <h2>{record.title}</h2>
+              <h2 tabIndex={-1}>{record.title}</h2>
               {record.body.map((line, index) => {
                 if (!line.trim()) return null;
                 if (line.startsWith('## '))
@@ -508,18 +471,27 @@ export default function Architecture({
                 <pre>{diagram}</pre>
               </details>
             </>
+          ) : selection === 'decisions' ? (
+            <>
+              <h2>Decisions</h2>
+              <p>
+                Each record gives its status, the decision and the consequences.
+              </p>
+              <ul className="decision-list">
+                {records.map(({ id, title }) => (
+                  <li key={id}>
+                    <button onClick={() => follow(id)}>{title}</button>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : selection === 'overview' ? (
-            <Overview
-              select={(value) => {
-                focusWalkthrough.current = true;
-                setSelection(value);
-              }}
-            />
+            <Overview select={follow} />
           ) : (
             <Walkthrough file={selection === 'file'} />
           )}
           {!record && !selectedDiagram && (
-            <p>
+            <p className="document-link">
               <a
                 href={repository + 'docs/portfolio-os/ARCHITECTURE.md'}
                 target="_blank"

@@ -255,6 +255,8 @@ export function wall({ north, west }, state) {
     () => clockFace(state.now, [21, 23]),
     true,
   );
+  // The round case already has the clock's shape. Its dial is a square.
+  dial.userData.shapeless = true;
   const shelf = group(west, 'robot');
   box(shelf, 10, 124, 40, 21, 6, 68, '#c56b41', 1);
   for (const z of [12, 66]) box(shelf, 6, 115, z, 12, 14, 4, trim, 1);

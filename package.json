@@ -19,6 +19,8 @@
     "format:check": "prettier --check .",
     "test:unit": "node --test 'tests/**/*.test.mjs'",
     "sprites": "node scripts/render-hamster.mjs",
+    "diagrams": "node scripts/render-diagrams.mjs",
+    "share-art": "pnpm build:web && node scripts/render-share-art.mjs",
     "build:web": "pnpm --filter @portfolio/web build",
     "build:storybook": "pnpm --filter @portfolio/ui build",
     "storybook": "pnpm --filter @portfolio/ui storybook",
@@ -27,6 +29,7 @@
     "hooks:install": "sh scripts/install-hooks.sh"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
     "prettier": "3.10.3",

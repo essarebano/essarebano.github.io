@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeControl } from './close-app';
 
 const launcher = (page: Page, name: 'Terminal' | 'Settings') =>
   page.getByRole('button', { name, exact: true });
@@ -49,7 +50,10 @@ test('reduced motion goes straight to a clean launcher', async ({ page }) => {
 
 test('switches working apps by keyboard and restores focus on close', async ({
   page,
-}) => {
+}, info) => {
+  // Terminal takes typing, except where that would open a touch keyboard.
+  const terminal =
+    info.project.name === 'touch' ? frame(page, 'Terminal') : command(page);
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/desktop.html');
@@ -61,7 +65,7 @@ test('switches working apps by keyboard and restores focus on close', async ({
   });
   await expect(openTerminal.locator('.app-icon-terminal')).toBeInViewport();
   await openTerminal.press('Enter');
-  await expect(frame(page, 'Terminal')).toBeFocused();
+  await expect(terminal).toBeFocused();
   await expect(frame(page, 'Settings')).toBeVisible();
   const focusSettings = page.getByRole('button', {
     name: 'Focus Settings',
@@ -71,7 +75,7 @@ test('switches working apps by keyboard and restores focus on close', async ({
   await focusSettings.press('Enter');
   await expect(frame(page, 'Settings')).toBeFocused();
   await page.getByRole('button', { name: 'Close Settings' }).press('Enter');
-  await expect(frame(page, 'Terminal')).toBeFocused();
+  await expect(terminal).toBeFocused();
   await expect(frame(page, 'Settings')).toHaveCount(0);
 });
 
@@ -103,7 +107,7 @@ test('keeps every app shortcut reachable near the compact breakpoint', async ({
   await expect(frame(page, 'Terminal')).toBeVisible();
 });
 
-test('keeps preferences and history across reload while starting a fresh session', async ({
+test('a reload keeps preferences, history and the app in front in a fresh session', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -121,15 +125,13 @@ test('keeps preferences and history across reload while starting a fresh session
   await expect(page.getByRole('log')).toContainText('Front-end engineer');
   await input.fill('unsent draft');
   await page.reload();
-  await expect(page.getByText('No open windows')).toBeVisible();
-  await expect(input).toHaveCount(0);
-  await launcher(page, 'Settings').click();
+  await expect(input).toHaveValue('');
+  await expect(frame(page, 'Settings')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Open Settings', exact: true })
+    .click();
   await expect(page.getByLabel('Theme')).toHaveValue('dark');
   await expect(page.getByLabel('Motion')).toHaveValue('reduce');
-  await page
-    .getByRole('button', { name: 'Open Terminal', exact: true })
-    .click();
-  await expect(input).toHaveValue('');
   await expect(page.getByRole('log')).toBeEmpty();
   await expect(page.getByText('Welcome to my terminal.')).toBeVisible();
   await input.press('ArrowUp');
@@ -271,7 +273,7 @@ test('browser Back returns to the launcher after resizing a running app to mobil
   await expect(frame(page, 'Settings')).toBeFocused();
 });
 
-test('does not add mobile history entries after repeated clean reloads', async ({
+test('does not add mobile history entries after repeated reloads', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -281,8 +283,7 @@ test('does not add mobile history entries after repeated clean reloads', async (
   const length = await page.evaluate(() => history.length);
   for (let i = 0; i < 2; i++) {
     await page.reload();
-    await expect(frame(page, 'Terminal')).toHaveCount(0);
-    await launcher(page, 'Terminal').click();
+    await expect(frame(page, 'Terminal')).toBeVisible();
     expect(await page.evaluate(() => history.length)).toBe(length);
   }
   await page.goBack();
@@ -343,7 +344,7 @@ test('starts with defaults for invalid storage and retains only recent commands'
   });
   await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
-  await expect(page.getByLabel('Theme')).toHaveValue('light');
+  await expect(page.getByLabel('Theme')).toHaveValue('auto');
   await expect(
     page.getByRole('status').filter({ hasText: 'this session only' }),
   ).toBeVisible();
@@ -471,23 +472,25 @@ test('keeps keyboard focus and a visible Back action when returning to desktop w
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/terminal.html');
   await page.goto('/desktop.html');
-  await launcher(page, 'Terminal').press('Enter');
-  const terminal = frame(page, 'Terminal');
-  await expect(terminal).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(
-    page.getByRole('button', { name: 'Home', exact: true }),
-  ).toBeFocused();
+  await launcher(page, 'Settings').press('Enter');
+  const settings = frame(page, 'Settings');
+  await expect(settings).toBeFocused();
+  // The menu bar comes before the app, and Home comes first in it.
+  const home = page.getByRole('button', { name: 'Home', exact: true });
+  await expect(async () => {
+    await page.keyboard.press('Shift+Tab');
+    await expect(home).toBeFocused({ timeout: 100 });
+  }).toPass();
   await page.setViewportSize({ width: 1200, height: 800 });
-  await expect(terminal).toBeFocused();
+  await expect(settings).toBeFocused();
   await page.goBack();
-  await expect(launcher(page, 'Terminal')).toBeFocused();
-  await expect(terminal).toHaveCount(0);
+  await expect(launcher(page, 'Settings')).toBeFocused();
+  await expect(settings).toHaveCount(0);
   await page.goForward();
-  await expect(terminal).toBeFocused();
+  await expect(settings).toBeFocused();
 });
 
-test('browser Back leaves a clean launcher after reloading a mobile app', async ({
+test('browser Back returns to the launcher, then leaves, after reloading a mobile app', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -497,8 +500,28 @@ test('browser Back leaves a clean launcher after reloading a mobile app', async 
   await launcher(page, 'Terminal').click();
   await expect(command(page)).toBeVisible();
   await page.reload();
-  await expect(launcher(page, 'Terminal')).toBeVisible();
+  await expect(command(page)).toBeVisible();
+  await page.goBack();
+  await expect(launcher(page, 'Terminal')).toBeFocused();
   await expect(frame(page, 'Terminal')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terminal\.html$/);
+});
+
+test('browser Back leaves an empty desktop reloaded on an entry an app made', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/terminal.html');
+  await page.goto('/desktop.html');
+  await launcher(page, 'Settings').click();
+  // A wide desktop closes windows without going back.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await (await closeControl(page, 'Settings')).click();
+  await expect(page).toHaveURL('/desktop.html');
+  await page.reload();
+  await expect(launcher(page, 'Terminal')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/terminal\.html$/);
 });

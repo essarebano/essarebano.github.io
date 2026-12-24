@@ -3,14 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#241b38" />
+    <meta name="theme-color" content="#291e41" />
     <meta name="referrer" content="no-referrer" />
     <title>The Office · Essa Rebano</title>
+    <link
+      rel="preload"
+      href="/fonts/jersey-10-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
   <body>
-    <main id="room" hidden>
+    <main id="room" data-theme="room" hidden>
       <div id="sky" aria-hidden="true"></div>
-      <div id="scene" aria-label="Isometric pixel-art office"></div>
+      <div
+        id="scene"
+        role="group"
+        aria-label="Isometric pixel-art office"
+      ></div>
       <div id="hotspots"></div>
       <header>
         <div class="brand"><i data-icon="pc"></i>The Office</div>
@@ -25,7 +36,7 @@
           >
             <i data-icon="moon"></i><span></span>
           </button>
-          <div id="lighting" hidden aria-label="Room settings">
+          <div id="lighting" hidden role="group" aria-label="Room settings">
             <button data-mode="auto">Local time</button>
             <button data-mode="morning">Morning</button>
             <button data-mode="day">Afternoon</button>
@@ -58,22 +69,39 @@
       </header>
       <footer>
         <div class="hint">
-          <i data-icon="pointer"></i><span>Click objects to interact</span>
+          <i data-icon="pointer"></i>
+          <div>
+            <span>Click objects to interact</span>
+            <small>← → rotate · Home resets</small>
+          </div>
         </div>
-        <div id="rotate" role="group" aria-label="Rotate the room">
+        <div id="look" role="group" aria-label="Rotate the room">
           <button
+            id="lookLeft"
             class="panel"
             data-turn="-1"
             aria-label="Rotate left"
-            title="Rotate left"
+            title="Rotate left (←)"
+            aria-keyshortcuts="ArrowLeft"
           >
             <i data-icon="turnLeft"></i>
           </button>
           <button
+            id="lookReset"
+            class="panel"
+            aria-label="Reset view"
+            title="Reset view (Home)"
+            aria-keyshortcuts="Home"
+          >
+            <i data-icon="home"></i>
+          </button>
+          <button
+            id="lookRight"
             class="panel"
             data-turn="1"
             aria-label="Rotate right"
-            title="Rotate right"
+            title="Rotate right (→)"
+            aria-keyshortcuts="ArrowRight"
           >
             <i data-icon="turnRight"></i>
           </button>
@@ -82,11 +110,13 @@
           Start computer <i data-icon="arrow"></i>
         </button>
       </footer>
-      <div id="detail" hidden aria-live="polite"></div>
+      <div id="detail" role="dialog" hidden></div>
       <section id="collection" aria-label="Hobby cabinet" hidden>
         <div class="race-bar">
           <span data-collection="count"></span>
-          <button data-collection="close" aria-label="Close cabinet">✕</button>
+          <button data-collection="close" aria-label="Close cabinet">
+            <i data-icon="close"></i>
+          </button>
         </div>
         <div class="tabs" role="group" aria-label="Shelves"></div>
         <div class="exhibit">
@@ -98,16 +128,20 @@
         </div>
         <div class="race-bar">
           <button data-collection="previous" aria-label="Previous item">
-            ◀
+            <i data-icon="back"></i>
           </button>
-          <button data-collection="next" aria-label="Next item">▶</button>
+          <button data-collection="next" aria-label="Next item">
+            <i data-icon="arrow"></i>
+          </button>
         </div>
       </section>
       <section id="race" aria-label="Racing game" hidden>
         <div class="race-bar">
           <span>Score <b data-race="score">0</b></span>
           <span>Best <b data-race="best">0</b></span>
-          <button data-race="close" aria-label="Close game">✕</button>
+          <button data-race="close" aria-label="Close game">
+            <i data-icon="close"></i>
+          </button>
         </div>
         <canvas
           data-race="screen"
@@ -118,12 +152,15 @@
         ></canvas>
         <p data-race="status" role="status"></p>
         <div class="race-bar">
-          <button data-race="left" aria-label="Move left">◀</button>
+          <button data-race="left" aria-label="Move left">
+            <i data-icon="back"></i>
+          </button>
           <button data-race="start">Start</button>
-          <button data-race="right" aria-label="Move right">▶</button>
+          <button data-race="right" aria-label="Move right">
+            <i data-icon="arrow"></i>
+          </button>
         </div>
       </section>
-      <div id="tvNotice" role="status"></div>
       <div id="tooltip" hidden></div>
       <div id="toast" role="status"></div>
     </main>
@@ -139,17 +176,30 @@
         <time></time>
       </div>
       <div class="account">
-        <img
-          class="avatar"
-          alt=""
-          src="/src/office/hamster/portrait.png?no-inline"
-        />
-        <h1>Guest</h1>
-        <a id="loginButton" href="./desktop.html"
-          >Log In <span aria-hidden="true">→</span></a
-        >
+        <div class="account-bar">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          Essa’s desktop
+        </div>
+        <div class="account-body">
+          <img
+            class="avatar"
+            alt=""
+            src="/src/office/hamster/portrait.png?no-inline"
+          />
+          <h1>Guest</h1>
+          <p id="noAccount">No account needed</p>
+          <a
+            id="loginButton"
+            class="action action-main"
+            href="./desktop.html"
+            aria-describedby="noAccount"
+            >Continue as guest <i data-icon="arrow"></i
+          ></a>
+        </div>
       </div>
-      <button class="back">‹ &nbsp; Back to office</button>
+      <button class="back action">
+        <i data-icon="back"></i>Back to office
+      </button>
     </section>
     <div id="boot" role="status" aria-label="Starting computer" hidden>
       <svg
@@ -181,7 +231,7 @@
       </svg>
       <div id="progress"></div>
     </div>
-    <button id="skip" hidden>Skip startup</button>
+    <button id="skip" class="action" hidden>Skip startup</button>
     <script type="module" src="/src/office/main.js"></script>
   </body>
 </html>

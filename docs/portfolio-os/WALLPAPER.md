@@ -1,6 +1,6 @@
 # Live wallpaper
 
-The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
+The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape, which stays behind the office login. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
 
 ![The 3D city wallpaper by day, with towers, a busy avenue, the MRT station, a park and a settlement](evidence/wallpaper/shapes-after.png)
 
@@ -14,7 +14,7 @@ The gradient starts from Aqua Splash, PANTONE 14-4812, Pantone’s Color of the 
 
 ## Time and settings
 
-A day lasts five minutes unless Settings makes it longer. Sunrise, morning, afternoon, sunset and evening each take a fifth of it. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time.
+A day lasts five minutes unless Settings makes it longer. Sunrise, morning, afternoon, sunset and evening each take a fifth of it. The light theme starts in the morning and the dark theme in the evening. Changing the theme sweeps the sky the short way to that time. With the Auto theme, that also happens at 5 AM and 5 PM.
 
 The browser remembers these choices. A change dissolves into the new scene over 0.9 seconds. The choices are in `portfolio.wallpaper.options.v1` and the style is in `portfolio.wallpaper.view.v1`. See [persistence](ARCHITECTURE.md#persistence).
 

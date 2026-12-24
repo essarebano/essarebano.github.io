@@ -1,3 +1,48 @@
+// Show the whole room with a little air on each side. A phone held upright fills
+// over half its height and runs off both sides instead. A scene can settle for a
+// height nearby that suits its pixels.
+export function frameRoom(width, height, room, settle = (tall) => tall) {
+  const pad = height > 640 ? 112 : 60;
+  const tall = settle(
+    Math.max(
+      (room.h * height) / (height - pad),
+      Math.min((room.w * height) / width, room.h / 0.545),
+    ),
+  );
+  const wide = (tall * width) / height;
+  // A sliver off the empty corners is not worth sliding for.
+  const spare = (room.w - wide) / 2;
+  return { tall, wide, spare: spare < 24 ? 0 : spare };
+}
+
+const within = (v, limit) => Math.max(-limit, Math.min(v, limit));
+
+// Slide a cropped room sideways. Whatever is left of the drag turns it.
+export function slideRoom(from, dx, { wide, spare }) {
+  const wanted = from - dx * wide;
+  const shift = within(wanted, spare);
+  return [shift, (shift - wanted) / wide];
+}
+
+// How far to slide until an object near the edge of the screen shows whole.
+export function slideToward({ left, right }, width, shift, { wide, spare }) {
+  const margin = 24;
+  const over =
+    right - left > width - 2 * margin
+      ? (left + right - width) / 2
+      : Math.min(0, left - margin) + Math.max(0, right - width + margin);
+  return within(shift + (over * wide) / width, spare);
+}
+
+// A button moves the room the way it turns: first to the edge of a cropped view,
+// then round, where the same corner of the room is at the other edge.
+export function slideToEdge(shift, direction, { spare }) {
+  const edge = -direction * spare;
+  return !spare || Math.abs(shift - edge) < 1
+    ? { turns: true, shift: -edge }
+    : { turns: false, shift: edge };
+}
+
 // Look around by dragging from anywhere, including on top of an object.
 // Short presses stay taps. A finger wobbles more than a mouse.
 export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
