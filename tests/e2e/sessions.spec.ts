@@ -111,7 +111,7 @@ test('keeps preferences and history across reload while starting a fresh session
   await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await page.getByLabel('Theme').selectOption('dark');
-  await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+  await page.getByLabel('Motion').selectOption('reduce');
   await page
     .getByRole('button', { name: 'Open Terminal', exact: true })
     .click();
@@ -125,9 +125,7 @@ test('keeps preferences and history across reload while starting a fresh session
   await expect(input).toHaveCount(0);
   await launcher(page, 'Settings').click();
   await expect(page.getByLabel('Theme')).toHaveValue('dark');
-  await expect(
-    page.getByRole('checkbox', { name: 'Reduce motion' }),
-  ).toBeChecked();
+  await expect(page.getByLabel('Motion')).toHaveValue('reduce');
   await page
     .getByRole('button', { name: 'Open Terminal', exact: true })
     .click();

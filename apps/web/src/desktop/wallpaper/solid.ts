@@ -347,7 +347,7 @@ const skyTime = 0.14;
 export function createSolid(
   world: World,
   context: WebGL2RenderingContext,
-  lost: () => void,
+  lost: (reason: unknown) => void,
 ) {
   const canvas = context.canvas as HTMLCanvasElement;
   const renderer = new T.WebGLRenderer({ canvas, context });

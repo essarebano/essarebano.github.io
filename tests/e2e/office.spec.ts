@@ -1192,3 +1192,157 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
   await page.locator('#sound').click();
   await expect.poll(peak).toBeLessThan(0.0001);
 });
+
+/**
+ * iPadOS rules that Chromium does not have: silent mode hides sound outside a
+ * playback session, and an interrupted context restarts only in a tap.
+ */
+async function likeAnIPad(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'audioSession', {
+      value: { type: 'auto' },
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      interrupted = false;
+      asleep = false;
+      constructor() {
+        super();
+        Object.assign(window, {
+          sleep: async () => {
+            const hide = (hidden: boolean) => {
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value: hidden,
+              });
+              document.dispatchEvent(new Event('visibilitychange'));
+            };
+            hide(true);
+            this.asleep = true;
+            await super.suspend();
+            hide(false);
+          },
+          interrupt: async () => {
+            this.interrupted = true;
+            await super.suspend();
+          },
+        });
+      }
+      get state(): AudioContextState {
+        // WebKit can call a context running although it stays silent.
+        if (this.asleep) return 'running';
+        return this.interrupted ? 'interrupted' : super.state;
+      }
+      resume() {
+        if (this.asleep) return Promise.resolve();
+        if (this.interrupted && !navigator.userActivation.isActive)
+          return new Promise<void>(() => {});
+        this.interrupted = false;
+        return super.resume();
+      }
+    };
+  });
+  return {
+    session: () =>
+      page.evaluate(
+        () =>
+          (navigator as unknown as { audioSession: { type: string } })
+            .audioSession.type,
+      ),
+    sleep: () =>
+      page.evaluate(() =>
+        (window as unknown as { sleep(): Promise<void> }).sleep(),
+      ),
+    interrupt: () =>
+      page.evaluate(() =>
+        (window as unknown as { interrupt(): Promise<void> }).interrupt(),
+      ),
+  };
+}
+
+test('office effects are audible in silent mode until sound is muted', async ({
+  page,
+}) => {
+  const { session } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  expect(await session()).toBe('auto');
+  await page.locator('[data-object=door]').press('Enter');
+  expect(await session()).toBe('playback');
+  // The hum lasts, so it can be measured.
+  await page.locator('[data-object=fan]').press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.locator('#sound').click();
+  expect(await session()).toBe('auto');
+});
+
+test('music interrupted by leaving the page shows as paused and returns with a tap', async ({
+  page,
+}) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  // Any key or tap counts, not only one on an object that makes a sound.
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
+test('starting the computer ends interrupted music', async ({ page }) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  await page.locator('#enter').click();
+  await page.getByRole('button', { name: 'Back to office' }).click();
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Play music');
+});
+
+test('sound returns after the iPad sleeps, even if the old context claims to run', async ({
+  page,
+}) => {
+  const { sleep } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  const fan = page.locator('[data-object=fan]');
+  await fan.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await sleep();
+  await expect.poll(peak).toBeLessThan(0.0001);
+  // The fan was on all along, so any tap brings back its hum.
+  await page.locator('body').press('a');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await fan.press('Enter');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  for (let nights = 0; nights < 2; nights++) {
+    await sleep();
+    await expect(music).toHaveAccessibleName('Play music');
+    await music.press('Enter');
+    await expect(music).toHaveAccessibleName('Pause music');
+    await expect.poll(peak).toBeGreaterThan(0.001);
+  }
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Play music');
+});

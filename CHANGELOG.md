@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
+- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
+
 - Split the checks on GitHub into fast checks, one build and six browser test jobs that use that build. The `check` job still decides whether a PR can merge, and a release still publishes the files that were tested. CI no longer downloads extra fonts or the full Chrome.
 - Fixed lounge tests that could time out on a slow machine because they drew 3D frames they did not check.
 

@@ -148,7 +148,7 @@ test('the local Reduce motion preference also bypasses lifecycle animations', as
 }) => {
   await desktop(page);
   await button(page, 'Settings').click();
-  await page.getByLabel('Reduce motion').check();
+  await page.getByLabel('Motion').selectOption('reduce');
   await button(page, 'Maximize Settings').click();
   const frame = page.locator('#window-settings');
   await expect(frame).toHaveAttribute('data-phase', 'idle');
@@ -213,4 +213,46 @@ test('minimizing a tile preserves its taskbar target and resting geometry', asyn
   await expect(frame).toHaveAttribute('data-phase', 'idle');
   expect(await frame.boundingBox()).toEqual(tile);
   expect(await frame.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('a device with reduced motion says why the desktop is still and lets the visitor animate it', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.wallpaper.view.v1', '"2d"'),
+  );
+  await desktop(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const wallpaper = page.locator('.desk-wallpaper');
+  const picture = () =>
+    wallpaper.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  await expect(page.locator('.desk')).toHaveAttribute('data-motion', 'reduced');
+  const still = await picture();
+  await page.waitForTimeout(400);
+  expect(await picture()).toBe(still);
+
+  await button(page, 'Motion is off').click();
+  await expect(
+    page.getByText('This device asks for reduced motion.'),
+  ).toBeVisible();
+  const choice = page.getByLabel('Motion');
+  await expect(choice).toHaveValue('system');
+  await choice.selectOption('animate');
+  // The choice lasts, and the note no longer has anything to explain.
+  await page.reload();
+  await expect(button(page, 'Motion is off')).toHaveCount(0);
+  const before = await picture();
+  await expect.poll(picture).not.toBe(before);
+
+  await button(page, 'Terminal').click();
+  const terminal = page.locator('#window-terminal');
+  await expect(
+    terminal.getByRole('button', { name: 'Pause' }).first(),
+  ).toBeVisible();
+  const globe = await terminal.innerText();
+  await expect.poll(() => terminal.innerText()).not.toBe(globe);
+
+  // The office follows the same choice until the visitor makes another there.
+  await page.goto('/');
+  await expect(page.locator('body')).not.toHaveClass(/reduce-motion/);
 });
