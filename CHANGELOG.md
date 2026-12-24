@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, Hammy, other designs and sounds made by code, documentation and screenshots stay reserved. The README and `NOTICE.md` say that the project was built with AI tools. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
-- Added the license texts for React, Zustand, Tailwind CSS, Storybook and Nunito Sans to the published site.
+- Added the license texts for React, Zustand, Tailwind CSS, Storybook, React Aria and Nunito Sans to the published site.
+- Removed the red tab from the jacket in the office and changed the color of the play badge on the main monitor, because both resembled real brands.
 - Rewrote the README for visitors, with current screenshots, one architecture overview and a shorter setup.
 - Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
 - Corrected the release diagram, which showed the pull request after the checks. It now shows the parallel test jobs. Added current issue states to the dependency map. Both share one style.

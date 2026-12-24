@@ -2,7 +2,7 @@
   "name": "essarebano.github.io",
   "version": "0.2.0",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN NOTICE.md",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "engines": {

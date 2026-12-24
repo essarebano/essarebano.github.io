@@ -21,7 +21,7 @@ The rules on copyright in AI-generated work differ between countries and are sti
 
 The MIT License covers the original source code written for this project. That means the application, workspace packages, build and release scripts, tests, styles and configuration. You may use, change and share it if you keep the copyright and license notice.
 
-The sections below are exceptions. They apply even where the material sits inside a source file, or where a `package.json` says `"license": "MIT"`.
+The sections below are exceptions. They apply even where the material sits inside a source file, or where a file header or tool reports MIT for the whole project.
 
 ## What stays reserved
 
@@ -40,9 +40,11 @@ If you build your own site from this code, replace these with your own material.
 
 Much of the artwork, and all of the music and sound, has no image or audio file, because code makes it. The design stays reserved: how the thing looks or sounds, including its shapes, layout, colors and melody. The general code around it is under the MIT License, such as cameras, drawing helpers, timing, input and state. You may reuse that code to show your own designs.
 
+Some files hold both. There, the reserved parts are the coordinates, shapes, poses, colors, notes and written lines that make up a design. If you can’t separate them from the code around them, treat that part as reserved.
+
 | Design | Where it is |
 | --- | --- |
-| Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [audio.js](apps/web/src/office/audio.js), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts), [dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) |
+| Hammy, the office hamster: his look, poses, routine, squeaks and replies, and everything Terminal says | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [audio.js](apps/web/src/office/audio.js), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts), [dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) |
 | The office room and its furniture, the books, cards and games in its cabinet, TV programs, lettering and the sweet potato on the startup screen | [apps/web/src/office/](apps/web/src/office/), including `solid/`, and [index.html](apps/web/index.html) |
 | “After Hours” and the office sounds | [apps/web/src/office/audio.js](apps/web/src/office/audio.js) |
 | The Makati wallpaper, its buildings, people, vehicles, weather and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |
@@ -80,8 +82,9 @@ These ship in the published site. Each license text is served with it.
 | Fira Code | Terminal type | OFL 1.1 | [Fira-Code-LICENSE.txt](apps/web/public/fonts/Fira-Code-LICENSE.txt) |
 | Storybook | Component catalog | MIT | [storybook.txt](apps/web/public/licenses/storybook.txt) |
 | Nunito Sans | Storybook’s own interface | OFL 1.1 | [nunito-sans.txt](apps/web/public/licenses/nunito-sans.txt) |
+| React Aria and React Stately | Storybook’s own interface | Apache 2.0 | [react-aria.txt](apps/web/public/licenses/react-aria.txt) |
 
-The Storybook build bundles further libraries of its own. Some carry their notices inside the generated files. This table does not list them all.
+The Storybook build bundles further libraries of its own. Many carry their notices inside the generated files, and this table does not list them all. If you find one missing, please open an issue.
 
 Terminal’s globe uses [Natural Earth](https://www.naturalearthdata.com) 1:110m land data, which is in the public domain.
 

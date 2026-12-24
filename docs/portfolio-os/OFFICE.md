@@ -57,7 +57,7 @@ Everything on the desk has a fixed place: screens at the back, keyboard and mous
 
 ### The lounge and hobby cabinet
 
-The green couch faces the TV, with a plant at one end and the standing lamp at the other. Select the couch to fluff its pillows. A cane side table stands within reach, and a framed handwoven cloth hangs above. Its pattern is made up, with no particular community’s design in it. The cabinet and the door stand on the wall opposite the desk. Select the door to swing it open and shut, which sways the dark grey denim work jacket on its hanger. The red tab on its chest pocket is plain, without a name or logo.
+The green couch faces the TV, with a plant at one end and the standing lamp at the other. Select the couch to fluff its pillows. A cane side table stands within reach, and a framed handwoven cloth hangs above. Its pattern is made up, with no particular community’s design in it. The cabinet and the door stand on the wall opposite the desk. Select the door to swing it open and shut, which sways the dark grey denim work jacket on its hanger.
 
 Everything for going out has its place between them: a bench with the laptop bag on top and shoes and slippers below, and pegs for an umbrella, keys and a cap. Select the bag to open and close it. The corkboard hangs on the TV wall, right of the clock, which keeps the wall by the desk clear.
 

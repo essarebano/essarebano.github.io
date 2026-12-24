@@ -637,8 +637,6 @@ export function door(root, state) {
   box(coat, 4.9, -31, 0, 1, 39, 3.4, '#4c505c');
   for (let y = -16; y > -50; y -= 8) ball(coat, 5.6, y, 0, 1, 1.8, 1.8, brass);
   box(coat, 3, -50, 0, 4.4, 3, 27, slate, 0.8);
-  // A plain red tab on the wearer's left chest pocket
-  box(coat, 6, -23.6, -11.2, 0.8, 4.4, 2.6, '#d8342f');
   return (now) => {
     const { angle, sway } = doorPose(state, now);
     leaf.rotation.y = angle;

@@ -268,7 +268,7 @@ function teamChat(laptop, t) {
 
 function video(laptop, t) {
   rect(0, 0, 72, 40, '#0e1023');
-  rect(2, 1, 7, 4, '#ff203a');
+  rect(2, 1, 7, 4, '#7a5cd6');
   rect(5, 2, 2, 2, white);
   rect(10, 2, 9, 2, white);
   rect(26, 1, 25, 3, '#42435b');

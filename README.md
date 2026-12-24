@@ -159,7 +159,11 @@ The original source code is under the [MIT License](LICENSE). These are **not** 
 - **Designs and writing.** Hammy, the look of the office, wallpaper, icons and Terminal art, the music and sounds, and the documentation. You may reuse the code around them with your own designs.
 - **Third-party work.** Libraries, fonts and brand names keep their own terms.
 
-Personal content, designs and writing are © 2026 Essa Rebano. All rights reserved. [NOTICE.md](NOTICE.md) lists the files, owners and licenses.
+As far as the law gives Essa rights in them, personal content, designs and writing are © 2026 Essa Rebano, all rights reserved. [NOTICE.md](NOTICE.md) lists the files, owners and licenses.
+
+## 🔒 Privacy
+
+The site has no accounts, analytics or cookies of its own. Your settings, recent commands and guest files stay in your browser. GitHub Pages hosts the site and [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
 
 ---
 
