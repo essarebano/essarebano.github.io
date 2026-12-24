@@ -81,7 +81,7 @@ tests/                   Node, Python and browser checks
 | Module | Responsibility | Uses |
 | --- | --- | --- |
 | [Office](OFFICE.md) | The room, its clock, sound and games. Plain JavaScript without React. | `desktop/storage.ts`, `resumeAudio.ts`, three.js |
-| Desktop host | Registry, windows, menus, settings and phone navigation | Every web module below, `runtime` and `ui` |
+| Desktop host | Registry, windows, menus, settings and phone navigation | Wallpaper, Terminal, Portfolio, `adapters/`, `runtime`, `filesystem` and `ui` |
 | [Wallpaper](WALLPAPER.md) | The city or the gradient behind the windows | `desktop/storage.ts`, three.js |
 | [Terminal](TERMINAL.md) | Commands, conversation, companion and games | `shell`, `filesystem`, `portfolio/`, `adapters/`, `resumeAudio.ts` |
 | Portfolio | One article component for the apps and the static pages | Content from the build |

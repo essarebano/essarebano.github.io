@@ -43,7 +43,7 @@ Much of the artwork, and all of the music and sound, has no image or audio file,
 | Design | Where it is |
 | --- | --- |
 | Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [audio.js](apps/web/src/office/audio.js), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts), [dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) |
-| The office room and its furniture, the books, cards and games in its cabinet, TV programs and lettering | [apps/web/src/office/](apps/web/src/office/), including `solid/` |
+| The office room and its furniture, the books, cards and games in its cabinet, TV programs, lettering and the sweet potato on the startup screen | [apps/web/src/office/](apps/web/src/office/), including `solid/`, and [index.html](apps/web/index.html) |
 | “After Hours” and the office sounds | [apps/web/src/office/audio.js](apps/web/src/office/audio.js) |
 | The Makati wallpaper, its buildings, people, vehicles, weather and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |
 | Desktop and office icons | [packages/ui/src/Icon.tsx](packages/ui/src/Icon.tsx) and [apps/web/src/office/icons.js](apps/web/src/office/icons.js) |

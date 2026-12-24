@@ -6,7 +6,7 @@ Preserve restrictive CSP intent from existing site; verify actual policy against
 
 ## Current policy
 
-[pages.tsx](../../apps/web/build/pages.tsx) adds this policy as a meta tag to the office, desktop, Terminal and professional pages:
+[pages.tsx](../../apps/web/build/pages.tsx) defines this policy and adds it as a meta tag to the professional pages. [vite.config.ts](../../apps/web/vite.config.ts) adds the same tag to the office, desktop and Terminal in production builds:
 
 ```
 default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'

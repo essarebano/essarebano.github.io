@@ -8,7 +8,7 @@
 - Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
 - Corrected the release diagram, which showed the pull request after the checks. It now shows the parallel test jobs. Added current issue states to the dependency map. Both share one style.
 
-- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Explained a still desktop on devices that ask for reduced motion. With no windows open, the taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
 - Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
 - Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
 

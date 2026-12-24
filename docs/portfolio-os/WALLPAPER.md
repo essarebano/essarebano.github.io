@@ -2,7 +2,7 @@
 
 The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
 
-![Four views of the 3D city wallpaper at different hours](evidence/wallpaper/city-3d.png)
+![The 3D city wallpaper by day, with towers, a busy avenue, the MRT station, a park and a settlement](evidence/wallpaper/shapes-after.png)
 
 ## Styles
 
@@ -69,7 +69,7 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 
 ## Motion and power
 
-Reduce motion shows one still picture for each theme, or for the chosen time and event. The wallpaper also stops while the page is hidden or a full-size window covers it. See [Styles](#styles) for its pace.
+With reduced motion, from the device or from **Settings → Motion**, the wallpaper shows one still picture for each theme, or for the chosen time and event. **Always animate** moves it even when the device asks for less motion. See [window motion](DESIGN.md#window-motion). The wallpaper also stops while the page is hidden or a full-size window covers it. See [Styles](#styles) for its pace.
 
 ## Files
 
