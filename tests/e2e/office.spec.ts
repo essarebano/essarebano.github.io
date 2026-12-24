@@ -1213,6 +1213,15 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
       reducedMotion,
     async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
+      // Step through each zoom. Drawing it live takes too long without a GPU.
+      await pauseOfficeClock(page);
+      const zoomUntil = (arrived: () => Promise<void>) =>
+        expect(async () => {
+          await page.clock.fastForward(1000);
+          await arrived();
+        }).toPass();
+      const atLogin = () => expect(guest(page)).toBeVisible({ timeout: 250 });
+      const inOffice = () => expect(start(page)).toBeFocused({ timeout: 250 });
       await page.goto('/about/');
       await page.goto('/');
       const entries = () => page.evaluate(() => history.length);
@@ -1229,10 +1238,10 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
       };
       for (const way of ['button', 'escape', 'browser'] as const) {
         await start(page).click();
-        await expect(guest(page)).toBeVisible();
+        await zoomUntil(atLogin);
         expect(await entries()).toBe(before + 1);
         await leave[way]();
-        await expect(start(page)).toBeFocused();
+        await zoomUntil(inOffice);
         await expect(page).toHaveURL('/');
         expect(await entries()).toBe(before + 1);
       }
@@ -1243,7 +1252,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
       await expect(guest(page)).toBeVisible();
       expect(await entries()).toBe(before + 1);
       await page.evaluate(() => history.back());
-      await expect(start(page)).toBeFocused();
+      await zoomUntil(inOffice);
       await page.goBack();
       await expect(page).toHaveURL('/about/');
     },
