@@ -31,6 +31,14 @@ async function pauseOfficeClock(page: Page) {
   await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
 }
 
+/**
+ * Move a paused clock on with 20 pictures a second. runFor draws all 60, which
+ * takes too long for the 3D room without a GPU.
+ */
+async function pass(page: Page, time: number) {
+  for (let at = 0; at < time; at += 50) await page.clock.fastForward(50);
+}
+
 for (const [device, x, y] of [
   ['monitor', 132, 130],
   ['button', 0, 0],
@@ -54,7 +62,7 @@ for (const [device, x, y] of [
       await page.clock.fastForward(180);
       await interact(page, x, y);
       // Stop inside the short boot screen.
-      await page.clock.runFor(1100);
+      await pass(page, 1100);
     } else await page.locator('#enter').click();
     const skip = page.getByRole('button', { name: 'Skip startup' });
     if (device === 'button') await skip.press('Enter');
@@ -643,14 +651,14 @@ for (const view of ['2d', '3d'])
     await button('Resume').press('Enter');
     // The other lanes are open, so the race goes on past several cars.
     await page.keyboard.press('ArrowLeft');
-    await page.clock.runFor(4000);
+    await pass(page, 4000);
     await expect(button('Pause')).toBeVisible();
     expect(await score()).toBeGreaterThan(early);
     if (test.info().project.name === 'touch') await button('Move right').tap();
     else await button('Move right').click();
     await page.keyboard.press('d');
     for (let i = 0; i < 10 && (await button('Pause').isVisible()); i++)
-      await page.clock.runFor(400);
+      await pass(page, 400);
     const end = await score();
     await expect(status).toHaveText(`Game over. You scored ${end}.`);
     await button('Play again').press('Enter');
@@ -1169,12 +1177,12 @@ test('a first start reaches login in about 1.3 seconds', async ({ page }) => {
   await pauseOfficeClock(page);
   await page.goto('/');
   await start(page).click();
-  await page.clock.runFor(850);
+  await pass(page, 850);
   await expect(page.locator('#boot')).toBeHidden();
-  await page.clock.runFor(350);
+  await pass(page, 350);
   await expect(page.locator('#boot')).toBeVisible();
   await expect(guest(page)).toBeHidden();
-  await page.clock.runFor(200);
+  await pass(page, 200);
   await expect(guest(page)).toBeVisible();
 });
 
@@ -1258,9 +1266,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
     },
   );
 
-/** Startup ends by itself in about a second, so hold time still for Skip. */
+/**
+ * Startup ends by itself in about a second, so hold time still for Skip. The
+ * clock can only pause ahead of the page, and a minute outlasts a slow machine.
+ */
 async function skipStartup(page: Page) {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
   await start(page).click();
   await page.locator('#skip').click();
   await page.clock.resume();
@@ -1472,7 +1483,7 @@ test('a first visit stays silent through the room, startup and login', async ({
   for (const name of ['Monitor lamp', 'Robot figurine', 'Desk chair'])
     await page.getByRole('button', { name }).press('Enter');
   await page.locator('#enter').click();
-  await page.clock.runFor(3000);
+  await pass(page, 3000);
   await expect(page.locator('#loginButton')).toBeVisible();
   expect(await heard()).toEqual({
     notes: 0,

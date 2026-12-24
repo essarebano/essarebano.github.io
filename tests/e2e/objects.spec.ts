@@ -112,10 +112,12 @@ test('blocked storage still shows the markers and the room', async ({
       },
     }),
   );
+  // The TV starts on another channel later in the day.
+  await page.clock.setFixedTime(morning);
   await page.goto('/');
   await expect(page.locator('#markers span')).toHaveCount(4);
   await object(page, 'tv').press('Enter');
-  await expect(message(page)).toHaveText('TV · News');
+  await expect(message(page)).toHaveText('TV · Reality Show');
   await expect(page.locator('#markers')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
