@@ -115,7 +115,7 @@ test('a reload keeps preferences, history and the app in front in a fresh sessio
   await page.goto('/desktop.html');
   await launcher(page, 'Settings').click();
   await page.getByLabel('Theme').selectOption('dark');
-  await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+  await page.getByLabel('Motion').selectOption('reduce');
   await page
     .getByRole('button', { name: 'Open Terminal', exact: true })
     .click();
@@ -131,9 +131,7 @@ test('a reload keeps preferences, history and the app in front in a fresh sessio
     .getByRole('button', { name: 'Open Settings', exact: true })
     .click();
   await expect(page.getByLabel('Theme')).toHaveValue('dark');
-  await expect(
-    page.getByRole('checkbox', { name: 'Reduce motion' }),
-  ).toBeChecked();
+  await expect(page.getByLabel('Motion')).toHaveValue('reduce');
   await expect(page.getByRole('log')).toBeEmpty();
   await expect(page.getByText('Welcome to my terminal.')).toBeVisible();
   await input.press('ArrowUp');

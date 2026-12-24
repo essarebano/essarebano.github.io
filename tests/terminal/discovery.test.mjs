@@ -40,12 +40,12 @@ test('rejects invalid local progress, prototype keys and unearned letters', () =
 
 test('adaptive dialogue has bounded clues and resumable offers', () => {
   const p = newProgress();
-  const ask = (q, state = p) => converse(q, state, 'calm', 0);
+  const ask = (q, state = p) => converse(q, state, 'grumpy', 0);
   assert.match(ask('How do clouds float?').text, /give me a clue/);
   assert.match(ask('How do clouds float?', { ...p, count: 7 }).text, /stumped/);
   const offered = ask('Can I change the voice?').progress;
   assert.equal(offered.pending, 'voice');
-  assert.match(ask('yes', offered).text, /four short calls/);
+  assert.match(ask('yes', offered).text, /four short squeaks/);
   assert.equal(ask('no', offered).progress.pending, null);
   assert.doesNotMatch(ask('Another hint?').text, /\.reply/);
   let state = { ...p, count: 7, hint: 1 };
@@ -65,9 +65,9 @@ test('adaptive dialogue has bounded clues and resumable offers', () => {
 });
 
 test('small talk answers in character and unknown questions vary', () => {
-  const ask = (q, turn = 0) => converse(q, newProgress(), 'calm', turn);
+  const ask = (q, turn = 0) => converse(q, newProgress(), 'grumpy', turn);
   for (const [line, mood, reply] of [
-    ['What is your name?', 'bright', /Dedenne/],
+    ['What is your name?', 'energetic', /Hammy/],
     ['Tell me a joke', 'delighted', /./],
     ['I am sad today', 'cozy', /sorry/],
     ['I’m so tired', 'sleepy', /rest/],
@@ -83,7 +83,7 @@ test('small talk answers in character and unknown questions vary', () => {
 });
 
 test('silent replies keep every letter and pause after punctuation', () => {
-  const letters = typing('Hi! 🇵🇭', 'calm');
+  const letters = typing('Hi! 🇵🇭', 'grumpy');
   assert.deepEqual(
     letters.map((l) => l.g),
     ['H', 'i', '!', ' ', '🇵🇭'],
@@ -96,10 +96,10 @@ test('return greetings preserve friendship, open offers and the local clock', ()
   assert.deepEqual([0, 5, 6, 11, 12, 21, 22].map(timeMood), [
     'sleepy',
     'sleepy',
-    'bright',
-    'bright',
-    'calm',
-    'calm',
+    'energetic',
+    'energetic',
+    'grumpy',
+    'grumpy',
     'sleepy',
   ]);
   const p = { ...newProgress(), count: 7, pending: 'files' };
@@ -112,16 +112,16 @@ test('return greetings preserve friendship, open offers and the local clock', ()
   assert.equal(p.count, 7);
 });
 
-test('the voice preserves all four calls, timing, breaks and deterministic variations', () => {
+test('the voice preserves all four squeaks, timing, breaks and deterministic variations', () => {
   for (const [id, line] of ['Got it.', 'Aww…', 'Wow!', 'Really?'].entries()) {
-    const first = scoreReply(line, 'calm', 3, 0, 0);
+    const first = scoreReply(line, 'grumpy', 3, 0, 0);
     assert.equal(first.beats.at(-1).id, id);
-    assert.deepEqual(first, scoreReply(line, 'calm', 3, 0, 0));
-    assert.notDeepEqual(first, scoreReply(line, 'calm', 3, 1, 0));
+    assert.deepEqual(first, scoreReply(line, 'grumpy', 3, 0, 0));
+    assert.notDeepEqual(first, scoreReply(line, 'grumpy', 3, 1, 0));
   }
   for (const mood of [
-    'calm',
-    'bright',
+    'grumpy',
+    'energetic',
     'sleepy',
     'delighted',
     'curious',
@@ -153,7 +153,7 @@ test('the voice preserves all four calls, timing, breaks and deterministic varia
     [3],
   );
   assert(render(cue).every((a) => Math.abs(a) < 0.5));
-  assert.equal(scoreReply('Hi', 'sleepy', 3, 0, 0).pre.kind, 'hm');
+  assert.equal(scoreReply('Hi', 'sleepy', 3, 0, 0).pre.kind, 'chatter');
 });
 
 test('recruiters reach an answer however they type the question', () => {

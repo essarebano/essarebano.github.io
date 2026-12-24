@@ -15,6 +15,8 @@ const gracefulShutdown = { signal: 'SIGTERM', timeout: 3000 } as const;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Lets CI split the tests of one file across its machines.
+  fullyParallel: true,
   // A leftover test.only would let the required check pass on one test.
   forbidOnly: ci,
   // CI uploads the HTML report when the job fails.

@@ -22,16 +22,26 @@ import {
   rand,
   pick,
 } from './pixel';
+import { cork, floor } from './layout';
+import { farShadows } from './lounge';
 
-export function shell(time) {
+/** The floor and the two walls seen from the desk side or from the far side.
+ * Both are drawn from their own corner of the room. */
+export function shell(time, far = false) {
+  const { w: wide, d: deep } = floor;
   // foundation, staggered boards and border
-  box(-6, -14, -6, 272, 14, 224, ['#ae6247', '#703343', '#542640', '#bb6250']);
-  box(-5, -5, -5, 270, 5, 222, darkwood);
-  for (let z = 0; z < 212; z += 12) {
-    const d = Math.min(12, 212 - z);
-    for (let x = 0; x < 260;) {
+  box(-6, -14, -6, wide + 12, 14, deep + 12, [
+    '#ae6247',
+    '#703343',
+    '#542640',
+    '#bb6250',
+  ]);
+  box(-5, -5, -5, wide + 10, 5, deep + 10, darkwood);
+  for (let z = 0; z < deep; z += 12) {
+    const d = Math.min(12, deep - z);
+    for (let x = 0; x < wide;) {
       const w = Math.min(
-        260 - x,
+        wide - x,
         x ? Math.floor(38 + rand() * 54) : Math.floor(12 + rand() * 60),
       );
       tile(
@@ -65,18 +75,18 @@ export function shell(time) {
   }
   // Exposed cut edges catch light along the lip and fall into shadow below.
   for (const [a, b] of [
-    [P(-6, -11, 218), P(266, -11, 218)],
-    [P(266, -11, 218), P(266, -11, -6)],
+    [P(-6, -11, deep + 6), P(wide + 6, -11, deep + 6)],
+    [P(wide + 6, -11, deep + 6), P(wide + 6, -11, -6)],
   ]) {
     line(a, b, '#321830', 2);
     line(add(a, 0, -2), add(b, 0, -2), '#ec805852');
   }
-  tile(260, 0, 0, 5, 217, '#c57047', seam);
-  tile(0, 0, 212, 260, 5, '#ec9558', seam);
-  line(P(0, 0, 216), P(260, 0, 216), '#ffbd6b');
+  tile(wide, 0, 0, 5, deep + 5, '#c57047', seam);
+  tile(0, 0, deep, wide, 5, '#ec9558', seam);
+  line(P(0, 0, deep + 4), P(wide, 0, deep + 4), '#ffbd6b');
   // warm plaster and wainscot
   {
-    let t = 260,
+    let t = wide,
       f = (v, h) => P(v, h, 0);
     face(
       f(0, 0),
@@ -127,39 +137,42 @@ export function shell(time) {
     );
   }
   // Shadows from the frames and clock fall down and away from the window.
-  for (const [x, h, w, d] of [
-    [13, 76, 59, 66],
-    [82, 95, 88, 54],
-    [135, 43, 95, 55],
-  ]) {
-    face(P(x + 3, h - 6, 0), P(x + w + 2, h - 6, 0), d, '#49203c36');
-    face(P(x, h - 3, 0), P(x + w, h - 3, 0), d, '#3519344d');
+  if (!far) {
+    for (const [x, h, w, d] of [
+      [cork.x - 29, 76, 59, 66],
+      [82, 95, 88, 54],
+      [135, 43, 95, 55],
+    ]) {
+      face(P(x + 3, h - 6, 0), P(x + w + 2, h - 6, 0), d, '#49203c36');
+      face(P(x, h - 3, 0), P(x + w, h - 3, 0), d, '#3519344d');
+    }
+    oval(...P(211, 120, 0), 19, 21, '#47203f55');
   }
-  oval(...P(211, 120, 0), 19, 21, '#47203f55');
   const beam = ['#d88757', '#884239', '#69313b', '#ffa962'];
-  box(-7, 159, -7, 7, 1, 225, beam);
-  box(-1, 160, -7, 267, 1, 7, beam);
+  box(-7, 159, -7, 7, 1, deep + 13, beam);
+  box(-1, 160, -7, wide + 7, 1, 7, beam);
   // Window wall
-  face(P(0, 0, 211), P(0, 0, 0), 153, '#b86a50', ink);
+  face(P(0, 0, deep - 1), P(0, 0, 0), 153, '#b86a50', ink);
   face(
-    P(0, 6, 211),
+    P(0, 6, deep - 1),
     P(0, 6, 0),
     145,
     gradient(0, 44, 0, 236, ['#ad5d59', '#e59768', '#d67f59', '#944244']),
   );
-  for (let z = 0; z < 211; z += 10) {
-    face(P(0, 0, z), P(0, 0, Math.min(211, z + 10)), 37, '#934740', seam);
+  for (let z = 0; z < deep - 1; z += 10) {
+    face(P(0, 0, z), P(0, 0, Math.min(deep - 1, z + 10)), 37, '#934740', seam);
     line(P(0, 1, z + 2), P(0, 35, z + 2), '#cf714a');
   }
   for (const h of [0, 34, 151]) {
-    face(P(0, h, 0), P(0, h, 212), h === 151 ? 9 : 5, '#8e423e', ink);
-    line(P(0, h + 4, 0), P(0, h + 4, 212), '#e38954');
+    face(P(0, h, 0), P(0, h, deep), h === 151 ? 9 : 5, '#8e423e', ink);
+    line(P(0, h + 4, 0), P(0, h + 4, deep), '#e38954');
   }
-  box(-7, 0, 211, 11, 160, 7, beam);
-  box(259, 0, -7, 7, 160, 11, beam);
+  box(-7, 0, deep - 1, 11, 160, 7, beam);
+  box(wide - 1, 0, -7, 7, 160, 11, beam);
   box(-1, 0, -1, 5, 156, 5, beam);
   for (let t = 1; t < 6; t += 2)
-    line(P(t, 1, 218), P(t, 157, 218), '#48253977');
+    line(P(t, 1, deep + 6), P(t, 157, deep + 6), '#48253977');
+  if (far) return farShadows();
   for (const [x, z, w, d] of [
     [85, 0, 171, 53],
     [0, 0, 69, 210],
@@ -356,6 +369,7 @@ export function landscapeView(time, t, pan) {
   }
   if (morning) glow(97, 103, 48, '#ffd954', 0.63);
 }
+/** What is outside, and the light in the panes. */
 export function windowView(time, t, pan) {
   const morning = time === 'morning';
   const f = (z, h) => P(1, h, z);
@@ -364,14 +378,11 @@ export function windowView(time, t, pan) {
     landscapeView(time, t, pan);
   });
 
-  for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);
-  for (const h of [43, 89, 139]) box(0, h - 2, 72, 4, 4, 127, darkwood);
   for (const z of [77, 139]) face(f(z, 96), f(z + 54, 96), 41, '#ffd59a0d');
   for (const z of [90, 152]) {
     let a = f(z, 137);
     poly([a, add(a, 6, -3), add(a, -15, 45), add(a, -21, 48)], '#ffffff1f');
   }
-  box(0, 40, 69, 12, 5, 134, wood);
   // Motes in the sunlit panes move past the foliage and behind the desk.
   if (morning || time === 'sunset') {
     for (let i = 0; i < 19; i++) {
@@ -385,7 +396,13 @@ export function windowView(time, t, pan) {
       }
     }
   }
-  // linen drapes
+}
+/** The frame, sill and linen drapes, which dim with the rest of the room. */
+export function windowFrame() {
+  const f = (z, h) => P(1, h, z);
+  for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);
+  for (const h of [43, 89, 139]) box(0, h - 2, 72, 4, 4, 127, darkwood);
+  box(0, 40, 69, 12, 5, 134, wood);
   for (let side of [0, 1]) {
     const z = side ? 74 : 197,
       k = side ? -1 : 1,
@@ -419,11 +436,11 @@ export function carpet() {
   for (const [r, col] of [
     [107, '#662c39'],
     [105, '#ef995a'],
-    [102, '#a33f3e'],
+    [102, '#2d5a4c'],
     [99, '#ffb869'],
-    [96, '#cd5343'],
+    [96, '#356a58'],
     [85, '#f99755'],
-    [82, '#9f3f3e'],
+    [82, '#2d5a4c'],
     [79, '#d96349'],
     [67, '#e57b50'],
     [64, '#d96349'],
@@ -440,7 +457,7 @@ export function carpet() {
         [u + 4, v],
         [u, v + 2],
       ],
-      i % 2 ? '#ffce76' : '#9d393e',
+      i % 2 ? '#ffce76' : '#f3e2c0',
     );
   }
   for (let i = 0; i < 1400; i++) {

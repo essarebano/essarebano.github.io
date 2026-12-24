@@ -42,7 +42,8 @@
             <button data-mode="day">Afternoon</button>
             <button data-mode="sunset">Sunset</button>
             <button data-mode="night">Night</button>
-            <button id="lamp">Desk lamp</button>
+            <button id="barLight">Monitor lamp</button>
+            <button id="floorLamp">Standing lamp</button>
             <button id="motion">Animations</button>
           </div>
           <button id="view" class="panel" aria-label="Switch to 2D view">
@@ -71,18 +72,19 @@
           <i data-icon="pointer"></i>
           <div>
             <span>Click objects to interact</span>
-            <small>← → look around · Home resets</small>
+            <small>← → rotate · Home resets</small>
           </div>
         </div>
-        <div id="look" role="group" aria-label="View">
+        <div id="look" role="group" aria-label="Rotate the room">
           <button
             id="lookLeft"
             class="panel"
-            aria-label="Look left"
-            title="Look left (←)"
+            data-turn="-1"
+            aria-label="Rotate left"
+            title="Rotate left (←)"
             aria-keyshortcuts="ArrowLeft"
           >
-            <i data-icon="back"></i>
+            <i data-icon="turnLeft"></i>
           </button>
           <button
             id="lookReset"
@@ -96,11 +98,12 @@
           <button
             id="lookRight"
             class="panel"
-            aria-label="Look right"
-            title="Look right (→)"
+            data-turn="1"
+            aria-label="Rotate right"
+            title="Rotate right (→)"
             aria-keyshortcuts="ArrowRight"
           >
-            <i data-icon="arrow"></i>
+            <i data-icon="turnRight"></i>
           </button>
         </div>
         <button class="primary" id="enter">
@@ -108,6 +111,30 @@
         </button>
       </footer>
       <div id="detail" role="dialog" hidden></div>
+      <section id="collection" aria-label="Hobby cabinet" hidden>
+        <div class="race-bar">
+          <span data-collection="count"></span>
+          <button data-collection="close" aria-label="Close cabinet">
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <div class="tabs" role="group" aria-label="Shelves"></div>
+        <div class="exhibit">
+          <canvas data-collection="picture" role="img"></canvas>
+          <div data-collection="status" role="status">
+            <strong></strong>
+            <p></p>
+          </div>
+        </div>
+        <div class="race-bar">
+          <button data-collection="previous" aria-label="Previous item">
+            <i data-icon="back"></i>
+          </button>
+          <button data-collection="next" aria-label="Next item">
+            <i data-icon="arrow"></i>
+          </button>
+        </div>
+      </section>
       <section id="race" aria-label="Racing game" hidden>
         <div class="race-bar">
           <span>Score <b data-race="score">0</b></span>
@@ -154,7 +181,11 @@
           Essa’s desktop
         </div>
         <div class="account-body">
-          <img class="avatar" alt="" src="/src/office/dedenne.webp" />
+          <img
+            class="avatar"
+            alt=""
+            src="/src/office/hamster/portrait.png?no-inline"
+          />
           <h1>Guest</h1>
           <p id="noAccount">No account needed</p>
           <a

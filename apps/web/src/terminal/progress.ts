@@ -3,7 +3,7 @@ import { validProgress, type Progress } from './dialogue.ts';
 
 export const key = 'portfolio.terminal.discovery.v1';
 export const voiceKey = 'portfolio.terminal.voice.v1';
-// Remember only an explicit mute. Opening Dedenne has sound by default.
+// Remember only an explicit mute. Opening Hammy has sound by default.
 let mutedHere: boolean | undefined;
 export function readMuted() {
   if (mutedHere !== undefined) return mutedHere;

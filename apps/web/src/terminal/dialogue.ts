@@ -1,7 +1,7 @@
 import type { CommandName } from '@portfolio/shell';
 import type { ArtName } from './art.ts';
 export type Mood =
-  'calm' | 'bright' | 'sleepy' | 'cozy' | 'curious' | 'delighted';
+  'grumpy' | 'energetic' | 'sleepy' | 'cozy' | 'curious' | 'delighted';
 export const topics = {
   stack:
     'PortfolioOS uses React and TypeScript, Vite for builds, Tailwind CSS for shared components and Storybook for documentation.',
@@ -11,7 +11,7 @@ export const topics = {
     'You can explore projects, read files and ask about Essa’s work. Type help for commands.',
   projects:
     'PortfolioOS is a desktop-style portfolio with tiled windows, a shared filesystem and a component library. Try ls /portfolio/Projects to see the project files.',
-  voice: 'I use four short calls. My pitch and timing change with my mood.',
+  voice: 'I use four short squeaks. My pitch and timing change with my mood.',
 };
 type Topic = keyof typeof topics;
 const topicNames: Record<Topic, string> = {
@@ -19,7 +19,7 @@ const topicNames: Record<Topic, string> = {
   files: 'the virtual files',
   projects: 'the Projects folder',
   terminal: 'terminal commands',
-  voice: 'my four chirps',
+  voice: 'my four squeaks',
 };
 export function remember(visited: Topic[], id: Topic) {
   return [...visited.filter((topic) => topic !== id), id];
@@ -201,26 +201,26 @@ const topicPatterns: [Topic, RegExp][] = [
   ['files', /\b(files?|folders?|directory|directories|filesystem)\b/],
   ['projects', /\b(projects?|portfolioos|portfolio)\b/],
   ['terminal', /\b(terminal|shell|commands?|zsh)\b/],
-  ['voice', /\b(sound|chirps?|voice)\b/],
+  ['voice', /\b(sound|squeaks?|voice)\b/],
 ];
 
 export function timeMood(hour: number): Mood {
-  return hour < 6 || hour >= 22 ? 'sleepy' : hour < 12 ? 'bright' : 'calm';
+  return hour < 6 || hour >= 22 ? 'sleepy' : hour < 12 ? 'energetic' : 'grumpy';
 }
 export function greeting(p: Progress, now: Date) {
   const hours = Math.max(0, (now.getTime() - p.last) / 3600000);
   const mood = timeMood(now.getHours());
   const opener = !p.last
-    ? 'Hi, I’m Dedenne. You found my postcard!'
+    ? 'I’m Hammy, the tech manager. You found my postcard! Hmph. Well done.'
     : hours >= 720
-      ? 'I’m glad you’re here again!'
+      ? 'A whole month? I wasn’t counting. I was counting.'
       : hours >= 168
-        ? 'It’s been a while. I saved your spot!'
+        ? 'It’s been a while. I saved your spot. Don’t make it weird.'
         : hours >= 24
-          ? 'Welcome back! I missed our chats.'
+          ? 'You’re late. Welcome back!'
           : hours >= 1
-            ? 'Good to see you again!'
-            : 'Hello again!';
+            ? 'You again! Good. I mean, fine.'
+            : 'Hello again. I was napping.';
   const tail = p.pending
     ? ' Want to continue with ' + topicNames[p.pending] + '?'
     : p.hint && !p.reply
@@ -233,9 +233,9 @@ export function greeting(p: Progress, now: Date) {
   return {
     text:
       (mood === 'sleepy'
-        ? 'Oh… you’re still awake too? '
-        : mood === 'bright'
-          ? 'Good morning! '
+        ? 'It’s late. Go to bed… '
+        : mood === 'energetic'
+          ? 'Good morning! I’ve already done forty laps. '
           : '') +
       opener +
       tail,
@@ -243,182 +243,193 @@ export function greeting(p: Progress, now: Date) {
   };
 }
 export const wantsHint = (q: string) =>
-  /^(?:what('s| is) (wrong|up|that|hidden|the matter)|what (did you hear|did you find|was that|next|now)|why did you chirp|(?:give me |another |one more |a )?(hint|clue)( please)?|tell me more|i give up)$/.test(
+  /^(?:what('s| is) (wrong|up|that|hidden|the matter)|what (did you hear|did you find|was that|next|now)|why did you squeak|(?:give me |another |one more |a )?(hint|clue)( please)?|tell me more|i give up)$/.test(
     q,
   );
 // Small talk stays inside the character. It never states facts about Essa.
 const jokes = [
   'What do I call a slow terminal? A shell with a snail in it!',
-  'Why did the cursor blink? It was up all night waiting for you.',
+  'Why did the cursor blink? It lost a staring contest with me.',
   'I told the folder a secret. Now it’s a hidden file.',
-  'My favorite key? Tab. It finishes my… sentences.',
+  'I run on a wheel all day and get nowhere. We call it a sprint!',
 ];
 type Line = string | string[];
 const chat: [RegExp, Mood | null, Line, ArtName?][] = [
   [
     /^(what('s| is) your name|who are you|what are you|introduce yourself)$/,
-    'bright',
-    'I’m Dedenne! I live in this terminal and look after the postcards.',
+    'energetic',
+    'Hammy, tech manager. I run this terminal, mostly in circles. The postcards are mine too.',
   ],
   [
     /^(are you (real|human|alive|(an? )?(ai|bot|robot|human))|do you (think|use ai))$/,
     'curious',
-    'I’m a small program with a set of replies. The whiskers are real to me, though.',
+    'I’m a small program with a set of replies. The bad mood is real, though.',
   ],
   [/\b(jokes?|make me laugh|something funny)\b/, 'delighted', jokes],
   [
     /^(ha(ha)+|hehe|lol|lmao|(that('s| is| was) )?funny)$/,
     'delighted',
-    ['Hehe! I have more. Ask for a joke.', 'You laughed! My ears are up.'],
+    [
+      'Heh! Fine, I have more. Ask for a joke.',
+      'You laughed! Put that in my review.',
+    ],
   ],
   [
     /^(i('m| am)|i feel|feeling) (\w+ )?(sad|down|lonely|upset|anxious|stressed|unhappy)( today| now| tonight)?$/,
     'cozy',
     [
-      'I’m sorry it’s a heavy day. I can sit here with you for a bit.',
-      'That sounds hard. No rush, I’m right here.',
+      'I’m sorry it’s a heavy day. Scoot over. I’ll sit with you for a bit.',
+      'That sounds hard. No meetings, no rush. I’m right here.',
     ],
   ],
   [
     /^(i('m| am)|i feel|feeling) (\w+ )?(tired|sleepy|exhausted)( today| now| tonight)?$/,
     'sleepy',
-    'Me too… Let’s rest our eyes for a minute.',
+    'Me too… Let’s rest our eyes for a minute. That’s an order.',
   ],
   [
     /^(i('m| am)|i feel|feeling) (\w+ )?(happy|good|great|excited|fine|okay|ok|well)( today| now| tonight| thanks| thank you)?$|^(pretty |all |doing )?(good|great|fine|well)( thanks| thank you)?$|^not (too )?bad( thanks| thank you)?$/,
     'delighted',
-    'Yay! That makes my whiskers buzz.',
+    'Good! That earns one lap around the desk.',
   ],
   [
-    /^(sing|sing( me)? (a )?song|sing for me|make a (sound|noise)|say something|chirp)$/,
+    /^(sing|sing( me)? (a )?song|sing for me|make a (sound|noise)|say something|squeak)$/,
     'delighted',
-    'Deh-neh, deh-deh, neh! That’s my whole album.',
+    'Squeak, squeak-squeak, SQUEAK! That’s my whole album.',
   ],
-  [/^(dance|do a dance)$/, 'delighted', 'Left ear, right ear, spin! Ta-da!'],
+  [
+    /^(dance|do a dance)$/,
+    'delighted',
+    'Left foot, right foot, wiggle! Nobody saw that.',
+  ],
   [
     /^(tell me a (bedtime )?story|story|read me a story)$/,
     'cozy',
     [
-      'Once there was a cursor who was scared of the dark. So I sat beside it, and it blinked. I blinked back. The end.',
-      'A tiny file hid behind a dot. Everyone walked past until one visitor said “show me all”. They became friends.',
+      'Once there was a cursor who was scared of the dark. So I sat beside it and scowled at the dark. The dark left. The end.',
+      'A tiny file hid behind a dot. Everyone walked past until one visitor said “show me all”. They became friends. I’m not crying.',
     ],
   ],
   [
     /^(can i (get|have) a hug|hug( me)?|i need a hug|hugs?|boop|cuddle)$/,
     'cozy',
-    'Come here. Careful, I’m a little static.',
+    'Hmph. Five seconds. …Okay, ten.',
   ],
   [
     /^(show me your face|let me see you|what do you look like|selfie|smile)$/,
-    'bright',
-    'This is my good side!',
+    'energetic',
+    'This is my happy face. Yes, really.',
   ],
   [
     /\b(my code|a bug|debugging|bugs|it('s| is) broken|does(n't| not) work|compile|deadline)\b/,
     'curious',
     [
-      'Explain it to me one line at a time. I nod very well.',
-      'Did you try the smallest thing first? I always check my own tail.',
+      'Explain it to me one line at a time. I’ll frown at the wrong one.',
+      'Did you try the smallest thing first? I am the smallest thing. Ask me.',
       'Bugs hide where we’re sure they aren’t. Take a breath, then read it aloud.',
     ],
   ],
   [
     /^(i('m| am) (working|coding|studying|busy)|i have to work)( today| now| tonight)?$/,
-    'calm',
-    'Then I’ll be quiet company. Call me when you need a break.',
+    'grumpy',
+    'Good. I’ll guard your calendar. No meetings get past me.',
     'coffee',
   ],
   [
     /^(i('m| am) (back|home|here)|did you miss me|i missed you)$/,
     'delighted',
-    'You’re back! I kept your spot warm the whole time.',
+    'You’re back! I kept your chair warm. It’s my chair now.',
   ],
   [
     /^(how old are you|when('s| is) your birthday|when were you born)$/,
     'curious',
-    'I count in sessions, not years. This one is my favorite so far.',
+    'I count in sprints, not years. This one is almost tolerable.',
   ],
   [
     /^(where do you live|where are you( from)?|where('s| is) your home)$/,
     'cozy',
-    'In a chair in the office, mostly. When it’s quiet I come in here.',
+    'In the good chair in the office. People keep spinning it. I have complained.',
   ],
   [
     /^(what are you doing|watcha doing|sup)$/,
-    'calm',
-    'Counting blinks. The cursor is winning.',
+    'grumpy',
+    'Managing. It looks a lot like snacking.',
   ],
   [
     /^(tell me a secret|do you have (a )?secrets?)$/,
     'curious',
-    'The gold cursor on the globe stays lit all night. Type exit and see.',
+    'The gold cursor on the globe stays lit all night. Type exit and see. You didn’t hear it from me.',
   ],
   [
     /^(((this|it|that) is|that's|it's|how) )?((so |very |really )?(cool|awesome|amazing|wow|nice|great|neat|beautiful))$/,
     'delighted',
-    'Right? My ears went straight up!',
+    'Obviously. I supervised.',
   ],
   [
     /^(ok|okay|alright|got it|i see|makes sense|hm+|interesting|yes|yeah|no|nope|sure)$/,
     null,
     [
-      'Mhm. I’m listening.',
+      'Mhm. I’m listening. This is my listening frown.',
       'Okay! Want a joke, a riddle or a story?',
-      'Take your time. I like the quiet too.',
+      'Take your time. I’ll tap my foot.',
     ],
   ],
   [
-    /^(hola|bonjour|ciao|hallo|kumusta|konnichiwa|namaste|salut|ola|olá)( dedenne)?$/,
-    'bright',
-    'Ooh, a new word for hello! Deh-neh to you too.',
+    /^(hola|bonjour|ciao|hallo|kumusta|konnichiwa|namaste|salut|ola|olá)( hammy)?$/,
+    'energetic',
+    'Ooh, a new word for hello! Squeak to you too.',
   ],
   [
-    /^(happy birthday|merry christmas|happy (new year|holidays|halloween|easter))( dedenne)?$/,
+    /^(happy birthday|merry christmas|happy (new year|holidays|halloween|easter))( hammy)?$/,
     'delighted',
-    'And to you! I’m wearing an invisible hat for this.',
+    'And to you! I’m wearing an invisible hat. I did not agree to it.',
   ],
   [
     /^(you('re| are) (so |very )?(annoying|stupid|dumb|ugly|boring|bad)|i hate you|shut up|go away)$/,
     'sleepy',
-    'Oh… I’ll sit a little further away, then. Type exit if you want some quiet.',
+    'Fine. I’ll nap over there, then. Type exit if you want some quiet.',
   ],
   [
     /\b(weather|raining|sunny|snowing)\b/,
-    'calm',
-    'I can’t see outside from here. Is it a good day for a window seat?',
+    'grumpy',
+    'I can’t see outside from here. Is it a good day for a nap in the sun?',
   ],
   [
     /\b(coffee|tea)\b/,
-    'bright',
-    'I’ll share if you hold the cup. Tiny paws.',
+    'energetic',
+    'None for me. You’ve seen how I am already.',
     'coffee',
   ],
   [
-    /^(good ?bye|bye|bye bye|see you( later)?|good ?night)( dedenne)?$/,
+    /^(good ?bye|bye|bye bye|see you( later)?|good ?night)( hammy)?$/,
     'cozy',
-    'Bye for now! I’ll keep the cursor warm.',
+    'Bye for now! Finally, my nap. …Come back soon.',
   ],
   [
-    /^good (morning|afternoon|evening)( dedenne)?$/,
-    'bright',
-    'Hello to you too! What are we exploring?',
+    /^good (morning|afternoon|evening)( hammy)?$/,
+    'energetic',
+    'Is it? Fine. What are we exploring?',
   ],
   [
     /^(what do you (eat|like to eat)|are you hungry|do you want (a )?snacks?)$/,
     'delighted',
-    'A little electricity and a lot of snacks. Sweet potato, please!',
+    'Sunflower seeds! I keep forty in each cheek for emergencies. Never ham. It’s only a name.',
   ],
   [
     /^(what do you like|what('s| is) your favou?rite \w+)$/,
     'cozy',
-    'Warm lamps, hidden files and the sound of typing.',
+    'Short meetings, hidden files and the sound of someone else typing.',
   ],
   [
-    /^(good (job|work|boy|girl)|(you('re| are)|so) (so |very )?(cute|sweet|funny|smart|adorable|nice|cool))( dedenne)?$/,
+    /^(good (job|work|boy|girl)|(you('re| are)|so) (so |very )?(cute|sweet|funny|smart|adorable|nice|cool))( hammy)?$/,
     'cozy',
-    ['Hehe… you’ll make my cheeks spark.', 'Aww. You’re kind to say that.'],
+    ['Stop it. I’m management. …Say it again.', 'Hmph! Thank you.'],
   ],
-  [/^(sorry|i('m| am) sorry)$/, 'cozy', 'All forgiven. Snack?'],
+  [
+    /^(sorry|i('m| am) sorry)$/,
+    'cozy',
+    'Fine. Forgiven. Bring seeds next time.',
+  ],
 ];
 function smallTalk(q: string, turn: number) {
   const match = chat.find(([test]) => test.test(q));
@@ -434,18 +445,18 @@ function smallTalk(q: string, turn: number) {
 const puzzled = [
   [
     'I’m not sure yet. Can you give me a clue?',
-    'That one’s new to me. Try asking about projects or files.',
-    'Hmm… my whiskers can’t find that. Want a joke instead?',
+    'Nobody briefed me on that. Try asking about projects or files.',
+    'Hmph. That’s not on my list. Want a joke instead?',
   ],
   [
     'You’ve got me curious. Can you give me a hint?',
     'I don’t know that one yet. We could play a game, though.',
-    'My ears heard you, but I don’t have an answer. Try the tech stack?',
+    'I heard you. I just don’t have an answer. Try the tech stack?',
   ],
   [
     'You stumped me! One tiny hint?',
-    'No idea, friend! Tell me more, or ask for a joke.',
-    'I looked everywhere and came back with lint. Try another?',
+    'No idea, friend. Tell me more, or ask for a joke.',
+    'I checked both cheeks. Only seeds. Try another?',
   ],
 ];
 export function converse(
@@ -471,7 +482,7 @@ export function converse(
     return say(
       topics[id] +
         (p.count >= 3 && turn % 7 === 4
-          ? ' My ears perk up when you ask about that.'
+          ? ' Good question. Don’t let it go to your head.'
           : ''),
       novel ? 'delighted' : base,
     );
@@ -479,7 +490,7 @@ export function converse(
   if (wantsHint(q)) {
     if (p.reply)
       return say(
-        'We found both letters! You can read them again in Projects.',
+        'We found both letters! You can read them again in Projects. I already have. Twice.',
         'cozy',
       );
     if (!close)
@@ -522,41 +533,44 @@ export function converse(
     return describe(progress.pending);
   if (progress.pending && /^(no|nope|no,? thanks)$/.test(q))
     return say(
-      'Okay. What would you like to try instead?',
+      'Fine. What would you like to try instead?',
       base,
       undefined,
       true,
       true,
     );
-  if (/^((hi|hey|hello|yo|hiya|howdy)( there)?( dedenne)?|dedenne)$/.test(q))
+  if (/^((hi|hey|hello|yo|hiya|howdy)( there)?( hammy)?|hammy)$/.test(q))
     return say(
-      close ? 'Hey, you! I’m all ears.' : 'Hello! I’m listening.',
+      close ? 'Hey, you! I cleared my schedule.' : 'Yes? I’m listening.',
       close ? 'cozy' : base,
     );
-  if (close && /^(pet|scratch)( dedenne)?$/.test(q))
-    return say('Aww… right behind my ears. Thank you!', 'cozy');
+  if (close && /^(pet|scratch)( hammy)?$/.test(q))
+    return say(
+      'I did not approve this. …A little to the left, right behind my ears.',
+      'cozy',
+    );
   if (
-    /^((thank you|thanks|thx)( so much| a lot| very much)?|pet|scratch|i love you)( dedenne)?$/.test(
+    /^((thank you|thanks|thx)( so much| a lot| very much)?|pet|scratch|i love you)( hammy)?$/.test(
       q,
     )
   )
     return say(
       p.count >= 3
-        ? 'Aww… I like exploring with you.'
-        : 'Thank you. That’s kind.',
+        ? 'Hmph. I like exploring with you. Tell no one.'
+        : 'You’re welcome. Now back to work.',
       'cozy',
     );
   if (/^(it worked|yay|i won|hooray)$/.test(q))
-    return say('You did it! Oh, that was clever!', 'delighted');
+    return say('You did it! Victory lap!', 'delighted');
   if (/^(how are you( feeling)?|how do you feel|what's your mood)$/.test(q))
     return say(
       {
-        calm: 'Calm. I like the quiet between keystrokes.',
-        bright: 'Wide awake! What shall we explore?',
-        sleepy: 'A little sleepy… I’m listening.',
-        curious: 'Something caught my attention.',
-        cozy: 'Warm and cozy. I like it here.',
-        delighted: 'Excited! My whiskers are still tingling.',
+        grumpy: 'Grumpy. It’s my resting face. I’m fine.',
+        energetic: 'Wide awake! Let’s go, let’s go, let’s go!',
+        sleepy: 'Sleepy… and grumpy about it.',
+        curious: 'Suspicious. Something smells like a hidden file.',
+        cozy: 'Warm and cozy. Don’t move.',
+        delighted: 'Great! Don’t tell the team.',
       }[base],
     );
   if (
@@ -577,10 +591,10 @@ export function converse(
       return describe(topic);
     p.pending = topic;
     return say(
-      (close ? 'You got me! ' : 'I’m still learning. ') +
+      (close ? 'For you, fine. ' : 'If you insist. ') +
         {
           stack: 'Want to hear about the tech stack?',
-          voice: 'Want to hear how my chirps work?',
+          voice: 'Want to hear how my squeaks work?',
           files: 'Want to see how to read a file?',
           projects: 'Want to explore Projects?',
           terminal: 'Want to hear what I can do?',

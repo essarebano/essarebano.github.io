@@ -153,7 +153,7 @@ export const gamePhrase = (name: string) =>
 export const gameChoices: Choice[] = Object.values(games);
 /** Plain requests for a game that don’t say which one. */
 export const wantsGame = (q: string) =>
-  /^((let('s|s) |can we |i want to )?play( (a |some )?games?)?( with (me|you|dedenne))?|play dedenne|games?|(i('m| am) )?bored)$/.test(
+  /^((let('s|s) |can we |i want to )?play( (a |some )?games?)?( with (me|you|hammy))?|play hammy|games?|(i('m| am) )?bored)$/.test(
     q,
   );
 export const gameMenu = (): Reply => ({
@@ -286,7 +286,7 @@ export function playGame(
   if (game.kind === 'knock') {
     if (quit)
       return {
-        reply: line('Okay. The door is always open.', 'calm'),
+        reply: line('Okay. The door is always open.', 'grumpy'),
         game: null,
       };
     if (game.who)
@@ -311,7 +311,7 @@ export function playGame(
       return {
         reply: line(
           'It was ' + solution + '. Want another?',
-          'calm',
+          'grumpy',
           again,
           go.riddle.run,
         ),
@@ -359,7 +359,7 @@ export function playGame(
       return {
         reply: line(
           (you + me ? `We stop at ${you} to ${me}. ` : '') + 'Another time!',
-          'calm',
+          'grumpy',
           again,
         ),
         game: null,
@@ -394,7 +394,7 @@ export function playGame(
         game,
       };
     const next = { ...game, you: you + Number(won), me: me + Number(!won) };
-    const mood = won ? 'bright' : 'delighted';
+    const mood = won ? 'grumpy' : 'delighted';
     if (next.you === target || next.me === target)
       return {
         reply: {
@@ -427,7 +427,7 @@ export function playGame(
   }
   if (quit)
     return {
-      reply: line('It was ' + game.secret + '. Another time!', 'calm', again),
+      reply: line('It was ' + game.secret + '. Another time!', 'grumpy', again),
       game: null,
     };
   const guess = /^(?:is it |maybe |i guess )?(\d{1,6})$/.exec(q)?.[1];
@@ -760,7 +760,7 @@ export function facts(input: string, name: string | null, now: Date) {
   return null;
 }
 
-/** Privacy and quality questions deserve a real answer from Dedenne too. */
+/** Privacy and quality questions deserve a real answer from Hammy too. */
 export function assurance(input: string): Reply | null {
   const q = normalize(input);
   const topic = topicTests.find(([, test]) => test.test(q))?.[0];
@@ -778,7 +778,7 @@ export function readsAsCommand(input: string) {
     /^[\w./~-]/.test(q) &&
     (/(^|\s)(--?[a-z]|\.{0,2}\/|~|\||&&|[<>]( |$))/.test(q) ||
       (q.split(' ').length < 3 &&
-        !/\b(i|you|your|yourself|me|my|we|us|dedenne)\b/.test(q)))
+        !/\b(i|you|your|yourself|me|my|we|us|hammy)\b/.test(q)))
   );
 }
 

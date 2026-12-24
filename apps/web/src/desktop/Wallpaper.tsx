@@ -21,14 +21,23 @@ import { parts, starts } from './wallpaper/palette';
 import type { Solid } from './wallpaper/solid';
 import { createWorld } from './wallpaper/world';
 
-const frame = 1000 / 12;
+/** Milliseconds between pictures: smooth, and then kinder to slow devices */
+const paces = [1000 / 30, 1000 / 20, 1000 / 12];
+/** The longest step in time after a pause or a slow frame, in seconds */
+const leap = 0.25;
 const day = parts.length;
 /** Seconds that one picture takes to dissolve into another moment */
 const dissolve = 0.9;
 /** Seconds until a held hour moves on to the plans of the next day */
 const turn = 300;
-/** Frames to time before deciding that a device cannot keep up with 3D */
-const trial = 24;
+/** Frames to time before deciding whether a device keeps up */
+const trial = 40;
+/** How much longer than planned those frames may take */
+const slack = 1.35;
+/** Only a device that struggles from the start changes to 2D. */
+const trials = 5;
+/** Milliseconds to wait for a browser to say that its shaders are ready */
+const patience = 8000;
 
 /** A context on a real graphics card. Drawing 3D in software is too slow. */
 function graphics() {
@@ -36,6 +45,8 @@ function graphics() {
     alpha: false,
     antialias: false,
     failIfMajorPerformanceCaveat: true,
+    // A picture that dissolves into the next one is copied from here.
+    preserveDrawingBuffer: true,
     powerPreference: 'low-power',
   });
   // Some browsers draw in software without saying so.
@@ -95,6 +106,8 @@ function Makati({
   last: RefObject<number | undefined>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Holds the canvas of the 3D view, below the one for 2D and dissolves */
+  const stage = useRef<HTMLDivElement>(null);
   // Every visit gets its own people, traffic and events.
   const [world] = useState(() =>
     createWorld({
@@ -132,13 +145,28 @@ function Makati({
       return;
     }
     let gone = false;
-    const drop = () => {
-      if (!gone) setSolid(false);
+    let failed = false;
+    const drop = (reason: unknown) => {
+      if (gone || failed) return;
+      failed = true;
+      console.warn('The 3D wallpaper stopped. Showing 2D.', reason);
+      setSolid(false);
     };
     setSolid(undefined);
-    import('./wallpaper/solid').then(({ createSolid }) => {
-      if (!gone) setSolid(createSolid(world, context, drop));
-    }, drop);
+    import('./wallpaper/solid')
+      .then(async ({ createSolid }) => {
+        if (gone) return;
+        const made = createSolid(world, context, drop);
+        // Some browsers may never answer. The first picture then waits instead.
+        await Promise.race([
+          made.warm().catch(drop),
+          new Promise((resolve) => setTimeout(resolve, patience)),
+        ]);
+        // A context that was lost meanwhile would only show a blank picture.
+        if (gone || failed) made.dispose();
+        else setSolid(made);
+      })
+      .catch(drop);
     return () => {
       gone = true;
     };
@@ -151,6 +179,9 @@ function Makati({
     if (!element || !context || solid === undefined) return;
     const now = moment.current;
     let image: ImageData | undefined;
+    // The 3D picture shows directly. Copying it here in every frame would make
+    // some browsers wait for the graphics card.
+    if (solid) stage.current?.append(solid.canvas);
     const clocked = options.time === 'clock';
     const held = isHeld(options);
     const draw = () => {
@@ -162,7 +193,7 @@ function Makati({
       if (solid) {
         solid.resize(wide, tall);
         solid.paint(picture);
-        context.drawImage(solid.canvas, 0, 0);
+        context.clearRect(0, 0, wide, tall);
         blend();
         return;
       }
@@ -198,7 +229,9 @@ function Makati({
         now.old = document.createElement('canvas');
         now.old.width = element.width;
         now.old.height = element.height;
-        now.old.getContext('2d')?.drawImage(element, 0, 0);
+        const copy = now.old.getContext('2d');
+        if (solid) copy?.drawImage(solid.canvas, 0, 0);
+        copy?.drawImage(element, 0, 0);
         now.fade = 1;
       }
       now.progress = progress;
@@ -270,17 +303,35 @@ function Makati({
     }
 
     let latest = performance.now();
-    let frames = 0;
+    let frames = -4;
     let spent = 0;
     let waited = 0;
+    let level = 0;
+    let round = 0;
+    /** Gives up a little beauty when the device falls behind. */
+    const relax = () => {
+      const pace = paces[solid ? Math.max(0, level - 1) : level];
+      const late = waited > trial * pace * slack;
+      const busy = spent > trial * pace * (solid ? 0.45 : 0.3);
+      round++;
+      frames = spent = waited = 0;
+      if (!late && !busy) return;
+      if (level < 2) {
+        level++;
+        // First the shadows of people and cars go, then every third picture.
+        if (solid && level === 1) solid.simplify();
+      } else if (solid && round <= trials) setSolid(false);
+    };
     // Animation frames stop by themselves while the page is hidden.
     let request = requestAnimationFrame(function tick(time) {
       request = requestAnimationFrame(tick);
+      const pace = paces[solid ? Math.max(0, level - 1) : level];
       const passed = time - latest;
-      if (passed < frame) return;
+      // Screens do not refresh at exact times, so a frame may come early.
+      if (passed < pace - 4) return;
       latest = time;
-      // Carry on from the same place after a pause or a slow frame.
-      const seconds = Math.min(passed, frame * 3) / 1000;
+      const started = performance.now();
+      const seconds = Math.min(passed / 1000, leap);
       const sweep = now.ahead * Math.min(1, seconds * 2);
       now.ahead -= sweep;
       now.seconds += seconds;
@@ -302,18 +353,14 @@ function Makati({
         now.held = 0;
       }
       world.step(seconds, now.progress);
-      const started = performance.now();
       draw();
       spent += performance.now() - started;
       waited += Math.min(passed, 500);
       // The first frames also compile, so they do not count.
-      if (++frames === 4) spent = waited = 0;
-      if (
-        solid &&
-        frames === trial &&
-        (spent > (trial - 4) * frame * 0.6 || waited > (trial - 4) * frame * 2)
-      )
-        setSolid(false);
+      if (++frames === 0) spent = waited = 0;
+      // A device that is already late does not need the whole trial.
+      const behind = frames > 0 && waited > trial * pace * slack;
+      if (frames === trial || behind) relax();
     });
     return () => cancelAnimationFrame(request);
   }, [world, solid, theme, options, reduced, covered, arrival, last]);
@@ -324,13 +371,16 @@ function Makati({
   }, [solid]);
 
   return (
-    <canvas
-      ref={canvas}
-      className="desk-wallpaper"
-      data-view={solid ? '3d' : solid === false ? '2d' : undefined}
-      width={width}
-      height={height}
-      aria-hidden="true"
-    />
+    <>
+      <div ref={stage} className="desk-scene" aria-hidden="true" />
+      <canvas
+        ref={canvas}
+        className="desk-wallpaper"
+        data-view={solid ? '3d' : solid === false ? '2d' : undefined}
+        width={width}
+        height={height}
+        aria-hidden="true"
+      />
+    </>
   );
 }

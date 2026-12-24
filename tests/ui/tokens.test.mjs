@@ -36,8 +36,8 @@ test('every surface loads the shared tokens', () => {
 });
 
 // Drawings keep colors of their own: the office sky, the landscape behind login,
-// Dedenne and Terminal's themes. The login clock is the one larger size.
-const drawn = /#sky|#scene|\[data-time=.*#login|data-terminal-theme|\.dedenne/;
+// Hammy and Terminal's themes. The login clock is the one larger size.
+const drawn = /#sky|#scene|\[data-time=.*#login|data-terminal-theme|\.hamster/;
 test('surfaces take their colors and type sizes from the tokens', () => {
   const strays = [];
   for (const file of [

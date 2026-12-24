@@ -13,12 +13,12 @@ import {
 import { intent } from '../../apps/web/src/terminal/dialogue.ts';
 import {
   blend,
-  dedenne,
+  hamster,
   lips,
   pose,
   telling,
   width as faceWidth,
-} from '../../apps/web/src/terminal/dedenne-art.ts';
+} from '../../apps/web/src/terminal/hamster-art.ts';
 import {
   cursorTurn,
   globe,
@@ -97,7 +97,7 @@ test('the standard prompt handles many kinds of small talk', () => {
     const reply = chat(line, newContext(), now);
     assert.ok(reply, line);
     assert.match(reply.text, expected, line);
-    assert.doesNotMatch(reply.text, /Dedenne|chirp|friendship/, line);
+    assert.doesNotMatch(reply.text, /Hammy|squeak|friendship/, line);
   }
   for (const line of ['answer', 'zxcv', '<em>example</em>', 'foo --bar'])
     assert.equal(chat(line, newContext(), now), null, line);
@@ -207,8 +207,8 @@ test('the globe is the Earth, and one turn comes back to the start', () => {
   );
 });
 
-test('Dedenne keeps one frame size and shows a different face for each mood', () => {
-  const draw = (mood, t = telling[mood]) => dedenne(pose(mood, t), t);
+test('Hammy keeps one frame size and shows a different face for each mood', () => {
+  const draw = (mood, t = telling[mood]) => hamster(pose(mood, t), t);
   const text = (frame) =>
     frame.map((runs) => runs.map((run) => run.text).join('')).join('\n');
   const moods = Object.keys(telling);
@@ -221,9 +221,9 @@ test('Dedenne keeps one frame size and shows a different face for each mood', ()
     assert.notEqual(text(draw(mood, 400)), text(draw(mood, 900)), mood);
 });
 
-test('Dedenne blinks, melts between moods and shapes its mouth to a letter', () => {
+test('Hammy blinks, melts between moods and shapes his mouth to a letter', () => {
   const blinks = [];
-  for (let t = 0; t < 5200; t += 50) blinks.push(pose('calm', t).lids);
+  for (let t = 0; t < 5200; t += 50) blinks.push(pose('grumpy', t).lids);
   assert.ok(blinks.includes(0) && blinks.filter(Boolean).length > 90);
   const [from, to] = [pose('sleepy', 4000), pose('delighted', 260)];
   assert.deepEqual(blend(from, to, 0), from);

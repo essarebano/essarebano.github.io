@@ -286,57 +286,107 @@
 .globe [data-role='cursor'] {
   color: var(--gold);
 }
-.dedenne {
-  --eye: color-mix(in srgb, var(--terminal) 45%, #000);
-  --cream: color-mix(in srgb, var(--gold) 40%, #fff);
-  --fur-shade: color-mix(in srgb, var(--amber) 45%, var(--terminal));
-  --cream-shade: color-mix(in srgb, var(--cream) 58%, var(--terminal));
-  --throat: color-mix(in srgb, var(--red) 40%, #2a0a18);
-  font-size: min(1.55cqw, 0.9vh, 0.4375rem);
+/* The coat keeps its three natural colors in every theme. */
+.hamster {
+  --ink: #1c1420;
+  --brown: #dd9450;
+  --brown-shade: #8d5628;
+  --black: #575064;
+  --black-shade: #16121c;
+  --white: #fffaf0;
+  --white-shade: #d0c4b7;
+  --pink: #ffc3bf;
+  --pink-shade: #c97a7d;
+  --throat: #5a1a2c;
+  font-size: min(1.55cqw, 0.85vh, 0.4375rem);
   line-height: 1.2;
   user-select: none;
 }
-[data-terminal-theme='paper'] .dedenne {
-  --eye: var(--text);
-  --cream: #a8854a;
-  --cream-shade: #f3e2b6;
+/* On a pale page the white fur needs a darker edge. */
+[data-terminal-theme='paper'] .hamster {
+  --white: #fffdf7;
+  --white-shade: #bfae9c;
 }
-/* A tint behind the letters makes the body solid, so its face stands out. */
-.dedenne [data-role='fur'] {
-  color: var(--amber);
-  background: var(--fur-shade);
+/* A tint behind the letters makes the body solid, so his face stands out. */
+.hamster [data-role='brown'] {
+  color: var(--brown);
+  background: var(--brown-shade);
 }
-.dedenne [data-role='cream'] {
-  color: var(--cream);
-  background: var(--cream-shade);
+.hamster [data-role='black'] {
+  color: var(--black);
+  background: var(--black-shade);
 }
-.dedenne [data-role='cheek'] {
-  color: var(--red);
-  background: var(--fur-shade);
+.hamster [data-role='white'] {
+  color: var(--white);
+  background: var(--white-shade);
 }
-.dedenne [data-role='coal'] {
-  color: color-mix(in srgb, var(--muted) var(--dim), var(--terminal));
+.hamster [data-role='pink'] {
+  color: var(--pink);
+  background: var(--pink-shade);
 }
-.dedenne [data-role='eye'] {
-  color: var(--eye);
-  background: var(--fur-shade);
+.hamster [data-role='fold'] {
+  color: #a39182;
+  background: var(--white-shade);
 }
-.dedenne [data-role='shine'] {
+.hamster [data-role='whisker'] {
+  color: var(--muted);
+}
+.hamster [data-role='strap'] {
+  color: #1f8f9d;
+  background: var(--white-shade);
+}
+.hamster [data-role='title'] {
+  color: #12555f;
+  background: #fff;
+}
+.hamster [data-role='eye'] {
+  color: var(--ink);
+  background: var(--brown-shade);
+}
+.hamster [data-role='pupil'] {
+  color: #07060a;
+  background: var(--black-shade);
+}
+.hamster [data-role='rim'] {
+  color: var(--brown);
+  background: var(--black-shade);
+}
+.hamster [data-role='lip'] {
+  color: var(--ink);
+  background: var(--white-shade);
+}
+.hamster [data-role='nose'] {
+  color: #dd787e;
+  background: var(--white-shade);
+}
+.hamster [data-role='shine'] {
   color: #fff;
-  background: var(--eye);
+  background: var(--ink);
 }
-.dedenne [data-role='mouth'] {
+.hamster [data-role='mouth'] {
   color: var(--throat);
-  background: var(--fur-shade);
+  background: var(--white-shade);
 }
-.dedenne [data-role='tongue'] {
-  color: color-mix(in srgb, var(--red) 65%, #fff);
+.hamster [data-role='teeth'] {
+  color: #fff;
   background: var(--throat);
 }
-.dedenne [data-role='spark'] {
+.hamster [data-role='tongue'] {
+  color: #ff8d97;
+  background: var(--throat);
+}
+.hamster [data-role='seed'] {
+  color: #3a3340;
+  background: #f4ead9;
+}
+.hamster [data-role='husk'] {
+  color: #f4ead9;
+  background: #3a3340;
+}
+.hamster [data-role='spark'] {
   color: var(--gold);
 }
-.dedenne [data-role='sleep'] {
+.hamster [data-role='sleep'] {
   color: var(--cyan);
 }
 /* Two hands play rock paper scissors. 88 columns always fit the pane. */
@@ -367,19 +417,19 @@
   color: var(--muted);
   font-size: var(--type-s);
 }
-/* Dedenne plays one side, so both drawings share a scale. */
+/* Hammy plays one side, so both drawings share a scale. */
 .duel {
   display: flex;
   align-items: flex-end;
 }
-.duel :is(.hands, .dedenne) {
+.duel :is(.hands, .hamster) {
   font-size: min(0.95cqw, 0.9vh, 0.4375rem);
 }
 /* Both drawings mean little in a single forced color. */
 @media (forced-colors: active) {
   .globe,
   .hands,
-  .dedenne {
+  .hamster {
     forced-color-adjust: none;
     background: var(--terminal);
   }
@@ -920,7 +970,7 @@
   padding-left: 0.8rem;
   border-left: 2px solid var(--amber);
 }
-/* Dedenne sits beside its controls, and shrinks so a phone keeps the reply. */
+/* Hammy sits beside his controls, and shrinks so a phone keeps the reply. */
 .companion-panel {
   padding-top: 0.6rem;
   border-top: 1px solid var(--rule);
@@ -934,21 +984,21 @@
   flex: none;
 }
 @container (width < 30rem) {
-  .companion-panel .dedenne {
+  .companion-panel .hamster {
     font-size: min(1.25cqw, 0.9vh);
   }
   /* A match needs the full width, with the buttons below it. */
   .companion-panel:has(.duel) {
     flex-wrap: wrap;
   }
-  .companion-panel .duel :is(.hands, .dedenne) {
+  .companion-panel .duel :is(.hands, .hamster) {
     font-size: min(1.5cqw, 0.9vh);
   }
   .companion-panel .duel .scene-control {
     position: absolute;
     margin: 0;
   }
-  /* Below the drawing here, where it would cover Dedenne. */
+  /* Below the drawing here, where it would cover him. */
   .companion-panel .scene-control {
     position: static;
     display: block;

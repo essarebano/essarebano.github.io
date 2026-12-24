@@ -506,8 +506,8 @@ test('a tapped step that goes away leaves focus at the line it ran', async ({
     await tap(name);
     await expect.poll(at, name).toContain(line);
   }
-  await tap('Open Dedenne');
-  await expect.poll(at).toContain('Open Dedenne');
+  await tap('Open Hammy');
+  await expect.poll(at).toContain('Open Hammy');
   await input.fill('theme');
   await input.press('Enter');
   await tap('Use nord');
@@ -586,7 +586,7 @@ test('plays rock paper scissors with two animated hands', async ({ page }) => {
   await expect(last).toContainText('Best of five');
   await run(page, 'play chess');
   await expect(last).toContainText('There’s no game called chess');
-  await expect(page.locator('body')).not.toContainText('Dedenne');
+  await expect(page.locator('body')).not.toContainText('Hammy');
 });
 
 test('leaves a game by button, by question or with Ctrl+C', async ({

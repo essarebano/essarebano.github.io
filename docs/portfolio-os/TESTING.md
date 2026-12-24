@@ -30,7 +30,7 @@ A first visit to `/` may download at most 256 KiB, without pressing anything. Te
 | Files | KiB |
 | --- | --- |
 | Office script | 178.1 |
-| Dedenne picture on login | 30.2 |
+| Hammy’s picture on login | 30.2 |
 | Other scripts | 6.0 |
 | Stylesheet | 4.6 |
 | Jersey 10 font | 3.8 |

@@ -182,18 +182,24 @@ export function drawStall(
     list.at(here ? x : at.x, 1, here ? z : at.z + 5);
     list.box(0, here ? 0 : 1, 0, 22, 6, 7, packed(front));
     list.box(0, 6, 0, 23, 0.8, 8, white);
-    for (const side of [-7, 7]) list.box(side, 0, 3.6, 4, 4, 1, black);
-    for (const side of [-10.4, 10.4]) list.box(side, 6, 3, 0.7, 9, 0.7, steel);
+    for (const side of [-7, 7])
+      list.tube(side, -0.2, 3.9, 4.6, 4.6, 0.8, black, 'z');
+    for (const side of [-10.4, 10.4]) list.tube(side, 6, 3, 0.7, 9, 0.7, steel);
     const deep = 3 + up * 8;
     for (let i = 0; i < 8; i++)
-      list.box(
+      // Stripes of cloth that slope from the back to the front
+      list.slope(
         -10.5 + i * 3,
         15,
         0.5 + (deep - 11) / 2,
         3,
-        1.4,
+        2.6,
         deep,
         i % 2 ? white : cloth,
+        1,
+        0.1,
+        0,
+        -deep * 0.4,
       );
     if (up > 0.5)
       for (let i = 0; i < 8; i++)
@@ -235,20 +241,22 @@ export function drawStall(
 function drawGoods({ list, seconds, dark }: Now, kind: Kitchen, up: number) {
   if (kind === 'juice')
     for (let i = 0; i < 4 * up; i++)
-      list.box(
+      list.tube(
         -7 + i * 4.6,
         6.8,
         1.5,
-        2.6,
+        3.2,
         4 * up,
-        2.6,
+        3.2,
         packed(['#ff9a2e', '#ff5a5f', '#ffd23e', '#7ed957'][i]),
+        'y',
+        1,
         0.15,
       );
   if (kind === 'coffee') {
     list.box(-6, 6.8, 0, 5, 4.6 * up, 4, steel);
     for (let i = 0; i < 3 * up; i++)
-      list.box(1 + i * 3, 6.8, 2, 1.6, 2, 1.6, white);
+      list.tube(1 + i * 3, 6.8, 2, 1.4, 2.1, 1.4, white, 'y', 1.3);
   }
   if (kind === 'streetFood')
     for (let i = 0; i < 7 * up; i++)
@@ -280,7 +288,7 @@ function drawGoods({ list, seconds, dark }: Now, kind: Kitchen, up: number) {
     for (let puff = 0; puff < 5; puff++) {
       const age = wrap(seconds * 0.35 + puff / 5, 1);
       const size = (kind === 'barbecue' ? 3.2 : 1.8) * (0.5 + age) * up;
-      list.box(
+      list.ball(
         -3 + Math.sin(age * 5 + puff) * 2 + age * 5,
         16 + age * 17,
         0,

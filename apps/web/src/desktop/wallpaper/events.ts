@@ -1,6 +1,5 @@
 import {
   clamp,
-  flood,
   paradeAt,
   paradeSeconds,
   raceHour,
@@ -59,9 +58,9 @@ function barrier({ list }: Now, x: number, z: number, along = false) {
 function cone({ list }: Now, x: number, z: number) {
   list.at(x, 0, z);
   list.box(0, 0, 0, 3, 0.6, 3, black);
-  list.box(0, 0.6, 0, 2, 1.8, 2, orange);
-  list.box(0, 2.4, 0, 1.5, 1, 1.5, white);
-  list.box(0, 3.4, 0, 1, 1.2, 1, orange);
+  list.tube(0, 0.6, 0, 2.5, 1.8, 2.5, orange, 'y', 0.72);
+  list.tube(0, 2.4, 0, 1.8, 1.1, 1.8, white, 'y', 0.75);
+  list.tube(0, 3.5, 0, 1.35, 1.5, 1.35, orange, 'y', 0.3);
 }
 
 /** The pothole, then the work that closes the lane for days */
@@ -181,17 +180,11 @@ export function drawRoadwork(now: Now) {
           plan.stage > 1 ? ramp(hour, 5, 28) : 0,
         ),
       );
-    if (poured < 1)
-      for (let i = 0; i < 6; i++)
-        list.box(
-          276,
-          0.8 + i * 1.6,
-          -181,
-          (22 - i * 3.6) * dug,
-          1.7,
-          (9 - i * 1.4) * dug,
-          i % 2 ? soil : mud,
-        );
+    if (poured < 1) {
+      // The soil lies in two heaps by the curb.
+      list.slope(276, 0.8, -181, 23 * dug, 7 * dug, 9 * dug, soil, 0.3, 0.2);
+      list.slope(268, 0.8, -180.4, 12 * dug, 4 * dug, 8 * dug, mud, 0.3, 0.2);
+    }
   }
 
   if (road.parked === 'digger')
@@ -206,8 +199,7 @@ export function drawRoadwork(now: Now) {
     );
     list.at(0, 0, 0);
     if (poured > 0 && poured < 1)
-      for (let i = 0; i < 5; i++)
-        list.box(workSpot - 24 - i * 3, 6 - i * 1.1, z, 3.4, 1.2, 2.4, fresh);
+      list.bar(workSpot - 21, 6, z, workSpot - 36, 0.8, z, 2, fresh);
   }
 
   // Cones and barriers mark the lane that is lost.
@@ -223,7 +215,7 @@ export function drawRoadwork(now: Now) {
     barrier(now, x, at, true);
     list.at(0, 0, 0);
     if (wrap(seconds * 1.4 + i * 0.5, 1) < 0.5) {
-      list.box(x, 7, at, 1.8, 1.8, 1.8, amber, 1);
+      list.ball(x, 7, at, 2, 2, 2, amber, 1);
       list.light(x, 7, at, 11, amber, 0.5 + dark * 0.5);
     }
   }
@@ -274,8 +266,8 @@ export function drawRoadwork(now: Now) {
           prop: (at, here) => {
             const dip = here ? down : 1;
             list.at(at.x, at.y, at.z);
-            list.box(1.6, 1.5 + dip, -3.4, 0.7, 6, 0.7, wood);
-            list.box(1.6, 0.6 + dip, -4, 2.2, 1.6, 1.2, steel);
+            list.bar(1.6, 1.5 + dip, -4.2, 1.6, 7.4 + dip, -2.4, 0.6, wood);
+            list.slope(1.6, 0.4 + dip, -4.6, 1, 2, 0.8, steel, 2, 1, 0, 0.4);
           },
         });
       }
@@ -320,14 +312,40 @@ export function drawConcert(now: Now) {
   const rise = step(0.14, 0.38) * 46;
   for (const side of [-1, 1])
     for (const depth of [-13, 13]) {
-      if (rise > 1) list.box(side * 53, 0, depth, 2.4, rise, 2.4, steel);
-      for (let up = 4; up < rise; up += 7)
-        list.box(side * 53, up, depth, 4, 1, 3.4, white);
+      if (rise <= 1) continue;
+      for (const leg of [-1.4, 1.4])
+        list.box(side * 53 + leg, 0, depth, 0.8, rise, 1.6, steel);
+      for (let up = 0; up + 5 < rise; up += 5) {
+        const lean = up % 2 ? 1.4 : -1.4;
+        list.bar(
+          side * 53 - lean,
+          up,
+          depth,
+          side * 53 + lean,
+          up + 5,
+          depth,
+          0.6,
+          white,
+        );
+      }
     }
   const roof = step(0.38, 0.54) * 54;
   if (roof > 1)
     for (const side of [-1, 1]) {
-      list.box(side * (54 - roof / 2), 45, -6, roof, 2, 16, tint(steel, 0.8));
+      // The cover slopes to the back.
+      list.slope(
+        side * (54 - roof / 2),
+        45,
+        -6,
+        roof,
+        3.4,
+        17,
+        tint(steel, 0.8),
+        1,
+        0.2,
+        0,
+        6,
+      );
       list.box(side * (54 - roof / 2), 42, 3, roof, 3, 1.6, steel);
     }
   // LED wall, one panel at a time
@@ -370,32 +388,37 @@ export function drawConcert(now: Now) {
   if (panels >= 24 && hour > 15.8 && hour < 24 && !show)
     write(now, 'LIVE', x, 36, z - 11, beam, 3, 0.8);
   list.at(x, 1, z);
+  const grille = packed('#565d6b');
   const speakers = Math.round(step(0.76, 0.96) * 5);
   for (let i = 0; i < speakers; i++)
     for (const side of [-60, 60]) {
       list.box(side, 12 + i * 5.4, 10, 9, 4.8, 7, black);
-      list.box(side, 13 + i * 5.4, 13.6, 5, 2.6, 0.6, packed('#565d6b'));
+      list.tube(side - 1.6, 12.6 + i * 5.4, 13.6, 3.6, 3.6, 0.4, grille, 'z');
+      list.tube(side + 2.4, 13.4 + i * 5.4, 13.6, 2, 2, 0.4, grille, 'z');
     }
 
   // Moving lights
   if (built > 0.6)
     for (let i = 0; i < 8; i++) {
       const at = -42 + i * 12;
-      list.box(at, 40, 4, 3, 2.4, 3, black);
+      list.tube(at, 39, 4, 2.6, 3.4, 2.6, black, 'y', 0.7);
       if (show <= 0) continue;
       const color = neon[(i + Math.floor(seconds / 4)) % 4];
       const lean = Math.sin(seconds * 0.9 + i * 0.8) * 0.7;
       list.box(at, 39, 5, 2.4, 1.4, 2.4, color, 1);
-      for (let reach = 1; reach < 15; reach++)
-        list.box(
-          at + Math.sin(lean) * reach * 6,
-          46 + Math.cos(lean) * reach * 6,
+      // A thin beam that fades toward the sky
+      const [bx, by] = [Math.sin(lean) * 16, Math.cos(lean) * 16];
+      for (let reach = 0; reach < 5; reach++)
+        list.bar(
+          at + bx * reach,
+          44 + by * reach,
           4,
-          1.4,
-          1.6,
-          1.4,
+          at + bx * (reach + 1),
+          44 + by * (reach + 1),
+          4,
+          1.1 - reach * 0.16,
           color,
-          show * dark * (1 - reach / 16),
+          show * dark * (0.9 - reach * 0.17),
         );
       list.light(
         at + Math.sin(lean + 2) * 26,
@@ -412,9 +435,17 @@ export function drawConcert(now: Now) {
     if (!here) return;
     list.at(at.x, at.y, at.z + 6);
     for (const side of [-4, 0, 4])
-      list.box(side, 0, 0, 3.6, 3.6, 3.6, side ? red : white, show * 0.3);
-    for (const side of [-7, 7])
-      list.box(side, 6, -1, 3.6, 0.6, 3.6, yellow, show * 0.4);
+      if (side) {
+        list.tube(side, 0, -0.6, 3.8, 3.4, 3.8, red, 'y', 1, show * 0.3);
+        list.tube(side, 3.4, -0.6, 3.9, 0.3, 3.9, white);
+      } else {
+        list.tube(0, 0, 0.6, 5, 5, 3, red, 'z', 1, show * 0.3);
+        list.tube(0, 0.3, 2.2, 4.4, 4.4, 0.3, white, 'z');
+      }
+    for (const side of [-7, 7]) {
+      list.tube(side, 0, -1, 0.4, 6.4, 0.4, steel);
+      list.tube(side, 6.2, -1, 4.2, 0.6, 4.2, yellow, 'y', 0.2, show * 0.4);
+    }
   };
   if (show > 0 || (hour > 16 && hour < 17.6) || (hour > 18 && hour < 19)) {
     const floor = 8;
@@ -437,10 +468,28 @@ export function drawConcert(now: Now) {
         {
           prop: (at) => {
             list.at(at.x, at.y, at.z + 2);
-            if (i === 1) list.box(2, 0, 1, 0.6, 8, 0.6, steel);
-            else {
-              list.box(0, 4, 1, 5, 2.6, 1, i ? yellow : red, show * 0.3);
-              list.box(4.4, 5.6, 1, 5, 0.8, 0.8, wood);
+            if (i === 1) {
+              list.tube(2, 0, 1, 2.4, 0.4, 2.4, black);
+              list.tube(2, 0.4, 1, 0.4, 7.6, 0.4, steel);
+              list.ball(1.8, 7.6, 1, 1.1, 1.3, 1.1, black);
+            } else {
+              // A round body with a waist, and a neck that points up
+              const body = i ? yellow : red;
+              list.tube(
+                -1.2,
+                3.2,
+                0.6,
+                3.4,
+                3.4,
+                0.9,
+                body,
+                'z',
+                1,
+                show * 0.3,
+              );
+              list.tube(1, 4, 0.6, 2.6, 2.6, 0.9, body, 'z', 1, show * 0.3);
+              list.bar(1, 5.2, 0.6, 6.6, 7.8, 0.6, 0.6, wood);
+              list.box(6.9, 7.6, 0.6, 1.4, 1, 0.6, black);
             }
           },
         },
@@ -603,24 +652,24 @@ export function drawMarathon(now: Now) {
         (i + (i >> 1)) % 2 ? black : white,
       );
 
-  // An inflatable arch across the road
+  // An inflatable arch across the road, made of fat round sleeves
   const tall = clamp((built - 0.35) / 0.4) * 27;
   if (tall > 1)
     for (const z of [-214, -186])
       for (let i = 0; i < 3; i++)
-        list.box(
+        list.tube(
           gate.x,
           (tall / 3) * i,
           z,
-          7,
-          tall / 3,
-          6,
+          7.4,
+          tall / 3 + 0.2,
+          7.4,
           i % 2 ? yellow : orange,
         );
   // The top fills with air last, and the sign hangs from it.
   const air = ramp(built, 0.76, 0.86);
   if (air > 0) {
-    list.box(gate.x, 26, -200, 7, 10 * air, 34, orange);
+    list.tube(gate.x, 26, -200, 7.4, 8 * air, 34, orange, 'z');
     // The viewer reads a sign on the near leg.
     list.box(gate.x, 26, -182.4, 46 * air, 11 * air, 2, navy);
     list.box(gate.x, 26 + 11 * air, -182.4, 46 * air, 1, 2, orange);
@@ -746,7 +795,17 @@ export function drawMarathon(now: Now) {
       list.box(0, 0, 0, 30 * table, 5 * table, 5, white);
       list.box(0, 5 * table, 0, 31 * table, 0.8, 6, navy);
       for (let i = 0; i < 9 * (table - 0.5) * 2; i++)
-        list.box(-12 + i * 3, 5.8, 0, 1.4, 1.8, 1.4, packed('#bfe6f5'));
+        list.tube(
+          -12 + i * 3,
+          5.8,
+          0,
+          1.2,
+          1.8,
+          1.2,
+          packed('#bfe6f5'),
+          'y',
+          1.3,
+        );
     }
   }
 }
@@ -768,14 +827,16 @@ function flags(
     const top = y - Math.sin(share * Math.PI) * 6;
     const x = x0 + (x1 - x0) * share;
     list.box(x, top, z, 7, 0.4, 0.4, white);
-    list.box(
+    // Banderitas are triangles that point down.
+    list.slope(
       x,
-      top - 3.4 + Math.sin(seconds * 3 + i) * 0.3,
+      top - 3.6 + Math.sin(seconds * 3 + i) * 0.3,
       z,
+      0.3,
       3.6,
-      3.4,
       0.5,
       bunting[(i + id) % 5],
+      13,
     );
   }
 }
@@ -805,10 +866,13 @@ export function drawFiesta(now: Now) {
       person('builder', who, { x, y: 1, z }, 'walk', steps(seconds, who), {
         prop: (at) => {
           list.at(at.x, at.y, at.z);
-          list.box(0, 0, -2, 1, 18, 1, wood);
-          list.box(4, 0, -2, 1, 18, 1, wood);
-          for (let rung = 2; rung < 18; rung += 4)
-            list.box(2, rung, -2, 4, 0.8, 0.8, wood);
+          // A folding ladder
+          for (const side of [0, 4]) {
+            list.bar(side, 0, -4, side, 17, -2, 0.8, wood);
+            list.bar(side, 0, 0, side, 17, -2, 0.7, wood);
+          }
+          for (let rung = 2; rung < 17; rung += 3)
+            list.box(2, rung, -4 + rung * 0.118, 4, 0.6, 0.8, wood);
         },
       });
     list.at(0, 0, 0);
@@ -839,10 +903,13 @@ export function drawFiesta(now: Now) {
     const z = -208 + (i % 3) * 8;
     person('band', i, { x, z }, 'walk', phase(0));
     list.at(x, 0, z);
-    if (i % 6 < 3) list.box(3, 4, 0, 3, 3.4, 4.4, white);
-    else {
-      list.box(3.4, 7.6, 0, 4, 1, 1, yellow);
-      list.box(5.6, 7.2, 0, 1, 2, 2.4, yellow);
+    if (i % 6 < 3) {
+      list.tube(3.2, 4, 0, 4.2, 3.2, 4.2, white);
+      for (const y of [3.8, 7]) list.tube(3.2, y, 0, 4.4, 0.4, 4.4, red);
+    } else {
+      // A horn that opens at the front
+      list.tube(3.4, 7.6, 0, 3.6, 0.8, 0.8, yellow, 'x');
+      list.tube(6.2, 7.5, 0, 2, 0.9, 0.9, yellow, 'x', 2.7);
     }
   }
 
@@ -853,36 +920,30 @@ export function drawFiesta(now: Now) {
     const lean = Math.sin(seconds * 2.2 + i) * 1.4;
     const gown = bunting[(i * 2) % 5];
     const woman = i % 2;
+    const face = packed('#d99a6c');
     list.at(x, 0, -200);
-    for (let layer = 0; layer < 5; layer++)
-      list.box(
-        0,
-        2 + layer * 4.2,
-        0,
-        15 - layer * 2,
-        4.2,
-        13 - layer * 1.8,
-        layer % 2 ? tint(gown, 0.85) : gown,
-      );
-    for (const side of [-1, 1])
-      list.box(
-        0,
-        15 + Math.sin(seconds * 3 + i) * side * 2,
-        side * 6.4,
-        3,
-        3,
-        5,
-        gown,
-      );
-    list.box(lean, 23, 0, 8.5, 8.5, 8.5, packed('#d99a6c'));
-    list.box(lean - 0.6, 29.6, 0, 9.4, 3, 9.4, packed('#2b2024'));
-    if (woman) list.box(lean - 4, 22, 0, 2.4, 9, 9.4, packed('#2b2024'));
-    else list.box(lean, 31, 0, 15, 1.2, 15, yellow);
-    for (const side of [-2, 2]) {
-      list.box(lean + 4.3, 27, side, 0.6, 1.6, 1.4, black);
-      list.box(lean + side, 27, 4.3, 1.4, 1.6, 0.6, black);
+    // A wide gown on a frame, then a waist and shoulders
+    list.tube(0, 2, 0, 16, 13, 15, gown, 'y', 0.5);
+    list.tube(0, 1.6, 0, 16.4, 1.6, 15.4, tint(gown, 0.8));
+    list.slope(0, 15, 0, 6.4, 8, 7.4, tint(gown, 0.9), 1, 1.3);
+    for (const side of [-1, 1]) {
+      const wave = Math.sin(seconds * 3 + i) * side * 2;
+      list.bar(0, 21, side * 4.6, 2, 15 + wave, side * 8.4, 2.4, gown);
+      list.ball(2.4, 13.2 + wave, side * 8.6, 2.4, 2.4, 2.4, face);
     }
-    list.box(lean, 24.6, 4.3, 4, 0.9, 0.6, red);
+    list.tube(0, 22.4, 0, 3, 1.6, 3, face);
+    list.ball(lean, 23.4, 0, 8.6, 9, 8.6, face);
+    list.ball(lean - 0.8, 27.4, 0, 9.2, 5.6, 9.4, packed('#2b2024'));
+    if (woman) list.ball(lean - 3.6, 21, 0, 4, 9, 8.6, packed('#2b2024'));
+    else {
+      list.tube(lean, 31, 0, 15, 0.8, 15, yellow);
+      list.tube(lean, 31.8, 0, 8, 3.4, 8, yellow, 'y', 0.75);
+    }
+    // The faces turn toward the viewer a little.
+    for (const side of [-1.7, 1.7])
+      list.ball(lean + 1 + side, 26.6, 3.5, 1.3, 1.6, 1, black);
+    list.ball(lean + 1, 25.2, 4, 1.2, 1.4, 1.2, tint(face, 0.85));
+    list.box(lean + 1, 24.6, 3.6, 2.8, 0.6, 0.8, red);
   }
 
   // Dancers turn with their arms up.
@@ -896,20 +957,26 @@ export function drawFiesta(now: Now) {
     person('dancer', i + 20, { x, z, heading: turn }, 'cheer', phase(i));
     list.at(x, 0, z);
     for (const side of [-3, 3])
-      list.box(side, 12, 0, 2.6, 2.6, 1, bunting[(i + 1) % 5]);
+      list.ball(side, 12, 0, 2.6, 2.6, 2, bunting[(i + 1) % 5]);
   }
 
   // The queen's float, covered in flowers
   const float = head - 370;
   if (seen(float)) {
     list.at(float, 0, -200);
-    list.box(0, 1.4, 0, 48, 7, 15, packed('#ff8fb8'));
-    for (const end of [-16, 16]) list.box(end, 0, 0, 4, 3, 15.4, black);
+    const pink = packed('#ff8fb8');
+    for (const end of [-16, 16])
+      for (const side of [-6.6, 6.6])
+        list.tube(end, 0, side, 4, 4, 2, black, 'z');
+    list.box(0, 1.8, 0, 48, 5, 14.4, pink);
+    list.slope(0, 6.8, 0, 48, 1.6, 14.4, white, 0.96, 0.9);
+    // Steps up to the queen
+    list.tube(0, 7.6, 1, 14, 0.8, 13, pink);
     for (let i = 0; i < 70; i++)
       list.box(
         (chance(i) - 0.5) * 47,
         2 + chance(i + 90) * 6,
-        7.7,
+        7.4,
         1.8,
         1.6,
         0.8,
@@ -917,7 +984,7 @@ export function drawFiesta(now: Now) {
       );
     for (let i = 0; i <= 14; i++) {
       const angle = (i / 14) * Math.PI;
-      list.box(
+      list.ball(
         -Math.cos(angle) * 11,
         8 + Math.sin(angle) * 20,
         -2,
@@ -936,7 +1003,7 @@ export function drawFiesta(now: Now) {
       seconds * 0.7,
     );
     list.at(float, 0, -199);
-    list.box(0, 20, 0, 3.6, 1.6, 3.6, yellow, 0.3);
+    list.tube(0, 19.6, -1, 2.6, 1.6, 2.6, yellow, 'y', 1.4, 0.3);
     list.light(0, 8, 6, 34, beam, dark * 0.7);
   }
 }
@@ -1018,43 +1085,6 @@ export function drawCarFree(now: Now) {
     );
 }
 
-/** Brown water covers the avenue. It goes over the wheels, under the people. */
-export function drawFlood({ list, moment, seconds }: Now) {
-  const depth = flood(moment);
-  if (!depth) return;
-  list.at(0, 0, 0);
-  const water = packed('#7d8783');
-  const wide = 66 * Math.min(1, depth * 1.6);
-  const level = 0.4 + depth * 2;
-  list.box(86, level - 0.6, ayala.near - wide / 2, 732, 0.6, wide, water);
-  for (let i = 0; i < 90; i++) {
-    const x = wrap(chance(i) * 732 + seconds * 5, 732) - 280;
-    const z = ayala.near - chance(i + 50) * wide;
-    if (Math.sin(seconds * 2 + i) > -0.2)
-      list.box(x, level, z, 7 + chance(i + 9) * 8, 0.2, 0.9, packed('#b9c4c4'));
-  }
-}
-
-/** Streaks and splashes. The drops are drawn close to the ground they hit. */
-export function drawRain({ list, rain, seconds }: Now) {
-  if (!rain) return;
-  list.at(0, 0, 0);
-  const color = packed('#b6c6d4');
-  for (let i = 0; i < 620 * rain; i++) {
-    const speed = 170 + chance(i) * 90;
-    const y = 170 - wrap(chance(i + 500) * 190 + seconds * speed, 190);
-    const x = chance(i + 900) * 760 - 40 - (170 - y) * 0.15;
-    const z = 40 - chance(i + 300) * 430;
-    if (y > 0) list.box(x, y, z, 0.7, 7 + chance(i + 40) * 5, 0.7, color, 0.15);
-  }
-  for (let i = 0; i < 220 * rain; i++) {
-    const beat = Math.floor(seconds * 5 + chance(i) * 9);
-    const x = chance(i * 3 + beat) * 700 - 20;
-    const z = 30 - chance(i * 5 + beat) * 290;
-    list.box(x, 2, z, 2.2, 0.6, 1, color, 0.2);
-  }
-}
-
 /** Star lanterns, lights in the trees and carolers */
 export function drawChristmas(now: Now) {
   const { list, moment, seconds, dark, festive, person } = now;
@@ -1067,7 +1097,7 @@ export function drawChristmas(now: Now) {
     for (let bulb = 0; bulb < 9; bulb++) {
       if (Math.sin(seconds * 2 + bulb * 2 + i) < -0.3) continue;
       const angle = bulb * 0.7;
-      list.box(
+      list.ball(
         x + Math.cos(angle) * 8,
         9 + chance(i * 9 + bulb) * 11,
         -158 + Math.abs(Math.sin(angle)) * 8,
@@ -1090,21 +1120,22 @@ export function drawChristmas(now: Now) {
     const z = -181;
     for (let point = 0; point < 5; point++) {
       const angle = Math.PI / 2 + (point * Math.PI * 2) / 5;
-      for (let reach = 1; reach < 4; reach++) {
-        const size = 4.2 - reach;
-        list.box(
-          x + Math.cos(angle) * reach * 1.9,
-          y + Math.sin(angle) * reach * 1.9 - size / 2,
+      // Each arm of the star ends in a point.
+      const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
+      for (let reach = 0; reach < 3; reach++)
+        list.bar(
+          x + ax * (1.4 + reach * 1.5),
+          y + ay * (1.4 + reach * 1.5),
           z,
-          size,
-          size,
-          1.4,
+          x + ax * (3 + reach * 1.5),
+          y + ay * (3 + reach * 1.5),
+          z,
+          2.4 - reach * 0.8,
           color,
           glow,
         );
-      }
     }
-    list.box(x, y - 1.8, z + 0.5, 3.6, 3.6, 1.6, heart, glow);
+    list.tube(x, y - 2, z + 0.4, 4, 4, 1.4, heart, 'z', 1, glow);
     for (const side of [-3, 3])
       for (let tail = 0; tail < 3; tail++)
         list.box(
@@ -1122,45 +1153,45 @@ export function drawChristmas(now: Now) {
 
   // A tall tree on the plaza, with a star that everyone can see from upstairs
   list.at(386, 0.4, -148);
-  list.box(0, 0, 0, 12, 4, 12, red);
+  list.tube(0, 0, 0, 13, 4, 13, red, 'y', 0.9);
   for (let layer = 0; layer < 9; layer++) {
     const size = 22 - layer * 2.4;
-    list.box(
-      0,
-      4 + layer * 4,
-      0,
-      size,
-      4,
-      size,
-      layer % 2 ? packed('#2f7f4c') : packed('#27693f'),
-    );
+    if (layer % 2 === 0)
+      // Five skirts of branches, one above the other
+      list.tube(
+        0,
+        3.4 + layer * 4,
+        0,
+        size + 3,
+        layer === 8 ? 7 : 10,
+        size + 3,
+        layer % 4 ? packed('#2f7f4c') : packed('#27693f'),
+        'y',
+        layer === 8 ? 0 : 0.35,
+      );
     for (let i = 0; i < 5; i++) {
       const on = Math.sin(seconds * 2.6 + i * 1.7 + layer) > -0.2;
-      const at = ((i + 0.5) / 5 - 0.5) * size;
-      list.box(
-        at,
+      // The bulbs wind around the side that people can see.
+      const angle = ((i + (layer % 2) * 0.5) / 4.5) * Math.PI - 0.6;
+      const wide = size * 0.47;
+      list.ball(
+        Math.cos(angle) * wide,
         5 + layer * 4,
-        size / 2,
-        1.5,
-        1.5,
-        1,
+        Math.sin(angle) * wide,
+        1.6,
+        1.6,
+        1.6,
         bulbs[(i + layer) % 4],
-        on ? 0.5 + dark * 0.5 : 0.1,
-      );
-      list.box(
-        size / 2,
-        5 + layer * 4,
-        at,
-        1,
-        1.5,
-        1.5,
-        bulbs[(i + layer + 1) % 4],
         on ? 0.5 + dark * 0.5 : 0.1,
       );
     }
   }
-  list.box(0, 40, 0, 2, 7, 2, yellow, 0.4 + dark * 0.6);
-  list.box(0, 42.4, 0, 6.5, 2, 2, yellow, 0.4 + dark * 0.6);
+  for (let point = 0; point < 5; point++) {
+    const angle = Math.PI / 2 + (point * Math.PI * 2) / 5;
+    const [ax, ay] = [Math.cos(angle) * 4, Math.sin(angle) * 4];
+    list.bar(0, 44, 0, ax * 0.6, 44 + ay * 0.6, 0, 2, yellow, 0.4 + dark * 0.6);
+    list.bar(0, 44, 0, ax, 44 + ay, 0, 1, yellow, 0.4 + dark * 0.6);
+  }
   list.light(0, 42, 0, 20, amber, dark * 0.6);
   list.light(0, 0.4, 10, 34, amber, dark * 0.5);
 
@@ -1179,7 +1210,15 @@ export function drawChristmas(now: Now) {
       {
         prop: (at) => {
           list.at(at.x, at.y, at.z, at.heading);
-          list.box(2.6, 3.4, 0, 1.6, 2, 2.6, i % 2 ? yellow : steel);
+          list.tube(
+            2.6,
+            3.4,
+            0,
+            2.4,
+            i % 2 ? 0.8 : 2.2,
+            2.4,
+            i % 2 ? yellow : steel,
+          );
         },
       },
     );
@@ -1191,7 +1230,7 @@ export function drawChristmas(now: Now) {
     const size = Math.min(1, age * 6, (1 - age) * 6);
     const x = 230 + note * 9 + Math.sin(age * 6 + note) * 3;
     list.box(x, 13 + age * 16, -168, 0.8, 4 * size, 0.8, beam, 1 - age * 0.5);
-    list.box(
+    list.ball(
       x - 0.9,
       13 + age * 16,
       -168,
@@ -1240,9 +1279,9 @@ export function drawEncounters(now: Now) {
     const flown = now.ease('balloon', 0, Infinity) * 26;
     const balloon = (x: number, y: number, z: number) => {
       list.at(x, y, z);
-      list.box(0, 0, 0, 4, 6, 4, red, 0.15);
-      list.box(0, 1, 0, 5.4, 4, 5.4, red, 0.15);
-      list.box(0, -6, 0, 0.4, 6, 0.4, white);
+      list.ball(0, 0, 0, 5, 6.2, 5, red, 0.15);
+      list.tube(0, -0.5, 0, 1, 0.8, 1, red, 'y', 0.3);
+      list.box(0, -6, 0, 0.3, 5.8, 0.3, white);
     };
     const here = person(
       'child',

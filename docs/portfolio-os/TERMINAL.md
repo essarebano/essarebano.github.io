@@ -16,22 +16,24 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 
 `globe.ts` returns each frame as rows of text with a role such as `land` or `name`, and the theme supplies the colors. `world.ts` holds the coastlines on a 3° grid, made from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
 
-## Dedenne’s face
+## Hammy
 
-Dedenne is drawn the same way and sits above the prompt while open. [Watch it](evidence/terminal/dedenne.gif). The six moods are calm, bright, sleepy, cozy, curious and delighted. Each has its own eyes, ears, mouth and movement, and one melts into the next. Dedenne blinks, breathes, looks down at what you type and shapes its mouth to each letter of a reply. **Pause Dedenne** holds it still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
+Hammy, the [office hamster](OFFICE.md#hammy-and-the-chair), is drawn the same way from ears to feet and sits above the prompt while open. [Watch him](evidence/terminal/hammy.gif). His six moods are grumpy, energetic, sleepy, cozy, curious and delighted. Each has its own eyes, brows, ears, paws and a hamster habit: he washes his face, stuffs a seed in his cheek, stands up to sniff, stretches, hops, or flattens his ears and stamps. One mood melts into the next. He blinks, taps a foot, looks down at what you type and shapes his mouth to each letter of a reply. **Pause** holds him still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
+
+He is short with everyone, but never about a visitor’s feelings or a question about Essa.
 
 ## Games
 
-`play` lists the games. `play rps`, `play riddle`, `play number` and `play knock` start one, and so does asking in plain words. **Stop playing**, “stop” or Ctrl+C leaves. After the postcard is found, the list also offers **Play with Dedenne**.
+`play` lists the games. `play rps`, `play riddle`, `play number` and `play knock` start one, and so does asking in plain words. **Stop playing**, “stop” or Ctrl+C leaves. After the postcard is found, the list also offers **Play with Hammy**.
 
 Rock paper scissors is best of five. The first to three wins takes the match, and ties are replayed. Typing a hand such as “rock” starts a match with that throw.
 
 | Mode | What moves |
 | --- | --- |
 | Standard prompt | Two hands shake three times, then throw. The winner moves in and the loser drops back. [Watch it](evidence/terminal/rps-hands.gif). |
-| With Dedenne open | Dedenne plays your hand from its own drawing. It bounces and counts aloud, throws a paw, then cheers, pouts or crackles with static on a tie. [Watch it](evidence/terminal/rps-dedenne.gif). |
+| With Hammy open | He plays against your hand in his own drawing. He bounces and counts aloud, throws a paw, then cheers, sulks, or stamps with full cheeks on a tie. [Watch it](evidence/terminal/rps-hammy.gif). |
 
-The words wait for the reveal, but a screen reader gets the result at once. The two hands stop within four seconds. Dedenne keeps its **Pause** button. Reduced motion shows the result straight away.
+The words wait for the reveal, but a screen reader gets the result at once. The two hands stop within four seconds. Hammy keeps his **Pause** button. Reduced motion shows the result straight away.
 
 ## Shell habits that work
 
@@ -45,7 +47,7 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves very little height, the choices and the prompt’s name step aside so the end of the last reply stays above the prompt, and Dedenne shows only its buttons. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
+Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves very little height, the choices and the prompt’s name step aside so the end of the last reply stays above the prompt, and Hammy shows only his buttons. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
 
 The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
@@ -53,17 +55,17 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 
 ## Conversation
 
-| Say | Standard prompt | With Dedenne open |
+| Say | Standard prompt | With Hammy open |
 | --- | --- | --- |
 | “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
-| “expected salary”, “where are you based”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Dedenne. |
-| “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | Dedenne’s own explanation. “Tell me more” asks for a clue. |
+| “expected salary”, “where are you based”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
+| “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | His own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
-Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Dedenne open too. Beside Dedenne, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
 
 Work, contact and CV questions run a command in both modes. No email address or phone number is published, so `contact` says that and links to GitHub and the profile page. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
@@ -80,13 +82,13 @@ Work, contact and CV questions run a command in both modes. No email address or 
 <summary>Discovery walkthrough for reviewers (spoilers)</summary>
 
 1. Choose **Browse projects**. **Read PortfolioOS.txt** opens the project file. To find the companion, choose **Show hidden files**, then **Read .postcard**. The keyboard equivalent is `ls -a /portfolio/Projects` followed by `cat /portfolio/Projects/.postcard`. Only reading the trusted postcard in Terminal unlocks the companion. A guest file with the same name has no effect.
-2. Choose **Open Dedenne**, or type `dedenne` once the postcard is found. The greeting is voiced unless you muted Dedenne before. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
-3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Dedenne** and watch its face, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
-4. Use **Mute Dedenne** to mute. The choice is remembered. Turning sound back on answers with a chirp. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are deh, neh, deh-deh and deh-neh. A thinking sound or short breath can lead into a reply. All cues have visible equivalents.
+2. Choose **Open Hammy**, or type `hammy` once the postcard is found. The greeting is voiced unless you muted him before. Ask “Can you help with my files?” and respond to the offer. Try “Where were we?” to recall a topic. Greetings vary with local time and the interval since the previous visit.
+3. Ask distinct questions. Repeated normalized questions count once per window. At three, reread the postcard. At seven, try **Pet Hammy** and watch his face, then **Revisit Projects**. Ask for hints or run `ls -a /portfolio/Projects` and `cat /portfolio/Projects/.reply`. The second letter is generated only in Terminal and never changes the shared files.
+4. Use **Mute Hammy** to mute. The choice is remembered. Turning sound back on answers with a squeak. With sound off, replies are typed silently. Small talk such as “Tell me a joke”, “play” or “I am sad today” has its own replies. Timing follows punctuation, mood and reply length. The four synthesized calls are a short squeak, a low purr, a double squeak and a rising one. Chattering teeth or a sniff can lead into a reply. All cues have visible equivalents.
 5. **Show full reply**, Escape, typing or pressing Space or Enter at an empty prompt skips playback. Ctrl+C interrupts a partial reply when no text is selected. Reduced motion shows the whole reply immediately. Losing desktop focus, minimizing or hiding the page stops playback. Restoring the window never replays missed sounds.
-6. **Close Dedenne** or `exit` mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
+6. **Close Hammy** or `exit` mutes playback and returns to the professional prompt. **Forget discovery** asks for confirmation and clears progress and the current transcript. Other tabs drop the discovery and stop active playback. A file read already in progress can finish displaying its text without unlocking the companion again. Guest files and existing shell history are separate. Reload to verify the result.
 
-See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png), [companion](evidence/terminal/companion.png) and [other themes](evidence/terminal/themes.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png), the previous [phone discovery](evidence/terminal/phone-companion.png) and [typewriter motion](evidence/terminal/reply.mp4).
+See the current [desktop](evidence/terminal/desktop.png), [emulated phone](evidence/terminal/phone.png), [companion](evidence/terminal/companion.png) and [other themes](evidence/terminal/themes.png). Earlier captures show the first version on [desktop](evidence/terminal/before-desktop.png) and [phone](evidence/terminal/before-phone.png).
 
 </details>
 
@@ -112,11 +114,11 @@ Approved content for `projects`, `skills` and `experience` is tracked in [#8](ht
 | `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
 | `Output.tsx` | Render the prompt, banner and the output of each command. |
 | `globe.ts`, `world.ts` and `Scene.tsx` | Compute a frame of the globe from the coastlines, and show it. |
-| `dedenne-art.ts` and `Dedenne.tsx` | Compute a face for a mood or a throw, and show it. |
+| `hamster-art.ts` and `Hamster.tsx` | Compute a pose for a mood or a throw, and show it. |
 | `hands-art.ts` and `Hands.tsx` | Compute the hands for rock paper scissors, and show them. |
 | `canvas.ts` and `Motion.tsx` | Hold the character grid, clock and pause button that the drawings share. |
 | `chat.ts` | Hold the standard prompt’s conversation, follow-ups and the shared games. |
-| `dialogue.ts` | Match phrases to fixed commands for both modes and choose Dedenne’s replies. Future intents should return an explicit known action or plain text. |
+| `dialogue.ts` | Match phrases to fixed commands for both modes and choose Hammy’s replies. Future intents should return an explicit known action or plain text. |
 | `request.ts` | Tell commands from sentences, correct typos and decide which lines may be remembered. |
 | `system.ts` | Print `echo` and `man`, and answer habits from other shells. |
 | `completion.ts` | Find completions and suggestions. Path lookups use the virtual files. |

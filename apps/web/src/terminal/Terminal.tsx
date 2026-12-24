@@ -157,7 +157,10 @@ export default function Terminal({
   const view = useRef({ atEnd: false, height: 0 });
   const pressed = useRef<Element | null>(null);
   const nextId = useRef(0);
-  const companion = useCompanion(active, reduced);
+  const systemStill = useReducedMotion();
+  // The desktop has already weighed the system setting against its own.
+  const still = embedded ? reduced : systemStill;
+  const companion = useCompanion(active, still);
   const { progress, enabled, speech } = companion;
   const context = useRef(newContext());
   const game = useRef<Game | null>(null);
@@ -170,7 +173,7 @@ export default function Terminal({
   const releaseTab = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
-  const names = progress ? [...listed, 'dedenne'] : listed;
+  const names = progress ? [...listed, 'hammy'] : listed;
   // Offer a suggestion only where the visitor can see it.
   const [clipped, setClipped] = useState(false);
   const ghost =
@@ -179,9 +182,7 @@ export default function Terminal({
       : suggest(input, history, names);
   const known =
     parse(input.trimStart()) !== null ||
-    Boolean(progress && /^\s*dedenne\s*$/i.test(input));
-  const systemStill = useReducedMotion();
-  const still = reduced || systemStill;
+    Boolean(progress && /^\s*hammy\s*$/i.test(input));
   const [cwd, setCwd] = useState(home);
   const directory = useRef(home);
   const files = useRef(Promise.resolve());
@@ -240,7 +241,7 @@ export default function Terminal({
     if (hello)
       add({
         id,
-        submitted: 'Open Dedenne',
+        submitted: 'Open Hammy',
         command: 'answer',
         output: hello.text,
         mood: hello.mood,
@@ -405,10 +406,10 @@ export default function Terminal({
     }
   }
 
-  /** Prints a reply, which Dedenne says aloud when it is open. */
+  /** Prints a reply, which Hammy says aloud when he is open. */
   function respond(reply: Reply, id: number): Partial<Entry> {
-    const { mood = 'calm', next, links, art, duel } = reply;
-    // Dedenne counts aloud, so its throw lands on the last word.
+    const { mood = 'grumpy', next, links, art, duel } = reply;
+    // Hammy counts aloud, so his throw lands on the last word.
     const text = enabled && duel?.mine ? chant + reply.text : reply.text;
     context.current.invite = reply.invite ?? null;
     if (enabled) companion.say(text, mood, id);
@@ -431,13 +432,13 @@ export default function Terminal({
     return respond(started.reply, id);
   }
 
-  /** The games, plus Dedenne as an opponent once the visitor has found it. */
+  /** The games, plus Hammy as an opponent once the visitor has found him. */
   function offerGames(id: number) {
     const menu = gameMenu();
     if (progress && !enabled)
       menu.next = [
         ...gameChoices,
-        { label: 'Play with Dedenne', run: 'Play with Dedenne' },
+        { label: 'Play with Hammy', run: 'Play with Hammy' },
       ];
     return respond(menu, id);
   }
@@ -618,16 +619,16 @@ export default function Terminal({
     if (
       progress &&
       !enabled &&
-      /^play (?:with )?dedenne[!.?]*$/i.test(line.trimEnd())
+      /^play (?:with )?hammy[!.?]*$/i.test(line.trimEnd())
     ) {
       openCompanion(gameChoices);
       return;
     }
-    // Once discovered, calling Dedenne by name works like the button.
+    // Once discovered, calling Hammy by name works like the button.
     if (
       progress &&
       !enabled &&
-      /^(?:(?:open|hi|hey|hello) )?dedenne[!.?]*$/i.test(line.trimEnd())
+      /^(?:(?:open|hi|hey|hello) )?hammy[!.?]*$/i.test(line.trimEnd())
     ) {
       openCompanion();
       return;
@@ -672,7 +673,7 @@ export default function Terminal({
       add({
         ...entry,
         command: 'note',
-        output: 'Dedenne waves and closes the door. You’re back at the prompt.',
+        output: 'Hammy stamps off for a nap. You’re back at the prompt.',
       });
       return;
     }
@@ -1183,7 +1184,7 @@ export default function Terminal({
 
         <footer className="status-bar">
           <div>
-            <span className="status-mode">{enabled ? 'dedenne' : 'zsh'}</span>
+            <span className="status-mode">{enabled ? 'hammy' : 'zsh'}</span>
             <span className="status-path" title={cwd}>
               {cwd === home ? '~' : cwd}
             </span>

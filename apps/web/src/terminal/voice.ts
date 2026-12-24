@@ -1,7 +1,8 @@
 import type { Mood } from './dialogue.ts';
 export const rate = 24000;
 interface Note {
-  nasal: boolean;
+  /** A low, breathy murmur instead of a sharp squeak. */
+  soft: boolean;
   len: number;
   offset: number;
   shape: number[];
@@ -37,8 +38,8 @@ interface Score {
   pre?: Pickup;
 }
 const colors = {
-  calm: { pitch: 1, stretch: 1, gain: 1, lift: 0 },
-  bright: {
+  grumpy: { pitch: 1, stretch: 1, gain: 1, lift: 0 },
+  energetic: {
     pitch: 1.046,
     stretch: 0.94,
     gain: 0.98,
@@ -234,16 +235,16 @@ function basePlan(text: string, bond: number, take: number) {
             ? (duration - gap) * (j === 0 ? split : 1 - split)
             : duration;
           const offset = j === 0 ? 0 : duration - len;
-          const nasal = id === 1 || (id === 3 && j === 1);
+          const soft = id === 1 || (id === 3 && j === 1);
           const gestures = [
-            [425, 546, 592, 445],
-            [391, 455, 560, 350],
-            j ? [612, 790, 874, 576] : [485, 670, 739, 560],
+            [1900, 2750, 2600, 1800],
+            [1250, 1480, 1420, 1150],
+            j ? [2500, 3500, 3650, 2400] : [2100, 3000, 3150, 2300],
             j
               ? question
-                ? [451, 537, 653, 834]
-                : [497, 617, 695, 487]
-              : [418, 592, 648, 487],
+                ? [1900, 2300, 2900, 3700]
+                : [2000, 2650, 2800, 1950]
+              : [1800, 2500, 2600, 1950],
           ];
           // Skip, settle, scoop, and hover. Keep the question tail rising.
           const motif = (take + beats.length) % 4;
@@ -271,7 +272,7 @@ function basePlan(text: string, bond: number, take: number) {
             between(0.88, 1) *
             (pair && j === (accented ? 0 : 1) ? accent : 1);
           voices.push({
-            nasal,
+            soft,
             len,
             offset,
             shape,
@@ -305,7 +306,8 @@ function basePlan(text: string, bond: number, take: number) {
     ) + 0.086;
   return readout;
 }
-// Formant voice with independent vowel length, accent, nasal onset and pitch contours.
+// A squeak is nearly a pure whistle. It leaps to its peak, falls away and
+// repeats while the syllable lasts. A soft note purrs on one low breath.
 function mixNote(dest: Float32Array, at: number, n: Note) {
   let seed = n.seed,
     phase = 0,
@@ -313,76 +315,51 @@ function mixNote(dest: Float32Array, at: number, n: Note) {
   const len = Math.round(rate * n.len),
     base = Math.round(rate * at),
     tau = 2 * Math.PI;
-  const sound = new Float32Array(len);
-  const bump = (x: number) => Math.exp(-0.5 * x * x);
   const smooth = (a: number, b: number, x: number) => {
     const v = clamp((x - a) / (b - a), 0, 1);
     return v * v * (3 - 2 * v);
   };
   const [a, b, c, d] = n.shape;
-  let peak = 0.01;
+  const squeaks = n.soft ? 1 : Math.max(1, Math.round(n.len / 0.115));
+  const gain = (n.soft ? 0.34 : 0.3) * n.volume;
   for (let i = 0; i < len; i++) {
-    const u = i / len,
-      t = i / rate;
+    const t = i / rate,
+      along = (i / len) * squeaks,
+      turn = Math.min(squeaks - 1, Math.floor(along)),
+      u = along - turn;
     const p =
       (u < n.turn
         ? a + (b - a) * smooth(0, n.turn, u)
         : u < n.crest
           ? b + (c - b) * smooth(n.turn, n.crest, u)
           : c + (d - c) * smooth(n.crest, 1, u)) *
-      (1 +
-        n.depth * u * Math.sin(tau * t * n.flutter) +
-        0.004 * Math.sin(21 * tau * t));
+      n.tone *
+      // Each repeat is a little lower, and none is perfectly steady.
+      (1 - 0.06 * turn) *
+      (1 + n.depth * Math.sin(tau * t * n.flutter));
     phase += (tau * p) / rate;
-    const open =
-      (n.nasal ? smooth(0.17, 0.43, u) : smooth(0.067, 0.245, u)) *
-      (1 - 0.32 * smooth(0.68, 1, u));
-    const amp =
-      (n.nasal
-        ? 0.45 * smooth(0, 0.09, u) + 0.55 * smooth(0.22, 0.47, u)
-        : 0.14 * smooth(0, 0.1, u) + 0.86 * smooth(0.1, 0.28, u)) *
-      (1 - 0.18 * u) *
-      (1 - smooth(0.68, 1, u));
-    const f1 = (335 + open * 538) * n.tone,
-      f2 = (2220 + 310 * open + 211 * u) * n.tone;
-    let v = 0,
-      power = 0;
-    for (let h = 1; h <= 9; h++) {
-      const f = h * p;
-      let mag =
-        0.21 / (h * Math.sqrt(h)) +
-        (0.47 + 0.52 * open) * bump((f - f1) / 211) +
-        open * (0.36 * bump((f - f2) / 244) + 0.146 * bump((f - 3620) / 268));
-      if (h === 1) mag += 0.48 + 0.69 * (1 - open);
-      if (h === 2) mag += 0.1;
-      v += mag * Math.sin(h * phase + 0.32 * h * Math.sqrt(h));
-      power += mag * mag;
-    }
-    v =
-      v / Math.sqrt(power) +
-      0.13 * open * Math.sin(2.014 * phase + 0.24 * Math.sin(3 * phase));
-    if (n.nasal) v += 0.158 * (1 - open) * Math.sin(0.5 * phase);
+    const envelope =
+      smooth(0, n.soft ? 0.18 : 0.09, u) *
+      (1 - smooth(n.soft ? 0.55 : 0.42, 1, u)) *
+      (1 - 0.16 * turn);
+    const purr = n.soft ? 0.72 + 0.28 * Math.sin(tau * 27 * t) : 1;
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     const white = seed / 2147483648 - 1,
-      noise = white - last;
+      air = white - last;
     last = white;
-    const hit = n.nasal
-      ? 0
-      : 0.29 * bump((t - 0.01) / 0.0029) + 0.113 * bump((t - 0.017) / 0.006);
-    sound[i] =
-      Math.tanh(0.89 * (amp * (v + 0.017 * noise) + noise * hit)) *
-      Math.min(1, t / 0.005, (len - i) / (0.011 * rate));
-    peak = Math.max(peak, Math.abs(sound[i]));
-  }
-  const gain = (0.56 * n.volume) / peak;
-  for (let i = 0; i < len; i++) {
+    let v = Math.sin(phase);
+    // Overtones stay below the highest pitch this sample rate can hold.
+    if (2 * p < rate * 0.42) v += (n.soft ? 0.3 : 0.16) * Math.sin(2 * phase);
+    if (3 * p < rate * 0.42) v += 0.06 * Math.sin(3 * phase);
     const x =
-        sound[i] *
-        gain *
-        (n.catchAt
-          ? 1 - 0.93 * Math.exp(-0.5 * ((i / rate - n.catchAt) / 0.009) ** 2)
-          : 1),
-      j = base + i;
+      (v + (n.soft ? 0.05 : 0.025) * air) *
+      envelope *
+      purr *
+      gain *
+      (n.catchAt
+        ? 1 - 0.93 * Math.exp(-0.5 * ((t - n.catchAt) / 0.009) ** 2)
+        : 1);
+    const j = base + i;
     dest[j] += x;
     dest[j + 678] += 0.044 * x;
     dest[j + 1330] += 0.026 * x;
@@ -418,16 +395,16 @@ function plan(
     // Choose a gesture from the opening clause, even if it begins with a supporting call.
     const intent = interpret(text.split(/(?<=[,.!?…;。！？])/u)[0].trim());
     const pool = [
-      ['pause', 'pause', 'he'],
-      ['long', 'long', 'he'],
-      bond < 0.35 ? ['he'] : ['he', 'catch', 'he', 'catch'],
-      ['hm', 'hm', 'pause', 'he'],
+      ['pause', 'chatter', 'sniff'],
+      ['long', 'long', 'sniff'],
+      bond < 0.35 ? ['sniff'] : ['sniff', 'catch', 'sniff', 'catch'],
+      ['chatter', 'chatter', 'pause', 'sniff'],
     ][intent];
     const thinking =
       /^(let me (think|see|check)|i wonder|i think|maybe|i’m not sure|i'm not sure|i’m still learning)\b/i.test(
         text.trim(),
       );
-    delivery = thinking ? 'hm' : pool[Math.floor(rand() * pool.length)];
+    delivery = thinking ? 'chatter' : pool[Math.floor(rand() * pool.length)];
   }
   p.delivery = delivery;
   const shift = (dt: number, from = 0) => {
@@ -435,15 +412,15 @@ function plan(
     for (const b of p.beats) if (b.at >= from) b.at += dt;
     p.duration += dt;
   };
-  if (delivery === 'hm' || delivery === 'he') {
-    const thinking = delivery === 'hm';
+  if (delivery === 'chatter' || delivery === 'sniff') {
+    const thinking = delivery === 'chatter';
     const duration = thinking ? 0.152 + 0.041 * rand() : 0.082 + 0.032 * rand();
     const at = 0.008;
     p.pre = {
       at,
       duration,
       kind: delivery,
-      pitch: clamp(note.shape[0], 380, 530) * (0.96 + 0.072 * rand()),
+      pitch: clamp(note.shape[0] / 2, 700, 1200) * (0.96 + 0.072 * rand()),
       seed: note.seed,
       volume: 0.9 + 0.12 * bond,
     };
@@ -473,10 +450,11 @@ function plan(
   }
   return p;
 }
-// Closed-mouth hum or short, aspirated pickup. Both use the register of the next note.
+// Hamsters chatter their teeth when they are annoyed and sniff when they are
+// curious. Both are little bursts of breath with hardly any pitch.
 function mixPickup(dest: Float32Array, cue: Pickup) {
   const { kind, duration, pitch, volume } = cue,
-    hm = kind === 'hm';
+    chatter = kind === 'chatter';
   const len = Math.round(duration * rate),
     base = Math.round(cue.at * rate),
     tau = 2 * Math.PI;
@@ -485,36 +463,27 @@ function mixPickup(dest: Float32Array, cue: Pickup) {
     low = 0,
     high = 0;
   for (let i = 0; i < len; i++) {
-    const u = i / len;
-    const f =
-      pitch *
-      (hm
-        ? 0.905 - 0.12 * Math.sin(Math.PI * u) + 0.215 * u * u
-        : 1.01 + 0.275 * Math.sin(Math.PI * u * 0.76));
-    phase += (tau * f) / rate;
+    const u = i / len,
+      t = i / rate;
+    phase += (tau * pitch * (chatter ? 1 : 1 + 0.4 * u)) / rate;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const noise = seed / 2147483648 - 1;
     low += 0.29 * (noise - low);
     high += 0.74 * (noise - high);
     const air = high - low;
-    const env = Math.sin(Math.PI * u) ** (hm ? 1.12 : 1.45);
-    const voice =
-      Math.sin(phase) +
-      0.195 * Math.sin(2 * phase + 0.25) +
-      0.078 * Math.sin(3 * phase);
-    const v = hm
-      ? 0.198 * (voice + 0.065 * Math.sin(phase * 0.5) + 0.049 * air)
-      : 0.204 * air * (1.42 - u) +
-        0.131 * voice * Math.min(1, u * u * 4) +
-        0.032 * Math.sin(5 * phase) * u;
-    dest[base + i] += v * volume * env;
+    // Teeth click about 34 times a second.
+    const click = Math.exp(-((t * 34) % 1) * 9);
+    const v = chatter
+      ? (0.34 * air + 0.1 * Math.sin(phase)) * click
+      : 0.24 * air * (1.3 - u) + 0.05 * Math.sin(phase) * u;
+    dest[base + i] += v * volume * Math.sin(Math.PI * u) ** 0.8;
   }
 }
 
 // Color an existing score after planning, retaining the exact call sequence and letter order.
 function colorScore(p: Score, id: Mood) {
   const c = colors[id];
-  if (!p.beats.length || id === 'calm') return p;
+  if (!p.beats.length || id === 'grumpy') return p;
   const scale = c.stretch;
   p.duration *= scale;
   for (const letter of p.letters) letter.when *= scale;
@@ -552,7 +521,7 @@ export function scoreReply(
   const delivery = cue
     ? 'clear'
     : mood === 'sleepy' && !take && !cooldown
-      ? 'hm'
+      ? 'chatter'
       : 'auto';
   const score = plan(
     cue ? 'Oh?' : text,

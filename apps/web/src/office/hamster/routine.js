@@ -1,0 +1,465 @@
+// Hammy's day. Everything here is worked out from the state of the room and the
+// time, so the 2D and 3D rooms always agree on what he is doing and where.
+import { plushPose, restYaw, shoving, touchdown, typing } from './mood.js';
+
+const { sin, cos, PI, hypot, atan2, min, max, abs, round } = Math;
+const turn = 2 * PI;
+
+/** He naps in the morning, watches TV in the afternoon and runs at night. */
+export function habitAt(time) {
+  return { morning: 'nap', day: 'watch' }[time] ?? 'run';
+}
+
+// Places are in room units: x and z run along the two walls and y points up.
+export const seatAt = { x: 141, y: 45, z: 121 };
+const rug = { x: 142, z: 125, r: 51 };
+const pace = 0.066;
+// Under the desk beside its drawers, and behind the main monitor
+const hideouts = {
+  run: { cover: { x: 44, y: 0, z: 138 }, peek: { x: 62, y: 0, z: 108 } },
+  work: { cover: { x: 5, y: 57, z: 118 }, peek: { x: 5, y: 57, z: 146 } },
+};
+// The end of the couch without the blanket, where he faces the TV
+export const couchAt = { x: 189, y: 29, z: 304, yaw: (3 * PI) / 4 };
+const keys = { x: 57, y: 60 },
+  mouseAt = { x: 37, y: 57, z: 67 };
+
+const smooth = (p) => p * p * (3 - 2 * p);
+const mix = (a, b, p) => a + (b - a) * p;
+const between = (a, b, p) => ({
+  x: mix(a.x, b.x, p),
+  y: mix(a.y, b.y, p),
+  z: mix(a.z, b.z, p),
+});
+const apart = (a, b) => hypot(a.x - b.x, a.z - b.z);
+const onRug = (angle, r = rug.r) => ({
+  x: rug.x + r * cos(angle),
+  y: 2,
+  z: rug.z + r * sin(angle),
+});
+/** The way he faces while moving from one place to another. */
+const towards = (a, b) =>
+  atan2(b.x - a.x - (b.z - a.z), b.x - a.x + (b.z - a.z));
+
+// Two laps and a bit around the chair. He only stops where visitors see him.
+const stops = [-0.2, 1.75, 0.8];
+const laps = [
+  [stops[0], stops[1] + turn, 'sniff', 2080],
+  [stops[1], stops[2] - turn, 'groom', 2400],
+  [stops[2], stops[0] + turn, 'sniff', 1040],
+].map(([from, to, pause, rest]) => ({
+  from,
+  to,
+  pause,
+  rest,
+  ms: (abs(to - from) * rug.r) / pace,
+}));
+const round3 = laps.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
+
+function running(clock) {
+  let t = clock % round3;
+  for (const { from, to, pause, rest, ms } of laps) {
+    if (t < ms) {
+      const at = (p) => onRug(mix(from, to, p));
+      const p = t / ms;
+      return {
+        mood: 'run',
+        age: t,
+        next: ms - t,
+        spot: { ...at(p), yaw: towards(at(p), at(p + 0.002)) },
+      };
+    }
+    t -= ms;
+    if (t < rest)
+      return {
+        mood: pause,
+        age: t,
+        next: rest - t,
+        spot: { ...onRug(to), yaw: restYaw },
+      };
+    t -= rest;
+  }
+  return running(0);
+}
+
+// One shift at the desk. A step with two places moves him between them.
+const key = (z) => ({ ...keys, z });
+const shift = [
+  { mood: 'run', ms: 750, to: key(88), leap: 26 },
+  { mood: 'type', ms: 3400, from: key(88), to: key(120), yaw: typing[0] },
+  { mood: 'type', ms: 2800, from: key(120), to: key(88), yaw: typing[1] },
+  { mood: 'sniff', ms: 1300, from: key(88) },
+  { mood: 'run', ms: 450, from: key(88), to: mouseAt },
+  { mood: 'shove', ms: 3900, from: mouseAt, yaw: shoving },
+  { mood: 'run', ms: 450, from: mouseAt, to: key(88) },
+  { mood: 'type', ms: 3400, from: key(88), to: key(120), yaw: typing[0] },
+  { mood: 'run', ms: 750, from: key(120), leap: 26 },
+];
+export const shiftLength = shift.reduce((sum, { ms }) => sum + ms, 0);
+const home = (state) =>
+  habitAt(state.time) === 'run' ? running(0).spot : seatAt;
+
+function working(state, clock) {
+  let t = max(0, clock);
+  for (const step of shift) {
+    if (t >= step.ms) {
+      t -= step.ms;
+      continue;
+    }
+    const from = step.from ?? state.work?.from ?? seatAt,
+      to = step.to ?? (step.leap ? home(state) : from);
+    const p = t / step.ms;
+    const spot = between(from, to, step.leap ? smooth(p) : p);
+    if (step.leap) spot.y += step.leap * sin(PI * p);
+    spot.yaw = step.yaw ?? (apart(from, to) > 1 ? towards(from, to) : restYaw);
+    return { mood: step.mood, age: t, next: step.ms - t, spot, desk: true };
+  }
+}
+
+// A nap or a show on the couch: hop over, settle down, and hop back.
+const hopOver = 1150,
+  stay = 50000;
+export const loungeLength = hopOver * 2 + stay;
+function hopping(from, to, t) {
+  const p = t / hopOver;
+  const spot = between(from, to, smooth(p));
+  spot.y += 34 * sin(PI * p);
+  spot.yaw = towards(from, to);
+  return { mood: 'run', age: t, next: hopOver - t, spot };
+}
+function lounging(state, clock, now) {
+  const { from } = state.lounge;
+  if (clock < hopOver) return hopping(from, couchAt, max(0, clock));
+  if (clock >= hopOver + stay)
+    return hopping(couchAt, seatAt, clock - hopOver - stay);
+  const doing = resting(state, clock - hopOver, now);
+  const left = hopOver + stay - clock;
+  return {
+    ...doing,
+    next: min(doing.next ?? left, left),
+    spot: { ...couchAt },
+  };
+}
+const loungeClock = ({ push, lounge }, now) =>
+  push?.base === 'lounge'
+    ? push.clock + max(0, now - push.start - lasts(push.steps))
+    : now - lounge.start;
+
+/** Where the pushed mouse is and how much he has typed, for the desk. */
+export function deskWork(state, now) {
+  const doing = hammyAt(state, now);
+  if (!doing.desk) return null;
+  let typed = 0,
+    t = workClock(state, now);
+  for (const { mood, ms } of shift) {
+    if (mood === 'type') typed += min(max(0, t), ms);
+    t -= ms;
+  }
+  const shoved = doing.mood === 'shove' ? sin((turn * doing.age) / 1300) : 0;
+  return {
+    keys: round(typed / 85),
+    typing: doing.mood === 'type',
+    mouse:
+      doing.mood === 'shove'
+        ? 5 * (0.5 - 0.5 * cos((turn * doing.age) / 1300))
+        : 0,
+    pointer: [0.5 + 0.35 * shoved, 0.5 + 0.3 * sin(doing.age / 610)],
+  };
+}
+function workClock({ push, work }, now) {
+  if (push?.base !== 'work') return now - work.start;
+  return push.clock + max(0, now - push.start - lasts(push.steps));
+}
+const lasts = (steps) => steps.reduce((sum, { ms }) => sum + ms, 0);
+
+// What each push does to him, as [mood, how long] in milliseconds.
+const seated = {
+  nap: {
+    // It takes more than a nudge to wake a hamster in the morning.
+    nudge: [['stir', 1500]],
+    spin: [
+      ['startled', 1500],
+      ['dizzy', 2000],
+      ['cross', 3400],
+      ['sigh', 1800],
+    ],
+  },
+  watch: {
+    nudge: [
+      ['startled', 1100],
+      ['cross', 3400],
+    ],
+    spin: [
+      ['startled', 1500],
+      ['dizzy', 2000],
+      ['cross', 3400],
+    ],
+  },
+};
+const flight = [
+  ['braced', touchdown],
+  ['dizzy', 3300],
+  ['cross', 3400],
+  ['groom', 2400],
+];
+function reaction(base, kind, napping) {
+  if (base === 'lounge') {
+    // The chair is too far away to bother him much. Shaking the couch does.
+    if (kind === 'fluff')
+      return [
+        ['startled', 1500],
+        ['cross', 3400],
+        ...(napping ? [['sigh', 1800]] : []),
+      ];
+    if (kind === 'flight')
+      return [
+        ['startled', touchdown],
+        ['cross', 3400],
+      ];
+    if (napping) return [['stir', 1500]];
+    return kind === 'poke' ? seated.watch.nudge : [['glare', 1700]];
+  }
+  if (base === 'nap' || base === 'watch')
+    return kind === 'flight'
+      ? [...flight, ...(base === 'nap' ? [['sigh', 1800]] : [])]
+      : seated[base][kind];
+  if (kind === 'spin') return [['cross', 3400]];
+  if (base === 'work') return [['glare', 1700]];
+  return [['startled', 1500]];
+}
+
+/** Move around the rug instead of through the chair in the middle. */
+function detour(from, to, p) {
+  const polar = ({ x, z }) => [
+    atan2(z - rug.z, x - rug.x),
+    hypot(x - rug.x, z - rug.z),
+  ];
+  const [a, r] = polar(from),
+    [b, s] = polar(to);
+  const way = atan2(sin(b - a), cos(b - a));
+  // Leave the rug last and return to it first, clear of the desk.
+  const [round, out] = [p / 0.7, (p - 0.6) / 0.4];
+  const angle = s > r ? min(1, round) : max(0, 1 - (1 - p) / 0.7),
+    reach = s > r ? max(0, out) : min(1, p / 0.4);
+  return {
+    ...onRug(a + way * angle, mix(r, s, reach)),
+    y: mix(from.y, to.y, p),
+  };
+}
+const journey = (base, from, to) => {
+  const path = base === 'run' ? detour : between;
+  let far = 0;
+  for (let i = 0; i < 12; i++)
+    far += apart(path(from, to, i / 12), path(from, to, (i + 1) / 12));
+  return { path, far };
+};
+const move = (base, from, to, speed, floor = 260) => {
+  const { path, far } = journey(base, from, to);
+  return { mood: 'run', ms: max(floor, far / speed), from, to, path };
+};
+
+/** Work out his whole reaction when the chair is pushed or he is touched. */
+export function pushed(state, kind, now) {
+  const doing = hammyAt(state, now);
+  const { base } = doing;
+  const { mood, age, from, spot } = doing;
+  const push = {
+    kind,
+    start: now,
+    base,
+    clock: doing.clock,
+    spot,
+    from: plushPose(mood, age, from),
+  };
+  const steps = [];
+  let place = spot;
+  if (spot && hideouts[base] && kind === 'flight' && !state.reduceMotion) {
+    // Take cover until the chair is down, peek out, then complain.
+    const { cover, peek } = hideouts[base];
+    const bolt = move(base, spot, cover, 0.13);
+    steps.push(
+      bolt,
+      {
+        mood: 'braced',
+        ms: max(300, touchdown + 350 - bolt.ms),
+        from: cover,
+        hidden: true,
+      },
+      {
+        ...move(base, cover, peek, 0.036, 350),
+        mood: 'startled',
+        hidden: true,
+        yaw: restYaw,
+      },
+      { mood: 'startled', ms: 900, from: peek, hidden: true },
+      { mood: 'cross', ms: 3400, from: peek, hidden: true },
+    );
+    place = peek;
+  } else if (spot && hideouts[base] && kind === 'flight')
+    steps.push({ mood: 'braced', ms: touchdown }, { mood: 'cross', ms: 3400 });
+  else
+    for (const [mood, ms] of reaction(
+      base,
+      kind,
+      habitAt(state.time) === 'nap',
+    ))
+      steps.push({ mood, ms, from: spot });
+  // Walk back to where he left off.
+  if (spot && !state.reduceMotion) {
+    const left = {
+      run: running,
+      work: (t) => working(state, t),
+      lounge: (t) => lounging(state, t, now),
+    }[base](push.clock).spot;
+    if (apart(place, left) > 2) steps.push(move(base, place, left, 0.07));
+  }
+  return { ...push, steps };
+}
+
+function reacting({ push }, now) {
+  let t = now - push.start;
+  if (t < 0)
+    return { mood: 'startled', age: 0, spot: push.spot, base: push.base };
+  for (const step of push.steps) {
+    if (t >= step.ms) {
+      t -= step.ms;
+      continue;
+    }
+    const { mood, ms, from, to, path, yaw, hidden } = step;
+    let spot = from ?? push.spot;
+    if (to) {
+      const at = (p) => path(from, to, p);
+      const p = t / ms;
+      spot = { ...at(p), yaw: yaw ?? towards(at(p), at(p + 0.01)) };
+    } else if (spot)
+      spot = {
+        ...spot,
+        yaw: push.base === 'lounge' ? couchAt.yaw : restYaw,
+      };
+    return {
+      mood,
+      age: t,
+      next: ms - t,
+      spot,
+      base: push.base,
+      clock: push.clock,
+      // He slips under the desk or behind the monitor at the very end of his dash.
+      hidden: hidden || (to && push.kind === 'flight' && t / ms > 0.8),
+      desk: push.base === 'work',
+    };
+  }
+}
+
+function idle(state, now) {
+  const { push, work, lounge } = state;
+  const ended = push && push.start + lasts(push.steps);
+  let since = state.since ?? 0;
+  if (work) {
+    const clock = workClock(state, now);
+    if (clock < shiftLength)
+      return { ...working(state, clock), base: 'work', clock };
+    since = now - (clock - shiftLength);
+  }
+  if (lounge) {
+    const clock = loungeClock(state, now);
+    if (clock < loungeLength)
+      return { ...lounging(state, clock, now), base: 'lounge', clock };
+    since = now - (clock - loungeLength);
+  }
+  const base = habitAt(state.time);
+  const away = work || lounge;
+  const clock =
+    push?.base === base && !away ? push.clock + now - ended : now - since;
+  const rested = push && !away ? now - ended : clock;
+  if (base === 'run') {
+    if (state.reduceMotion)
+      return { mood: 'sniff', age: 0, spot: running(0).spot, base, clock };
+    return { ...running(clock), base, clock };
+  }
+  return { ...resting(state, rested, now), base, clock };
+}
+/** Asleep or watching TV, on the chair or the couch */
+function resting(state, rested, now) {
+  if (habitAt(state.time) === 'nap') return { mood: 'asleep', age: rested };
+  // He notices every change of channel, and minds when the TV goes off.
+  const changed = now - (state.channelSince ?? -Infinity);
+  if (state.channel === 'off')
+    return { mood: 'glare', age: min(changed, rested) };
+  if (changed < 1300 && changed < rested)
+    return { mood: 'wow', age: changed, next: 1300 - changed };
+  return { mood: 'watch', age: min(rested, changed - 1300) };
+}
+const current = (state, now) =>
+  (state.push && reacting(state, now)) || idle(state, now);
+
+// One telling moment of each mood for a room without animation.
+const portrait = {
+  startled: 900,
+  braced: 900,
+  dizzy: 300,
+  cross: 110,
+  groom: 300,
+  sigh: 1050,
+  stir: 90,
+  wow: 900,
+  sniff: 0,
+};
+
+/**
+ * His mood, how long it has lasted and when the next one starts. `spot` is where
+ * he stands when he is off the chair.
+ */
+export function hammyAt(state, now) {
+  const doing = current(state, now);
+  const { mood, spot } = doing;
+  if (state.reduceMotion)
+    return { ...doing, age: portrait[mood] ?? 0, from: undefined };
+  if (doing.age < 420) {
+    const then = now - doing.age - 1;
+    if (state.push && then < state.push.start && now >= state.push.start)
+      doing.from = state.push.from;
+    else if (then > 0) {
+      const before = current(state, then);
+      if (before.mood !== mood) doing.from = plushPose(before.mood, before.age);
+    }
+  }
+  if (spot) {
+    // Average the last moments, so he turns around instead of snapping.
+    let u = 0,
+      d = 0;
+    for (const back of [0, 45, 90, 135, 180]) {
+      const yaw = (back ? current(state, now - back).spot : spot)?.yaw;
+      if (yaw === undefined) continue;
+      u += sin(yaw);
+      d += cos(yaw);
+    }
+    doing.spot = { ...spot, yaw: atan2(u, d) };
+  }
+  return doing;
+}
+
+/** Whether nothing is bothering him, so he could go somewhere. */
+export function isFree(state, now) {
+  return (
+    !state.work &&
+    !state.lounge &&
+    !state.reduceMotion &&
+    (!state.push || now >= state.push.start + lasts(state.push.steps))
+  );
+}
+/** Start a shift at the desk from wherever he is. */
+export function startWork(state, now) {
+  const { spot } = hammyAt(state, now);
+  state.push = undefined;
+  state.work = { start: now, from: spot ?? seatAt };
+}
+/** Hop over to the couch for a while. */
+export function startLounging(state, now) {
+  const { spot } = hammyAt(state, now);
+  state.push = undefined;
+  state.lounge = { start: now, from: spot ?? seatAt };
+}
+/** Whether his time away is over, including any time lost to visitors. */
+export const workDone = (state, now) =>
+  Boolean(state.work && workClock(state, now) >= shiftLength) ||
+  Boolean(state.lounge && loungeClock(state, now) >= loungeLength);

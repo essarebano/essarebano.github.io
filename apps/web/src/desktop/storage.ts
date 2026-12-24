@@ -91,6 +91,8 @@ interface LegacyPreferences {
 
 export interface Preferences extends LegacyPreferences {
   layout: 'floating' | 'tiled';
+  /** The visitor asked for motion here, although the system reduces it. */
+  animate?: boolean;
 }
 const defaults: Preferences = {
   theme: 'auto',
@@ -111,7 +113,8 @@ function isPreferences(value: unknown): value is Preferences {
   return (
     isLegacy(value) &&
     'layout' in value &&
-    (value.layout === 'floating' || value.layout === 'tiled')
+    (value.layout === 'floating' || value.layout === 'tiled') &&
+    (!('animate' in value) || typeof value.animate === 'boolean')
   );
 }
 
@@ -127,6 +130,12 @@ export function readPreferences(): Preferences {
       }
     : defaults;
 }
+
+/** The system setting counts unless the visitor chose motion in Settings. */
+export const reducesMotion = (
+  { reduceMotion, animate }: Preferences,
+  system: boolean,
+) => reduceMotion || (system && !animate);
 
 /** Saves one choice and keeps the others, including those of another tab. */
 export function writePreferences(change: Partial<Preferences>) {

@@ -4,12 +4,12 @@ import { outputMeter } from './output-meter';
 function point(page: Page, x: number, y: number) {
   const { width, height } = page.viewportSize()!;
   const scale = Math.min(
-    (height - (height > 640 ? 112 : 60)) / 418,
-    width / 510,
+    (height - (height > 640 ? 112 : 60)) / 502,
+    width / 685,
   );
   return [
-    width / 2 + (x - 250) * scale,
-    height / 2 + (y - 209) * scale,
+    width / 2 + (x - 206) * scale,
+    height / 2 + (y - 251) * scale,
   ] as const;
 }
 async function interact(page: Page, x: number, y: number) {
@@ -18,6 +18,11 @@ async function interact(page: Page, x: number, y: number) {
     await page.touchscreen.tap(...position);
   else await page.mouse.click(...position);
 }
+
+// A high roll keeps Hammy from starting work in the middle of another test.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => (Math.random = () => 0.99)),
+);
 
 // Keep startup and toast deadlines independent of slow software rendering.
 // Once login appears, Enter would follow its focused link instead of Skip.
@@ -167,9 +172,9 @@ test('explores the office without leaving the room', async ({ page }) => {
   await expect(board).toBeFocused();
   await use('Room settings');
   await page.getByRole('button', { name: 'Morning', exact: true }).click();
-  await use('Desk lamp · On');
+  await use('Monitor lamp · On');
   await use('Room settings');
-  const lamp = page.locator('#lamp');
+  const lamp = page.locator('#barLight');
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
   await lamp.click();
   await expect(lamp).toHaveAttribute('aria-pressed', 'true');
@@ -235,9 +240,11 @@ test('the TV and coffee follow local time without resetting evening choices at n
   await expect(body).toHaveAttribute('data-activity', 'meeting');
   const afternoon = await sky();
   await expect(coffee).toBeHidden();
-  await expect(body).toHaveAttribute('data-tv', 'off');
-  await interact(page, 401, 203);
-  await expect(body).toHaveAttribute('data-tv', 'news');
+  // Hammy's show is on. Only in the afternoon can the TV be switched off.
+  for (const channel of ['series', 'movie', 'off', 'news']) {
+    await expect(body).toHaveAttribute('data-tv', channel);
+    if (channel !== 'news') await interact(page, 401, 203);
+  }
   await page.clock.fastForward(5 * 3600000);
   await expect(body).toHaveAttribute('data-activity', 'evening');
   const dusk = await sky();
@@ -276,7 +283,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
   await expect(body).toHaveAttribute('data-source', 'laptop');
   await interact(page, 128, 177);
   await expect(body).toHaveAttribute('data-source', 'mini');
-  await interact(page, 182, 164);
+  await interact(page, 177, 162);
   await expect(body).toHaveAttribute('data-source', 'laptop');
   for (const [x, y] of [
     [176, 190],
@@ -290,7 +297,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
     await expect(portrait).toHaveAttribute('aria-pressed', value);
   }
   for (const value of ['true', 'false']) {
-    await interact(page, 147, 266);
+    await bag.press('Enter');
     await expect(bag).toHaveAttribute('aria-expanded', value);
   }
   for (const key of [
@@ -340,28 +347,28 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   const body = page.locator('body');
   const chair = (kind: string) =>
     expect(body).toHaveAttribute('data-chair', kind);
-  const dedenne = (mood: string) =>
-    expect(body).toHaveAttribute('data-dedenne', mood);
-  await dedenne('asleep');
+  const hamster = (mood: string) =>
+    expect(body).toHaveAttribute('data-hamster', mood);
+  await hamster('asleep');
   await interact(page, 256, 236);
   await chair('nudge');
-  await dedenne('startled');
+  await hamster('stir');
   await page.clock.fastForward(150);
   await interact(page, 250, 201);
   await chair('spin');
-  await dedenne('startled');
+  await hamster('startled');
   await page.clock.fastForward(200);
   await interact(page, 256, 236);
   await chair('flight');
-  await dedenne('braced');
+  await hamster('braced');
   await page.clock.fastForward(1600);
   // With the seat in the air the same hotspot is now above the desk.
   await page.mouse.move(...point(page, 252, 121));
   await expect(page.locator('#tooltip')).toContainText('Desk chair');
   await page.clock.fastForward(1999);
-  await dedenne('braced');
+  await hamster('braced');
   await page.clock.fastForward(1);
-  await dedenne('dizzy');
+  await hamster('dizzy');
   await page.clock.fastForward(399);
   await chair('flight');
   await page.clock.fastForward(1);
@@ -376,24 +383,160 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   }
   await page.clock.fastForward(4000);
   await chair('still');
-  await dedenne('dizzy');
+  await hamster('dizzy');
   await page.clock.fastForward(3000);
-  await dedenne('awake');
+  await hamster('cross');
   await page.clock.fastForward(3400);
-  await dedenne('sigh');
+  await hamster('groom');
+  await page.clock.fastForward(2400);
+  await hamster('sigh');
   await page.clock.fastForward(1800);
-  await dedenne('asleep');
+  await hamster('asleep');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(body).toHaveClass(/reduce-motion/);
   await interact(page, 256, 236);
   await chair('nudge');
   await expect(page.locator('#toast')).toContainText('nudge');
-  await dedenne('startled');
-  await page.clock.fastForward(1100);
-  await dedenne('awake');
-  await page.clock.fastForward(5200);
-  await dedenne('asleep');
+  await hamster('stir');
+  await page.clock.fastForward(1500);
+  await hamster('asleep');
   await expect(body).toHaveAttribute('data-tones', '18');
+});
+
+test('Hammy watches TV in the afternoon and runs around in the evening', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.install({ time: new Date(2026, 5, 1, 16, 59) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 16, 59, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const body = page.locator('body');
+  const chair = page.locator('[data-object=chair]');
+  const hammy = page.locator('[data-object=hamster]');
+  const tv = page.locator('[data-object=tv]');
+  const mood = (value: string) =>
+    expect(body).toHaveAttribute('data-hamster', value);
+  await mood('watch');
+  await expect(body).toHaveAttribute('data-hammy-place', 'chair');
+  await expect(hammy).toBeHidden();
+  await tv.press('Enter');
+  await mood('wow');
+  await page.clock.fastForward(1300);
+  await mood('watch');
+  await tv.press('Enter');
+  await expect(body).toHaveAttribute('data-tv', 'off');
+  await mood('glare');
+
+  // He leaves the chair at five and has his own control in the room.
+  await page.clock.fastForward(60000);
+  await expect(body).toHaveAttribute('data-hammy-place', 'floor');
+  await expect(hammy).toHaveAccessibleName('Hammy · Say hi');
+  await page.locator('[data-mode=night]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await expect(body).toHaveAttribute('data-hammy-place', 'floor');
+  // A click lands on him wherever he has run to, and so does the keyboard.
+  await page.clock.fastForward(4100);
+  await page.clock.runFor(300);
+  const at = await hammy.evaluate((el) => [
+    parseFloat((el as HTMLElement).style.left),
+    parseFloat((el as HTMLElement).style.top),
+  ]);
+  if (test.info().project.name === 'touch')
+    await page.touchscreen.tap(at[0], at[1]);
+  else await page.mouse.click(at[0], at[1]);
+  await mood('startled');
+  await page.clock.fastForward(1600);
+  await hammy.press('Enter');
+  await mood('startled');
+  await expect(page.locator('#toast')).toHaveText('Hammy · He freezes!');
+  await page.clock.fastForward(1500);
+  await expect(body).toHaveAttribute('data-hamster', /run|sniff|groom/);
+  await chair.press('Enter');
+  await mood('startled');
+  await page.clock.fastForward(150);
+  await chair.press('Enter');
+  await mood('cross');
+  await page.clock.fastForward(150);
+  await chair.press('Enter');
+  await expect(body).toHaveAttribute('data-chair', 'flight');
+  await mood('run');
+  await page.clock.fastForward(2500);
+  await mood('braced');
+  // He stays hidden while the chair flies, even when he is found.
+  await hammy.press('Enter');
+  await mood('braced');
+  await page.clock.fastForward(2200);
+  await mood('startled');
+  await page.clock.fastForward(1400);
+  await mood('cross');
+
+  // Switching to morning puts him straight back to bed.
+  await page.locator('[data-mode=morning]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await mood('asleep');
+  await expect(body).toHaveAttribute('data-hammy-place', 'chair');
+  await expect(hammy).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('Hammy sometimes works at the desk and wakes the screens', async ({
+  page,
+}) => {
+  // The lowest roll sends him to work as early as possible.
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.clock.install({ time: new Date(2026, 5, 1, 13) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 13, 0, 1));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const body = page.locator('body');
+  const place = (value: string) =>
+    expect(body).toHaveAttribute('data-hammy-place', value);
+  const mood = (value: string) =>
+    expect(body).toHaveAttribute('data-hamster', value);
+  await place('chair');
+  await page.clock.fastForward(20000);
+  await place('desk');
+  await page.clock.fastForward(800);
+  await mood('type');
+  await page.locator('[data-object=hamster]').press('Enter');
+  await mood('glare');
+  await page.clock.fastForward(1700);
+  await mood('type');
+  // The screens stay awake for as long as he is working.
+  await page.clock.fastForward(11000);
+  await expect(body).toHaveAttribute('data-screens', 'awake');
+  await place('desk');
+  await page.clock.fastForward(8000);
+  await place('chair');
+  await mood('watch');
+  // He is back at it a minute later, even when the screens are asleep.
+  await page.clock.fastForward(45000);
+  await expect(body).toHaveAttribute('data-screens', 'asleep');
+  await page.clock.fastForward(16000);
+  await place('desk');
+  await expect(body).toHaveAttribute('data-screens', 'awake');
+
+  // A new time of day sends him home. He still comes back for another shift.
+  await page.locator('[data-mode=morning]').evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+  await place('chair');
+  await mood('asleep');
+  await page.clock.fastForward(61000);
+  await place('desk');
+
+  // No surprises for visitors who prefer less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await place('chair');
+  await mood('asleep');
+  await page.reload();
+  await page.clock.fastForward(130000);
+  await place('chair');
+  await mood('watch');
 });
 
 async function useCanvasFallback(page: Page) {
@@ -415,10 +558,11 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   await useCanvasFallback(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await interact(page, 252, 68);
+  await interact(page, 476, 180);
   await expect(page.locator('#detail')).toContainText('A little reminder');
-  await interact(page, 276, 105);
+  await interact(page, 500, 217);
   await expect(page.locator('#detail.calendar canvas')).toBeVisible();
+  await page.keyboard.press('Escape');
   await interact(page, 432, 151);
   await expect(page.locator('#detail.clock canvas')).toBeVisible();
   await interact(page, 132, 130);
@@ -566,13 +710,14 @@ function sampleRoom(page: Page, regions: Record<string, number[]>) {
     .locator('#scene canvas')
     .evaluate((canvas: HTMLCanvasElement, rects) => {
       const ctx = canvas.getContext('2d')!;
+      const k = Number(canvas.dataset.enlarged);
       return Object.fromEntries(
         Object.entries(rects).map(([name, [x, y, w, h]]) => {
           const pixels = ctx.getImageData(
-            Math.round(canvas.width / 2 + x - 250),
-            Math.round(canvas.height / 2 + y - 209),
-            w,
-            h,
+            Math.round(canvas.width / k / 2 + x - 206) * k,
+            Math.round(canvas.height / k / 2 + y - 251) * k,
+            w * k,
+            h * k,
           ).data;
           return [name, String.fromCharCode(...pixels)];
         }),
@@ -596,7 +741,7 @@ test('office animation stays inside powered screens and follows reduced motion',
       side: [184, 93, 30, 41],
       tv: [374, 195, 53, 18],
       window: [54, 118, 32, 40],
-      lamp: [239, 113, 25, 29],
+      lamp: [140, 165, 50, 22],
     });
   async function changes() {
     await page.clock.fastForward(250);
@@ -615,6 +760,9 @@ test('office animation stays inside powered screens and follows reduced motion',
     expect((await changes()).tv).toBe(true);
   }
   await use('window');
+  await expect(changes()).resolves.toEqual(allOn);
+  // The afternoon show can be switched off.
+  for (let i = 0; i < 2; i++) await use('tv');
   await expect(changes()).resolves.toEqual({ ...allOn, tv: false });
   await use('window');
   await expect(changes()).resolves.toEqual(allOn);
@@ -641,7 +789,7 @@ test('office animation stays inside powered screens and follows reduced motion',
   expect(Object.values(await changes())).not.toContain(true);
 });
 
-test('the chair and Dedenne swivel above stationary casters and settle back at rest', async ({
+test('the chair and Hammy swivel above stationary casters and settle back at rest', async ({
   page,
 }) => {
   await page.clock.install({ time: new Date(2026, 5, 1, 9) });
@@ -659,7 +807,7 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
     await page.clock.fastForward(ms);
     return sampleRoom(page, {
       headrest: [232, 192, 30, 14],
-      dedenne: [240, 226, 28, 34],
+      hamster: [240, 226, 28, 34],
       wheels: [215, 286, 74, 30],
     });
   };
@@ -670,11 +818,11 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
   const spinning = await capture(300);
   expect(spinning.wheels).toEqual(still.wheels);
   expect(spinning.headrest).not.toEqual(still.headrest);
-  expect(spinning.dedenne).not.toEqual(still.dedenne);
+  expect(spinning.hamster).not.toEqual(still.hamster);
   const settled = await capture(1250);
   expect(settled.wheels).toEqual(still.wheels);
   // Startled fur fills the same spot with a different face.
-  expect(settled.dedenne).not.toEqual(still.dedenne);
+  expect(settled.hamster).not.toEqual(still.hamster);
   // Once the dizzy stars clear, the chair is back where it started.
   const asleep = await capture(9000);
   expect(asleep.headrest).toEqual(still.headrest);
@@ -685,7 +833,7 @@ test('the chair and Dedenne swivel above stationary casters and settle back at r
   await expect(page.locator('body')).toHaveClass(/reduce-motion/);
   const startled = await capture(100);
   expect(await capture(400)).toEqual(startled);
-  expect((await capture(9000)).dedenne).not.toEqual(startled.dedenne);
+  expect((await capture(9000)).hamster).not.toEqual(startled.hamster);
 });
 
 async function loadDiorama(page: Page) {
@@ -817,7 +965,7 @@ for (const view of ['3d', '2d'] as const) {
   });
 }
 
-test('Dedenne changes expression in 3D and a flight survives a switch to 2D', async ({
+test('Hammy changes expression in 3D and a flight survives a switch to 2D', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -826,7 +974,7 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   await loadDiorama(page);
   await model;
   const body = page.locator('body');
-  // The chair itself keeps still with reduced motion, so only Dedenne can
+  // The chair itself keeps still with reduced motion, so only Hammy can
   // change these pixels.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(body).toHaveClass(/reduce-motion/);
@@ -844,10 +992,10 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   const asleep = await seat();
   expect(asleep.equals(await seat())).toBe(true);
   await push();
-  await expect(body).toHaveAttribute('data-dedenne', 'startled');
+  await expect(body).toHaveAttribute('data-hamster', 'stir');
   expect(asleep.equals(await seat())).toBe(false);
   await page.clock.fastForward(9000);
-  await expect(body).toHaveAttribute('data-dedenne', 'asleep');
+  await expect(body).toHaveAttribute('data-hamster', 'asleep');
   expect(asleep.equals(await seat())).toBe(true);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -859,10 +1007,10 @@ test('Dedenne changes expression in 3D and a flight survives a switch to 2D', as
   await page.clock.fastForward(1000);
   await page.getByRole('button', { name: 'Switch to 2D view' }).click();
   await expect(body).toHaveAttribute('data-view', '2d');
-  await expect(body).toHaveAttribute('data-dedenne', 'braced');
+  await expect(body).toHaveAttribute('data-hamster', 'braced');
   await page.clock.fastForward(3000);
   await expect(body).toHaveAttribute('data-chair', 'still');
-  await expect(body).toHaveAttribute('data-dedenne', 'dizzy');
+  await expect(body).toHaveAttribute('data-hamster', 'dizzy');
   expect(errors).toEqual([]);
 });
 
@@ -1305,7 +1453,7 @@ test('a first visit stays silent through the room, startup and login', async ({
   await pauseOfficeClock(page);
   await page.goto('/');
   await expect(page.locator('#sound')).toHaveAccessibleName('Unmute sound');
-  for (const name of ['Desk lamp', 'Robot figurine', 'Desk chair'])
+  for (const name of ['Monitor lamp', 'Robot figurine', 'Desk chair'])
     await page.getByRole('button', { name }).press('Enter');
   await page.locator('#enter').click();
   await page.clock.runFor(3000);
@@ -1402,4 +1550,160 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
   await expect.poll(peak).toBeGreaterThan(0.001);
   await page.locator('#sound').click();
   await expect.poll(peak).toBeLessThan(0.0001);
+});
+
+/**
+ * iPadOS rules that Chromium does not have: silent mode hides sound outside a
+ * playback session, and an interrupted context restarts only in a tap.
+ */
+async function likeAnIPad(page: Page) {
+  await page.addInitScript(() => {
+    // A returning visitor who has turned sound on.
+    localStorage.setItem('portfolio.office.muted.v1', 'false');
+    Object.defineProperty(navigator, 'audioSession', {
+      value: { type: 'auto' },
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      interrupted = false;
+      asleep = false;
+      constructor() {
+        super();
+        Object.assign(window, {
+          sleep: async () => {
+            const hide = (hidden: boolean) => {
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value: hidden,
+              });
+              document.dispatchEvent(new Event('visibilitychange'));
+            };
+            hide(true);
+            this.asleep = true;
+            await super.suspend();
+            hide(false);
+          },
+          interrupt: async () => {
+            this.interrupted = true;
+            await super.suspend();
+          },
+        });
+      }
+      get state(): AudioContextState {
+        // WebKit can call a context running although it stays silent.
+        if (this.asleep) return 'running';
+        return this.interrupted ? 'interrupted' : super.state;
+      }
+      resume() {
+        if (this.asleep) return Promise.resolve();
+        if (this.interrupted && !navigator.userActivation.isActive)
+          return new Promise<void>(() => {});
+        this.interrupted = false;
+        return super.resume();
+      }
+    };
+  });
+  return {
+    session: () =>
+      page.evaluate(
+        () =>
+          (navigator as unknown as { audioSession: { type: string } })
+            .audioSession.type,
+      ),
+    sleep: () =>
+      page.evaluate(() =>
+        (window as unknown as { sleep(): Promise<void> }).sleep(),
+      ),
+    interrupt: () =>
+      page.evaluate(() =>
+        (window as unknown as { interrupt(): Promise<void> }).interrupt(),
+      ),
+  };
+}
+
+test('office effects are audible in silent mode until sound is muted', async ({
+  page,
+}) => {
+  const { session } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  expect(await session()).toBe('auto');
+  await page.locator('[data-object=door]').press('Enter');
+  expect(await session()).toBe('playback');
+  // The hum lasts, so it can be measured.
+  await page.locator('[data-object=fan]').press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.locator('#sound').click();
+  expect(await session()).toBe('auto');
+});
+
+test('music interrupted by leaving the page shows as paused and returns with a tap', async ({
+  page,
+}) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
+  // Any key or tap counts, not only one on an object that makes a sound.
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
+test('starting the computer ends interrupted music', async ({ page }) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
+  await page.locator('#enter').click();
+  await page.getByRole('button', { name: 'Back to office' }).click();
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
+});
+
+test('sound returns after the iPad sleeps, even if the old context claims to run', async ({
+  page,
+}) => {
+  const { sleep } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  const fan = page.locator('[data-object=fan]');
+  await fan.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await sleep();
+  await expect.poll(peak).toBeLessThan(0.0001);
+  // The fan was on all along, so any tap brings back its hum.
+  await page.locator('body').press('a');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await fan.press('Enter');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  for (let nights = 0; nights < 2; nights++) {
+    await sleep();
+    await expect(music).toHaveAccessibleName('Headphones · Play music');
+    await music.press('Enter');
+    await expect(music).toHaveAccessibleName('Headphones · Pause music');
+    await expect.poll(peak).toBeGreaterThan(0.001);
+  }
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Play music');
 });

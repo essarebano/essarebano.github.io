@@ -1,9 +1,12 @@
+import { boxSize, createList } from './list.ts';
 import {
+  buildCity,
   busStops,
   crossing,
   entrances,
   mall,
   railway,
+  stairs,
   walkway,
 } from './makati.ts';
 
@@ -78,8 +81,8 @@ row(
   ],
 );
 for (const x of [342, 368, 392]) nodes['s' + x] = [x, 1, -172.6, 0, 1];
-nodes.crossNear = [crossing, 1, -181, 5, 2];
-nodes.crossFar = [crossing, 1, -257, 5, 2];
+nodes.crossNear = [crossing, 0.5, -185, 5, 0];
+nodes.crossFar = [crossing, 0.5, -253, 5, 0];
 chain('s202', 'crossNear', 'crossFar', 'n202');
 
 // The park
@@ -107,25 +110,27 @@ chain('k-60', 'lawn', 'l-60');
 // The plaza, and the bus terminal behind it
 Object.assign(nodes, {
   q0: [365, 0.8, -152, 2, 0],
-  q1: [362, 0.6, -130, 3, 0],
-  q2: [356, 0.4, -97, 3, 0],
-  q3: [360, 0.4, -46, 2, 0],
+  q1: [355, 0.6, -130, 3, 0],
+  q2: [357, 0.4, -100, 2, 0],
+  between: [367, 0.4, -76, 1.5, 0],
+  q3: [361, 0.4, -44, 2, 0],
   q4: [344, 0.4, 2, 3, 0],
   r1: [391, 0.4, -114, 2, 0],
   r2: [391, 0.4, -62, 2, 0],
-  r3: [394, 0.4, -10, 3, 0],
+  r3: [391, 0.4, -10, 2, 0],
   t0: [430, 0.6, -150, 3, 0],
   t1: [445, 1.2, -128, 3, 0],
   t2: [445, 1.2, -72, 3, 0],
   t3: [445, 1.2, -12, 3, 0],
-  foot: [404, 1, -119, 3, 0],
+  foot: [404, 1, -118.6, 3, 0],
+  corner: [415, 1, -119.5, 2, 1],
 } satisfies Record<string, Node>);
 chain('s368', 'q0', 'k350', 'q1', 'q0');
-chain('q1', 'q2', 'q3', 'q4');
+chain('q1', 'q2', 'between', 'q3', 'q4');
 chain('q2', 'r1', 'r2', 'r3', 'q3');
 chain('foot', 'r1');
 chain('s430', 't0', 't1', 't2', 't3', 'r3');
-chain('foot', 't0');
+chain('foot', 'corner', 't0');
 
 // Up the stairs, over the avenue and into the station
 const deck = walkway.height;
@@ -133,30 +138,40 @@ const floor = railway.height + 2;
 Object.assign(nodes, {
   top: [404, deck, -152, 2.5, 0],
   bridge: [walkway.x, deck, -165, 2.5, 0],
+  // Close enough together that everyone up there finds the way down
+  span1: [walkway.x, deck, -203, 2.5, 0],
+  span2: [walkway.x, deck, -241, 2.5, 0],
   turn: [walkway.x, deck, walkway.back, 2.5, 2.5],
+  span3: [438, deck, walkway.back, 0, 2.5],
   hall: [474, deck, walkway.back, 0, 2.5],
-  climb: [485, deck, walkway.back, 2, 0],
-  // The ticket hall between the stairs and the platforms
-  tickets: [488, floor, -303, 2, 0],
+  mallGate: [392, deck, -277, 2, 0],
+  // Escalators inside the mall join the street to the walkway.
+  mallFoot: [390, 1, -294, 1, 0],
+  mallTop: [390, deck, -294, 1, 0],
+  // The steps from the walkway to the platform for trains going south
+  climb: [482.5, deck, stairs.gate, 1, 0],
+  tickets: [482.5, floor, stairs.gate - 24, 1, 0],
   west1: [491, floor, -318, 2, 0],
   west2: [491, floor, -360, 2, 0],
   west3: [491, floor, -400, 2, 0],
   east1: [539, floor, -318, 2, 0],
   east2: [539, floor, -360, 2, 0],
   east3: [539, floor, -400, 2, 0],
-  westLow: [477, 1, -274, 2, 0],
-  westHigh: [477, floor - 4, -314, 1, 0],
-  eastLow: [553, 1, -274, 2, 0],
-  eastHigh: [553, floor - 4, -314, 1, 0],
-  under1: [491, 19, -306, 0, 3],
-  under2: [539, 19, -306, 0, 3],
+  westLow: [477, 1, stairs.foot, 1.6, 0],
+  westHigh: [477, floor, stairs.top + 1, 1.6, 0],
+  eastLow: [553, 1, stairs.foot, 1.6, 0],
+  eastHigh: [553, floor, stairs.top + 1, 1.6, 0],
 } satisfies Record<string, Node>);
-chain('foot', 'top', 'bridge', 'turn', 'hall', 'climb', 'tickets', 'west1');
+chain('foot', 'top', 'bridge', 'span1', 'span2', 'turn');
+chain('turn', 'span3', 'hall', 'climb', 'tickets', 'west1');
 chain('west1', 'west2', 'west3');
 chain('east1', 'east2', 'east3');
+// Each platform has its own stairs, on its own side of EDSA. Whoever comes from
+// the south gets off on the right and leaves on the right.
 chain('n477', 'westLow', 'westHigh', 'west1');
+chain('tickets', 'westHigh');
+chain('turn', 'mallGate');
 chain('n553', 'eastLow', 'eastHigh', 'east1');
-chain('west1', 'under1', 'under2', 'east1');
 
 // The food market on the side street
 Object.assign(nodes, {
@@ -172,11 +187,14 @@ Object.assign(nodes, {
   v0: [614, 1, -272, 2, 0],
   v1: [614, 0.8, -302, 2, 0],
   v2: [614, 0.8, -374, 2, 0],
-  a0: [671, 1, -164, 3, 0],
+  a0: [671, 1, -164, 2, 0],
   a1: [671, 0.8, -118, 2, 0],
   a2: [671, 0.8, -78, 2, 0],
-  a3: [671, 0.8, -23, 2, 0],
-  a4: [671, 0.8, 34, 2, 0],
+  a3: [671, 0.8, -61, 2, 0],
+  a4: [671, 0.8, -23, 2, 0],
+  a5: [671, 0.8, 15, 2, 0],
+  a6: [671, 0.8, 34, 2, 0],
+  a7: [671, 0.8, 53, 2, 0],
   court: [652, 0.9, -64, 2, 2],
   b0: [648, 0.8, -22, 0, 1.5],
   b1: [628, 0.8, -8, 2, 2],
@@ -184,9 +202,9 @@ Object.assign(nodes, {
   e2: [586, 1, -40, 2, 0],
 } satisfies Record<string, Node>);
 chain('n608', 'v0', 'v1', 'v2');
-chain('s671', 'a0', 'a1', 'a2', 'a3', 'a4');
+chain('s671', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7');
 chain('a2', 'court');
-chain('a3', 'b0', 'b1');
+chain('a4', 'b0', 'b1');
 chain('s586', 'e1', 'e2');
 
 // Every way in and out. Nobody appears anywhere else.
@@ -204,11 +222,12 @@ door('edge', 'edgePath', [290, 1.2, 96, 5, 0], 'w4');
 door('edge', 'edgePlaza', [322, 0.4, 96, 5, 0], 'q4');
 door('edge', 'edgeTerminal', [396, 0.4, 96, 4, 0], 'r3');
 door('edge', 'edgeRoad', [586, 1, 120, 3, 0], 'e2');
-door('edge', 'edgeAlley', [671, 0.8, 175, 2, 0], 'a4');
+door('edge', 'edgeAlley', [671, 0.8, 175, 2, 0], 'a7');
 for (const { x, z } of entrances)
   door('office', 'office' + x, [x, 1, z - 7, 2, 0], 'n' + x);
 door('mall', 'mallStreet', [mall.door, 1, -291, 3, 0], 'n388');
-door('mall', 'mallBridge', [392, deck, -288, 1, 0], 'turn');
+door('mall', 'mallBridge', [393, deck, -289, 1, 0], 'mallGate');
+chain('mallStreet', 'mallFoot', 'mallTop', 'mallBridge');
 door('home', 'flatsEast', [273, 0.5, -404, 0, 1], 'm2');
 door('home', 'flatsWest', [183, 0.5, -426, 0, 1], 'm3');
 nodes.drive1 = [626, 1, -309, 1, 0];
@@ -219,12 +238,12 @@ door('home', 'mansion1', [636, 1, -325], 'drive1');
 door('home', 'mansion2', [636, 1, -395], 'drive2');
 for (const [id, x, z, near] of [
   ['shanty1', 688, -118, 'a1'],
-  ['shanty2', 688, -61, 'a2'],
-  ['shanty3', 688, 15, 'a3'],
-  ['shanty4', 654, 34, 'a4'],
-  ['shanty5', 688, 53, 'a4'],
+  ['shanty2', 688, -61, 'a3'],
+  ['shanty3', 688, 15, 'a5'],
+  ['shanty4', 654, 34, 'a6'],
+  ['shanty5', 688, 53, 'a7'],
 ] as const)
-  door('home', id, [x, -3, z], near);
+  door('home', id, [x, 0.8, z], near);
 doors.push(
   { id: 'trainWest', kind: 'train', node: 'west2' },
   { id: 'trainEast', kind: 'train', node: 'east2' },
@@ -246,9 +265,9 @@ export const queues: Record<string, Spot[]> = {
     -412 + i * 4.2,
   ]),
   busAvenue: Array.from({ length: 24 }, (_, i) => [
-    busStops.avenue - 58 + ((i * 7) % 24) * 2.5,
+    busStops.avenue - 45 + ((i * 7) % 24) * 1.7,
     1,
-    -184 + (i % 3) * 2.4,
+    -183 + (i % 3) * 1.8,
   ]),
   busTerminal: Array.from({ length: 24 }, (_, i) => [
     449 - (i % 2) * 3.4,
@@ -298,9 +317,18 @@ const surveys = [survey(true), survey(false)];
 const near = index.get('crossNear')!;
 const opposite = index.get('crossFar')!;
 
-/** Nobody cuts across a road, so a straight line stays within one area. */
+/**
+ * Nobody cuts across a road or the tracks, so a straight line stays within one
+ * area.
+ */
 function area([x, y, z]: Spot | Node) {
+  if (y > railway.height - 3 && z < -280 && x > 470 && x < 560) {
+    const side = x < railway.sign ? 'west' : 'east';
+    // A glass wall divides the landing of the stairs from the platform.
+    return side + (x < 485 || x > 545 ? 'Landing' : 'Platform');
+  }
   if (y > 6) return 'high';
+  if (x > 436 && x < 458 && z > -126) return 'terminal';
   if (z <= -252) return x > 584 ? 'village' : 'offices';
   if (z < -186) return 'road';
   return x < 452 ? 'park' : x > 578 ? 'homes' : 'deck';
@@ -312,17 +340,70 @@ const areaOf = (spot: Spot) =>
   !place.some((one, i) => areas[i] === 'high' && gap(one, spot) < 30)
     ? area([spot[0], 1, spot[2]])
     : area(spot);
+const ground = ['road', 'park', 'offices', 'village', 'homes', 'deck'];
 /** People step onto the road from the curb. */
 const touches = (a: string, b: string) =>
-  a === b || (a !== 'high' && b !== 'high' && (a === 'road' || b === 'road'));
+  a === b ||
+  (a === 'road' && ground.includes(b)) ||
+  (b === 'road' && ground.includes(a));
+
+/** The walls of every house and tower, from above */
+let walls: (readonly [
+  left: number,
+  right: number,
+  back: number,
+  front: number,
+])[];
+function lookAround() {
+  const city = createList();
+  buildCity(city);
+  const found: typeof walls = [];
+  for (let i = 0; i < city.boxCount * boxSize; i += boxSize) {
+    const [x, y, z, long, tall, deep] = city.boxes.subarray(i, i + 6);
+    if (y < 3 && y + tall > 7 && long > 5 && deep > 5)
+      found.push([x - long / 2, x + long / 2, z - deep / 2, z + deep / 2]);
+  }
+  return found;
+}
+/** Whether someone can walk straight from one point to another */
+function isClear(from: Spot | Node, to: Spot | Node) {
+  if (from[1] > 6 || to[1] > 6) return true;
+  walls ??= lookAround();
+  const dx = to[0] - from[0];
+  const dz = to[2] - from[2];
+  return !walls.some(([left, right, back, front]) => {
+    // Whoever starts or ends inside uses the door.
+    let enter = 0;
+    let leave = 1;
+    for (const [at, by, low, high] of [
+      [from[0], dx, left - 0.6, right + 0.6],
+      [from[2], dz, back - 0.6, front + 0.6],
+    ]) {
+      if (Math.abs(by) < 1e-6) {
+        if (at < low || at > high) return false;
+        continue;
+      }
+      const [a, b] = [(low - at) / by, (high - at) / by];
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    }
+    return enter < leave;
+  });
+}
 
 function closest(spot: Spot) {
   const here = areaOf(spot);
-  return place
+  const near = place
     .map((one, i) => ({ i, long: gap(one, spot) }))
     .filter(({ i }) => touches(areas[i], here))
-    .sort((a, b) => a.long - b.long)
+    .sort((a, b) => a.long - b.long);
+  // At a door or a corner, the way goes on from there.
+  if (near[0].long < 0.5) return near.slice(0, 1);
+  const clear = near
+    .slice(0, 12)
+    .filter(({ i }) => isClear(spot, place[i]))
     .slice(0, 4);
+  return clear.length ? clear : near.slice(0, 2);
 }
 
 /**
@@ -336,7 +417,12 @@ export function findWay(
   crossingOpen = true,
 ): Step[] {
   const last: Step = { x: to[0], y: to[1], z: to[2] };
-  if (touches(areaOf(from), areaOf(to)) && gap(from, to) < 55) return [last];
+  if (
+    touches(areaOf(from), areaOf(to)) &&
+    gap(from, to) < 55 &&
+    isClear(from, to)
+  )
+    return [last];
   const { far, next } = surveys[crossingOpen ? 0 : 1];
   let best = Infinity;
   let start = -1;

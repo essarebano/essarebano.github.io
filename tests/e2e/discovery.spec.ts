@@ -25,9 +25,9 @@ async function open(page: Page) {
 async function discover(page: Page) {
   await button(page, 'Browse projects').click();
   await button(page, 'Show hidden files').click();
-  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toHaveCount(0);
   await button(page, 'Read .postcard').click();
-  await button(page, 'Open Dedenne').click();
+  await button(page, 'Open Hammy').click();
 }
 // Most checks count sounds from a silent start.
 async function silence(page: Page) {
@@ -77,7 +77,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
   await open(page);
   const html = page.locator('html');
   await expect(page.locator('body')).not.toContainText(
-    /Dedenne|chirp|friendship/,
+    /Hammy|squeak|friendship/,
   );
   await run(page, 'What is this built with?');
   await expect(last(page)).toContainText('React');
@@ -87,7 +87,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
   await expect(last(page)).toContainText('Command not found');
   await run(page, 'cat /portfolio/Projects/.reply');
   await expect(last(page)).toContainText('Couldn’t find');
-  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toHaveCount(0);
   await discover(page);
   await run(page, 'Can I change your voice?');
   await expect(button(page, 'Yes, please')).toBeVisible();
@@ -101,7 +101,7 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
       ),
     )
     .not.toContain('voice');
-  // Turning sound on answers with a chirp.
+  // Turning sound on answers with a squeak.
   await button(page, 'Turn sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
   await run(page, 'How are you feeling?');
@@ -110,15 +110,15 @@ test('opens silently inside PortfolioOS and keeps discovery, activation and soun
   await input(page).fill('draft');
   await expect(html).toHaveAttribute('data-stops', String(stops + 1));
   await expect(input(page)).toHaveValue('draft');
-  await button(page, 'Close Dedenne').click();
+  await button(page, 'Close Hammy').click();
   await run(page, 'hello');
   await expect(last(page)).toContainText('explore projects');
   await open(page);
-  await expect(button(page, 'Open Dedenne')).toBeVisible();
+  await expect(button(page, 'Open Hammy')).toBeVisible();
   await expect(html).not.toHaveAttribute('data-contexts', /./);
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Forget discovery').click();
-  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toHaveCount(0);
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
 });
 
@@ -136,9 +136,9 @@ test('case-sensitive navigation, protected unlock and persistent friendship', as
   await expect(last(page)).toContainText('.postcard');
   await run(page, 'cat .Postcard');
   await expect(last(page)).toContainText('Couldn’t find');
-  await expect(button(page, 'Open Dedenne')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toHaveCount(0);
   await run(page, 'cat .postcard');
-  await button(page, 'Open Dedenne').click();
+  await button(page, 'Open Hammy').click();
   for (const question of [
     'How are you?',
     'How are you?',
@@ -158,14 +158,14 @@ test('case-sensitive navigation, protected unlock and persistent friendship', as
     'What is rain?',
   ])
     await run(page, question);
-  await button(page, 'Pet Dedenne').click();
+  await button(page, 'Pet Hammy').click();
   await expect(last(page)).toContainText('right behind my ears');
-  await expect(page.locator('.dedenne')).toHaveAttribute('data-mood', 'cozy');
+  await expect(page.locator('.hamster')).toHaveAttribute('data-mood', 'cozy');
   await button(page, 'Revisit Projects').click();
   await button(page, 'What’s wrong?').click();
   await expect(last(page)).toContainText('wrote back');
   await page.reload();
-  await button(page, 'Open Dedenne').click();
+  await button(page, 'Open Hammy').click();
   await button(page, 'Another hint?').click();
   await expect(last(page)).toContainText('dot');
   await button(page, 'Reveal files').click();
@@ -204,7 +204,7 @@ test('forgetting in another tab invalidates pending discoveries', async ({
 }) => {
   await open(page);
   await run(page, 'cat /portfolio/Projects/.postcard');
-  const companion = button(page, 'Open Dedenne');
+  const companion = button(page, 'Open Hammy');
   await expect(companion).toBeVisible();
   await holdNextRead(page);
   await run(page, 'cat /portfolio/Projects/.postcard');
@@ -241,8 +241,8 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
   );
   await open(page);
   // The greeting is voiced from the opening tap.
-  await button(page, 'Open Dedenne').click();
-  await expect(button(page, 'Mute Dedenne')).toBeVisible();
+  await button(page, 'Open Hammy').click();
+  await expect(button(page, 'Mute Hammy')).toBeVisible();
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-starts', '1');
   await minimizeButton(page, 'Terminal').click();
@@ -257,9 +257,9 @@ test('muting, minimizing and delayed listings cannot leave audio behind', async 
     page.getByRole('log', { includeHidden: true }).locator('.output').last(),
   ).toContainText('PortfolioOS.txt');
   await button(page, 'Terminal').click();
-  await expect(page.getByText('Deh-neh? A clue in Projects.')).toBeVisible();
+  await expect(page.getByText('Squeak? A clue in Projects.')).toBeVisible();
   await expect(html).toHaveAttribute('data-voice-workers', '1');
-  await button(page, 'Mute Dedenne').click();
+  await button(page, 'Mute Hammy').click();
   await expect(html).toHaveAttribute('data-starts', '1');
 });
 
@@ -315,6 +315,50 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await expect(last(page)).toContainText('Storybook for documentation.');
 });
 
+test('Hammy is heard again after the device sleeps', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      asleep = false;
+      constructor() {
+        super();
+        Object.assign(window, {
+          sleep: async () => {
+            const hide = (hidden: boolean) => {
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value: hidden,
+              });
+              document.dispatchEvent(new Event('visibilitychange'));
+            };
+            hide(true);
+            this.asleep = true;
+            await super.suspend();
+            hide(false);
+          },
+        });
+      }
+      // WebKit can call a context running although it stays silent.
+      get state(): AudioContextState {
+        return this.asleep ? 'running' : super.state;
+      }
+      resume() {
+        return this.asleep ? Promise.resolve() : super.resume();
+      }
+    };
+  });
+  await open(page);
+  const peak = await outputMeter(page);
+  await discover(page);
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.evaluate(() =>
+    (window as unknown as { sleep(): Promise<void> }).sleep(),
+  );
+  await expect.poll(peak).toBeLessThan(0.0001);
+  await run(page, 'Tell me a joke');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
 test('a stalled audio device restores the full reply and permits another attempt', async ({
   page,
 }) => {
@@ -339,7 +383,7 @@ test('a stalled audio device restores the full reply and permits another attempt
   await expect.poll(peak).toBeGreaterThan(0.001);
 });
 
-test('opening Dedenne is audible, survives silent mode and remembers a mute', async ({
+test('opening Hammy is audible, survives silent mode and remembers a mute', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -361,11 +405,11 @@ test('opening Dedenne is audible, survives silent mode and remembers a mute', as
   await discover(page);
   await expect.poll(peak).toBeGreaterThan(0.001);
   expect(await session()).toBe('playback');
-  await button(page, 'Mute Dedenne').click();
+  await button(page, 'Mute Hammy').click();
   expect(await session()).toBe('auto');
   await open(page);
-  // Calling Dedenne by name works once the postcard has been found.
-  await run(page, 'dedenne');
+  // Calling Hammy by name works once the postcard has been found.
+  await run(page, 'hammy');
   await expect(last(page)).toContainText('Hello again');
   await expect(button(page, 'Turn sound on')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /./);
@@ -373,13 +417,13 @@ test('opening Dedenne is audible, survives silent mode and remembers a mute', as
   await expect(last(page)).toContainText('delighted');
 });
 
-test('Dedenne answers to its name, keeps the visitor’s and never leaves a dead end', async ({
+test('Hammy answers to his name, keeps the visitor’s and never leaves a dead end', async ({
   page,
 }) => {
   await silence(page);
   await open(page);
   await discover(page);
-  await run(page, 'Dedenne!');
+  await run(page, 'Hammy!');
   await expect(last(page)).toContainText('listening');
   await run(page, 'call me Sam');
   await run(page, 'what’s my name?');
@@ -396,16 +440,14 @@ test('Dedenne answers to its name, keeps the visitor’s and never leaves a dead
   await expect(last(page)).toContainText('unit tests');
 });
 
-test('Dedenne plays rock paper scissors in its own drawing', async ({
-  page,
-}) => {
+test('Hammy plays rock paper scissors in his own drawing', async ({ page }) => {
   await silence(page);
   await page.addInitScript(() => (Math.random = () => 0));
   await open(page);
   await discover(page);
-  await button(page, 'Close Dedenne').click();
+  await button(page, 'Close Hammy').click();
   await run(page, 'play');
-  await button(page, 'Play with Dedenne').click();
+  await button(page, 'Play with Hammy').click();
   await expect(last(page)).toContainText('Hello again');
   await button(page, 'Rock paper scissors').click();
   const panel = page.getByRole('region', { name: 'Terminal companion' });
@@ -414,31 +456,31 @@ test('Dedenne plays rock paper scissors in its own drawing', async ({
   await expect(last(page)).toContainText(
     'scissors! I picked rock. Your point.',
   );
-  // One Dedenne plays, so the transcript holds words only.
+  // One Hammy plays, so the transcript holds words only.
   await expect(last(page).locator('.hands')).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await button(page, 'Scissors').click();
   // Neither the words nor the mood give the throw away early.
-  await expect(last(page).locator('strong')).toHaveText(/^Dedenne\s*$/);
+  await expect(last(page).locator('strong')).toHaveText(/^Hammy\s*$/);
   await expect(last(page).locator('strong')).toContainText('delighted');
   await expect(last(page)).toContainText('You 1, me 1.');
   await run(page, 'projects');
   await expect(panel.locator('.hands')).toHaveCount(0);
-  await expect(panel.locator('.dedenne')).toBeVisible();
+  await expect(panel.locator('.hamster')).toBeVisible();
 });
 
-test('Dedenne has a moving face that follows the mood, the prompt and a pause', async ({
+test('Hammy has a moving face that follows the mood, the prompt and a pause', async ({
   page,
 }) => {
   await silence(page);
   await open(page);
   await discover(page);
   const panel = page.getByRole('region', { name: 'Terminal companion' });
-  const face = panel.locator('.dedenne');
+  const face = panel.locator('.hamster');
   await expect(face).toHaveAttribute('aria-hidden', 'true');
   // Reduced motion shows one telling moment of the mood.
-  await expect(button(page, 'Pause Dedenne')).toHaveCount(0);
+  await expect(button(page, 'Pause Hammy')).toHaveCount(0);
   await run(page, 'I am sad today');
   await expect(face).toHaveAttribute('data-mood', 'cozy');
   const still = await face.innerHTML();
@@ -450,7 +492,7 @@ test('Dedenne has a moving face that follows the mood, the prompt and a pause', 
   await expect(face).toHaveAttribute('data-mood', 'delighted');
   const moving = await face.innerHTML();
   await expect.poll(() => face.innerHTML()).not.toBe(moving);
-  await button(page, 'Pause Dedenne').click();
+  await button(page, 'Pause Hammy').click();
   const paused = await face.innerHTML();
   await page.waitForTimeout(400);
   expect(await face.innerHTML()).toBe(paused);
@@ -537,21 +579,21 @@ const questions: [string, readonly [string, string]][] = [
   ['do you have references', unpublished],
 ];
 
-async function openDedenne(page: Page) {
+async function openHammy(page: Page) {
   await run(page, 'cat /portfolio/Projects/.postcard');
-  await button(page, 'Open Dedenne').click();
+  await button(page, 'Open Hammy').click();
 }
 
 for (const entry of ['standalone', 'desktop'])
-  for (const dedenne of ['closed', 'open'])
-    test(`recruiter phrases get an answer with a working link, ${entry} with Dedenne ${dedenne}`, async ({
+  for (const hammy of ['closed', 'open'])
+    test(`recruiter phrases get an answer with a working link, ${entry} with Hammy ${hammy}`, async ({
       page,
     }) => {
       test.slow();
       await silence(page);
       if (entry === 'desktop') await open(page);
       else await page.goto('/terminal.html');
-      if (dedenne === 'open') await openDedenne(page);
+      if (hammy === 'open') await openHammy(page);
       const terminal = page.locator('.terminal');
       for (const [question, [answer, href]] of questions) {
         await run(page, 'clear');
@@ -583,13 +625,13 @@ const misses = [
   'help me please now ok | cat',
 ];
 
-for (const dedenne of ['closed', 'open'])
-  test(`every miss offers two next steps, with Dedenne ${dedenne}`, async ({
+for (const hammy of ['closed', 'open'])
+  test(`every miss offers two next steps, with Hammy ${hammy}`, async ({
     page,
   }) => {
     await silence(page);
     await page.goto('/terminal.html');
-    if (dedenne === 'open') await openDedenne(page);
+    if (hammy === 'open') await openHammy(page);
     const choices = page.locator(
       '.terminal > .terminal-choices button:visible',
     );
@@ -613,7 +655,7 @@ for (const dedenne of ['closed', 'open'])
       await expect(button(page, 'See all commands'), miss).toBeVisible();
       await expect(last(page), miss).not.toContainText(contact[0]);
     }
-    if (dedenne === 'open') {
+    if (hammy === 'open') {
       await run(page, 'do you like react');
       await button(page, 'No thanks').click();
       await expect(button(page, 'See all commands')).toBeVisible();
@@ -627,20 +669,20 @@ for (const dedenne of ['closed', 'open'])
     await expect(last(page)).toContainText('List available commands');
   });
 
-test('exit closes Dedenne, and its buttons say what they do', async ({
+test('exit closes Hammy, and its buttons say what they do', async ({
   page,
 }) => {
   await silence(page);
   await page.goto('/terminal.html');
-  await openDedenne(page);
+  await openHammy(page);
   const panel = page.getByRole('region', { name: 'Terminal companion' });
-  await expect(button(page, 'Close Dedenne')).toBeVisible();
+  await expect(button(page, 'Close Hammy')).toBeVisible();
   await button(page, 'Turn sound on').click();
-  await expect(button(page, 'Mute Dedenne')).toBeVisible();
+  await expect(button(page, 'Mute Hammy')).toBeVisible();
   await run(page, 'exit');
   await expect(last(page)).toContainText('back at the prompt');
-  await expect(panel.locator('.dedenne')).toHaveCount(0);
-  await expect(button(page, 'Open Dedenne')).toBeVisible();
+  await expect(panel.locator('.hamster')).toHaveCount(0);
+  await expect(button(page, 'Open Hammy')).toBeVisible();
 });
 
 test('the live log reads each reply once, typed or thrown', async ({
@@ -687,7 +729,7 @@ test('the live log reads each reply once, typed or thrown', async ({
   await expect(last(page).locator('.sr-only')).toHaveCount(0);
   expect(await times('I picked')).toBe(1);
 
-  await openDedenne(page);
+  await openHammy(page);
   await run(page, 'how are you?');
   const reply = last(page).locator('.from-companion > span').last();
   await expect(reply.locator('[aria-hidden]')).toHaveCount(0);
@@ -723,7 +765,7 @@ test('the drawings stop while the desktop window is minimized', async ({
   });
   await open(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await openDedenne(page);
+  await openHammy(page);
   const frames = () => page.locator('html').getAttribute('data-frames');
   const before = await frames();
   await expect.poll(frames).not.toBe(before);
@@ -738,16 +780,16 @@ for (const [name, viewport] of Object.entries({
   portrait: { width: 390, height: 664 },
   landscape: { width: 844, height: 390 },
 }))
-  test(`a phone in ${name} keeps Dedenne’s reply beside the prompt`, async ({
+  test(`a phone in ${name} keeps Hammy’s reply beside the prompt`, async ({
     page,
   }) => {
     await silence(page);
     await page.setViewportSize(viewport);
     await page.goto('/terminal.html');
     await run(page, 'cat /portfolio/Projects/.postcard');
-    await button(page, 'Open Dedenne').click();
+    await button(page, 'Open Hammy').click();
     await run(page, 'how are you?');
-    await expect(last(page).getByText('Dedenne ·')).toBeInViewport();
+    await expect(last(page).getByText('Hammy ·')).toBeInViewport();
     await expect(input(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.dedenne')).toBeInViewport();
+    await expect(page.locator('.hamster')).toBeInViewport();
   });

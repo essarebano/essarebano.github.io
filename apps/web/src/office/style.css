@@ -403,7 +403,7 @@ footer button {
   height: 8px;
   background: currentColor;
 }
-#lamp,
+#barLight,
 #motion {
   border-top: 2px dashed var(--brand-shade);
 }
@@ -500,8 +500,9 @@ body:is([data-time='morning'], [data-time='day'])
   max-height: 24vh;
   object-fit: cover;
 }
-/* The TV up close, for playing the race. */
-#race {
+/* The TV up close, for playing the race, and the open cabinet. */
+#race,
+#collection {
   position: fixed;
   z-index: 3;
   inset: 0;
@@ -546,20 +547,66 @@ body:is([data-time='morning'], [data-time='day'])
   background: var(--plum);
   border: var(--border);
 }
-#race canvas + p + .race-bar button {
+#race canvas + p + .race-bar button,
+#collection .exhibit + .race-bar button {
   flex: 1;
 }
 .race-bar [data-race='start'] {
   background: var(--brand);
   color: var(--brand-ink);
 }
-#race button:focus-visible {
+#race button:focus-visible,
+#collection button:focus-visible {
   outline-offset: 2px;
 }
 @media (max-height: 420px) {
   #race p {
     margin: 4px 0;
   }
+}
+/* The open cabinet. */
+#collection {
+  width: min(430px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+#collection .tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+#collection .tabs button {
+  min-height: 44px;
+  background: var(--plum);
+  border: var(--border);
+}
+#collection .tabs button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.exhibit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.exhibit canvas {
+  flex: none;
+  /* Whole multiples of 72 by 96 keep the pixels even. */
+  width: 144px;
+  height: 192px;
+  image-rendering: pixelated;
+  border: var(--border);
+}
+.exhibit strong {
+  display: block;
+  font: var(--lettering-m);
+  color: var(--brand);
+}
+.exhibit p {
+  margin: 10px 0 0;
+  font: var(--type-m) / 1.4 var(--font-text);
 }
 @media (max-width: 760px), (max-height: 560px) {
   header,
@@ -643,6 +690,16 @@ body:is([data-time='morning'], [data-time='day'])
 @media (max-width: 370px) {
   .hint i {
     display: none;
+  }
+}
+/* The 2D room folds shut and open again when it shows its other side. */
+#scene canvas.flip {
+  animation: flip 0.34s ease-in-out;
+}
+@keyframes flip {
+  from {
+    transform: scaleX(0.72);
+    opacity: 0;
   }
 }
 #scene canvas {
@@ -912,7 +969,7 @@ body.reduce-motion #sky::after {
   }
 }
 
-/* Seven options do not fit in one column on a landscape phone. */
+/* Eight options do not fit in one column on a landscape phone. */
 @media (max-height: 420px) and (min-width: 480px) {
   #lighting:not([hidden]) {
     display: grid;

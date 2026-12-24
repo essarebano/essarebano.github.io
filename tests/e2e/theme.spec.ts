@@ -361,7 +361,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
     await expect(page.getByText('Desktop reset.')).toHaveCount(0);
     await expect(page.getByLabel('Theme')).toHaveValue('auto');
     await expect(page.getByLabel('Style')).toHaveValue('3d');
-    await expect(page.getByLabel('Reduce motion')).not.toBeChecked();
+    await expect(page.getByLabel('Motion')).toHaveValue('system');
     expect(
       (await page
         .getByRole('region', { name: 'Settings window' })
@@ -460,11 +460,12 @@ test('two tabs keep each other’s choices', async ({ page, context }) => {
       localStorage.getItem(key)!.replace('dark', 'light'),
     );
   });
-  await page.getByLabel('Reduce motion').check();
+  await page.getByLabel('Motion').selectOption('reduce');
   expect(await saved()).toEqual({
     theme: 'light',
     layout: 'tiled',
     reduceMotion: true,
+    animate: false,
   });
 
   // A position saved by the other tab is used the next time the app opens.

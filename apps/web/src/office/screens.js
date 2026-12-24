@@ -1,4 +1,5 @@
 import { display, line, rect, poly, face, oval, gradient, ink } from './pixel';
+import { deskWork } from './hamster/routine';
 
 export const monitor = { x: 132, y: 130, w: 72, h: 40 };
 export const portrait = { x: 199, y: 113, w: 36, h: 68 };
@@ -237,11 +238,11 @@ function meeting(laptop, t) {
 
 function teamChat(laptop, t) {
   rect(0, 0, 36, 68, '#fff5f0');
-  rect(0, 0, 36, 5, '#441b4f');
-  rect(0, 5, 10, 63, '#592363');
+  rect(0, 0, 36, 5, '#1c3a52');
+  rect(0, 5, 10, 63, '#24526b');
   rect(2, 7, 6, 4, white);
   rect(0, laptop ? 20 : 16, 10, 4, '#20a69e');
-  for (let i = 0; i < 8; i++) rect(2, 13 + i * 4, i % 2 ? 6 : 4, 1, '#edb7dc');
+  for (let i = 0; i < 8; i++) rect(2, 13 + i * 4, i % 2 ? 6 : 4, 1, '#b9dbe0');
   rect(12, 7, 11, 2, '#403351');
   rect(10, 11, 26, 1, '#ccb7d0');
   const colors = [red, '#34a798', '#a1599e', '#338ade'];
@@ -331,15 +332,67 @@ function article(laptop, t) {
   rect(34, 6 + scroll * 2, 1, 15, '#cd847d');
   titlebar(36, laptop);
 }
+// Hammy's own work: an editor that fills as he types beside his ticket board.
+function tickets({ keys, typing, pointer }) {
+  rect(0, 0, 72, 40, '#151b38');
+  titlebar(72, false);
+  rect(0, 4, 4, 36, '#2f3454');
+  const perLine = 9;
+  const line = Math.floor(keys / perLine);
+  const scroll = Math.max(0, line - 10);
+  const palette = [lilac, blue, mint, amber];
+  for (let i = scroll; i <= line; i++) {
+    const v = 7 + (i - scroll) * 3;
+    rect(1, v, 2, 1, '#748098');
+    let u = 6 + [0, 2, 4, 4, 2, 0][i % 6];
+    let left = i === line ? keys % perLine : perLine;
+    for (let word = 0; left > 0; word++) {
+      const size = Math.min(left, 2 + ((i * 5 + word * 3) % 3));
+      rect(u, v, size * 2, 1, palette[(i + word) % 4]);
+      u += size * 2 + 2;
+      left -= size;
+    }
+    if (i === line && (!typing || keys % 2)) rect(u, v - 1, 1, 3, white);
+  }
+  rect(34, 4, 38, 36, '#fff1da');
+  ['#e8666a', amber, '#46bfa9'].forEach((color, column) => {
+    const x = 36 + column * 12;
+    rect(x, 6, 10, 2, color);
+    // Every burst of typing moves one more ticket to the done column.
+    const done = Math.min(3, Math.floor(keys / 28));
+    const cards = [3 - done, 1, 1 + done][column];
+    for (let i = 0; i < cards; i++) {
+      rect(x, 10 + i * 7, 10, 6, white);
+      rect(x, 10 + i * 7, 1, 6, color);
+      rect(x + 2, 11 + i * 7, 7, 1, '#806079');
+      rect(x + 2, 13 + i * 7, 4 + ((i + column) % 3), 1, '#c7b2ad');
+    }
+  });
+  const u = 4 + Math.round(pointer[0] * 60),
+    v = 6 + Math.round(pointer[1] * 28);
+  poly(
+    [
+      [u, v],
+      [u + 1, v + 5],
+      [u + 2, v + 3],
+      [u + 4, v + 3],
+    ],
+    white,
+    ink,
+  );
+}
 export const programs = {
   work: [website, editor],
   meeting: [meeting, teamChat],
   evening: [video, article],
 };
+export function mainProgram(state, t) {
+  const work = state.work && deskWork(state, performance.now());
+  if (work) tickets(work);
+  else programs[activity(state.time)][0](state.laptop, t);
+}
 export function mainScreen(state, t) {
-  frame(monitor, state.sleeping, true, () =>
-    programs[activity(state.time)][0](state.laptop, t),
-  );
+  frame(monitor, state.sleeping, true, () => mainProgram(state, t));
 }
 export function sideScreen(state, t) {
   frame(portrait, state.sleeping, state.portraitOn, () =>

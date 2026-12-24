@@ -1,13 +1,18 @@
-// The artwork spans 510 by 418 units, with a little air on each side. A phone
-// held upright fills over half its height and runs off both sides instead.
-export function frameRoom(width, height) {
+// Show the whole room with a little air on each side. A phone held upright fills
+// over half its height and runs off both sides instead. A scene can settle for a
+// height nearby that suits its pixels.
+export function frameRoom(width, height, room, settle = (tall) => tall) {
   const pad = height > 640 ? 112 : 60;
-  const tall = Math.max(
-    (418 * height) / (height - pad),
-    Math.min((510 * height) / width, 746),
+  const tall = settle(
+    Math.max(
+      (room.h * height) / (height - pad),
+      Math.min((room.w * height) / width, room.h / 0.545),
+    ),
   );
   const wide = (tall * width) / height;
-  return { tall, wide, spare: Math.max(0, 510 - wide) / 2 };
+  // A sliver off the empty corners is not worth sliding for.
+  const spare = (room.w - wide) / 2;
+  return { tall, wide, spare: spare < 24 ? 0 : spare };
 }
 
 const within = (v, limit) => Math.max(-limit, Math.min(v, limit));
@@ -29,11 +34,21 @@ export function slideToward({ left, right }, width, shift, { wide, spare }) {
   return within(shift + (over * wide) / width, spare);
 }
 
+// A button moves the room the way it turns: first to the edge of a cropped view,
+// then round, where the same corner of the room is at the other edge.
+export function slideToEdge(shift, direction, { spare }) {
+  const edge = -direction * spare;
+  return !spare || Math.abs(shift - edge) < 1
+    ? { turns: true, shift: -edge }
+    : { turns: false, shift: edge };
+}
+
 // Look around by dragging from anywhere, including on top of an object.
 // Short presses stay taps. A finger wobbles more than a mouse.
 export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
   let drag,
-    swiped = false;
+    swiped = false,
+    resting;
   const on = (type, listener) =>
     canvas.addEventListener(type, listener, { signal });
   on('pointerdown', (e) => {
@@ -54,11 +69,17 @@ export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
       turn(drag.from, dx / canvas.clientWidth, dy / canvas.clientHeight);
       canvas.style.cursor = 'grabbing';
       e.stopImmediatePropagation();
-    } else if (e.pointerType === 'mouse')
+    } else if (e.pointerType === 'mouse') {
       hover(
         e.clientX / canvas.clientWidth - 0.5,
         0.5 - e.clientY / canvas.clientHeight,
       );
+      // Settle back onto the pixel grid once the mouse stops.
+      clearTimeout(resting);
+      resting = setTimeout(() => {
+        if (!drag && !signal.aborted) hover(0, 0);
+      }, 1200);
+    }
   });
   function release(e) {
     if (drag?.id !== e.pointerId) return;
@@ -80,12 +101,18 @@ export function dragToLook(canvas, signal, { locked, grab, turn, hover }) {
 
 // Measure the scene instead of the window. Pinch zoom changes innerWidth on iPad.
 export function watchSize(parent, signal, resize) {
-  let width, height;
+  let width, height, density;
   function measure() {
     // A hidden scene has no size. It is measured again when it returns.
     const w = parent.clientWidth || (width ? 0 : innerWidth);
     const h = parent.clientHeight || (height ? 0 : innerHeight);
-    if (!w || !h || (w === width && h === height)) return;
+    if (
+      !w ||
+      !h ||
+      (w === width && h === height && density === devicePixelRatio)
+    )
+      return;
+    density = devicePixelRatio;
     width = w;
     height = h;
     resize(w, h);
@@ -93,6 +120,8 @@ export function watchSize(parent, signal, resize) {
   measure();
   const observer = new ResizeObserver(measure);
   observer.observe(parent);
+  // Moving to a screen of another density keeps the size but changes the pixels.
+  addEventListener('resize', measure, { signal });
   signal.addEventListener('abort', () => observer.disconnect());
 }
 

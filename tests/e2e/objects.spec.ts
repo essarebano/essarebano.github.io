@@ -143,7 +143,7 @@ for (const view of views) {
     await page.clock.install({ time: morning });
     await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
     await open(page, view);
-    const [x, y] = await spot(page, 'bag');
+    const [x, y] = await spot(page, 'lamp');
     // Only the artwork, away from the wall clock. Labels, the focus ring and markers are not evidence.
     await restyle(
       page,
@@ -172,7 +172,7 @@ for (const view of views) {
     expect(await frames()).toBe(before);
     await page.mouse.move(40, 450);
     expect((await picture()).equals(plain)).toBe(true);
-    await object(page, 'bag').focus();
+    await object(page, 'lamp').focus();
     expect((await picture()).equals(hovered)).toBe(true);
     await page.locator('#enter').focus();
     expect((await picture()).equals(plain)).toBe(true);
@@ -278,13 +278,16 @@ for (const view of views) {
     );
 
     const keys = await page
-      .locator('[data-object]')
+      .locator('[data-object]:not([hidden])')
       .evaluateAll((all) =>
         all.map((button) => (button as HTMLElement).dataset.object!),
       );
+    // These need the other side of the room.
+    const far = ['couch', 'cabinet', 'door', 'bag'];
+    const near = keys.filter((key) => !far.includes(key));
     const shown = async () => {
       const found: string[] = [];
-      for (const key of keys) {
+      for (const key of near) {
         const [x] = await spot(page, key);
         if (x >= 20 && x <= phone.width - 20) found.push(key);
       }
@@ -300,7 +303,7 @@ for (const view of views) {
       await page.waitForTimeout(150);
     };
     const reached = new Set(await shown());
-    expect(reached.size).toBeLessThan(keys.length);
+    expect(reached.size).toBeLessThan(near.length);
     await drag(300);
     for (const key of await shown()) reached.add(key);
     await page.mouse.click(...(await spot(page, 'laptop')));
@@ -310,29 +313,34 @@ for (const view of views) {
     for (const key of await shown()) reached.add(key);
     await page.mouse.click(...(await spot(page, 'clock')));
     await expect(note(page)).toHaveClass('clock');
-    expect([...reached].sort()).toEqual([...keys].sort());
+    expect([...reached].sort()).toEqual([...near].sort());
 
     // Keyboard focus brings an object at the other side into view.
-    for (const key of ['laptop', 'clock', 'music']) {
+    for (const key of ['laptop', 'clock', 'music', ...far, 'aircon']) {
       await object(page, key).focus();
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-facing',
+        far.includes(key) ? '2' : '0',
+      );
       await expect(object(page, key)).toBeInViewport({ ratio: 1 });
     }
   });
 
-  test(`buttons and keys look around and reset ${view} without a drag`, async ({
+  test(`buttons and keys turn ${view} round and reset it without a drag`, async ({
     page,
   }) => {
     await page.setViewportSize(sizes[1]);
     await open(page, view);
-    const at = async () => (await spot(page, 'board'))[0];
-    const rest = await at();
-    const moved = () => at().then((x) => Math.abs(x - rest));
+    const facing = (side: number) =>
+      expect(page.locator('body')).toHaveAttribute('data-facing', String(side));
     const press = (name: string) =>
       page.getByRole('button', { name, exact: true }).click();
+    // The flat room has two drawn sides.
+    const [toLeft, toRight] = view === '3d' ? [3, 1] : [2, 2];
     for (const [left, right, reset] of [
       [
-        () => press('Look left'),
-        () => press('Look right'),
+        () => press('Rotate left'),
+        () => press('Rotate right'),
         () => press('Reset view'),
       ],
       [
@@ -342,38 +350,39 @@ for (const view of views) {
       ],
     ]) {
       await left();
-      await expect.poll(moved).toBeGreaterThan(8);
-      const side = Math.sign((await at()) - rest);
+      await facing(toLeft);
       await reset();
-      await expect.poll(moved).toBeLessThan(1);
+      await facing(0);
       await right();
-      await expect.poll(moved).toBeGreaterThan(8);
-      expect(Math.sign((await at()) - rest)).toBe(-side);
+      await facing(toRight);
       await reset();
-      await expect.poll(moved).toBeLessThan(1);
+      await facing(0);
     }
-    // Another object's refresh does not undo the angle.
-    await press('Look left');
-    await expect.poll(moved).toBeGreaterThan(8);
-    await object(page, 'tv').press('Enter');
+    // Another object's refresh does not undo the turn.
+    await press('Rotate left');
+    await object(page, 'chair').press('Enter');
     await page.waitForTimeout(100);
-    expect(await moved()).toBeGreaterThan(8);
+    await facing(toLeft);
     await press('Reset view');
-    await expect.poll(moved).toBeLessThan(1);
-    // The race and the menu keep the same keys.
+    // The race, the cabinet and the menu keep the same keys.
     await object(page, 'ps4').press('Enter');
     await expect(page.locator('#race')).toBeVisible();
     await page.keyboard.press('ArrowLeft');
-    await page.waitForTimeout(100);
-    expect(await moved()).toBeLessThan(1);
+    await facing(0);
     await page.keyboard.press('Escape');
+    await object(page, 'cabinet').press('Enter');
+    await facing(2);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#collection')).toContainText('2 of 12');
+    await facing(2);
+    await page.keyboard.press('Escape');
+    await press('Reset view');
     await page.locator('#time').press('Enter');
     await page.keyboard.press('ArrowLeft');
-    await page.waitForTimeout(100);
-    expect(await moved()).toBeLessThan(1);
+    await facing(0);
     await page.keyboard.press('Escape');
     if (test.info().project.name === 'desktop')
-      await expect(page.getByText('← → look around')).toBeVisible();
+      await expect(page.getByText('← → rotate')).toBeVisible();
     for (const width of [320, 390, 750]) {
       await page.setViewportSize({ width, height: width === 750 ? 340 : 640 });
       const boxes = await Promise.all(
@@ -388,6 +397,30 @@ for (const view of views) {
         expect(overlap(box, boxes[4]), String(width)).toBe(false);
       }
     }
+  });
+
+  test(`a phone slides to the edge of ${view} before it turns`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await open(page, view);
+    const body = page.locator('body');
+    const at = async () => (await spot(page, 'laptop'))[0];
+    const rest = await at();
+    const right = page.getByRole('button', { name: 'Rotate right' });
+    await right.click();
+    await expect.poll(async () => (await at()) - rest).toBeGreaterThan(40);
+    await expect(body).toHaveAttribute('data-facing', '0');
+    await right.click();
+    await expect(body).toHaveAttribute(
+      'data-facing',
+      view === '3d' ? '1' : '2',
+    );
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect(body).toHaveAttribute('data-facing', '0');
+    await expect
+      .poll(async () => Math.abs((await at()) - rest))
+      .toBeLessThan(1);
   });
 }
 
@@ -464,6 +497,9 @@ test('two objects say which page they lead to and leave only through a link', as
     ['bag', 'Laptop bag · See Profile', 'Profile', '/about/', 'Essa Rebano'],
   ]) {
     await expect(object(page, key)).toHaveAccessibleName(label);
+    // Bring its side of the room round.
+    await object(page, key).focus();
+    await page.locator('#enter').focus();
     const at = await spot(page, key);
     if (test.info().project.name === 'touch') await page.touchscreen.tap(...at);
     else {
@@ -505,6 +541,7 @@ test('the bag closes with its note, so one press always shows Profile', async ({
     );
     await expect(link).toHaveCount(open ? 1 : 0);
   };
+  await bag.focus();
   const [x, y] = await spot(page, 'bag');
   const art = async () => {
     // An outline is drawn with the next frame.
@@ -531,7 +568,6 @@ test('the bag closes with its note, so one press always shows Profile', async ({
   };
   await restyle(page, '#tooltip { display: none !important }');
   await shows(false);
-  await bag.focus();
   await expect(bag).toBeFocused();
   const closed = await art();
   for (const dismiss of [
@@ -570,16 +606,18 @@ test('each object keeps one name in its label, message and accessible name', asy
   await page.clock.install({ time: morning });
   await open(page, '2d');
   const seen = new Set<string>();
-  for (const button of await page.locator('[data-object]').all()) {
+  // These start the computer or open a game or the cabinet, which have headings
+  // of their own. The lamps answer by turning on or off.
+  const own = ['computer', 'ps4', 'gamepad', 'cabinet', 'lights', 'lamp'];
+  const all = page.locator('[data-object]:not([hidden])');
+  for (const button of await all.all()) {
     const key = (await button.getAttribute('data-object'))!;
     await button.focus();
     const label = (await button.getAttribute('aria-label'))!;
     await expect(page.locator('#tooltip')).toHaveText(label);
     const name = label.split(' · ')[0];
     seen.add(name);
-    // These two start the computer or a game with its own heading. The lamp
-    // answers by turning on or off.
-    if (['computer', 'ps4', 'gamepad', 'lights'].includes(key)) continue;
+    if (own.includes(key)) continue;
     await button.press('Enter');
     const answer = (await note(page).isVisible())
       ? await note(page).getAttribute('aria-label')
@@ -591,7 +629,7 @@ test('each object keeps one name in its label, message and accessible name', asy
       await page.locator('[data-mode=auto]').dispatchEvent('click');
     await page.keyboard.press('Escape');
   }
-  expect(seen.size).toBe(21);
+  expect(seen.size).toBe(28);
 });
 
 test('room settings stay open through every time of day', async ({ page }) => {
@@ -645,10 +683,14 @@ test('notes stay open until they are dismissed', async ({ page }) => {
     await expect(object(page, key)).toBeFocused();
 
     await object(page, key).press('Enter');
-    // Looking around is not dismissing.
-    await page.getByRole('button', { name: 'Look left' }).click();
+    await page.getByRole('button', { name: 'Reset view' }).click();
     await expect(note(page)).toBeVisible();
     await page.mouse.click(20, 300);
+    await expect(note(page)).toBeHidden();
+
+    // A note goes away with its object.
+    await object(page, key).press('Enter');
+    await page.getByRole('button', { name: 'Rotate left' }).click();
     await expect(note(page)).toBeHidden();
     await page.getByRole('button', { name: 'Reset view' }).click();
   }

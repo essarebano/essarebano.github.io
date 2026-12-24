@@ -77,7 +77,7 @@ export function outlines(root) {
     show(name) {
       for (const line of shown) line.visible = false;
       shown = [];
-      const object = name && root.children.find((o) => o.name === name);
+      const object = name && root.getObjectByName(name);
       object?.traverse((o) => {
         if (o.isMesh && !o.material.transparent && !o.userData.shapeless)
           shown.push(o);

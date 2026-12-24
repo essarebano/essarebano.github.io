@@ -25,7 +25,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
   const saved = useRef(progress);
   const [enabled, setEnabled] = useState(false);
   const [temporary, setTemporary] = useState(false);
-  const [mood, setMood] = useState<Mood>('calm');
+  const [mood, setMood] = useState<Mood>('grumpy');
   const speech = useSpeech(active, reduced);
   const questions = useRef(new Set<string>());
   const turn = useRef(0);
@@ -78,7 +78,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
     }
     saveMuted(false);
     speech.enable();
-    // Answer the tap with a chirp so it is clear that sound works.
+    // Answer the tap with a squeak so it is clear that sound works.
     void speech.speak(id, '', mood, saved.current?.count ?? 0, true);
   }
   function open(id: number) {
@@ -178,7 +178,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
   /** Whether a line means something to the companion, without replying to it. */
   function knows(text: string) {
     const p = saved.current;
-    return Boolean(enabled && p && converse(text, p, 'calm', 0).known);
+    return Boolean(enabled && p && converse(text, p, 'grumpy', 0).known);
   }
   return {
     progress,

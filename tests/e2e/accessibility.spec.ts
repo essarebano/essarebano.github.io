@@ -279,7 +279,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('scans Terminal replies, Dedenne and every theme', async ({ page }) => {
+test('scans Terminal replies, Hammy and every theme', async ({ page }) => {
   test.slow();
   await prepare(page);
   await page.goto('/terminal.html');
@@ -312,9 +312,9 @@ test('scans Terminal replies, Dedenne and every theme', async ({ page }) => {
   }
   await eachTheme('terminal replies');
   await run(page, 'cat /portfolio/Projects/.postcard');
-  await page.getByRole('button', { name: 'Open Dedenne', exact: true }).click();
-  await expect(page.locator('.dedenne')).toBeVisible();
-  await eachTheme('terminal Dedenne');
+  await page.getByRole('button', { name: 'Open Hammy', exact: true }).click();
+  await expect(page.locator('.hamster')).toBeVisible();
+  await eachTheme('terminal Hammy');
 });
 
 test.describe('phone', () => {

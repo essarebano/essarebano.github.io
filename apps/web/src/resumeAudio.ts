@@ -18,7 +18,7 @@ export async function resumeAudio(audio: AudioContext) {
 }
 
 // iPad and iPhone silence web audio in silent mode unless the page declares
-// playback. Request it only for sound the visitor asked for, then release it.
+// playback. Request it when a sound starts and release it when sound is muted.
 const playing = new Set<string>();
 export function claimPlayback(owner: string, on: boolean) {
   if (on) playing.add(owner);

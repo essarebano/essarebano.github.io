@@ -47,6 +47,7 @@ import {
   readPreferences,
   readWallpaperOptions,
   readWallpaperView,
+  reducesMotion,
   subscribeToStorage,
   writeGeometry,
   writePreferences,
@@ -328,7 +329,9 @@ function Desktop() {
     subscribeToMotion,
     () => reducedMotion.matches,
   );
-  const reduceMotion = systemReduced || preferences.reduceMotion;
+  const reduceMotion = reducesMotion(preferences, systemReduced);
+  // Without this note, a still desktop looks broken.
+  const heldBySystem = reduceMotion && !preferences.reduceMotion;
   const [editor, setEditor] = useState<{ id: number; request: FileRequest }>();
   const editorSequence = useRef(0);
   const editorDirty = useRef(false);
@@ -410,7 +413,7 @@ function Desktop() {
     };
     const timer = window.setTimeout(finish, 650);
     function followMotion() {
-      if (reducedMotion.matches) finish();
+      if (reducesMotion(readPreferences(), reducedMotion.matches)) finish();
     }
     reducedMotion.addEventListener('change', followMotion);
     return () => {
@@ -773,13 +776,17 @@ function Desktop() {
       {
         group: 'Settings',
         label: 'Reduce motion',
-        note: preferences.reduceMotion
-          ? 'On'
-          : systemReduced
+        note: !reduceMotion
+          ? 'Off'
+          : heldBySystem
             ? 'On, set by your device'
-            : 'Off',
+            : 'On',
+        // Turning it off also overrides the device.
         run: () =>
-          changePreferences({ reduceMotion: !preferences.reduceMotion }),
+          changePreferences({
+            reduceMotion: !reduceMotion,
+            animate: reduceMotion && systemReduced,
+          }),
       },
       {
         group: 'Settings',
@@ -1068,6 +1075,7 @@ function Desktop() {
             case 'settings':
               content = (
                 <Settings
+                  systemReduced={systemReduced}
                   preferences={preferences}
                   reset={resetDesktop}
                   unsaved={() => editorDirty.current}
@@ -1125,6 +1133,9 @@ function Desktop() {
       </div>
       {(showSwitcher || warning || notice) && (
         <footer className="desk-status" onMouseDown={keepFocus}>
+          {showSwitcher && heldBySystem && !windows.length && (
+            <button onClick={() => launch('settings')}>Motion is off</button>
+          )}
           {showSwitcher && (
             <>
               <span data-empty={!windows.length || undefined}>

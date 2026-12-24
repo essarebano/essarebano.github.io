@@ -7,7 +7,7 @@ import {
   startGame,
   wantsGame,
 } from '../../apps/web/src/terminal/chat.ts';
-import { dedenne, duelPose } from '../../apps/web/src/terminal/dedenne-art.ts';
+import { hamster, duelPose } from '../../apps/web/src/terminal/hamster-art.ts';
 import {
   chant,
   hands,
@@ -110,19 +110,32 @@ test('hands stay fists until the reveal and fill the same grid', () => {
   assert.equal(ends.size, 9);
 });
 
-test('Dedenne hides its throw while counting and then shows its own art', () => {
+test('Hammy hides his throw while counting and then shows his own art', () => {
   const show = (mine, won, counting, t) =>
     text(
-      dedenne(duelPose({ yours: 'rock', mine, won }, counting, 'calm', t), t),
+      hamster(duelPose({ yours: 'rock', mine, won }, counting, 'grumpy', t), t),
     );
   const throws = ['rock', 'paper', 'scissors'];
   assert.equal(new Set(throws.map((m) => show(m, true, true, 190))).size, 1);
   assert.equal(new Set(throws.map((m) => show(m, true, false, 300))).size, 3);
-  // It cheers, pouts or throws sparks.
+  // He cheers, sulks or stamps.
   assert.equal(
     new Set([true, false, null].map((won) => show('rock', won, false, 1100)))
       .size,
     3,
   );
   assert.equal(chant.trim(), 'Rock… paper… scissors!');
+});
+
+test('Hammy’s throw fits inside his drawing', () => {
+  for (const mine of ['rock', 'paper', 'scissors'])
+    for (const won of [true, false, null])
+      for (let t = 450; t < 5000; t += 170) {
+        const face = duelPose({ yours: 'rock', mine, won }, false, 'grumpy', t);
+        for (const [first] of hamster(face, t))
+          assert.ok(
+            first.role !== 'pink' || first.text[0] === ' ',
+            `${mine} at ${t}`,
+          );
+      }
 });

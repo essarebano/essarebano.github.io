@@ -286,25 +286,25 @@ test('Terminal keeps its choices on a short screen with large text', async ({
   await expect(button(page, 'See all commands')).toBeVisible();
 });
 
-test('Dedenne can be muted and closed above a phone keyboard', async ({
+test('Hammy can be muted and closed above a phone keyboard', async ({
   page,
 }) => {
   await open(page, 'terminal', 375, 548);
   await command(page).fill('cat /portfolio/Projects/.postcard');
   await button(page, 'Run').tap();
-  await button(page, 'Open Dedenne').tap();
+  await button(page, 'Open Hammy').tap();
   const scene = page.locator('.companion-panel .scene');
   await expect(scene).toBeVisible();
   await command(page).tap();
   await keyboard(page, 290);
   await expect(scene).toBeHidden();
-  const mute = button(page, 'Mute Dedenne');
+  const mute = button(page, 'Mute Hammy');
   await expect(mute).toBeInViewport({ ratio: 1 });
   await expect(command(page)).toBeInViewport({ ratio: 1 });
   await mute.tap();
   await button(page, 'Turn sound on').waitFor();
-  await button(page, 'Close Dedenne').tap();
-  await expect(button(page, 'Close Dedenne')).toHaveCount(0);
+  await button(page, 'Close Hammy').tap();
+  await expect(button(page, 'Close Hammy')).toHaveCount(0);
 });
 
 for (const [width, height, insets] of [

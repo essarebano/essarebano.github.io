@@ -33,7 +33,8 @@ export const channelColor = {
 
 export function tvMode(time) {
   if (time === 'morning') return 'news';
-  if (time === 'day') return 'off';
+  // Hammy's afternoon show
+  if (time === 'day') return 'series';
   return 'game';
 }
 export const television = P(193, 70, 18);

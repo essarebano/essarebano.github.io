@@ -1,8 +1,20 @@
-import sheetURL from './dedenne/sheet.png';
+import sheetURL from './hamster/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
-import { W, H, start, glow, tint, rect, oval, glyph } from './pixel';
-import { shell, windowView, carpet, sunbeams } from './room';
+import {
+  P,
+  W,
+  H,
+  left,
+  start,
+  clip,
+  glow,
+  tint,
+  rect,
+  oval,
+  glyph,
+} from './pixel';
+import { shell, windowView, windowFrame, carpet, sunbeams } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
 import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
@@ -10,11 +22,12 @@ import {
   desk,
   mount,
   keyboard,
+  mouse,
   macMini,
   kvm,
   laptop,
-  lamp,
-  lampDust,
+  lightBar,
+  barDust,
   coffee,
   headphones,
   mug,
@@ -22,8 +35,16 @@ import {
   laptopBag,
 } from './desk';
 import { monitor, mainScreen, sideScreen } from './screens';
-import { chair, chairPose, seat } from './chair';
-import { plushAt, plushPose, spriteCell } from './dedenne/mood';
+import { chair, chairPose } from './chair';
+import {
+  anchor,
+  cell,
+  columns,
+  plushPose,
+  restYaw,
+  spriteCell,
+} from './hamster/mood';
+import { deskWork, hammyAt } from './hamster/routine';
 import { effects, marks } from './effects';
 import {
   dragToLook,
@@ -31,10 +52,17 @@ import {
   frameRoom,
   nearby,
   slideRoom,
+  slideToEdge,
   slideToward,
   watchSize,
 } from './view';
 import { traceSprite } from './trace';
+import * as lounge from './lounge';
+import { fanPose } from './cooling';
+import { across, fluff, places, swing, wallOf } from './layout';
+
+// The drawing with a little air around it
+const size = { w: W * 1.02, h: H - 8 };
 
 // The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
 export function createRoom(parent, state, view = '3d', onLost = () => {}) {
@@ -51,17 +79,25 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const disposal = new AbortController(),
     { signal } = disposal;
   const fallback = canvas.getContext('2d');
+  // The room at one pixel to a unit, before it is enlarged for the screen
+  const art = document.createElement('canvas');
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-250, 250, 213, -213, 1, 1500);
   const ray = new T.Raycaster();
   const layers = [];
   let seconds = 0;
+  // The desk side is 0 and the far side is 1. Each has its own layers.
+  let side = 0,
+    building = 0;
+  // Screens and lamps make their own light, so the time of day does not tint them.
+  const lit = new Set();
   // Pixel sprites sit on parallel planes. Z separates the walls, props and foreground.
   function layer(name, z, draw, whole = z >= 60) {
     const source = document.createElement('canvas');
     source.width = W;
     source.height = H;
     const ctx = source.getContext('2d', { willReadFrequently: true });
+    ctx.translate(left, 0);
     const map = new T.CanvasTexture(source);
     map.colorSpace = T.SRGBColorSpace;
     map.generateMipmaps = false;
@@ -72,21 +108,38 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     );
     plane.position.z = z;
     scene.add(plane);
-    const item = { name, plane, ctx, paint, left: 0, top: 0, art: null };
+    const item = {
+      name,
+      plane,
+      ctx,
+      paint,
+      side: building,
+      left: -left,
+      top: 0,
+      box: null,
+    };
     let cropped = false;
     function paint() {
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(-left, 0, W, H);
       start(ctx, 58 + z * 21);
       draw(ctx, state.reduceMotion ? 0 : seconds);
       const shade = {
         morning: '#ffc76616',
         day: '#38496a2c',
         sunset: '#e94e4711',
-        night: '#25164a47',
+        night: '#1a174a70',
       }[state.time];
-      if (z < 60 && ![4, 14, 22, 22.5, 24, 25].includes(z)) tint(shade);
-      if (!state.lights && z < 60 && ![4, 14, 24, 25].includes(z))
-        tint(state.time === 'night' ? '#23195391' : '#45265344');
+      if (z < 60 && !lit.has(item)) {
+        tint(shade);
+        // The room dims in two steps, one for each lamp.
+        const off = 2 - state.lights - state.lamp;
+        if (off)
+          tint(
+            state.time === 'night'
+              ? ['#23195349', '#23195391'][off - 1]
+              : ['#45265322', '#45265344'][off - 1],
+          );
+      }
       // Crop the plane to opaque artwork once, avoiding full-screen overdraw per prop.
       if (!cropped && !whole) {
         const rgba = ctx.getImageData(0, 0, W, H).data;
@@ -107,7 +160,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
           plane.visible = false;
           return;
         }
-        item.art = { left: l, top: t, right: r + 1, bottom: b + 1 };
+        item.box = {
+          left: l - left,
+          top: t,
+          right: r + 1 - left,
+          bottom: b + 1,
+        };
         // The chair's shadow is narrower if it is first drawn in the air.
         const pad = name === 'chair' ? 20 : 10;
         l = Math.max(l - pad, 0);
@@ -124,8 +182,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         source.width = w;
         source.height = h;
         ctx.putImageData(sprite, 0, 0);
-        ctx.translate(-l, -t);
-        item.left = l;
+        ctx.translate(left - l, -t);
+        item.left = l - left;
         item.top = t;
         plane.visible = true;
         cropped = true;
@@ -135,9 +193,21 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     layers.push(item);
     return item;
   }
+  const bright = (...args) => {
+    const item = layer(...args);
+    lit.add(item);
+    return item;
+  };
   layer(null, 0, () => shell(state.time));
-  const windowLayer = layer('window', 4, (_, t) =>
+  const windowLayer = bright('window', 4, (_, t) =>
     windowView(state.time, t, state.reduceMotion ? 0 : panX),
+  );
+  layer('window', 4.5, windowFrame);
+  const airconLayer = layer('aircon', 5, () =>
+    lounge.aircon(state, performance.now()),
+  );
+  const switcherLayer = layer('switcher', 5.5, () =>
+    lounge.switcher(state, performance.now()),
   );
   layer('board', 6, board);
   const calendar = layer('calendar', 6.5, () => calendarSheet(state.now));
@@ -146,116 +216,284 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const wallClock = layer('clock', 9, () => clockFace(state.now));
   layer(null, 10, carpet);
   layer(null, 11, () => sunbeams(state.time));
-  layer(null, 12, mediaUnit);
-  layer('ps4', 13, () => ps4(state.ps4));
-  const tvLayer = layer('tv', 14, (_, t) => tv(state, t));
-  layer('handheld', 15, () => steamDeck(state.deckOn));
-  layer('gamepad', 16, gamepad);
   layer(null, 20, desk);
-  layer('lights', 22, () => lamp(state.lights));
-  const dust = layer(null, 22.5, (_, t) => lampDust(t));
   layer(null, 23, mount);
-  const portraitLayer = layer('portrait', 24, (_, t) => sideScreen(state, t));
-  const monitorLayer = layer('computer', 25, (_, t) => mainScreen(state, t));
+  const portraitLayer = bright('portrait', 24, (_, t) => sideScreen(state, t));
+  const monitorLayer = bright('computer', 25, (_, t) => mainScreen(state, t));
+  bright('lights', 25.5, () => lightBar(state.lights));
   layer('laptop', 26, () => laptop(state.laptop, state.sleeping));
   layer('mini', 27, () => macMini(!state.laptop));
   layer('kvm', 28, () => kvm(state.laptop));
   layer('keyboard', 29, keyboard);
+  const mouseLayer = layer('keyboard', 29.7, () =>
+    mouse(state.work && deskWork(state, performance.now())?.mouse),
+  );
+  const dust = bright(null, 29.8, (_, t) => barDust(t));
   layer('coffee', 30, () => state.time === 'morning' && coffee(state.empty));
   layer('music', 31, headphones);
-  layer('bag', 34, () => laptopBag(state.bagOpen));
+  // The console is nearer than the desk, so it hides the foot of the desk's leg.
+  layer(null, 32, mediaUnit);
+  layer('ps4', 32.1, () => ps4(state.ps4));
+  const tvLayer = bright('tv', 32.2, (_, t) => tv(state, t));
+  layer('handheld', 32.3, () => steamDeck(state.deckOn));
+  layer('gamepad', 32.4, gamepad);
+  const fanLayers = [
+    layer('fan', 35, () => lounge.fan(state, performance.now(), false)),
+  ];
+  layer(null, 47.8, () => lounge.table(false));
+  const couchLayers = [
+    layer('couch', 48, () => lounge.couch(state, performance.now(), false)),
+  ];
+  layer(null, 49, () => lounge.plant(false));
+  bright('lamp', 49.5, () => lounge.floorLamp(state, false));
+
+  building = 1;
+  layer(null, 0, () => shell(state.time, true));
+  const doorLayer = layer('door', 5, () =>
+    lounge.door(state, performance.now()),
+  );
+  layer(null, 5.4, lounge.entry);
+  layer('bag', 5.6, () => laptopBag(state.bagOpen));
+  // The cabinet is nearer, and hides a little of the wall beside the bench.
+  layer('cabinet', 6, lounge.cabinet);
+  layer(null, 7, lounge.wallHanging);
+  // The rug and the chair sit elsewhere in the picture from the far corner.
+  const shifted =
+    (from, draw) =>
+    (ctx, ...rest) => {
+      const to = across(from);
+      const [a, b] = P(from.x, 0, from.z),
+        [u, v] = P(to.x, 0, to.z);
+      ctx.save();
+      ctx.translate(u - a, v - b);
+      draw(ctx, ...rest);
+      ctx.restore();
+    };
+  layer(null, 10, shifted({ x: 142, z: 125 }, carpet));
+  bright('lamp', 11, () => lounge.floorLamp(state, true));
+  couchLayers.push(
+    layer('couch', 12, () => lounge.couch(state, performance.now(), true)),
+  );
+  layer(null, 13, () => lounge.plant(true));
+  layer(null, 14, () => lounge.table(true));
+  fanLayers.push(
+    layer('fan', 47.5, () => lounge.fan(state, performance.now(), true)),
+  );
+  // From this corner the desk is the nearer of the two.
+  layer(null, 47.6, lounge.mediaBack);
+  layer('tv', 47.8, () => lounge.tvBack(state));
+  layer(null, 48, lounge.deskBack);
+  layer(null, 49, () => lounge.deskTop(state));
+  layer('computer', 50, () => lounge.screenBack(state, false));
+  layer('portrait', 51, () => lounge.screenBack(state, true));
+  building = 0;
   const sheet = new Image();
-  const plush = () => plushAt(state, performance.now());
-  // Smoke billows behind and in front of the chair. Everything else around
-  // Dedenne stays in front.
-  const drift = (behind) => () => {
-    if (state.reduceMotion) return;
-    const now = performance.now();
-    const { puffs, sparks } = effects(state.push?.motion, now);
-    const [x, y] = seat;
-    const spot = ({ u, d, h }) => [x + u, y + d / 2 - h];
-    for (const p of puffs) {
-      if (p.d < 0 !== behind) continue;
-      const [a, b] = spot(p);
-      const r = Math.round(p.size);
-      if (!r) rect(a, b, 1, 1, p.color);
-      else {
-        oval(Math.round(a), Math.round(b), r, r, p.shade);
-        oval(Math.round(a), Math.round(b) - 1, r - 1, r - 1, p.color);
+  const plush = () => hammyAt(state, performance.now());
+  const turned = Math.PI;
+  /** The chair, Hammy and the smoke as seen from one side of the room. */
+  function cast(far) {
+    building = Number(far);
+    const place = (spot) => {
+      const { x, y, z } = far ? across(spot) : spot;
+      return P(x, y, z);
+    };
+    const [x, y] = place({ x: 141, y: 0, z: 115 });
+    const about = (draw) => (far ? shifted({ x: 141, z: 115 }, draw) : draw);
+    // Smoke billows behind and in front of the chair. Everything else around
+    // the hamster stays in front.
+    const drift = (behind) => () => {
+      if (state.reduceMotion) return;
+      const now = performance.now();
+      const { puffs, sparks } = effects(state.push?.motion, now);
+      const spot = ({ u, d, h }) => [x + u, y + d / 2 - h];
+      for (const p of puffs) {
+        if (p.d < 0 !== behind) continue;
+        const [a, b] = spot(p);
+        const r = Math.round(p.size);
+        if (!r) rect(a, b, 1, 1, p.color);
+        else {
+          oval(Math.round(a), Math.round(b), r, r, p.shade);
+          oval(Math.round(a), Math.round(b) - 1, r - 1, r - 1, p.color);
+        }
       }
-    }
-    for (const p of sparks)
-      if (p.d < 0 === behind) rect(...spot(p), p.size, p.size, p.color);
-    if (behind) return;
-    const pose = state.motion && chairPose(state.motion, now);
-    for (const { rows, u, h, color } of marks(plush()))
-      glyph(
-        rows,
-        x + u + (pose ? pose.offset : 0),
-        y - 45 - h - (pose ? pose.lift - pose.sink : 0),
-        color,
-      );
-  };
-  const smokeBehind = layer(null, 44, drift(true), true);
-  const chairLayer = layer('chair', 45, (ctx) => {
-    const moment = plush();
-    const pose =
-      state.motion && !state.reduceMotion
-        ? chairPose(state.motion, performance.now())
-        : undefined;
-    chair(
-      ctx,
-      sheet,
-      spriteCell(moment.mood, moment.age, pose?.angle),
-      state.reduceMotion ? 0 : plushPose(moment.mood, moment.age).hop,
-      pose,
+      for (const p of sparks)
+        if (p.d < 0 === behind) rect(...spot(p), p.size, p.size, p.color);
+      if (behind) return;
+      const pose = state.motion && chairPose(state.motion, now);
+      const doing = plush();
+      const [a, b] = doing.spot
+        ? place(doing.spot)
+        : [
+            x + (pose ? pose.offset : 0),
+            y - 45 - (pose ? pose.lift - pose.sink : 0),
+          ];
+      for (const { rows, u, h, color } of marks(doing))
+        glyph(rows, a + u, b - h, color);
+    };
+    const behind = layer(null, 44, drift(true), true);
+    const seated = layer(
+      'chair',
+      45,
+      about((ctx) => {
+        const moment = plush();
+        const pose =
+          state.motion && !state.reduceMotion
+            ? chairPose(state.motion, performance.now())
+            : { angle: 0, lift: 0, offset: 0, sink: 0 };
+        if (far) pose.angle += turned;
+        const { turn, hop } = plushPose(moment.mood, moment.age, moment.from);
+        chair(
+          ctx,
+          sheet,
+          moment.spot
+            ? undefined
+            : spriteCell(moment.mood, moment.age, restYaw + turn + pose.angle),
+          state.reduceMotion ? 0 : hop,
+          pose,
+        );
+      }),
     );
-  });
-  const smokeFront = layer(null, 46, drift(false), true);
+    // Off the chair he moves between the layers of the room.
+    const roaming = layer(
+      'hamster',
+      47,
+      (ctx) => {
+        const { mood, age, spot, hidden } = plush();
+        if (!spot || !sheet.naturalWidth) return;
+        const [u, v] = place(spot).map(Math.round);
+        const hop = state.reduceMotion
+          ? 0
+          : Math.round(plushPose(mood, age).hop);
+        if (!hidden) oval(u, v - 2, 18 - Math.round(hop / 2), 7, '#532239aa');
+        const frame = spriteCell(mood, age, spot.yaw + (far ? turned : 0));
+        ctx.drawImage(
+          sheet,
+          (frame % columns) * cell,
+          Math.floor(frame / columns) * cell,
+          cell,
+          cell,
+          u - anchor[0],
+          v - anchor[1] - hop,
+          cell,
+          cell,
+        );
+      },
+      true,
+    );
+    const front = layer(null, 46, drift(false), true);
+    building = 0;
+    return { behind, seated, roaming, front };
+  }
+  const casts = [cast(false), cast(true)];
+  function depth({ spot, desk, hidden }) {
+    const nearer = spot.x + spot.z >= 256;
+    // From the far side he is on the desk behind the screens, and passes in
+    // front of the chair where he would otherwise pass behind it.
+    if (side) return desk ? 49.5 : nearer || hidden ? 43 : 47;
+    if (desk) return hidden ? 22.8 : spot.x > 75 ? 47 : 29.4;
+    // Under the desk, its top and drawers cover him.
+    return hidden ? 19 : nearer ? 47 : 43;
+  }
+  function arrange(doing) {
+    const { plane } = casts[side].roaming;
+    plane.visible = Boolean(doing.spot);
+    if (!doing.spot) return;
+    const z = depth(doing);
+    if (plane.position.z === z) return;
+    plane.position.z = z;
+    plane.updateMatrixWorld();
+    sortLayers();
+  }
+  const sortLayers = () =>
+    layers.sort((a, b) => a.plane.position.z - b.plane.position.z);
   function restChair() {
     paintChair();
     // Trace a new expression, but not every breath or step of a spin.
     retrace('chair');
   }
   function paintChair() {
-    chairLayer.paint();
-    smokeBehind.plane.visible =
-      !state.reduceMotion && plush().mood !== 'asleep';
-    smokeFront.plane.visible = !state.reduceMotion;
-    for (const smoke of [smokeBehind, smokeFront])
-      if (smoke.plane.visible) smoke.paint();
+    const doing = plush();
+    const { behind, seated, roaming, front } = casts[side];
+    seated.paint();
+    arrange(doing);
+    if (doing.spot) roaming.paint();
+    retrace('hamster');
+    if (state.work && !side) mouseLayer.paint();
+    behind.plane.visible = !state.reduceMotion && doing.mood !== 'asleep';
+    front.plane.visible = !state.reduceMotion;
+    for (const smoke of [behind, front]) if (smoke.plane.visible) smoke.paint();
     dirty = true;
   }
   sheet.onload = restChair;
   sheet.src = sheetURL;
-  const lightLayer = layer(null, 60, () => {
-    if (state.time === 'morning') {
-      glow(84, 110, 76, '#ffdd69', 0.41);
-      glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
-    } else if (state.time === 'day') {
-      glow(85, 133, 81, '#b6e4d4', 0.18);
-    } else if (state.time === 'sunset') {
-      glow(92, 138, 92, '#ff7d38', 0.46);
-    } else glow(95, 132, 90, '#525ad9', 0.26);
-    if (state.lights) {
-      glow(245, 112, 96, '#ff9027', 0.42);
-      glow(218, 186, 111, '#ff8733', 0.14);
-      glow(253, 245, 91, '#ff9941', 0.18);
-      glow(245, 121, 38, '#ffc544', 0.26);
-    }
-    if (
-      !state.sleeping &&
-      (state.time === 'night' || state.time === 'sunset' || !state.lights)
-    ) {
-      glow(146, 178, 61, '#559fff', 0.26, 0.5);
-      if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
-    }
-    if (state.channel !== 'off') {
-      const color = channelColor[state.channel];
-      glow(397, 207, 83, color, 0.18);
-      glow(393, 253, 51, color, 0.27, 0.27);
-    }
+  const airLayers = [false, true].map((far) => {
+    building = Number(far);
+    const air = layer(
+      null,
+      // Behind whatever stands in front of the open floor on each side
+      far ? 47.55 : 47.75,
+      () => lounge.breeze(state, performance.now(), far),
+      true,
+    );
+    lit.add(air);
+    building = 0;
+    return air;
   });
+  // Light stays inside the room.
+  const lightLayer = layer(null, 60, () =>
+    clip(lounge.silhouette, () => {
+      if (state.time === 'morning') {
+        glow(84, 110, 76, '#ffdd69', 0.41);
+        glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
+      } else if (state.time === 'day') {
+        glow(85, 133, 81, '#b6e4d4', 0.18);
+      } else if (state.time === 'sunset') {
+        glow(92, 138, 92, '#ff7d38', 0.46);
+      } else glow(95, 132, 90, '#525ad9', 0.26);
+      if (state.lights) {
+        glow(176, 178, 88, '#ff9d3a', 0.3, 0.7);
+        glow(150, 118, 60, '#ffb14a', 0.2);
+      }
+      if (state.lamp) {
+        const { x, y, z } = places.lamp;
+        const strength =
+          state.time === 'morning' || state.time === 'day' ? 0.5 : 1;
+        glow(...P(x, y, z), 120, '#ff9630', 0.36 * strength);
+        glow(...P(x, 0, z), 90, '#ff9941', 0.24 * strength, 0.5);
+      }
+      if (
+        !state.sleeping &&
+        (state.time === 'night' || state.time === 'sunset' || !state.lights)
+      ) {
+        glow(146, 178, 61, '#559fff', 0.26, 0.5);
+        if (state.portraitOn) glow(196, 144, 38, '#9cb4ff', 0.17);
+      }
+      if (state.channel !== 'off') {
+        const color = channelColor[state.channel];
+        glow(397, 207, 83, color, 0.18);
+        glow(393, 253, 51, color, 0.27, 0.27);
+      }
+    }),
+  );
+  building = 1;
+  const farLight = layer(null, 60, () =>
+    clip(lounge.silhouette, () => {
+      if (state.lamp) {
+        const { x, y, z } = across(places.lamp);
+        glow(...P(x, y, z), 150, '#ff9630', 0.42);
+        glow(...P(x + 40, 20, z + 30), 130, '#ff9941', 0.2, 0.6);
+      }
+      if (state.door.open) glow(...P(6, 40, 112), 60, '#ffb14a', 0.3);
+      if (!state.lamp || state.time === 'night')
+        glow(
+          ...P(60, 60, 150),
+          170,
+          state.time === 'night' ? '#525ad9' : '#b6a4c4',
+          0.12,
+        );
+    }),
+  );
+  building = 0;
   const fx = layer(null, 62, (_, t) => {
     fx.plane.visible =
       state.playing || (state.time === 'morning' && !state.empty);
@@ -301,6 +539,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     targetX = homeX + x;
     targetY = homeY + y;
   }
+  sortLayers();
   const look = dragToLook(canvas, signal, {
     // A cropped room still slides under a finger with reduced motion.
     locked: () => zoom > 0 || (state.reduceMotion && !frameSize.spare),
@@ -319,18 +558,49 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   });
   // Hovering only shifts the depth. A longer drag also slides the room along.
   const slide = (pan) => Math.sign(pan) * Math.max(0, Math.abs(pan) - 0.5) * 30;
-  function recenter() {
-    homeX = homeY = homeShift = 0;
+  function level() {
+    homeX = homeY = 0;
     aim(0, 0);
   }
-  // Flat artwork cannot turn, so slide toward the desk or the TV.
-  function turn(direction) {
-    const { spare } = frameSize;
-    homeX = T.MathUtils.clamp(homeX - direction * 1.5, -1.5, 1.5);
-    homeShift = T.MathUtils.clamp(homeShift + direction * spare, -spare, spare);
-    aim(0, 0);
+  function recenter() {
+    level();
+    homeShift = 0;
+    turnTo(0);
+  }
+  /** Show the desk side or the far side. */
+  function turnTo(next, still = state.reduceMotion) {
+    if (side === next) return;
+    side = next;
+    refresh();
+    restChair();
+    onViewChange?.();
+    // Restart the fold, even while the last one is running.
+    canvas.classList.remove('flip');
+    if (still) return;
+    void canvas.offsetWidth;
+    canvas.classList.add('flip');
+  }
+  // Two drawn sides stand in for the four views of the 3D room.
+  const face = (view, still) => turnTo(view === 1 || view === 2 ? 1 : 0, still);
+  const facing = () => side * 2;
+  const drawn = (name) =>
+    layers.find((layer) => layer.name === name && layer.side === side);
+  function shows(name) {
+    const wall = wallOf[name];
+    return (
+      Boolean(drawn(name)) &&
+      (!wall || (wall === 'east' || wall === 'south') === Boolean(side))
+    );
+  }
+  /** Returns whether the other side came round, and not only this side's edge. */
+  function rotate(direction) {
+    const next = slideToEdge(homeShift, direction, frameSize);
+    homeShift = next.shift;
+    if (next.turns) turnTo(1 - side);
+    return next.turns;
   }
   function reveal(name) {
+    if (!shows(name)) turnTo(1 - side);
     homeShift = slideToward(bounds(name), width, shift, frameSize);
   }
   function settle(step) {
@@ -343,13 +613,30 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     width = w;
     viewport = h;
     aspect = w / h;
-    frameSize = frameRoom(w, h);
-    const { tall, spare } = frameSize;
+    // Give each art pixel the same size. Close to a whole number of screen
+    // pixels, frame the room to match it exactly. Otherwise enlarge the art by a
+    // whole number and let the browser reduce it smoothly.
+    const screen = h * devicePixelRatio;
+    let fits = false;
+    frameSize = frameRoom(w, h, size, (tall) => {
+      const exact = screen / Math.max(1, Math.round(screen / tall));
+      fits =
+        exact >= Math.max(tall * 0.96, Math.min(W / aspect, tall)) &&
+        exact <= tall * 1.05;
+      return fits ? exact : tall;
+    });
+    const { tall, wide, spare } = frameSize;
     shift = homeShift = T.MathUtils.clamp(homeShift, -spare, spare);
     viewHeight = tall;
-    // Match the art grid at rest, even on high-density displays.
-    canvas.width = Math.round(viewHeight * aspect);
-    canvas.height = Math.round(viewHeight);
+    const enlarge = fits
+      ? 1
+      : Math.min(4, Math.max(1, Math.ceil(screen / viewHeight)));
+    art.width = Math.round(wide);
+    art.height = Math.round(viewHeight);
+    canvas.width = art.width * enlarge;
+    canvas.height = art.height * enlarge;
+    canvas.dataset.enlarged = enlarge;
+    canvas.style.imageRendering = fits ? 'pixelated' : 'auto';
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
     render();
@@ -357,6 +644,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   function move(value) {
     const screen = monitor;
     zoom = value;
+    if (zoom && side) turnTo(0, true);
     let height =
       viewHeight * (1 - zoom) + Math.min(screen.h, screen.w / aspect) * zoom;
     camera.top = height / 2;
@@ -364,7 +652,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     camera.left = (-height * aspect) / 2;
     camera.right = -camera.left;
     camera.position.set(
-      (screen.x - W / 2) * zoom + (shift - slide(panX)) * (1 - zoom),
+      (screen.x + left - W / 2) * zoom + (shift - slide(panX)) * (1 - zoom),
       4 + (H / 2 - screen.y - 4) * zoom - slide(panY) * (1 - zoom),
       600,
     );
@@ -383,24 +671,44 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     dirty = true;
   }
   function projectLayer(x, y, z) {
-    const v = new T.Vector3(x - W / 2, H / 2 - y, z).project(camera);
+    const v = new T.Vector3(x + left - W / 2, H / 2 - y, z).project(camera);
     return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
-  const named = (name) => layers.find((layer) => layer.name === name);
   function project(name, x, y) {
-    return projectLayer(x, y, named(name).plane.position.z);
+    const spot = name === 'hamster' && plush().spot;
+    const place = spot
+      ? { ...spot, y: spot.y + 20 }
+      : name === 'chair'
+        ? { x: 141, y: 60, z: 115 }
+        : places[name];
+    if (place) {
+      const p = side ? across(place) : place;
+      [x, y] = P(p.x, p.y, p.z);
+    }
+    const z = drawn(name)?.plane.position.z ?? 0;
+    return projectLayer(x, y, z);
   }
   function bounds(name) {
-    const { art, plane } = named(name);
-    // Morning coffee has no artwork before its first morning.
-    const { left, top, right, bottom } = art ?? {
-      left: mug[0],
-      top: mug[1],
-      right: mug[0],
-      bottom: mug[1],
-    };
-    const [l, t] = projectLayer(left, top, plane.position.z),
-      [r, b] = projectLayer(right, bottom, plane.position.z);
+    const spot = name === 'hamster' && plush().spot;
+    if (spot) {
+      const { x, y, z } = side ? across(spot) : spot;
+      const [u, v] = P(x, y, z);
+      const depth = casts[side].roaming.plane.position.z;
+      const [l, t] = projectLayer(u - 20, v - 44, depth),
+        [r, b] = projectLayer(u + 20, v, depth);
+      return { left: l, top: t, right: r, bottom: b };
+    }
+    // Hammy counts as part of the chair while he sits in it.
+    const item = name === 'hamster' ? drawn('chair') : drawn(name);
+    // Morning coffee has no artwork before its first morning, and an object of
+    // the other side has none here.
+    if (!item?.box) {
+      const [x, y] = project(name, ...mug);
+      return { left: x, top: y, right: x, bottom: y };
+    }
+    const { box, plane } = item;
+    const [l, t] = projectLayer(box.left, box.top, plane.position.z),
+      [r, b] = projectLayer(box.right, box.bottom, plane.position.z);
     return { left: l, top: t, right: r, bottom: b };
   }
   // Trace the sprite once. Later frames only copy the tracing.
@@ -408,22 +716,22 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   let marked,
     traced = false;
   function highlight(name) {
-    marked = name && named(name);
+    marked = name;
     traced = false;
     dirty = true;
   }
   function retrace(...names) {
-    if (marked && (!names.length || names.includes(marked.name)))
-      traced = false;
+    if (!names.length || names.includes(marked)) traced = false;
   }
   function drawOutline(ctx) {
+    const item = marked && drawn(marked);
+    if (!item?.plane.visible) return;
     // A chair in motion leaves its outline behind.
-    if (!marked?.plane.visible) return;
-    if (marked === chairLayer && state.motion && !state.reduceMotion) return;
-    if (!traced) traceSprite(marked.ctx, tracing);
+    if (marked === 'chair' && state.motion && !state.reduceMotion) return;
+    if (!traced) traceSprite(item.ctx, tracing);
     traced = true;
-    placeLayer(ctx, marked);
-    ctx.drawImage(tracing.canvas, marked.left, marked.top);
+    placeLayer(ctx, item);
+    ctx.drawImage(tracing.canvas, item.left, item.top);
   }
   function boardPoint(x, y) {
     const [cx, cy] = project('board', ...corkCenter);
@@ -440,8 +748,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       .unproject(camera)
       .sub(ray.ray.origin)
       .normalize();
-    for (const { name, plane, ctx } of [...layers].reverse()) {
-      if (!name || !plane.visible) continue;
+    for (const { name, plane, ctx, side: on } of [...layers].reverse()) {
+      if (!name || !plane.visible || on !== side) continue;
       const uv = ray.intersectObject(plane)[0]?.uv;
       if (!uv) continue;
       plane.material.map.transformUv(uv);
@@ -459,17 +767,19 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   // Keep rapid taps responsive by redrawing just the changed props and their lighting.
   function refresh(...objects) {
     for (const layer of layers) {
+      if (layer.side !== side) continue;
       if (
         !objects.length ||
         objects.includes(layer.name) ||
         layer === fx ||
-        layer === lightLayer
+        layer === lightLayer ||
+        layer === farLight
       )
         layer.paint();
     }
     dust.plane.visible = state.lights && !state.reduceMotion;
     if (state.reduceMotion && frameSize) {
-      aim(0, 0);
+      level();
       settle(1);
     }
     retrace(...objects);
@@ -478,28 +788,31 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
   function render() {
     scene.updateMatrixWorld();
-    const ctx = fallback;
+    const ctx = art.getContext('2d');
     ctx.resetTransform();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, art.width, art.height);
     ctx.imageSmoothingEnabled = false;
     for (const layer of layers) {
-      if (!layer.plane.visible) continue;
+      if (!layer.plane.visible || layer.side !== side) continue;
       layer.plane.material.map.updateMatrix();
       placeLayer(ctx, layer);
       ctx.drawImage(layer.ctx.canvas, layer.left, layer.top);
     }
     drawOutline(ctx);
+    fallback.clearRect(0, 0, canvas.width, canvas.height);
+    fallback.imageSmoothingEnabled = false;
+    fallback.drawImage(art, 0, 0, canvas.width, canvas.height);
   }
   function placeLayer(ctx, { plane }) {
     const [x, y] = projectLayer(0, 0, plane.position.z);
-    const scale = canvas.height / (camera.top * 2);
+    const scale = art.height / (camera.top * 2);
     ctx.setTransform(
       scale,
       zoom * zoom * scale * 0.5,
       0,
       scale,
-      (x * canvas.width) / width,
-      (y * canvas.height) / viewport,
+      (x * art.width) / width,
+      (y * art.height) / viewport,
     );
   }
   const wakingDue = every(1000 / 24),
@@ -509,15 +822,40 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     sideDue = every(1000 / 12, 21),
     tvDue = every(1000 / 12, 42),
     dustDue = every(1000 / 12, 63);
+  // Repaint a moving object until its motion ends, and once more at rest.
+  const moving = new Set();
+  function follow(layer, busy) {
+    if (busy || moving.has(layer)) {
+      layer.paint();
+      if (layer.name) retrace(layer.name);
+      dirty = true;
+    }
+    if (busy) moving.add(layer);
+    else moving.delete(layer);
+  }
   let request,
     previous = 0;
   function animate(t) {
     seconds = t / 1000;
-    // Follow every frame of a push, then ease off as Dedenne settles.
+    // Follow every frame of a push, then ease off as the hamster settles.
     const dozing = plush().mood === 'asleep';
     const waking = wakingDue(t),
       breathing = dozingDue(t);
     if (state.motion || (dozing ? breathing : waking)) paintChair();
+    if (waking) {
+      const now = performance.now();
+      const { running } = state.cooling;
+      follow(couchLayers[side], now - state.fluffed < fluff + 300);
+      follow(fanLayers[side], fanPose(state, now).moving);
+      follow(airLayers[side], Boolean(running));
+      if (side) follow(doorLayer, now - state.door.since < swing);
+      else {
+        follow(airconLayer, running === 'aircon');
+        follow(switcherLayer, state.cooling.auto);
+      }
+    }
+    // Only the breeze, Hammy and what he moves are animated on the far side.
+    if (side) return;
     // Stepped animation on the native pixel grid. Wake only the visible
     // programs, with a slower cadence for the distant scenery.
     if (outsideDue(t)) {
@@ -577,7 +915,10 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     canvas,
     restChair,
     recenter,
-    turn,
+    rotate,
+    face,
+    facing,
+    shows,
     reveal,
     highlight,
     dispose,

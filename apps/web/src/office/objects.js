@@ -13,7 +13,7 @@ export const names = {
   window: 'Window',
   music: 'Headphones',
   coffee: 'Coffee',
-  lights: 'Desk lamp',
+  lights: 'Monitor lamp',
   bag: 'Laptop bag',
   robot: 'Robot figurine',
   pegboard: 'Controller pegboard',
@@ -22,6 +22,14 @@ export const names = {
   ps4: 'PS4',
   handheld: 'Steam Deck',
   chair: 'Desk chair',
+  hamster: 'Hammy',
+  aircon: 'Aircon',
+  fan: 'Electric fan',
+  switcher: 'Aircon and fan timer',
+  couch: 'Couch',
+  lamp: 'Standing lamp',
+  door: 'Door',
+  cabinet: 'Hobby cabinet',
 };
 
 export const about = (key, text) => names[key] + (text ? ' · ' + text : '');
@@ -60,6 +68,14 @@ export function labelOf(key, state, muted) {
       ps4: 'Play the racing game',
       handheld: power(state.deckOn),
       chair: 'Give it a spin',
+      hamster: 'Say hi',
+      aircon: power(state.cooling.running === 'aircon'),
+      fan: power(state.cooling.running === 'fan'),
+      switcher: power(state.cooling.auto),
+      couch: 'Fluff the pillows',
+      lamp: power(state.lamp),
+      door: state.door.open ? 'Close' : 'Open',
+      cabinet: 'Look closer',
     }[key],
   );
 }

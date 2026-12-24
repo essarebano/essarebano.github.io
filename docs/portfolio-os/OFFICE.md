@@ -1,6 +1,6 @@
 # The Office
 
-The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps/web/src/office/), with the 3D scene in `solid/`. The browser checks are in [office.spec.ts](../../tests/e2e/office.spec.ts), [objects.spec.ts](../../tests/e2e/objects.spec.ts) and [clock.spec.ts](../../tests/e2e/clock.spec.ts).
+The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps/web/src/office/), with the 3D scene in `solid/`. The browser checks are in [office.spec.ts](../../tests/e2e/office.spec.ts), [objects.spec.ts](../../tests/e2e/objects.spec.ts), [lounge.spec.ts](../../tests/e2e/lounge.spec.ts) and [clock.spec.ts](../../tests/e2e/clock.spec.ts).
 
 ## Starting the computer
 
@@ -16,17 +16,38 @@ Login adds one history entry and keeps the address at `/`. **Back to office**, E
 
 ## Looking around
 
-The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag from anywhere to look around. The room holds its angle until you double-tap an empty area.
+The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag from anywhere to look around. The room holds its angle until you double-tap an empty area, which returns to the front.
 
-| Look around | Buttons | Keys |
+### Rotating the room
+
+| Turn | Buttons | Keys |
 | --- | --- | --- |
-| Toward the desk | **Look left** | ← |
-| Toward the TV | **Look right** | → |
+| Left | **Rotate left** | ← |
+| Right | **Rotate right** | → |
 | Back to the start | **Reset view** | Home |
 
-The 3D room turns and the 2D room slides. The keys pause while Room settings or the race is open. A phone held upright shows a closer view that fills over half the screen height. Drag sideways to see the rest, and a longer drag turns the room. Moving keyboard focus to an object brings it into view.
+In 3D each press is a quarter turn, and a drag can go all the way round. The walls nearest you sink out of the way. The 2D room is drawn from two sides, and the buttons flip between them. Switching between 2D and 3D keeps the side you were on. The keys pause while Room settings, the race or the hobby cabinet is open. [Watch it turn](evidence/office/rotate.webp).
+
+A phone held upright shows a closer view that fills over half the screen height. Drag sideways to see the rest, and a longer drag turns the 3D room. The buttons do the same: the first press slides to the edge of the room and the next one turns it.
+
+| View | In sight |
+| --- | --- |
+| Desk and TV | The opening view |
+| Desk and couch | Window wall and lounge |
+| Hobby cabinet and couch | The wall opposite the desk |
+| TV and hobby cabinet | The wall opposite the window |
+
+Keyboard focus on an object out of sight brings its side of the room round and, on a phone, slides to it. A note closes when a button turns its object out of sight.
 
 **Reduce motion** stops the animations and the turning drag. The buttons and keys still work and move at once, and a phone can still drag to the sides. To animate the room anyway, open **Room settings** and turn on **Animations**.
+
+### Drawing the pixels
+
+Both rooms are drawn small, at one pixel to a unit, and then enlarged. When the screen is close to a whole number of pixels for each art pixel, the room is framed to match it exactly. Otherwise 3D blends only the edges between art pixels, and 2D enlarges by a whole number and lets the browser reduce the result. Do not stretch the small image straight to the page, because its pixels come out in uneven sizes. A browser check covers this.
+
+Keep strips and lines in the 3D room at least one unit wide. Thinner ones drop out between pixels.
+
+`layout.js` holds the size of the room and where the far side’s furniture stands. Both views, Hammy and the tests read it.
 
 The desk screens sleep after 30 seconds of inactivity. Select a screen, the keyboard or the mouse to wake them together. A manually switched-off portrait monitor stays off until you turn it back on. Select the laptop or Mac mini to connect it to the screens, or use the KVM to switch between them.
 
@@ -37,10 +58,10 @@ The visitor’s local time sets the sky, window light, workstation and TV. Tap t
 | Local time | Main monitor | Portrait monitor | TV |
 | --- | --- | --- | --- |
 | 5 am to noon | Website and developer tools | Code editor | News |
-| Noon to 5 pm | Video meeting | Team chat | Off until the first tap |
+| Noon to 5 pm | Video meeting | Team chat | Hammy’s show |
 | 5 pm to 5 am | Video player | Illustrated articles | Game with the Steam Deck on |
 
-Clouds pass behind the palms, and fireflies appear at sunset. The desk lamp illuminates drifting dust. Turn the lamp off to extinguish the beam and particles. The TV and both desk monitors run short pixel animations, from the scrolling news ticker to a sailboat crossing the bay. Sleeping and powered-off displays stay still. Enable **Reduce motion** in Settings or your system preferences for a still scene with a live clock.
+Clouds pass behind the palms, and fireflies appear at sunset. The light bar on the main monitor illuminates drifting dust, and turning it off extinguishes the beam and particles. The standing lamp by the couch lights the lounge. Each has its own switch in the room and in **Room settings**. The TV and both desk monitors run short pixel animations, from the scrolling news ticker to a sailboat crossing the bay. Sleeping and powered-off displays stay still. Enable **Reduce motion** in Settings or your system preferences for a still scene with a live clock.
 
 ## Objects and sound
 
@@ -57,9 +78,32 @@ Two objects lead to the portfolio. Selecting one opens a note with a link, so no
 
 Notes include these two, the corkboard, the wall clock and the calendar. They stay open until you close them with ✕, Escape or a tap elsewhere. Opening one from the keyboard moves focus into it, and closing it returns focus.
 
-Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
+Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. In the afternoon the last step switches the TV off. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Select the laptop bag to open it. A note shows its contents and the way to the Profile, and the bag closes when the note does. Tap the chair or plush once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Tap the chair, or Hammy while he sits on it, once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+
+Everything on the desk has a fixed place: screens at the back, keyboard and mouse in front of the main monitor, headphones on their stand and the mug on a coaster.
+
+### The lounge and hobby cabinet
+
+The green couch faces the TV, with a plant at one end and the standing lamp at the other. Select the couch to fluff its pillows. A cane side table stands within reach, and a framed handwoven cloth hangs above. Its pattern is made up, with no particular community’s design in it. The cabinet and the door stand on the wall opposite the desk. Select the door to swing it open and shut, which sways the dark grey denim work jacket on its hanger. The red tab on its chest pocket is plain, without a name or logo.
+
+Everything for going out has its place between them: a bench with the laptop bag on top and shoes and slippers below, and pegs for an umbrella, keys and a cap. Select the bag to open it. A note shows its contents and the way to the Profile, and the bag closes when the note does. The corkboard hangs on the TV wall, right of the clock, which keeps the wall by the desk clear.
+
+Select the cabinet for a closer look at its four shelves: books, playing cards, game cartridges and collectible cards. Pick a shelf or go through all twelve items with the buttons or ← and →. Escape closes it. Every title and picture is made up for this room. Keep it that way: do not add real books, games, cards or brands. `collection.js` holds the items and `cabinet.js` the close-up.
+
+### The aircon and fan
+
+The window aircon and the electric fan share an outlet with a timer that powers one at a time. Both are off when the page opens.
+
+| Select | Result |
+| --- | --- |
+| Aircon | Starts it on the timer. After 20 seconds the timer hands over to the fan, then back, until you switch it off. |
+| Fan | Runs the fan alone. While the timer is on, hands over to the fan at once. |
+| Timer | Starts or stops the cycle |
+| Whichever is running | Switches everything off |
+
+Visible air drifts from whichever is running and circulates around the room. The louvers swing, the fan turns its head and a low hum plays when sound is on. With reduced motion nothing moves, but the switches and timer still work. `cooling.js` holds the rules, and `shiftOver` sets the length of a turn.
 
 ### The racing game
 
@@ -74,20 +118,31 @@ Nothing moves until you choose **Start**, including with reduced motion. The rac
 
 `race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
 
-### Dedenne and the chair
+### Hammy and the chair
 
-Dedenne sleeps on the seat and turns with the chair in both views.
+Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big round body, a small face, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. His day follows the lighting in both views, and a push always ends with him back at whatever he was doing. [Watch him](evidence/office/hammy.gif).
 
-| Push | Reaction |
-| --- | --- |
-| Nudge | Startled, then blinks |
-| Spin | Startled, briefly dizzy, then blinks |
-| Flight | Braces on the armrests, lands dizzy, then blinks |
+| Time | Hammy | Nudge | Spin | Flight |
+| --- | --- | --- | --- | --- |
+| 5 am to noon | Sleeps on his back, tummy up | Twitches and sleeps on | Wakes up dizzy, complains, flops back | Holds on, lands dizzy, complains, washes, flops back |
+| Noon to 5 pm | Watches TV with a seed | Jumps, then complains | Dizzy, then complains | Holds on, lands dizzy, complains, washes |
+| 5 pm to 5 am | Runs around the rug, stops to sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides under the desk, peeks out, complains |
+| At work | Types and pushes the mouse on the desk | Glares, types on | Stamps on the keys | Hides behind the monitor, peeks out, complains |
 
-Every reaction ends with a sigh and sleep. Smoke and embers mark the launch, and dust marks the landing. The chair respects the sound and motion settings. With reduced motion, Dedenne changes expression but nothing moves.
+In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
-`dedenne/model.js` defines the plush once and `dedenne/mood.js` holds its poses and timing. The 3D room draws the model directly. After changing either file, run `pnpm sprites` to render the 2D sprite sheet again. A unit test fails if the sheet is out of date.
+He looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Hammy · Say hi**, and the chair moves without him.
+
+Work happens at random and at any time of day. The first shift can start 20 seconds after the page opens, and later ones come a minute or more apart. For about 17 seconds he stamps across the keyboard and shoves the mouse with his whole body. The screens wake, the main monitor shows his code and ticket board, and its pointer follows the mouse.
+
+When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. The chair and his squeaks respect the sound and motion settings. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
+
+`hamster/model.js` defines his body once, `hamster/mood.js` holds his poses and `hamster/routine.js` works out what he is doing and where. Both views and the tests read the same routine. The 3D room draws the model directly. After changing his body or a pose, run `pnpm sprites` to render the 2D sprite sheet and login portrait again. A unit test fails if either is out of date.
+
+He is an original character. Keep him that way: do not add characters, names, sounds or artwork that belong to someone else, including fan art of them.
 
 ### Music
 
-The room starts silent. Select **Unmute sound** to turn on effects and the startup chord, which lasts under two seconds. Select the headphones to play or pause **After Hours**. While the room is muted, their label says that playing turns sound on. **Mute sound** silences everything. The last choice is remembered on the device. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+The room starts silent. Select **Unmute sound** to turn on effects and the startup chord, which lasts under two seconds. Select the headphones on their stand to play or pause **After Hours**. While the room is muted, their label says that playing turns sound on. **Mute sound** silences everything. The last choice is remembered on the device. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
+
+On an iPad or iPhone, every office sound asks for the playback audio session, so silent mode does not hide it. This can interrupt audio from another app, and **Mute sound** releases it. Leaving the page or letting the device sleep pauses sound. The headphones then show as paused, and the next tap or key press brings back the music and the hum in a new audio context. The old one is not reused, because WebKit can report it as running while it stays silent ([bug 263627](https://bugs.webkit.org/show_bug.cgi?id=263627)). Hammy’s voice in Terminal does the same.

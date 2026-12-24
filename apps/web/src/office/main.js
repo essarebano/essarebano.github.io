@@ -7,14 +7,24 @@ import {
   consoleCenter,
   gamepadCenter,
 } from './gaming';
-import { bag, miniCenter, kvmCenter, notebook, cans, light, mug } from './desk';
+import { miniCenter, kvmCenter, notebook, cans, light, mug } from './desk';
 import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { moodAt, plushPose, touchdown } from './dedenne/mood';
+import { touchdown } from './hamster/mood';
+import {
+  habitAt,
+  hammyAt,
+  isFree,
+  startLounging,
+  pushed,
+  startWork,
+  workDone,
+} from './hamster/routine';
 import {
   readPreferences,
+  reducesMotion as followsDesktop,
   readOfficeView,
   writeOfficeView,
   readOfficeMotion,
@@ -37,6 +47,9 @@ import { about, deskDevices, labelOf, names } from './objects';
 import { createPlacement } from './beside';
 import { createMessages } from './messages';
 import { createMarkers } from './markers';
+import { createCabinet } from './cabinet';
+import { handOver, newCooling, press, shiftOver } from './cooling';
+import { views } from './layout';
 
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,7 +57,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function reducesMotion() {
   const animate = readOfficeMotion();
   return animate === undefined
-    ? reduced.matches || readPreferences().reduceMotion
+    ? followsDesktop(readPreferences(), reduced.matches)
     : !animate;
 }
 const initialTime = new Date();
@@ -60,7 +73,12 @@ const state = {
   portraitOn: true,
   sleeping: false,
   mode: 'auto',
+  // The light bar on the monitor and the standing lamp beside the couch
   lights: true,
+  lamp: true,
+  cooling: newCooling(),
+  door: { open: false, since: -Infinity },
+  fluffed: -Infinity,
   playing: false,
   laptop: false,
   bagOpen: false,
@@ -77,6 +95,7 @@ const detail = createDetail($('#detail'), placement, state, () => {
   followBag();
 });
 const arcade = createArcade($('#race'), state, () => scene.refresh('tv'));
+const cabinet = createCabinet($('#collection'));
 const touch = matchMedia('(pointer:coarse)').matches;
 const twice = touch ? 'Double-tap' : 'Double-click';
 let phase = 'room';
@@ -126,11 +145,13 @@ function setLighting(time) {
   const workspace = activity(time);
   // Sunset and night share one evening. Keep manual channel and power choices at dusk.
   if (workspace !== activity(state.time)) {
-    state.channel = tvMode(time);
+    showChannel(tvMode(time));
     state.ps4 = false;
     if (workspace !== 'meeting') state.deckOn = workspace === 'evening';
   }
+  const habit = habitAt(state.time);
   state.time = time;
+  if (habit !== habitAt(time)) newHabit();
   document.body.dataset.activity = workspace;
   updateTV();
   updateScreens();
@@ -171,6 +192,8 @@ if (readOfficeMuted() === false) audio.mute(false);
 function setMuted(muted) {
   audio.mute(muted);
   writeOfficeMuted(muted);
+  // Nothing hums until sound is allowed, so catch up with the room.
+  audio.hum(muted ? null : state.cooling.running);
   updateSound();
   refreshLabel('music');
 }
@@ -237,15 +260,99 @@ function cycleTime() {
   chooseTime(modes[(modes.indexOf(state.time) + 1) % modes.length]);
   answer('window', $('[data-mode=' + state.time + ']').textContent);
 }
-function lights() {
-  state.lights = !state.lights;
-  $('#lamp').setAttribute('aria-pressed', state.lights);
-  $('[data-object=lights]').setAttribute('aria-pressed', state.lights);
-  refreshLabel('lights');
-  scene.refresh();
-  audio.chirp(440, state.lights ? 660 : 330);
+const lamps = { lights: '#barLight', lamp: '#floorLamp' };
+function describeLamps() {
+  for (const [key, setting] of Object.entries(lamps))
+    for (const el of [$(setting), $('[data-object=' + key + ']')])
+      el.setAttribute('aria-pressed', state[key]);
+  Object.keys(lamps).forEach(refreshLabel);
 }
-$('#lamp').onclick = lights;
+function toggleLamp(key) {
+  state[key] = !state[key];
+  describeLamps();
+  scene.refresh();
+  audio.chirp(440, state[key] ? 660 : 330);
+}
+for (const [key, setting] of Object.entries(lamps))
+  $(setting).onclick = () => toggleLamp(key);
+
+// The aircon and the fan take turns on one outlet.
+let shiftTimer;
+function setCooling(cooling) {
+  clearTimeout(shiftTimer);
+  const changed = cooling.running !== state.cooling.running;
+  state.cooling = cooling;
+  const { running, auto } = cooling;
+  if (running && auto)
+    shiftTimer = setTimeout(
+      () => {
+        setCooling(handOver(state.cooling, performance.now()));
+        if (phase === 'room')
+          toast(
+            state.cooling.running === 'fan'
+              ? 'Timer · Aircon rests, fan on'
+              : 'Timer · Fan rests, aircon on',
+          );
+      },
+      Math.max(0, cooling.since + shiftOver - performance.now()),
+    );
+  describeCooling();
+  if (changed && phase === 'room') audio.hum(running);
+  scene.refresh('aircon', 'fan', 'switcher');
+}
+function describeCooling() {
+  const { running, auto } = state.cooling;
+  document.body.dataset.cooling = running ?? 'off';
+  for (const key of ['aircon', 'fan'])
+    $('[data-object=' + key + ']').setAttribute(
+      'aria-pressed',
+      running === key,
+    );
+  const timer = $('[data-object=switcher]');
+  timer.setAttribute('aria-pressed', auto);
+  timer.setAttribute(
+    'aria-description',
+    { aircon: 'Aircon has power', fan: 'Fan has power' }[running] ??
+      'Nothing has power',
+  );
+  for (const key of ['aircon', 'fan', 'switcher']) refreshLabel(key);
+}
+function cool(key) {
+  setCooling(press(state.cooling, key, performance.now()));
+  const { running, auto } = state.cooling;
+  const next = running === 'fan' ? 'aircon' : 'fan';
+  answer(
+    key,
+    !running
+      ? 'Off'
+      : key === 'switcher'
+        ? names[running] + ' on, ' + next + ' next'
+        : 'On' + (auto ? ' · Timer switches to the ' + next : ''),
+  );
+  audio.chirp(running ? 330 : 440, running ? 495 : 220);
+}
+function toggleDoor() {
+  state.door = { open: !state.door.open, since: performance.now() };
+  $('[data-object=door]').setAttribute('aria-expanded', state.door.open);
+  refreshLabel('door');
+  scene.refresh('door');
+  audio.creak(state.door.open);
+  answer('door', state.door.open ? 'Creaks open a crack' : 'Closed');
+}
+function fluffCouch() {
+  state.fluffed = performance.now();
+  scene.refresh('couch');
+  audio.pat();
+  const company = document.body.dataset.hammyPlace === 'couch';
+  if (company) {
+    disturb('fluff');
+    followMood();
+  }
+  answer(
+    'couch',
+    company ? 'Pillows fluffed. Hammy is not amused.' : 'Pillows fluffed ♡',
+  );
+}
 // A click on the artwork has no control to return focus to.
 const opener = (event) => (event.target === scene.canvas ? null : event.target);
 let nextPin = 0;
@@ -259,7 +366,13 @@ function setPlaying(playing) {
   refreshLabel('music');
   scene.refresh('music');
 }
+// Show music as paused while the device keeps it silent.
+audio.onMusicHeard((heard) => {
+  if (state.playing !== heard) setPlaying(heard);
+});
 function play() {
+  // This tap already restarted the music, so it should not pause it again.
+  if (audio.musicReturned()) return answer('music', '♫ After Hours');
   // Asking for music also asks for sound, even after an earlier mute.
   const unmuting = !state.playing && audio.muted;
   if (unmuting) setMuted(false);
@@ -308,19 +421,25 @@ function updateTV() {
   $('[data-object=handheld]').setAttribute('aria-pressed', state.deckOn);
   $('[data-object=ps4]').setAttribute('aria-pressed', state.ps4);
   refreshLabel('handheld');
+  followMood();
 }
 function toggleDeck() {
   state.deckOn = !state.deckOn;
   if (!state.deckOn && !state.ps4 && state.channel === 'game')
-    state.channel = 'news';
+    showChannel('news');
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
   audio.chirp(440, state.deckOn ? 880 : 220);
   answer('handheld', state.deckOn ? 'On' : 'Off');
 }
+// Hammy notices when the picture changes.
+function showChannel(channel) {
+  if (channel !== state.channel) state.channelSince = performance.now();
+  state.channel = channel;
+}
 function changeTV(channel, ps4 = false) {
   state.ps4 = ps4;
-  state.channel = channel;
+  showChannel(channel);
   updateTV();
   scene.refresh('tv', 'handheld', 'ps4');
   audio.chirp(390, 520);
@@ -331,13 +450,15 @@ function playRace(event) {
   arcade.open(opener(event));
 }
 function cycleTV(key) {
+  // His afternoon show can be switched off, if you dare.
+  const last = habitAt(state.time) === 'watch' ? 'off' : 'news';
   const next = {
     off: 'news',
     news: 'reality',
     reality: 'series',
     series: 'movie',
-    movie: state.deckOn ? 'game' : 'news',
-    game: 'news',
+    movie: state.deckOn ? 'game' : last,
+    game: last,
   };
   changeTV(next[state.channel]);
   answer(key, channels[state.channel]);
@@ -395,6 +516,7 @@ function resetIdle() {
   clearTimeout(idleTimer);
   if (phase !== 'room' || state.sleeping) return;
   idleTimer = setTimeout(() => {
+    if (state.work) return resetIdle();
     state.sleeping = true;
     monitorTap = undefined;
     messages.hideLabel();
@@ -447,17 +569,100 @@ let pushPoint;
 let chairStep = 0;
 let chairTimer;
 let moodTimer;
-document.body.dataset.dedenne = 'asleep';
-// Dedenne reacts, recovers and dozes off again on its own schedule.
+// Hammy reacts, complains and goes back to his routine on his own schedule.
 function followMood() {
-  const { mood, next } = moodAt(state.push, performance.now());
-  if (document.body.dataset.dedenne !== mood) {
-    document.body.dataset.dedenne = mood;
-    if (mood === 'sigh' && phase === 'room' && !document.hidden) audio.sigh();
+  const now = performance.now();
+  if (workDone(state, now)) newHabit();
+  const { mood, next, spot } = hammyAt(state, now);
+  const { dataset } = document.body;
+  dataset.hammyPlace = !spot
+    ? 'chair'
+    : state.work
+      ? 'desk'
+      : state.lounge
+        ? 'couch'
+        : 'floor';
+  if (dataset.hamster !== mood) {
+    dataset.hamster = mood;
+    if (phase === 'room' && !document.hidden) {
+      if (mood === 'cross') audio.scold();
+      if (mood === 'sigh') audio.sigh();
+    }
     scene.restChair();
   }
+  const button = $('[data-object=hamster]');
+  if (button.hidden !== !spot) {
+    if (messages.labels('hamster')) messages.hideLabel();
+    button.hidden = !spot;
+    // The outline of the chair holds him only while he sits in it.
+    scene.highlight(marked);
+  }
+  if (spot) place();
   clearTimeout(moodTimer);
-  if (next) moodTimer = setTimeout(followMood, next);
+  if (next === undefined) return;
+  // Keep his control beside him while he runs. Round up, or a sliver of a
+  // millisecond could call this again and again.
+  const wait =
+    mood === 'run' && !state.reduceMotion ? Math.min(next, 250) : next;
+  moodTimer = setTimeout(followMood, Math.max(1, Math.ceil(wait)));
+}
+/** Drop whatever he was doing and go back to his habit for this time of day. */
+function newHabit() {
+  const away = state.work || state.lounge;
+  state.push = state.work = state.lounge = undefined;
+  state.since = performance.now();
+  if (!away) return;
+  scene.refresh('computer', 'keyboard');
+  planWork(60, 60, 0.7);
+}
+// Every so often the tech manager puts in a shift at the desk, or moves from his
+// chair to the couch.
+let workTimer;
+function planWork(soonest, spread, chance) {
+  clearTimeout(workTimer);
+  workTimer = setTimeout(
+    () => {
+      const idle = phase === 'room' && !document.hidden && !state.motion;
+      const roll = Math.random();
+      if (!idle || roll >= chance || !isFree(state, performance.now()))
+        return planWork(60, 60, 0.7);
+      if (habitAt(state.time) === 'run' || roll < chance / 2) goToWork();
+      else {
+        startLounging(state, performance.now());
+        followMood();
+      }
+    },
+    (soonest + spread * Math.random()) * 1000,
+  );
+}
+function goToWork() {
+  startWork(state, performance.now());
+  if (state.sleeping) {
+    state.sleeping = false;
+    updateScreens();
+  }
+  scene.refresh('computer', 'portrait', 'laptop');
+  resetIdle();
+  followMood();
+}
+/** Record how he takes a push of the chair or a poke. */
+function disturb(kind) {
+  state.push = pushed(state, kind, performance.now());
+}
+function poke() {
+  // He is busy hiding while the chair is in the air.
+  if (state.motion?.kind === 'flight') return;
+  disturb('poke');
+  audio.peep();
+  answer(
+    'hamster',
+    state.work
+      ? 'Busy working. He glares at you.'
+      : state.lounge
+        ? 'This is his couch now.'
+        : 'He freezes!',
+  );
+  followMood();
 }
 function spinChair(event) {
   if (state.motion?.kind === 'flight') return;
@@ -467,8 +672,7 @@ function spinChair(event) {
     event.target === scene.canvas ? [event.clientX, event.clientY] : null;
   lastPush = now;
   const kind = ['nudge', 'spin', 'flight'][chairStep - 1];
-  const { mood, age, from } = moodAt(state.push, now);
-  state.push = { kind, start: now, from: plushPose(mood, age, from) };
+  disturb(kind);
   // The push remembers its motion, so dust can hang after the chair stops.
   state.motion = state.push.motion = beginMotion(state.motion, kind);
   followMood();
@@ -518,8 +722,11 @@ const targets = {
   window: [87, 120, cycleTime],
   music: [...cans, play],
   coffee: [mug[0], mug[1] - 7, sip],
-  lights: [light[0] + 12, light[1] - 32, lights],
-  bag: [...bag, openBag],
+  lights: [...light, () => toggleLamp('lights')],
+  aircon: [0, 0, () => cool('aircon')],
+  fan: [0, 0, () => cool('fan')],
+  switcher: [0, 0, () => cool('switcher')],
+  bag: [0, 0, openBag],
   robot: [
     model[0],
     model[1] - 20,
@@ -535,6 +742,11 @@ const targets = {
   ps4: [...consoleCenter, playRace],
   handheld: [...handheld, toggleDeck],
   chair: [seat[0], seat[1] - 60, spinChair],
+  hamster: [seat[0], seat[1], poke],
+  couch: [0, 0, fluffCouch],
+  lamp: [0, 0, () => toggleLamp('lamp')],
+  door: [0, 0, toggleDoor],
+  cabinet: [0, 0, (event) => cabinet.open(opener(event))],
 };
 const label = (key) => labelOf(key, state, audio.muted);
 function refreshLabel(key) {
@@ -565,8 +777,8 @@ for (const [key, [x, y]] of Object.entries(targets)) {
   btn.onfocus = () => {
     focused = key;
     mark();
-    // A phone may show only part of the room.
-    scene.reveal(key);
+    // Bring an object on the far side round, or slide to it on a phone.
+    if (phase === 'room') scene.reveal(key);
     messages.label(key, label(key));
   };
   btn.onblur = () => {
@@ -578,16 +790,19 @@ for (const [key, [x, y]] of Object.entries(targets)) {
   buttons.push([btn, x, y]);
 }
 icons();
-$('#lamp').setAttribute('aria-pressed', state.lights);
-$('[data-object=lights]').setAttribute('aria-pressed', state.lights);
+describeLamps();
+describeCooling();
+$('[data-object=door]').setAttribute('aria-expanded', 'false');
 describeInput();
 setLighting(state.time);
 syncClock();
+planWork(20, 30, 0.9);
 window.addEventListener('focus', syncClock);
 window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
 let markers;
 function place() {
+  document.body.dataset.facing = scene.facing();
   messages.place();
   detail.place();
   markers?.place();
@@ -614,6 +829,7 @@ function activate(key, event) {
   const closesBag = key === 'bag' && state.bagOpen;
   detail.hide();
   arcade.close();
+  cabinet.close();
   messages.clear();
   if (key !== 'chair') lastPush = -Infinity;
   if (key !== 'computer') monitorTap = undefined;
@@ -688,8 +904,10 @@ function showRoom(view) {
   messages.hideLabel();
   messages.clear();
   hover();
+  const side = scene.facing();
   scene.dispose();
   scene = createRoom($('#scene'), state, view, loseRoom);
+  scene.face(side, true);
   connectRoom();
 }
 // Without a working graphics context the 2D room keeps everything usable.
@@ -713,6 +931,21 @@ $('#view').onclick = () => {
   }
   writeOfficeView(view);
 };
+function rotate(direction) {
+  if (phase !== 'room') return;
+  messages.hideLabel();
+  hover();
+  // A phone first slides to the edge of the room and then turns it.
+  if (scene.rotate(direction)) {
+    if (!scene.shows(detail.subject())) detail.hide();
+    toast(views[scene.facing()]);
+  }
+  place();
+  audio.chirp(direction > 0 ? 392 : 523, direction > 0 ? 523 : 392);
+}
+for (const button of document.querySelectorAll('[data-turn]'))
+  button.onclick = () => rotate(Number(button.dataset.turn));
+$('#lookReset').onclick = () => scene.recenter();
 // Nothing to switch to when the browser could not start the 3D room.
 $('#view').hidden = !scene.solid && readOfficeView() === '3d';
 connectRoom();
@@ -727,27 +960,27 @@ document.addEventListener('pointerdown', ({ target }) => {
   )
     detail.hide();
 });
-$('#lookLeft').onclick = () => scene.turn(-1);
-$('#lookRight').onclick = () => scene.turn(1);
-$('#lookReset').onclick = () => scene.recenter();
-// The race and the scrolling menu need these keys for themselves.
+// The race, the cabinet and the scrolling menu need these keys for themselves.
 document.addEventListener('keydown', (event) => {
-  const button = { ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Reset' }[
+  const name = { ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Reset' }[
     event.key
   ];
   if (
-    !button ||
+    !name ||
     phase !== 'room' ||
     event.ctrlKey ||
     event.metaKey ||
     event.altKey ||
     event.shiftKey ||
     !$('#race').hidden ||
+    !$('#collection').hidden ||
     !lighting.hidden
   )
     return;
   event.preventDefault();
-  $('#look' + button).click();
+  const button = $('#look' + name);
+  if ($('#look').contains(document.activeElement)) button.focus();
+  button.click();
 });
 
 for (const event of ['pointerdown', 'pointermove', 'keydown'])
@@ -818,6 +1051,8 @@ function leaveRoom() {
   monitorTap = undefined;
   detail.hide();
   arcade.close();
+  cabinet.close();
+  audio.hum(null);
   setMenu(false);
   if (state.sleeping) {
     state.sleeping = false;
@@ -834,10 +1069,11 @@ function leaveRoom() {
 }
 
 function stopMusic() {
+  // Interrupted music shows as paused, but would return with the next tap.
+  audio.music(false);
   if (!state.playing) return;
   state.playing = false;
   refreshLabel('music');
-  audio.music(false);
   if (state.reduceMotion) scene.refresh();
 }
 
@@ -903,6 +1139,7 @@ function showOffice() {
     $('#room').inert = false;
     phase = 'room';
     if (roomLost) loseRoom();
+    audio.hum(state.cooling.running);
     resetIdle();
     focusNext('#enter');
   }
@@ -932,7 +1169,7 @@ document.addEventListener('keydown', (e) => {
     timeControl.focus();
     return;
   }
-  if (arcade.close(true) || detail.hide(true)) return;
+  if (arcade.close(true) || cabinet.close(true) || detail.hide(true)) return;
   messages.hideLabel();
   if (phase === 'boot') login();
   else back();
@@ -943,6 +1180,8 @@ function updateMotion() {
   $('#motion').setAttribute('aria-pressed', !preference);
   if (state.reduceMotion !== preference) {
     state.reduceMotion = preference;
+    if (state.work || state.lounge) newHabit();
+    followMood();
     scene.refresh();
   }
   $('.hint span').textContent = !state.reduceMotion
@@ -973,7 +1212,7 @@ if (phase === 'room' && !readOfficeMarked()) {
   writeOfficeMarked();
   markers = createMarkers(
     $('#hotspots'),
-    ['computer', 'robot', 'bag', 'chair'],
+    ['computer', 'robot', 'lamp', 'chair'],
     (key) => scene.bounds(key),
   );
 }

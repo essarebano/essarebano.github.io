@@ -18,7 +18,7 @@ test('migrates legacy preferences and round-trips two windows without saving til
   const layout = page.getByLabel('Window layout');
   await expect(layout).toHaveValue('floating');
   await expect(page.getByLabel('Theme')).toHaveValue('dark');
-  await expect(page.getByLabel('Reduce motion')).toBeChecked();
+  await expect(page.getByLabel('Motion')).toHaveValue('reduce');
   await page.getByRole('button', { name: 'Move Settings' }).press('ArrowRight');
   await page.getByRole('button', { name: 'Open Terminal' }).click();
   await page

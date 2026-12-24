@@ -38,7 +38,7 @@ It is an opportunity to explore:
 
 ### The Office
 
-The homepage is a small room you can look around in 3D or 2D. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Continue as guest** to reach the desktop. No account is needed and sound starts off. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
+The homepage is a small room you can look around and rotate in 3D or 2D, with a desk on one side and a lounge on the other. The light, screens and TV follow your local time, and most objects respond to a tap. Double-click the main monitor or select **Start computer**, then choose **Continue as guest** to reach the desktop. No account is needed and sound starts off. The [office guide](docs/portfolio-os/OFFICE.md) covers every object and setting.
 
 ### The desktop
 
@@ -46,7 +46,7 @@ The launcher opens Profile, Projects, Terminal, Architecture, File explorer, Tex
 
 The live wallpaper shows a day in Makati in 3D or 2D pixel art, from sunrise to a busy evening, or a plain pastel gradient. Settings controls its style, time, weather and events.
 
-Windows can be moved, resized, snapped to an edge or tiled. The taskbar brings an app forward or puts it away. On small screens, apps open full screen, and **Home** or browser Back returns to the launcher. **View** changes the theme and window layout. Settings adds reduced motion and **Reset this desktop…**.
+Windows can be moved, resized, snapped to an edge or tiled. The taskbar brings an app forward or puts it away. On small screens, apps open full screen, and **Home** or browser Back returns to the launcher. **View** changes the theme and window layout. Settings can also reduce motion, or animate on a device that reduces it, and has **Reset this desktop…**.
 
 Press Ctrl or Cmd+K, or choose **Commands**, to reach any app, window, setting or decision record. The address follows the app in front, so you can share a link such as [`/desktop.html#app=architecture&doc=0004`](https://essarebano.github.io/desktop.html#app=architecture&doc=0004).
 

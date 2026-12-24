@@ -190,46 +190,45 @@
       transform: translateY(3px);
     }
   }
-  .desk:not([data-motion='reduced']) .desk-frame {
-    transition: box-shadow var(--motion-fast) ease-out;
+}
+/* The host sets data-motion from the system and the visitor's own choice. */
+.desk:not([data-motion='reduced']) .desk-frame {
+  transition: box-shadow var(--motion-fast) ease-out;
+}
+.desk:not([data-motion='reduced'])
+  :is(.desk-title, .desk-title button, .desk-status button) {
+  transition:
+    background-color var(--motion-fast) ease-out,
+    color var(--motion-fast) ease-out;
+}
+.desk:not([data-motion='reduced']) :is(.desk-launcher, .desk-status) .app-icon {
+  transition: transform var(--motion-fast) cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.desk:not([data-motion='reduced'])
+  :is(.desk-launcher, .desk-status)
+  button:active
+  .app-icon {
+  transform: scale(0.9);
+}
+.desk:not([data-motion='reduced']) .desk-content > :not(.app-loading) {
+  animation: app-reveal var(--motion-fast) ease-out;
+}
+.desk:not([data-motion='reduced']) .desk-home[inert] {
+  animation: dismiss-launcher var(--motion-fast) ease-in;
+}
+@keyframes dismiss-launcher {
+  from {
+    opacity: 1;
+    visibility: visible;
   }
-  .desk:not([data-motion='reduced'])
-    :is(.desk-title, .desk-title button, .desk-status button) {
-    transition:
-      background-color var(--motion-fast) ease-out,
-      color var(--motion-fast) ease-out;
+  to {
+    opacity: 0;
+    visibility: visible;
   }
-  .desk:not([data-motion='reduced'])
-    :is(.desk-launcher, .desk-status)
-    .app-icon {
-    transition: transform var(--motion-fast) cubic-bezier(0.2, 0.85, 0.3, 1);
-  }
-  .desk:not([data-motion='reduced'])
-    :is(.desk-launcher, .desk-status)
-    button:active
-    .app-icon {
-    transform: scale(0.9);
-  }
-  .desk:not([data-motion='reduced']) .desk-content > :not(.app-loading) {
-    animation: app-reveal var(--motion-fast) ease-out;
-  }
-  .desk:not([data-motion='reduced']) .desk-home[inert] {
-    animation: dismiss-launcher var(--motion-fast) ease-in;
-  }
-  @keyframes dismiss-launcher {
-    from {
-      opacity: 1;
-      visibility: visible;
-    }
-    to {
-      opacity: 0;
-      visibility: visible;
-    }
-  }
-  @keyframes app-reveal {
-    from {
-      opacity: 0.45;
-    }
+}
+@keyframes app-reveal {
+  from {
+    opacity: 0.45;
   }
 }
 .desk-frame:is([data-phase='moving'], [data-phase='resizing']) {
@@ -360,11 +359,6 @@
 }
 .desk[data-motion='reduced'] .command-field input {
   caret-animation: manual;
-}
-@media (prefers-reduced-motion: reduce) {
-  .embedded-terminal input {
-    caret-animation: manual;
-  }
 }
 
 .desk[data-theme='dark'] {
@@ -513,7 +507,7 @@
     & .terminal {
       padding-block: 0.25rem;
     }
-    /* Dedenne can still be muted or closed, in one row that scrolls. */
+    /* Hammy can still be muted or closed, in one row that scrolls. */
     & .terminal > .terminal-choices,
     & .companion-panel > .scene,
     & .companion-panel .terminal-choices ~ *,
@@ -554,6 +548,15 @@
 .desk[data-keyboard-viewport] .desk-date {
   display: none;
 }
+.desk-status > button {
+  min-height: 44px;
+  margin-inline-end: 0.5rem;
+  padding-inline: 0.6rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
 .desk-menu h1,
 .desk-status nav {
   display: flex;
@@ -589,7 +592,9 @@
 .desk-status a:focus-visible {
   outline-color: var(--focus);
 }
-.desk-wallpaper {
+.desk-wallpaper,
+.desk-scene,
+.desk-scene canvas {
   position: absolute;
   inset: 0;
   width: 100%;

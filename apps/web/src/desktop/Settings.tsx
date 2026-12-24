@@ -89,6 +89,7 @@ function Choice<T extends string>({
 }
 
 export function Settings({
+  systemReduced,
   preferences,
   change,
   wallpaper,
@@ -99,6 +100,7 @@ export function Settings({
   resetting,
   unsaved,
 }: {
+  systemReduced: boolean;
   preferences: Preferences;
   change: (change: Partial<Preferences>) => void;
   wallpaper: WallpaperView;
@@ -126,16 +128,37 @@ export function Settings({
           onChange={(theme) => change({ theme })}
         />
         <p>Auto is light by day and dark from 5 PM to 5 AM.</p>
-        <FieldRow label="Reduce motion">
-          <input
-            type="checkbox"
-            checked={preferences.reduceMotion}
-            onChange={(event) =>
-              change({ reduceMotion: event.currentTarget.checked })
+        <FieldRow label="Motion">
+          <select
+            value={
+              preferences.reduceMotion
+                ? 'reduce'
+                : preferences.animate
+                  ? 'animate'
+                  : 'system'
             }
-          />
+            aria-describedby={systemReduced ? id + 'motion' : undefined}
+            onChange={(event) => {
+              const choice = event.currentTarget.value;
+              change({
+                reduceMotion: choice === 'reduce',
+                animate: choice === 'animate',
+              });
+            }}
+          >
+            <option value="system">Same as this device</option>
+            <option value="reduce">Reduce motion</option>
+            <option value="animate">Always animate</option>
+          </select>
         </FieldRow>
-        <p>Your device’s motion setting also applies.</p>
+        {systemReduced && (
+          <p id={id + 'motion'}>
+            This device asks for reduced motion.{' '}
+            {preferences.animate
+              ? 'You chose to animate the desktop anyway.'
+              : 'The wallpaper, its events and windows stay still unless you choose Always animate.'}
+          </p>
+        )}
       </section>
       <section aria-labelledby={id + 'wallpaper'}>
         <h2 id={id + 'wallpaper'}>Wallpaper</h2>

@@ -2,11 +2,39 @@
 
 ## Unreleased
 
+- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
+- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
+
+- Split the checks on GitHub into fast checks, one build and six browser test jobs that use that build. The `check` job still decides whether a PR can merge, and a release still publishes the files that were tested. CI no longer downloads extra fonts or the full Chrome.
+- Fixed lounge tests that could time out on a slow machine because they drew 3D frames they did not check.
+
+- Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
+- Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.
+- Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.
+- Gave the office warmer materials after an interior design review: cane and dark hardwood, a woven planter, a handwoven cloth above the couch, a small side table and a green border on the rug that ties in the couch and door.
+- Sharpened the office after separate 2D and 3D pixel-art reviews. Each art pixel now covers the same area on any screen, 2D edges have no gaps, floorboards no longer break into dots, and night is darker so that lamps and screens stand out.
+- Added detail to the backs of the screens and TV console, a lighter door, a lamp that glows through its top, clearer moving air and fan blades, and a smooth start to each turn. The room settles when the mouse stops.
+- Fixed the 3D portrait monitor passing through the shelf, window glow on the backs of the monitors, lamp glow outside the 2D walls, and air drawn over the 2D furniture. The jacket now keeps to the door when it opens.
+- Replaced the shelf robot’s colors and antennae, the mark on the mini computer and the purple team chat with designs that do not resemble existing products.
+- Fixed the 2D desk standing on top of the TV console. The console now hides the desk’s front leg.
+- Added a window aircon and an electric fan on a shared timer that takes turns between them, with air circulating around the room.
+- Replaced the desk lamp with a light bar on the main monitor, put the headphones on a stand and gave everything on the desk its own place. The two lamps have separate switches.
+
+- Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
+- Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
+- The office TV starts on in the afternoon and can be switched off from the channel cycle.
+- Removed images of the previous character from the documentation. Earlier versions stay in Git history.
+
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
 - Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.
 - Added a pastel gradient as a plain wallpaper. It is based on Aqua Splash, Pantone’s Color of the Year 2027, and follows the same day and night cycle.
 - Added random events to the wallpaper: roadworks that take days, concerts, a midnight marathon, fiestas, Car-Free Sundays, rain with floods, and the Christmas season. Enforcers direct each lane by hand in heavy traffic, motorcycles squeeze between the lanes, and umbrellas open in rain and strong sun. Reduce motion holds the picture still.
 - People in the wallpaper now arrive by train, bus or on foot, use the doors of buildings and leave the same way. Picnics, stalls and events start with setting up and end with packing.
+- Made the wallpaper smoother, with 30 even pictures a second in 3D and 2D instead of about 10, and less work for the graphics card in each. A slow device first loses small shadows, then some of the pace.
+- Corrected the low-poly shapes of the wallpaper: people with round heads and swinging arms and legs, round wheels, jeepneys with a long nose, trains, trees, roofs, stalls and stage gear.
+- Made the routines in the wallpaper believable. MRT passengers leave by the stairs on their own side, and nobody walks over the tracks or through walls. People stand on the ground, children walk with an adult, vehicles steer into the next lane, and the sun rises in the east.
+- Made rain matter in the wallpaper. Every shower leaves puddles that dry slowly. About half of the showers are heavy: muddy water covers Ayala Avenue, the EDSA underpass fills up and traffic waits on both sides until it drains. One driver tries anyway and floats, waving from the roof.
 
 - Shared links show a picture of the office, and every page title follows `<Page> · Essa Rebano`. Added a sitemap, `robots.txt`, `Person` structured data and new icons. Experience and CV stay out of search until their content is published. [#67](https://github.com/essarebano/essarebano.github.io/issues/67)
 - Portfolio content has a checked format for jobs, skill groups, projects and a CV file. The web pages, desktop and Terminal show the same facts, and a mistake fails the build with the section, entry and field. Every page shares one header with a shorter menu. [#74](https://github.com/essarebano/essarebano.github.io/issues/74)
@@ -15,7 +43,7 @@
 - The office starts muted. The speaker button or the headphones turn sound on, and the choice is remembered. [#78](https://github.com/essarebano/essarebano.github.io/issues/78)
 - Starting the computer takes about 1.3 seconds on a first visit, and returning visitors open the desktop in one click. Login says that no account is needed. The desktop’s files load during the zoom. [#70](https://github.com/essarebano/essarebano.github.io/issues/70)
 - Office objects are outlined on hover and focus, and a first visit points out a few. Each message appears beside its object under one plain name. The robot figurine offers Projects and the laptop bag offers the Profile. [#77](https://github.com/essarebano/essarebano.github.io/issues/77)
-- Phones show the room closer. Drag to see the rest, or use the new buttons and the ←, → and Home keys. One double-click starts a sleeping computer, and notes stay open until dismissed. [#77](https://github.com/essarebano/essarebano.github.io/issues/77)
+- Phones show the room closer. Drag to see the rest, or use the rotate buttons and the ← and → keys, which slide to the edge of the room before they turn it. **Reset view** and Home return to the start. One double-click starts a sleeping computer, and notes stay open until dismissed. [#77](https://github.com/essarebano/essarebano.github.io/issues/77)
 
 - The empty desktop shows a **Start here** card. Profile and Projects have one name everywhere and open inside the desktop. Links that leave it say so. [#71](https://github.com/essarebano/essarebano.github.io/issues/71)
 - The desktop theme defaults to Auto and follows the same hours as the office. Saved Light and Dark choices still win. A **View** menu changes the theme and layout, and **Reset this desktop…** lists what it clears before it asks. [#73](https://github.com/essarebano/essarebano.github.io/issues/73)
@@ -35,17 +63,17 @@
 
 - Every pull request scans all pages and main screens for WCAG 2.2 A and AA failures, and keeps the first homepage visit within 256 KiB. [#83](https://github.com/essarebano/essarebano.github.io/issues/83)
 
-- Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With Dedenne open, it bounces, throws a paw and reacts to the result.
+- Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With the companion open, it bounces, throws a paw and reacts to the result.
 - Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.
 
 - Replaced the Terminal’s block-letter banner with a turning globe. Green continents, ESSA in red around the equator and gold city lights follow the visitor’s clock. It can be paused, and `exit` leaves one light on.
-- Dedenne has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
+- The companion has an animated ASCII face in Terminal. It blinks, watches the prompt, speaks along with each reply and has six expressions.
 - Terminal now fills its window, with a powerline prompt, live command coloring, a shortcut strip and five themes.
 - Added path completion, gray suggestions from history, typo hints, Ctrl+C, Ctrl+L, Ctrl+U and `!!`, plus `tree`, `man`, `history`, `echo`, `date`, `neofetch`, `theme`, `art`, `say`, `resume`, `contact` and `exit`. [#80](https://github.com/essarebano/essarebano.github.io/issues/80)
-- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. Dedenne gained new replies. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
+- The standard prompt holds a conversation with follow-ups, small talk and games. Work questions get a straight answer in both modes, and every miss offers a next step. The companion gained new replies. [#75](https://github.com/essarebano/essarebano.github.io/issues/75)
 
-- Rebuilt Dedenne with a rounder body, dark-rimmed ears, barbed whiskers and a long tail. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. Dedenne now turns with the chair in both views.
-- Dedenne sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.
+- Rebuilt the plush on the chair. The 3D room has a full model with its own back and sides, and the 2D room uses a sprite sheet rendered from it. The plush now turns with the chair in both views.
+- The plush sleeps until pushed, looks startled by a nudge or spin, braces for liftoff and lands dizzy. It then blinks for a few seconds, sighs and goes back to sleep.
 - Smoothed the chair’s outline and its nudge, spin and flight. Liftoff blows smoke and embers, and landing kicks up dust.
 
 - Reduced the homepage plush image from 499 KB to 31 KB and added a check on homepage image and font size.
@@ -59,7 +87,7 @@
 - Added a remembered 2D/3D switch to the office. Both views turn when dragged from anywhere, hold their angle and recenter with a double tap.
 - Improved the office on tablets with finger-sized targets, positions that follow the visible scene, fewer animation layers and recovery from a lost graphics context. An Animations setting can override the system’s reduced motion in the room.
 - Fixed taps in the 2D office landing beside an object while the view was shifted.
-- Dedenne now greets with sound when opened, remembers a mute, shows its mood, types silent replies and answers small talk. Office music and Dedenne request audio playback so iPad and iPhone silent mode does not hide them.
+- The companion now greets with sound when opened, remembers a mute, shows its mood, types silent replies and answers small talk. Office music and the companion request audio playback so iPad and iPhone silent mode does not hide them.
 
 - Kept the office muted when selecting the headphones. If audio cannot start, the player resets and Terminal restores the full text of a voiced reply.
 
