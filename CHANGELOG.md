@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Split the checks on GitHub into fast checks, one build and six browser test jobs that use that build. The `check` job still decides whether a PR can merge, and a release still publishes the files that were tested. CI no longer downloads extra fonts or the full Chrome.
+- Fixed lounge tests that could time out on a slow machine because they drew 3D frames they did not check.
+
 - Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
 - Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.
 - Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.

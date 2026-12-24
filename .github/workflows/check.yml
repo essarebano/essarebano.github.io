@@ -26,14 +26,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  # Fast checks, one build and the browser tests run side by side. The check job
+  # at the end is the merge gate and packages the build that the tests used.
+  fast:
     if: >-
       github.event_name != 'workflow_dispatch' ||
       (inputs.rollback_build == '' && inputs.archive_source_run == '')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      pages_artifact: ${{ steps.pages-artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm audit --audit-level high
+      - name: Check formatting, lint, types, unit tests and release packaging
+        run: pnpm check
+
+  build:
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      (inputs.rollback_build == '' && inputs.archive_source_run == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Release from main only
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -48,21 +67,92 @@ jobs:
           node-version-file: .node-version
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm audit --audit-level high
-      - name: Check formatting, lint, types, unit tests and release packaging
-        run: pnpm check
+      - name: Build the site and Storybook
+        run: pnpm build
+      # Backfill looks for github-pages*, so this name must not start with it.
+      - name: Share the build with the browser tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-build
+          path: apps/web/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          # GitHub allows a failed job to run again for 30 days.
+          retention-days: 30
+
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Six shares keep the slow 3D office tests from landing in one job.
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # The runner image has the system libraries. Adding --with-deps downloads
+      # fonts from a mirror that once took nine minutes.
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Build and run browser tests
+        timeout-minutes: 3
+        run: pnpm exec playwright install --only-shell chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-build
+          path: apps/web/dist
+      - name: Run a share of the browser tests
         id: browser-tests
-        run: pnpm test
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Keep the browser report from a failed run
         if: failure() && steps.browser-tests.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ github.run_attempt }}
+          name: playwright-report-${{ matrix.shard }}-${{ github.run_attempt }}
           path: playwright-report
           retention-days: 7
+
+  # The merge gate. GitHub counts a skipped job as passing, so this one always
+  # runs and fails unless every job it needs succeeded.
+  check:
+    needs: [fast, build, browser]
+    if: >-
+      always() &&
+      (github.event_name != 'workflow_dispatch' ||
+       (inputs.rollback_build == '' && inputs.archive_source_run == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pages_artifact: ${{ steps.pages-artifact.outputs.name }}
+    steps:
+      - name: Require every job to pass
+        env:
+          FAST: ${{ needs.fast.result }}
+          BUILD: ${{ needs.build.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "fast: $FAST, build: $BUILD, browser: $BROWSER"
+          if [[ "$FAST" != success || "$BUILD" != success || "$BROWSER" != success ]]; then
+            echo "::error::Open the job that did not pass."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+      - name: Fetch the tested build
+        if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-build
+          path: apps/web/dist
       # A main push and a manual release both deploy these tested files.
       - name: Name the Pages artifact for this preparation attempt
         if: github.ref == 'refs/heads/main'
