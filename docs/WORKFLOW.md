@@ -46,7 +46,7 @@ Dependabot groups minor and patch updates into one PR each week. Storybook packa
 
 GitHub should require the `check` job from GitHub Actions on `main`, with branches up to date before merging. It depends on `fast`, `build` and `browser`, always runs, and fails unless all three succeeded. GitHub counts a skipped job as passing, so add any new job to both its `needs` and its first step. Keep these jobs free of path filters and failure overrides.
 
-One ruleset, `main-1`, protects `main`. Keep these rules on under **Settings → Rules → Rulesets → main-1**:
+One ruleset, `main`, protects `main`. Keep these rules on under **Settings → Rules → Rulesets → main**:
 
 - **Restrict deletions** and **Block force pushes**.
 - **Require a pull request before merging**, with 0 required approvals while there is one maintainer, conversation resolution on, and squash as the only merge method.

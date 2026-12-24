@@ -895,8 +895,6 @@ function jacket([x, y], open, sway) {
   }
   for (let v = 19; v < 50; v += 7) dot(at(0, v), '#e0a45c');
   for (const s of [-1, 1]) dot(at(s * 7.5, 24), '#e0a45c');
-  // A plain red tab on the wearer's left chest pocket
-  dot(at(9, 26), '#e23a34', 3);
 }
 
 /** Morning and evening light never reach the far side, so only its lamps glow. */

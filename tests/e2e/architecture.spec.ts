@@ -190,7 +190,7 @@ test('displays both rendered diagrams with expandable Mermaid source and a full-
       alt: /from a scoped branch/,
       source: 'Owner approves the waiting release',
       filename: 'build-and-release.mmd',
-      edges: 11,
+      edges: 13,
     },
     {
       title: 'Issue dependencies',

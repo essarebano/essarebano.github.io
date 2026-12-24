@@ -4,7 +4,7 @@ The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps
 
 ## Starting the computer
 
-The Office is the interactive homepage. Double-click or double-tap the main monitor to zoom in, or select **Start computer**. A double-click also starts a sleeping computer, while a single click only wakes its screen. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. The zoom takes 0.9 seconds and startup 0.4. Skip startup and reduced motion take you straight to login. Choose **Continue as guest** to open the desktop.
+Double-click or double-tap the main monitor to zoom in, or select **Start computer**. A double-click also starts a sleeping computer, while a single click only wakes its screen. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. The zoom takes 0.9 seconds and startup 0.4. Skip startup and reduced motion take you straight to login. Choose **Continue as guest** to open the desktop.
 
 Login is a visual transition. It needs no account and collects no credentials. It shows the desktop’s landscape in the light of the room, including a previewed time of day, and a window with the logo and the main button.
 
@@ -86,7 +86,7 @@ Everything on the desk has a fixed place: screens at the back, keyboard and mous
 
 ### The lounge and hobby cabinet
 
-The green couch faces the TV, with a plant at one end and the standing lamp at the other. Select the couch to fluff its pillows. A cane side table stands within reach, and a framed handwoven cloth hangs above. Its pattern is made up, with no particular community’s design in it. The cabinet and the door stand on the wall opposite the desk. Select the door to swing it open and shut, which sways the dark grey denim work jacket on its hanger. The red tab on its chest pocket is plain, without a name or logo.
+The green couch faces the TV, with a plant at one end and the standing lamp at the other. Select the couch to fluff its pillows. A cane side table stands within reach, and a framed handwoven cloth hangs above. Its pattern is made up, with no particular community’s design in it. The cabinet and the door stand on the wall opposite the desk. Select the door to swing it open and shut, which sways the dark grey denim work jacket on its hanger.
 
 Everything for going out has its place between them: a bench with the laptop bag on top and shoes and slippers below, and pegs for an umbrella, keys and a cap. Select the bag to open it. A note shows its contents and the way to the Profile, and the bag closes when the note does. The corkboard hangs on the TV wall, right of the clock, which keeps the wall by the desk clear.
 
@@ -120,7 +120,7 @@ Nothing moves until you choose **Start**, including with reduced motion. The rac
 
 ### Hammy and the chair
 
-Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big round body, a small face, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. His day follows the lighting in both views, and a push always ends with him back at whatever he was doing. [Watch him](evidence/office/hammy.gif).
+Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big round body, a small face, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. His day follows the lighting in both views, and a push always ends with him back at whatever he was doing. [Watch him](evidence/readme/hammy.webp).
 
 | Time | Hammy | Nudge | Spin | Flight |
 | --- | --- | --- | --- | --- |
@@ -131,15 +131,15 @@ Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big
 
 In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
-He looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Hammy · Say hi**, and the chair moves without him.
+In the afternoon he looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Hammy · Say hi**, and the chair moves without him.
 
 Work happens at random and at any time of day. The first shift can start 20 seconds after the page opens, and later ones come a minute or more apart. For about 17 seconds he stamps across the keyboard and shoves the mouse with his whole body. The screens wake, the main monitor shows his code and ticket board, and its pointer follows the mouse.
 
-When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. The chair and his squeaks respect the sound and motion settings. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
+When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. Muting the room silences the chair and his squeaks. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
 
 `hamster/model.js` defines his body once, `hamster/mood.js` holds his poses and `hamster/routine.js` works out what he is doing and where. Both views and the tests read the same routine. The 3D room draws the model directly. After changing his body or a pose, run `pnpm sprites` to render the 2D sprite sheet and login portrait again. A unit test fails if either is out of date.
 
-He is an original character. Keep him that way: do not add characters, names, sounds or artwork that belong to someone else, including fan art of them.
+He is an original character. Keep him that way: do not add characters, names, sounds or artwork that belong to someone else, including fan art of them. His design is reserved. See the [notices](../../NOTICE.md#designs-made-by-code).
 
 ### Music
 

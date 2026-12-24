@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, Hammy, other designs and sounds made by code, documentation and screenshots stay reserved. The README and `NOTICE.md` say that the project was built with AI tools. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
+- Added the license texts for React, Zustand, Tailwind CSS, Storybook, React Aria and Nunito Sans to the published site.
+- Removed the red tab from the jacket in the office and changed the color of the play badge on the main monitor, because both resembled real brands.
+- Rewrote the README for visitors, with current screenshots, one architecture overview and a shorter setup.
+- Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
+- Corrected the release diagram, which showed the pull request after the checks. It now shows the parallel test jobs. Added current issue states to the dependency map. Both share one style.
+
+- Explained a still desktop on devices that ask for reduced motion. With no windows open, the taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
 - Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
 - Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
 
@@ -21,10 +28,9 @@
 - Added a window aircon and an electric fan on a shared timer that takes turns between them, with air circulating around the room.
 - Replaced the desk lamp with a light bar on the main monitor, put the headphones on a stand and gave everything on the desk its own place. The two lamps have separate switches.
 
-- Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
+- Added Hammy, an original companion for the office and Terminal. He is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
 - Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
 - The office TV starts on in the afternoon and can be switched off from the channel cycle.
-- Removed images of the previous character from the documentation. Earlier versions stay in Git history.
 
 - Replaced the coastal wallpaper with living pixel art of Makati, seen from a high floor. A five-minute day runs from sunrise to a busy evening over Ayala Avenue, EDSA, the MRT station, a mall, a park, a gated village and a settlement. Settings switches between 3D and 2D.
 - Added wallpaper settings for the time of day, the length of a day, weather, events, busy or calm streets and Christmas decorations, with a button that restores the defaults.

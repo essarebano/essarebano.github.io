@@ -1,6 +1,7 @@
 {
   "name": "@portfolio/web",
   "private": true,
+  "license": "SEE LICENSE IN ../../NOTICE.md",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,46 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="834" viewBox="0 0 1420 834" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#192633">
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="918" viewBox="0 0 1420 918" font-family="system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#192633">
 <title>Issue dependencies</title>
 <defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#192633"/></marker></defs>
-<rect width="1420" height="834" fill="#fffdf4"/>
+<rect width="1420" height="918" fill="#fffdf4"/>
 <g fill="none" stroke="#192633" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)">
-<path data-from="Desktop" data-to="Sessions" d="M608 122L608 145L372 145L372 168"/>
-<path data-from="Content" data-to="Sessions" d="M332 122L332 168"/>
-<path data-from="Sessions" data-to="Release" d="M240 213L204 213"/>
-<path data-from="Content" data-to="Release" d="M292 122L292 145L152 145L152 168"/>
-<path data-from="Custom404" data-to="Release" d="M112 122L112 168"/>
-<path data-from="Desktop" data-to="VFS" d="M648 122L648 168"/>
-<path data-from="Sessions" data-to="VFS" stroke-dasharray="5 4" d="M424 213L556 213"/>
-<path data-from="VFS" data-to="Editor" d="M648 258L648 304"/>
-<path data-from="VFS" data-to="Parser" d="M740 213L868 213L868 304"/>
-<path data-from="Parser" data-to="Shell" d="M868 394L868 440"/>
-<path data-from="Editor" data-to="Shell" d="M688 394L688 485L776 485"/>
-<path data-from="Shell" data-to="Jobs" d="M868 530L868 576"/>
-<path data-from="VFS" data-to="Tiling" d="M608 258L608 281L372 281L372 304"/>
-<path data-from="Sessions" data-to="Tiling" d="M332 258L332 304"/>
-<path data-from="Desktop" data-to="Explorer" d="M740 77L1088 77L1088 576"/>
-<path data-from="Jobs" data-to="Explorer" d="M960 621L996 621"/>
-<path data-from="Concept" data-to="Simulation" d="M1308 530L1308 576"/>
-<path data-from="Release" data-to="Acceptance" d="M112 258L112 712"/>
-<path data-from="Editor" data-to="Acceptance" d="M648 394L648 712"/>
-<path data-from="Jobs" data-to="Acceptance" d="M868 666L868 712"/>
-<path data-from="Tiling" data-to="Acceptance" d="M332 394L332 712"/>
-<path data-from="Explorer" data-to="Acceptance" d="M1088 666L1088 712"/>
-<path data-from="Simulation" data-to="Acceptance" d="M1308 666L1308 712"/>
+<path data-from="Desktop" data-to="Sessions" d="M608 136L608 159L372 159L372 182"/>
+<path data-from="Sessions" data-to="Release" d="M240 234L204 234"/>
+<path data-from="Content" data-to="Release" d="M292 136L292 159L152 159L152 182"/>
+<path data-from="Custom404" data-to="Release" d="M112 136L112 182"/>
+<path data-from="Desktop" data-to="VFS" d="M648 136L648 182"/>
+<path data-from="Sessions" data-to="VFS" stroke-dasharray="5 4" d="M424 234L556 234"/>
+<path data-from="VFS" data-to="Editor" d="M648 286L648 332"/>
+<path data-from="VFS" data-to="Parser" d="M740 234L868 234L868 332"/>
+<path data-from="Parser" data-to="Shell" d="M868 436L868 482"/>
+<path data-from="Editor" data-to="Shell" d="M688 436L688 534L776 534"/>
+<path data-from="Shell" data-to="Jobs" d="M868 586L868 632"/>
+<path data-from="VFS" data-to="Tiling" d="M608 286L608 309L372 309L372 332"/>
+<path data-from="Sessions" data-to="Tiling" d="M332 286L332 332"/>
+<path data-from="Desktop" data-to="Explorer" d="M740 84L1088 84L1088 632"/>
+<path data-from="Jobs" data-to="Explorer" d="M960 684L996 684"/>
+<path data-from="Concept" data-to="Simulation" d="M1308 586L1308 632"/>
+<path data-from="Release" data-to="Acceptance" d="M112 286L112 782"/>
+<path data-from="Shell" data-to="Acceptance" d="M868 586L868 782"/>
+<path data-from="Editor" data-to="Acceptance" d="M648 436L648 782"/>
+<path data-from="Jobs" data-to="Acceptance" d="M868 736L868 782"/>
+<path data-from="Tiling" data-to="Acceptance" d="M332 436L332 782"/>
+<path data-from="Explorer" data-to="Acceptance" d="M1088 736L1088 782"/>
+<path data-from="Simulation" data-to="Acceptance" d="M1308 736L1308 782"/>
 </g>
-<rect x="440" y="192" width="100" height="42" fill="#fffdf4"/><text x="490" font-style="italic"><tspan x="490" y="208.75">Formal V01</tspan><tspan x="490" y="227.75">prerequisite</tspan></text>
-<rect x="20" y="32" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="112" data-node="Custom404"><tspan x="112" y="63.25">Custom 404 deployed</tspan><tspan x="112" y="82.25">and verified</tspan><tspan x="112" y="101.25">#23</tspan></text>
-<rect x="240" y="32" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Content"><tspan x="332" y="53.75">Approved content,</tspan><tspan x="332" y="72.75">CV and direct</tspan><tspan x="332" y="91.75">routes</tspan><tspan x="332" y="110.75">#8 on hold</tspan></text>
-<rect x="556" y="32" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="Desktop"><tspan x="648" y="63.25">Desktop and</tspan><tspan x="648" y="82.25">Terminal foundation</tspan><tspan x="648" y="101.25">#21 merged</tspan></text>
-<rect x="20" y="168" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="112" data-node="Release"><tspan x="112" y="199.25">Public release</tspan><tspan x="112" y="218.25">qualification</tspan><tspan x="112" y="237.25">#10</tspan></text>
-<rect x="240" y="168" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Sessions"><tspan x="332" y="199.25">Finish session</tspan><tspan x="332" y="218.25">qualification</tspan><tspan x="332" y="237.25">#9</tspan></text>
-<rect x="556" y="168" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="VFS"><tspan x="648" y="199.25">Shared revisioned</tspan><tspan x="648" y="218.25">filesystem</tspan><tspan x="648" y="237.25">#11</tspan></text>
-<rect x="240" y="304" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Tiling"><tspan x="332" y="335.25">Tiling, migration</tspan><tspan x="332" y="354.25">and safe reset</tspan><tspan x="332" y="373.25">#15</tspan></text>
-<rect x="556" y="304" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="Editor"><tspan x="648" y="325.75">Explorer, Editor</tspan><tspan x="648" y="344.75">and Terminal</tspan><tspan x="648" y="363.75">integration</tspan><tspan x="648" y="382.75">#12</tspan></text>
-<rect x="776" y="304" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Parser"><tspan x="868" y="335.25">Restricted syntax</tspan><tspan x="868" y="354.25">parser</tspan><tspan x="868" y="373.25">first part of #13</tspan></text>
-<rect x="776" y="440" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Shell"><tspan x="868" y="471.25">Bounded shell</tspan><tspan x="868" y="490.25">execution</tspan><tspan x="868" y="509.25">second part of #13</tspan></text>
-<rect x="1216" y="440" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1308" data-node="Concept"><tspan x="1308" y="461.75">Owner selects the</tspan><tspan x="1308" y="480.75">simulation and</tspan><tspan x="1308" y="499.75">completion</tspan><tspan x="1308" y="518.75">condition</tspan></text>
-<rect x="776" y="576" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Jobs"><tspan x="868" y="607.25">Jobs, scheduler,</tspan><tspan x="868" y="626.25">IPC and monitor</tspan><tspan x="868" y="645.25">#14</tspan></text>
-<rect x="996" y="576" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1088" data-node="Explorer"><tspan x="1088" y="616.75">Architecture viewer</tspan><tspan x="1088" y="635.75">first part of #16</tspan></text>
-<rect x="1216" y="576" width="184" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1308" data-node="Simulation"><tspan x="1308" y="607.25">Lazy-loaded</tspan><tspan x="1308" y="626.25">simulation</tspan><tspan x="1308" y="645.25">second part of #16</tspan></text>
-<rect x="20" y="712" width="1380" height="90" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="710" data-node="Acceptance"><tspan x="710" y="752.75">Nine-app qualification</tspan><tspan x="710" y="771.75">#17</tspan></text>
+<rect x="440" y="213" width="100" height="42" fill="#fffdf4"/><text x="490" font-style="italic"><tspan x="490" y="229.75">Formal V01</tspan><tspan x="490" y="248.75">prerequisite</tspan></text>
+<rect x="20" y="32" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="112" data-node="Custom404"><tspan x="112" y="70.25">Custom 404 deployed</tspan><tspan x="112" y="89.25">and verified</tspan><tspan x="112" y="108.25">#23 closed</tspan></text>
+<rect x="240" y="32" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Content"><tspan x="332" y="51.25">Approved content,</tspan><tspan x="332" y="70.25">CV and direct</tspan><tspan x="332" y="89.25">routes</tspan><tspan x="332" y="108.25">#8 open, needs</tspan><tspan x="332" y="127.25">content</tspan></text>
+<rect x="556" y="32" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="Desktop"><tspan x="648" y="70.25">Desktop and</tspan><tspan x="648" y="89.25">Terminal foundation</tspan><tspan x="648" y="108.25">#21 merged</tspan></text>
+<rect x="20" y="182" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="112" data-node="Release"><tspan x="112" y="220.25">Public release</tspan><tspan x="112" y="239.25">qualification</tspan><tspan x="112" y="258.25">#10 open</tspan></text>
+<rect x="240" y="182" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Sessions"><tspan x="332" y="220.25">Session</tspan><tspan x="332" y="239.25">qualification</tspan><tspan x="332" y="258.25">#9 closed</tspan></text>
+<rect x="556" y="182" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="VFS"><tspan x="648" y="220.25">Shared revisioned</tspan><tspan x="648" y="239.25">filesystem</tspan><tspan x="648" y="258.25">#11 closed</tspan></text>
+<rect x="240" y="332" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="332" data-node="Tiling"><tspan x="332" y="370.25">Tiling, migration</tspan><tspan x="332" y="389.25">and safe reset</tspan><tspan x="332" y="408.25">#15 closed</tspan></text>
+<rect x="556" y="332" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="648" data-node="Editor"><tspan x="648" y="360.75">Explorer, Editor</tspan><tspan x="648" y="379.75">and Terminal</tspan><tspan x="648" y="398.75">integration</tspan><tspan x="648" y="417.75">#12 closed</tspan></text>
+<rect x="776" y="332" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Parser"><tspan x="868" y="360.75">Restricted syntax</tspan><tspan x="868" y="379.75">parser</tspan><tspan x="868" y="398.75">first part of #13,</tspan><tspan x="868" y="417.75">merged</tspan></text>
+<rect x="776" y="482" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Shell"><tspan x="868" y="510.75">Bounded shell</tspan><tspan x="868" y="529.75">execution</tspan><tspan x="868" y="548.75">second part of #13,</tspan><tspan x="868" y="567.75">open</tspan></text>
+<rect x="1216" y="482" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1308" data-node="Concept"><tspan x="1308" y="510.75">Owner selects the</tspan><tspan x="1308" y="529.75">simulation and</tspan><tspan x="1308" y="548.75">completion</tspan><tspan x="1308" y="567.75">condition</tspan></text>
+<rect x="776" y="632" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="868" data-node="Jobs"><tspan x="868" y="670.25">Jobs, scheduler,</tspan><tspan x="868" y="689.25">IPC and monitor</tspan><tspan x="868" y="708.25">#14 open</tspan></text>
+<rect x="996" y="632" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1088" data-node="Explorer"><tspan x="1088" y="670.25">Architecture viewer</tspan><tspan x="1088" y="689.25">first part of #16,</tspan><tspan x="1088" y="708.25">shipped</tspan></text>
+<rect x="1216" y="632" width="184" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="1308" data-node="Simulation"><tspan x="1308" y="660.75">Lazy-loaded</tspan><tspan x="1308" y="679.75">simulation</tspan><tspan x="1308" y="698.75">second part of #16,</tspan><tspan x="1308" y="717.75">open</tspan></text>
+<rect x="20" y="782" width="1380" height="104" fill="#e0e9e6" stroke="#192633" stroke-width="1.5"/><text x="710" data-node="Acceptance"><tspan x="710" y="829.75">Nine-app qualification</tspan><tspan x="710" y="848.75">#17 open</tspan></text>
 </svg>

@@ -6,12 +6,14 @@ Start at the repository root. Check `git status -sb` and preserve existing work.
 
 | Area | Start here |
 | --- | --- |
-| Office homepage | `apps/web/index.html` and `apps/web/src/office/main.js`. `solid/` holds the 3D scene. See [Office](docs/portfolio-os/OFFICE.md). |
+| Office homepage | `apps/web/index.html` and `apps/web/src/office/main.js`. `solid/` holds the 3D scene and `hamster/` holds Hammy. Run `pnpm sprites` after changing his body or a pose. See [Office](docs/portfolio-os/OFFICE.md). |
 | Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry. `WindowFrame.tsx`, `useWindowMotion.ts`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
+| Wallpaper | `apps/web/src/desktop/Wallpaper.tsx` and `Gradient.tsx`, with the scene in `desktop/wallpaper/`. See [Wallpaper](docs/portfolio-os/WALLPAPER.md). |
 | UI system | `packages/ui/src/index.ts`, `styles.css` and adjacent `*.stories.tsx`. Configure docs in `packages/ui/.storybook/`. See [design](docs/portfolio-os/DESIGN.md). |
 | Portfolio | `content/portfolio.md` → `apps/web/build/{content.ts,pages.tsx}` → `apps/web/src/portfolio/` and Terminal. See [content review](docs/portfolio-os/CONTENT.md). |
 | Terminal and files | Start at `apps/web/src/terminal/Terminal.tsx`. The same folder holds dialogue, file navigation, progress and the voice worker, `desktop/FileApps.tsx` for file apps and `adapters/guest-files.ts` for shared storage. See [Terminal](docs/portfolio-os/TERMINAL.md). Standalone entry at `apps/web/terminal.html` and `terminal/main.tsx`. |
 | Headless behavior | `packages/runtime/src/windows.ts`, `packages/shell/src/`, `packages/filesystem/src/`. Use workspace exports. Boundary checks live in `eslint.config.mjs` and `tests/lint/`. |
+| Licensing | [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and `apps/web/public/licenses/`. Add a row and a license text for each shipped library, font or third-party asset. |
 | Build and release | `apps/web/vite.config.ts`, `apps/web/public/`, `.github/workflows/check.yml`, `scripts/pages_release.py`, `scripts/publish-pages-build.sh`, [runbook](docs/RELEASING.md). Generated `apps/web/dist/` stays out of Git. |
 
 ## Commands

@@ -1,6 +1,6 @@
 # Portfolio content review
 
-[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The case study, skills, work history and CV still need Essa’s approval.
+[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The case study, skills, work history and CV still need Essa’s approval. All of this text is reserved and sits outside the [MIT License](../../NOTICE.md#what-stays-reserved).
 
 ## Editing
 

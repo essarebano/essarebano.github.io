@@ -6,7 +6,7 @@
 
 ## Target contracts
 
-The following interfaces describe the intended extensions. Jobs, scheduler, IPC and multiple instances are outside the current implementation.
+**Not implemented yet.** The following interfaces describe the intended extensions. Jobs, scheduler, IPC and multiple instances are outside the current implementation.
 
 Framework-independent TypeScript; Zustand vanilla store is implementation detail. Public commands return typed results; immutable snapshots and subscriptions. React host maps app IDs to lazy loaders and per-app error boundaries.
 

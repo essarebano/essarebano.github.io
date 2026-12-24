@@ -10,8 +10,10 @@ Start with the task. Read only the documents for the area you are changing.
 | Add an app to the desktop | [Adding an application](portfolio-os/ARCHITECTURE.md#adding-an-application) |
 | Change the public text or the CV | [Content](portfolio-os/CONTENT.md) |
 | Change the office | [Office](portfolio-os/OFFICE.md) |
+| Change the desktop wallpaper | [Wallpaper](portfolio-os/WALLPAPER.md) |
 | Change the Terminal or its companion | [Terminal](portfolio-os/TERMINAL.md) |
 | Change controls, themes or window motion | [Design](portfolio-os/DESIGN.md) |
+| Reuse code or add an asset, font or library | [License](../LICENSE) and [notices](../NOTICE.md) |
 | See what is planned and why | [Specification](portfolio-os/SPEC.md), [roadmap](portfolio-os/ROADMAP.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues) |
 
 ## Contracts
@@ -31,3 +33,4 @@ These are dated snapshots. Check the code before relying on them.
 
 - [Implementation review](portfolio-os/IMPLEMENTATION-REVIEW.md), at `32da862`
 - [Specification review](portfolio-os/REVIEW.md), 2 December 2026
+- [Original architecture proposal](https://github.com/essarebano/essarebano.github.io/pull/5), merged 2 December 2026

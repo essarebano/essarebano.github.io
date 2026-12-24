@@ -34,8 +34,8 @@ const diagrams = [
     id: 'build-and-release' as const,
     title: documents['build-and-release'],
     image: buildImage,
-    width: 370,
-    height: 1152,
+    width: 576,
+    height: 1372,
     alt: 'Build and release flow from a scoped branch to GitHub Pages verification',
     description:
       'A main push tests and archives the build, then waits for the owner’s approval. Approval publishes the same files. An approved rollback verifies and restores a retained build.',
@@ -48,7 +48,7 @@ const diagrams = [
     title: documents['issue-dependencies'],
     image: dependenciesImage,
     width: 1420,
-    height: 834,
+    height: 918,
     alt: 'Map of release and implementation prerequisites for nine-app qualification',
     description:
       'Planning snapshot from December 2026. Issue #9 closed on 5 December. The viewer shipped independently of the planned job monitor in #14.',

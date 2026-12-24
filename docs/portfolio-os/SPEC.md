@@ -1,5 +1,6 @@
 # Portfolio OS — approved product specification v1.2
-Approved product direction. Seven of nine applications are registered, and all seven are in the launcher. See the [implementation review](IMPLEMENTATION-REVIEW.md) for the current scope and [roadmap](ROADMAP.md) for remaining work. The package version remains 0.2.0. A version number alone does not identify the deployed build.
+
+Approved product direction. Seven of nine applications are registered, and all seven are in the launcher. System monitor and the interactive simulation are not built. See the [roadmap](ROADMAP.md#status) for remaining work. The package version remains 0.2.0. A version number alone does not identify the deployed build.
 
 ## Purpose
 Equal emphasis on professional portfolio, engineering showcase and experimental playground. Minimal, polished Classic Macintosh-inspired desktop; original assets. Rebuild from scratch in existing repository, preserving terminal behavior and version history. Publish foundation when ready; complete nine-app scope by v1.0.
@@ -27,13 +28,13 @@ Terminal; Profile (career timeline, skills and CV); Projects (case studies and e
 Every fresh page load starts with no open windows or running jobs. Restore preferences, guest files, terminal history and saved per-app window geometry when reopening, clamped to viewport. No workspace snapshot or restore feature. Current directory and environment reset to defaults. Editor recovery drafts may be offered on reopening, not automatically opened.
 
 ## Open decisions
-Name, simulation concept, exact browser matrix, dependency versions and final visual assets. Proposed numeric limits in companion specs require validation. No production change authorized by this specification alone.
+Name, simulation concept, exact browser matrix and final palette. Dependency versions are now pinned in the lockfile. The first icon set, the office and the [wallpaper](WALLPAPER.md) have shipped. Proposed numeric limits in companion specs require validation. No production change authorized by this specification alone.
 
 ## Working from this specification
 
 Use [the roadmap](ROADMAP.md) for dependencies and acceptance evidence. The [review](REVIEW.md) records the differences from the live terminal. Each [decision record](../decisions/) tracks its own approval status. The [architecture](ARCHITECTURE.md), [design](DESIGN.md), [runtime](RUNTIME.md), [filesystem](FILESYSTEM.md), [shell](SHELL.md), [security](SECURITY.md), [testing](TESTING.md) and [deployment](DEPLOYMENT.md) documents define the contracts for each work item.
 
-The 0.3 foundation is an internal, reviewable build. The first planned public replacement is 0.4 after D05 approval. Keep publishing the current welcome text and package-derived version when the visitor opens Terminal or runs `banner`. The clean desktop policy applies to the OS entry, so a fresh visit opens the launcher and the visitor chooses Terminal. An [app link](ARCHITECTURE.md#links) opens its one app instead. Direct professional URLs open their content immediately.
+The 0.3 foundation is an internal, reviewable build. The first planned public replacement is 0.4 after D05 approval. On 23 December 2026 the live site already served the office and the desktop at version 0.2.0, while that qualification stayed open in [#10](https://github.com/essarebano/essarebano.github.io/issues/10). Keep publishing the current welcome text and package-derived version when the visitor opens Terminal or runs `banner`. The clean desktop policy applies to the OS entry, so a fresh visit opens the launcher and the visitor chooses Terminal. An [app link](ARCHITECTURE.md#links) opens its one app instead. Direct professional URLs open their content immediately.
 
 ### Public content
 
