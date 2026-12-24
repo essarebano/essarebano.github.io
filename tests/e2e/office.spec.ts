@@ -1249,6 +1249,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
     },
   );
 
+/** Startup ends by itself in about a second, so hold time still for Skip. */
+async function skipStartup(page: Page) {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await start(page).click();
+  await page.locator('#skip').click();
+  await page.clock.resume();
+}
+
 test('a returning visitor starts the desktop in one click', async ({
   page,
   context,
@@ -1256,10 +1264,10 @@ test('a returning visitor starts the desktop in one click', async ({
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
   await page.goto('/about/');
   await page.goto('/');
-  await start(page).click();
-  await page.locator('#skip').click();
+  await skipStartup(page);
   await guest(page).click();
   await expect(page).toHaveURL('/desktop.html');
   // The desktop replaced login, so one step back is the office.
@@ -1298,8 +1306,7 @@ test('a returning visitor starts the desktop in one click', async ({
     sessionStorage.clear();
   });
   await tab.reload();
-  await start(tab).click();
-  await tab.locator('#skip').click();
+  await skipStartup(tab);
   await expect(guest(tab)).toBeVisible();
   await expect(tab).toHaveURL('/');
   expect(errors).toEqual([]);
