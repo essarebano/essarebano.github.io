@@ -6,6 +6,7 @@ import {
   rainfall,
   rulesFor,
   type Calendar,
+  underpass,
 } from './calendar.ts';
 import {
   chase,
@@ -14,9 +15,7 @@ import {
   drawConcert,
   drawEncounters,
   drawFiesta,
-  drawFlood,
   drawMarathon,
-  drawRain,
   drawRoadwork,
 } from './events.ts';
 import { drawHomes } from './homes.ts';
@@ -27,11 +26,12 @@ import {
   stallHours,
   sweepers,
   traffic,
+  pushers,
   trainAt,
   walkers,
   working,
 } from './life.ts';
-import { poseOf, type Prop } from './crowd.ts';
+import { poseOf, type Prop, type Walker } from './crowd.ts';
 import { chance, createList, packed, wrap } from './list.ts';
 import {
   ayala,
@@ -76,8 +76,17 @@ import {
   type Now,
 } from './props.ts';
 import { drawVehicle, type Vehicle } from './vehicles.ts';
+import {
+  drawCastaway,
+  drawFlood,
+  drawPuddles,
+  drawRain,
+  drawUnderpass,
+  drawWake,
+  floating,
+} from './water.ts';
 
-const geared: Role[] = ['dogStroller', 'dogWalker', 'taho', 'cyclist'];
+const geared: Role[] = ['child', 'dogStroller', 'dogWalker', 'taho', 'cyclist'];
 
 /** Picnic blankets on the lawn */
 const groups = [
@@ -135,20 +144,45 @@ export function createWorld({
         if (lane.use === 'drive' || lane.use === 'filter') {
           if (place.z < -900) continue;
           place.z += shift;
-          drawVehicle(list, kind as Vehicle, mover.seed, place, {
-            dark,
-            braking,
-            seconds,
-            hazard: stalled,
-            wet: rain > 0.3,
-          });
+          const steer =
+            Math.sign(shift) * Math.min(1, Math.abs(shift) / 5) * 0.42;
+          let slant = place.heading === 0 ? -steer : steer;
+          const lost = mover === life.brave();
+          if (lost) {
+            const drift = floating(now, place.z);
+            place.x += drift.x;
+            place.y = drift.y;
+            place.z += drift.z;
+            slant = drift.slant;
+            drawCastaway(
+              now,
+              place,
+              slant,
+              drift.free > 0.6,
+              kind === 'suv' ? 9.5 : 8.8,
+            );
+          }
+          drawVehicle(
+            list,
+            kind as Vehicle,
+            mover.seed,
+            { ...place, slant },
+            {
+              dark,
+              braking,
+              seconds,
+              hazard: stalled || mover.drowned,
+              wet: rain > 0.3,
+            },
+          );
+          if (place.heading < 2) drawWake(now, mover, place);
           if (stalled) {
             // Smoke over a vehicle that will not start
             list.at(place.x + long / 2 - 6, 8, place.z);
             for (let puff = 0; puff < 8; puff++) {
               const age = wrap(seconds * 0.5 + puff / 8, 1);
               const size = 1.4 + age * 5;
-              list.box(
+              list.ball(
                 Math.sin(age * 6 + puff) * 3,
                 age * 28,
                 0,
@@ -192,7 +226,25 @@ export function createWorld({
       const { role, seed: who } = one;
       const over = one.post?.cart ? undefined : cover(role, who);
       const phase = one.paced / (one.speed > 15 ? 12 : 7);
-      const wear = dressed(role, who);
+      const usual = dressed(role, who);
+      // Rolled trousers and bare feet
+      const wear = one.barefoot
+        ? { ...usual, skirt: true, shoes: usual.skin }
+        : usual;
+      if (one.barefoot && !geared.includes(role)) {
+        list.at(one.x, one.y, one.z, one.heading, one.slant);
+        for (const shoe of [0, 1])
+          list.box(
+            0.6 + shoe * 0.3,
+            2 + shoe * 0.7,
+            -3.2,
+            2,
+            0.8,
+            1,
+            usual.shoes,
+          );
+      }
+      if (one.carries) drawRide(now, one, who);
       drawPerson(
         list,
         wear,
@@ -218,7 +270,7 @@ export function createWorld({
         {
           x: 20 + i * 108 + (back ? 220 - round : round),
           y: 1,
-          z: -183,
+          z: -181.4,
           heading: back ? 1 : 0,
         },
         'walk',
@@ -239,26 +291,108 @@ export function createWorld({
         if (at < -1000 || at > 260) continue;
         list.at(x, railway.height + 1, at, 3);
         const lit = 0.15 + dark * 0.85;
-        list.box(0, 0.6, 0, 54, 4.4, 10.4, white);
-        list.box(0, 2, 0, 54.3, 1.4, 10.7, packed('#2f6fb8'));
-        list.box(
-          0,
-          5,
-          0,
-          53,
-          4,
-          10.2,
-          dark > 0.2 ? packed('#ffe2a4') : packed('#3a5266'),
-          dark * lit,
-        );
+        const line = packed('#2f6fb8');
+        const glow = dark * lit;
+        const inside = dark > 0.2 ? packed('#ffe2a4') : packed('#3a5266');
+        // The first and the last car have a cab that leans back.
+        const nose = car === 0 ? -1 : car === 2 ? 1 : 0;
+        const long = nose ? 49 : 54;
+        const mid = nose * -2.5;
+        for (const bogie of [-18, 18]) {
+          list.box(bogie, -0.4, 0, 9, 1.6, 7, steel);
+          for (const axle of [-2.8, 2.8])
+            list.tube(bogie + axle, -1, 0, 2.6, 2.6, 7.4, black, 'z');
+        }
+        list.box(mid, 1, 0, long, 4, 10.4, white);
+        list.box(mid, 2.2, 0, long + 0.2, 1.4, 10.7, line);
+        list.slope(mid, 5, 0, long, 4.4, 10.4, white, 1, 0.94);
+        for (let pane = 0; pane < 4; pane++)
+          list.slope(
+            -16.5 + pane * 11,
+            5.4,
+            0,
+            7,
+            2.8,
+            10.7,
+            inside,
+            1,
+            0.95,
+            0,
+            0,
+            glow,
+          );
         for (let door = -2; door <= 2; door++)
-          list.box(door * 11, 1, 0, 3, 8.4, 10.8, packed('#d5dade'));
-        list.box(0, 9, 0, 54, 1.8, 10, packed('#e4e8ea'));
-        for (const vent of [-14, 14])
-          list.box(vent, 10.8, 0, 14, 1.4, 6, steel);
-        if (car === 1) list.box(0, 12.2, 0, 3, 1, 9, black);
-        if (car === (i ? 0 : 2))
-          list.box(i ? -27.3 : 27.3, 3, 0, 0.8, 1.6, 7, beam, 0.4 + dark * 0.6);
+          for (const side of [-1.5, 1.5])
+            list.box(
+              door * 11 + side,
+              1.2,
+              0,
+              2.6,
+              7.6,
+              10.8,
+              packed('#d5dade'),
+            );
+        list.slope(mid, 9.4, 0, long, 1.8, 9.8, packed('#e4e8ea'), 0.99, 0.72);
+        if (nose) {
+          list.slope(
+            nose * 24.2,
+            1,
+            0,
+            5.4,
+            4.2,
+            10.2,
+            line,
+            0.92,
+            0.96,
+            nose * -0.2,
+          );
+          list.slope(
+            nose * 23.9,
+            5.2,
+            0,
+            5,
+            4.2,
+            9.8,
+            packed('#24384a'),
+            0.5,
+            0.9,
+            nose * -1.2,
+          );
+          list.slope(
+            nose * 22.6,
+            9.4,
+            0,
+            3,
+            1.6,
+            8.8,
+            packed('#e4e8ea'),
+            0.7,
+            0.72,
+            nose * -0.6,
+          );
+        }
+        for (const vent of [-13, 13])
+          list.slope(vent, 11.2, 0, 13, 1.3, 5.6, steel, 0.94, 0.8);
+        // The arm that takes power from the wire
+        if (car === 1) {
+          list.bar(-3, 11.2, 0, 1, 13, 0, 0.6, black);
+          list.bar(1, 13, 0, -2, 15, 0, 0.6, black);
+          list.box(-2, 15, 0, 0.8, 0.5, 8, black);
+        }
+        // White lights lead and red lights follow.
+        const leads = i ? nose < 0 : nose > 0;
+        if (nose)
+          for (const side of [-3.4, 3.4])
+            list.box(
+              nose * 26.9,
+              3,
+              side,
+              0.6,
+              1.3,
+              1.8,
+              leads ? beam : red,
+              0.4 + dark * 0.6,
+            );
       }
       list.at(0, 0, 0);
       for (let window = -2; window <= 2; window++)
@@ -279,8 +413,8 @@ export function createWorld({
     const rules = rulesFor(moment);
     list.at(0, 0, 0);
     for (const x of lampPosts)
-      for (const z of [-185, -253])
-        list.box(x, 20.8, z, 2.4, 1, 4, dark ? beam : steel, dark);
+      for (const z of [-188.4, -248])
+        list.box(x, 22.4, z, 2, 0.9, 4, dark ? beam : steel, dark);
 
     // Signs change every few seconds.
     billboards.forEach(({ x, y, z, long, tall }, id) => {
@@ -347,7 +481,7 @@ export function createWorld({
     list.at(mall.x + 17, 44, mallFront + 1);
     list.box(0, 0, 0, 46, 14, 1.4, navy);
     write(now, 'MALL', mall.x + 17, 56, mallFront + 2, yellow, 2.2, bright);
-    list.at(railway.sign, railway.height + 13, railway.to + 1);
+    list.at(railway.sign, railway.height + 13, railway.to + 3);
     list.box(0, 0, 0, 44, 18, 1.4, navy);
     list.box(0, 0, 0.4, 44, 2, 1.4, yellow, bright);
     write(
@@ -355,7 +489,7 @@ export function createWorld({
       'MRT',
       railway.sign,
       railway.height + 29.6,
-      railway.to + 2,
+      railway.to + 4,
       white,
       2.4,
       bright,
@@ -394,20 +528,18 @@ export function createWorld({
       [crossing + 15, -255],
     ]) {
       list.at(x, 0, z);
-      list.box(0, 0, 0, 1, 15, 1, black);
-      list.box(0, 13, 0, 2.6, 7, 2.6, black);
-      list.box(0, 17.4, 1.2, 1.8, 1.8, 0.8, red, stop && !manned ? 1 : 0);
-      list.box(0, 15.7, 1.2, 1.8, 1.5, 0.8, amber, manned ? blink : 0);
-      list.box(
-        0,
-        14,
-        1.2,
-        1.8,
-        1.8,
-        0.8,
-        packed('#3fd07a'),
-        stop || manned ? 0 : 1,
-      );
+      const green = packed('#3fd07a');
+      list.tube(0, 0, 0, 1.2, 14, 1.2, black);
+      list.box(0, 13, 0, 2.8, 7.4, 2, black);
+      for (const [y, color, on] of [
+        [17.9, red, stop && !manned ? 1 : 0],
+        [15.7, amber, manned ? blink : 0],
+        [13.5, green, stop || manned ? 0 : 1],
+      ] as const) {
+        list.tube(0, y, 1.1, 1.9, 1.9, 0.5, color, 'z', 1, on);
+        // A hood keeps the sun off each light.
+        list.box(0, y + 1.8, 1.6, 2, 0.3, 1.2, black);
+      }
       list.light(
         0,
         16,
@@ -440,43 +572,54 @@ export function createWorld({
     const busy = working(hour) * (1 - rain);
     const slew = Math.sin(seconds * 0.08) * (busy > 0 ? 1 : 0.2);
     list.at(crane.x, crane.y, crane.z);
-    for (let i = 0; i < 8; i++)
-      list.box(0, i * 5, 0, 3, 4, 3, i % 2 ? yellow : orange);
-    list.box(0, 40, 0, 5, 5, 5, yellow);
-    for (let i = -4; i < 13; i++)
-      list.box(
-        Math.cos(slew * 1.1) * i * 5,
-        45 + (i % 2) * 0.6,
-        Math.sin(slew * 1.1) * i * 5,
-        5,
-        1.8,
-        2.4,
-        i % 2 ? yellow : orange,
-      );
+    // An open mast: four legs with braces that zigzag up
+    for (const px of [-1.4, 1.4])
+      for (const pz of [-1.4, 1.4]) list.box(px, 0, pz, 0.7, 40, 0.7, yellow);
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 1.4 : -1.4;
+      list.bar(side, i * 5, 1.4, -side, i * 5 + 5, 1.4, 0.5, orange);
+      list.bar(1.4, i * 5, side, 1.4, i * 5 + 5, -side, 0.5, orange);
+    }
+    // The load never hangs over the cars on EDSA.
+    const turn = -2.1 + slew * 0.9;
+    const [ax, az] = [Math.cos(turn), Math.sin(turn)];
+    list.tube(0, 40, 0, 5, 2, 5, steel);
+    list.slope(ax * 3, 42, az * 3, 4, 5, 4, packed('#dfe9ee'), 0.8, 0.8);
+    // The jib in front, the counterweight behind and the cables that hold both
+    const arm = (
+      from: number,
+      low: number,
+      to: number,
+      high: number,
+      size: number,
+      color: number,
+    ) =>
+      list.bar(ax * from, low, az * from, ax * to, high, az * to, size, color);
+    arm(-22, 44.6, 62, 44.6, 1.9, yellow);
+    arm(2, 48.6, 60, 46.4, 1.3, yellow);
+    for (let i = 0; i < 10; i++) {
+      const at = 2 + i * 6;
+      arm(at, 45, at + 3, 48 - (at + 3) * 0.036, 0.5, orange);
+      arm(at + 3, 48 - (at + 3) * 0.036, at + 6, 45, 0.5, orange);
+    }
+    arm(0, 42, 0, 56, 1.6, yellow);
+    arm(0, 56, 40, 47, 0.4, black);
+    arm(0, 56, -20, 46, 0.4, black);
+    list.box(ax * -20, 40.6, az * -20, 5, 5, 5, packed('#8d8a86'));
     const reach = 34 + Math.sin(seconds * 0.11) * 16;
     const drop = 26 + Math.sin(seconds * 0.17) * 12;
-    list.box(
-      Math.cos(slew * 1.1) * reach,
-      45 - drop,
-      Math.sin(slew * 1.1) * reach,
-      0.6,
-      drop,
-      0.6,
-      black,
-    );
-    list.box(
-      Math.cos(slew * 1.1) * reach,
-      42 - drop,
-      Math.sin(slew * 1.1) * reach,
-      9,
-      2.4,
-      3,
-      steel,
-    );
+    const [hx, hz] = [ax * reach, az * reach];
+    list.box(hx, 45, hz, 3, 1, 3, steel);
+    list.box(hx, 45 - drop, hz, 0.4, drop, 0.4, black);
+    // Steel beams hang from a sling.
+    for (const end of [-3.4, 3.4])
+      list.bar(hx + end, 42.4 - drop, hz, hx, 45 - drop, hz, 0.3, black);
+    for (const side of [-0.8, 0.8])
+      list.box(hx, 41.2 - drop, hz + side, 10, 1.2, 1.2, orange);
     if (dark > 0 && wrap(seconds, 1.6) < 0.8) {
-      list.box(0, 46.8, 0, 2, 2, 2, red, 1);
+      list.ball(0, 56, 0, 2.2, 2.2, 2.2, red, 1);
       list.at(56, 230, -300);
-      list.box(0, 0, 0, 2.6, 2.4, 2.6, red, 1);
+      list.ball(0, 0, 0, 2.8, 2.8, 2.8, red, 1);
     }
     for (let i = 0; i < 5 * busy; i++) {
       const x = 394 + i * 8;
@@ -484,7 +627,12 @@ export function createWorld({
       person(
         'builder',
         i + 60,
-        { x: x + Math.sin(seconds * 0.4 + i) * 3, y, z: -386, heading: 3 },
+        {
+          x: x + Math.sin(seconds * 0.4 + i) * 3,
+          y,
+          z: -391,
+          heading: 3,
+        },
         'walk',
         steps(seconds, i, 0.7),
         // The hoist in the middle of the tower brings them up.
@@ -503,8 +651,8 @@ export function createWorld({
       const go = poured === id;
       const x = crossing + (id < 2 ? 11 : -11);
       list.at(x, 0, z);
-      list.box(0, 0, 0, 5, 1.6, 5, white);
-      list.box(0, 1.6, 0, 5, 1.8, 5, red);
+      list.tube(0, 0, 0, 5.6, 1.7, 5.6, white);
+      list.tube(0, 1.7, 0, 5.2, 1.7, 5.2, red);
       if (manned)
         person(
           'enforcer',
@@ -559,10 +707,10 @@ export function createWorld({
       const cloth = tents[i % 5];
       list.at(x, 0.4, z);
       for (const px of [-6, 6])
-        for (const pz of [-5, 5]) list.box(px, 0, pz, 0.7, 10, 0.7, steel);
-      list.box(0, 10, 0, 15, 1.4, 13, cloth);
-      list.box(0, 11.4, 0, 10, 1.6, 8.6, white);
-      list.box(0, 13, 0, 5, 1.4, 4.6, cloth);
+        for (const pz of [-5, 5]) list.tube(px, 0, pz, 0.7, 10, 0.7, steel);
+      // A peaked tent with a straight edge below the roof
+      list.box(0, 9.4, 0, 14.4, 1.2, 12.4, white);
+      list.slope(0, 10.6, 0, 15, 5.4, 13, cloth, 0.04, 0.04);
       list.box(0, 0, 2, 12, 4.4, 4, wood);
       const wanted = open > 0.15 + chance(i) * 0.1;
       const out = now.ease('market' + i, wanted ? 1 : 0, Infinity);
@@ -573,14 +721,16 @@ export function createWorld({
       const goods = now.ease('market' + i, wanted && here ? 1 : 0, 5) * 5;
       list.at(x, 0.4, z);
       for (let good = 0; good < goods; good++)
-        list.box(
+        list.slope(
           -4.6 + good * 2.3,
           4.4,
           2,
-          1.7,
-          1.4 * Math.min(1, goods - good),
-          2.4,
+          2,
+          1.6 * Math.min(1, goods - good),
+          2.8,
           tents[(good + i) % 5],
+          0.5,
+          0.5,
         );
       list.light(0, 1, 5, 15, amber, dark * 0.15 * goods);
     }
@@ -617,23 +767,25 @@ export function createWorld({
     if (hour > 13 && hour < 17.6 && rain < 0.3) {
       const cart: Prop = ({ x, z }, here) => {
         list.at(x - 10, 1, z);
-        list.box(0, 1.6, 0, 13, 6, 6, white);
-        list.box(0, 3.4, 0, 13.3, 1.6, 6.3, red);
-        for (const side of [-3.6, 0, 3.6])
-          list.box(
-            side,
-            7.6,
-            0,
-            2.6,
-            here ? 2 : 0.6,
-            2.6,
-            [yellow, packed('#8a4fb0'), packed('#5b382a')][
-              Math.round((side + 3.6) / 3.6)
-            ],
-          );
-        for (const side of [-4, 4]) list.box(side, 0, 2.6, 3, 3, 1, black);
-        list.box(7, 6, 0, 0.6, 9, 0.6, steel);
-        list.box(6, 15, 0, 14, 1, 12, packed('#2f7fc4'));
+        list.slope(0, 2, 0, 11, 5.6, 5, white, 1.16, 1.15);
+        list.box(0, 5.2, 0, 12.8, 1.2, 6.1, red);
+        for (const [side, color] of [
+          [-3.8, yellow],
+          [0, packed('#8a4fb0')],
+          [3.8, packed('#5b382a')],
+        ]) {
+          list.tube(side, 7.6, 0, 3.2, here ? 0.8 : 1.4, 3.2, steel);
+          // The lids come off when it sells.
+          if (here) list.ball(side, 7.2, 0, 2.6, 2.4, 2.6, color);
+          else list.ball(side, 8.6, 0, 1, 0.9, 1, black);
+        }
+        for (const side of [-3.4, 3.4])
+          list.tube(-2, 0, side, 4.6, 4.6, 0.7, black, 'z');
+        list.tube(4.4, 0, 0, 2, 2, 0.7, black, 'z');
+        for (const side of [-2.4, 2.4])
+          list.bar(6, 6.4, side, 9, 7.4, side, 0.6, wood);
+        list.tube(-6, 7, 0, 0.6, 9, 0.6, steel);
+        list.tube(-2, 14, 0, 14, 3.4, 14, packed('#2f7fc4'), 'y', 0.08);
       };
       const here = person(
         'casual',
@@ -675,8 +827,10 @@ export function createWorld({
     for (let i = 0; i < 7; i++) {
       const x = 30 + i * 50;
       list.at(x, 1, paths);
-      list.box(0, 0, 0, 0.9, 9, 0.9, black);
-      list.box(0, 9, 0, 2.4, 2.4, 2.4, beam, dark);
+      list.tube(0, 0, 0, 1.8, 1.4, 1.8, black, 'y', 0.6);
+      list.tube(0, 1.2, 0, 0.9, 8, 0.9, black);
+      list.ball(0, 9, 0, 2.6, 2.8, 2.6, beam, dark);
+      list.tube(0, 11.6, 0, 2.2, 0.8, 2.2, black, 'y', 0.2);
       list.light(0, 0.4, 3, 26, amber, dark * 0.65);
     }
   }
@@ -700,8 +854,8 @@ export function createWorld({
     const bring: Prop = (at, here) => {
       if (here) return;
       list.at(at.x, at.y, at.z, at.heading);
-      list.box(1.6, 3.4, 2.6, 7, 1.8, 1.8, cloth);
-      list.box(0.6, 2, -3.2, 3.6, 2.6, 2.6, packed('#c98f52'));
+      list.tube(1.6, 3.4, 2.6, 7, 1.8, 1.8, cloth, 'x');
+      drawBasket(0.6, 2, -3.4, 1);
     };
     // Whoever carries the blanket sits down last.
     const sitting = laid >= 0.7 ? 'sit' : 'stand';
@@ -743,13 +897,72 @@ export function createWorld({
       }
     // The roll gets thinner as it goes.
     const roll = 1.8 - wide * 0.09;
-    if (roll > 0) list.box(-10 + wide, 0, 0, roll, roll, 12, cloth);
-    list.box(-3, 0.4, 1, 4, 2.4 * Math.min(1, laid * 6), 3, packed('#c98f52'));
+    if (roll > 0) list.tube(-10 + wide, 0, 0, roll, roll, 12, cloth, 'z');
+    drawBasket(-3, 0.4, 1, Math.min(1, laid * 6));
     const food = Math.max(0, (laid - 0.7) / 0.3);
     if (food <= 0) return;
-    list.box(3, 0.4, -1, 3 * food, 0.8, 3 * food, white);
-    list.box(3, 1.2, -1, 2 * food, 0.8, 2 * food, orange);
-    list.box(6, 0.4, 2, 1.4, 2.4 * food, 1.4, packed('#5fb0e0'));
+    list.tube(3, 0.4, -1, 2.6 * food, 0.5, 2.6 * food, white, 'y', 1.3);
+    list.ball(3, 0.7, -1, 2.2 * food, 1.5 * food, 2.2 * food, orange);
+    list.tube(6, 0.4, 2, 1.4, 2 * food, 1.4, packed('#5fb0e0'));
+    list.tube(6, 0.4 + 2 * food, 2, 1.4, 0.9 * food, 1.4, white, 'y', 0.4);
+  }
+
+  /** Someone on the back of a friend, high above the water */
+  function drawRide({ list }: Now, at: Walker, who: number) {
+    const { x, y, z, heading, slant = 0 } = at;
+    const [fx, fz] = [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+    ][heading];
+    const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
+    drawPerson(
+      list,
+      dressed('student', who + 0.5),
+      {
+        x: x - (fx * ahead - fz * right) * 1.9,
+        y: y + 3.4,
+        z: z - (fx * right + fz * ahead) * 1.9,
+        heading,
+        slant,
+      },
+      'sit',
+    );
+  }
+
+  /** Two people push a car with a drowned engine out of the flood. */
+  function drawPushers(now: Now) {
+    const mover = life.towed();
+    if (!mover) return;
+    const back = placeOf(life.lanes[3], mover.along);
+    pushers.forEach((who, i) => {
+      const side = i ? 1 : -1;
+      now.person(
+        'casual',
+        who,
+        { x: back.x - 4.6, y: 0, z: back.z + side * 2.6, heading: 0 },
+        mover.speed > 0.5 ? 'push' : 'stand',
+        mover.along / 7 + i * 0.5,
+        {
+          // Out of the car, around it and back in
+          way: [
+            [back.x + 10, -4, back.z + side * 2],
+            [back.x + 10, 0, back.z + side * 6],
+            [back.x - 4, 0, back.z + side * 6],
+          ],
+        },
+      );
+    });
+  }
+
+  /** A woven basket with a handle over it */
+  function drawBasket(x: number, y: number, z: number, size: number) {
+    const weave = packed('#c98f52');
+    list.slope(x, y, z, 3.4, 2 * size, 2.4, weave, 1.2, 1.2);
+    if (size < 1) return;
+    list.bar(x - 1.9, y + 2, z, x, y + 3.6, z, 0.4, wood);
+    list.bar(x, y + 3.6, z, x + 1.9, y + 2, z, 0.4, wood);
   }
 
   /** Describes one moment. The same list is used again for the next one. */
@@ -818,8 +1031,11 @@ export function createWorld({
     drawFiesta(now);
     drawCarFree(now);
     drawChristmas(now);
+    drawPuddles(now);
     drawFlood(now);
+    drawUnderpass(now, life.drained());
     drawMovers(now);
+    drawPushers(now);
     drawEncounters(now);
     drawRain(now);
     crowd.end();
@@ -869,7 +1085,14 @@ export function createWorld({
     scene(total: number) {
       const moment = momentAt(plans, total, tempo);
       const { event, stage, before, patched } = moment.plan;
-      return [event, stage, before, patched, rainfall(moment)].join();
+      return [
+        event,
+        stage,
+        before,
+        patched,
+        rainfall(moment),
+        underpass(moment),
+      ].join();
     },
   };
 }

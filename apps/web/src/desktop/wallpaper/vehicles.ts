@@ -1,5 +1,11 @@
 import { chance, packed, tint, type List } from './list.ts';
-import { drawPerson, look, type Look, type Place } from './people.ts';
+import {
+  drawPerson,
+  drawWheel,
+  look,
+  type Look,
+  type Place,
+} from './people.ts';
 
 export type Vehicle =
   | 'jeepney'
@@ -90,28 +96,35 @@ function riderOf(seed: number) {
   }
   return found;
 }
+/** Heads of the passengers behind the windows of a jeepney */
+const heads = colors('#2f2323', '#c98d62', '#231b1f');
 const taxis = colors('#3fae62', '#2f7fc4', '#f0863a');
 
+/** An excavator on tracks. It faces left while it digs. */
 export function drawDigger(list: List, x: number, z: number, swing: number) {
   const yellow = packed('#f7c52e');
   list.at(x, 0, z);
-  for (const side of [-4, 4]) list.box(0, 0, side, 16, 3.4, 3, tire);
-  list.box(1, 3.4, 0, 13, 5, 9, yellow);
-  list.box(-1, 8.4, 1.6, 6, 6, 5, glass);
-  list.box(-1, 14, 1.6, 7, 1, 6, yellow);
-  for (let i = 0; i < 6; i++)
-    list.box(-6 - i * 2.4, 8 + i * 1.7 + swing, -2, 3.2, 2.4, 2, yellow);
-  for (let i = 0; i < 6; i++)
-    list.box(
-      -20 - i * 0.9 + swing * i * 0.5,
-      15 - i * 2.4 + swing,
-      -2,
-      2.2,
-      2.8,
-      1.8,
-      yellow,
-    );
-  list.box(-25 + swing * 3, 1.5 + swing * 2, -2, 5, 3.4, 4, chrome);
+  for (const side of [-4, 4]) {
+    list.box(0, 0.2, side, 12, 3.2, 3, tire);
+    for (const end of [-6, 6]) list.tube(end, 0, side, 3.6, 3.6, 3, tire, 'z');
+    for (const end of [-6, -2, 2, 6])
+      list.tube(end, 0.8, side, 2, 2, 3.4, chrome, 'z');
+  }
+  list.tube(0, 3.2, 0, 7, 1, 7, tire);
+  // The engine sits behind the cab to balance the arm.
+  list.slope(3.4, 4.2, 0, 9, 5, 9, yellow, 0.92, 0.94, -0.3);
+  list.slope(-3, 4.2, 2.2, 6, 8, 4.6, glass, 0.8, 0.9, 0.5);
+  list.box(-2.6, 12.2, 2.2, 5.6, 0.8, 5, yellow);
+  list.box(6.4, 9.2, -2, 1, 3, 1, tire);
+  const lift = swing * 1.4;
+  const elbow = [-15, 17 + lift] as const;
+  const wrist = [-22 + swing * 2, 5 + lift] as const;
+  list.bar(-2, 5.4, -2, -9, 14 + lift * 0.6, -2, 2.6, yellow);
+  list.bar(-9, 14 + lift * 0.6, -2, elbow[0], elbow[1], -2, 2.4, yellow);
+  list.bar(wrist[0], wrist[1], -2, elbow[0], elbow[1], -2, 1.8, yellow);
+  list.bar(-5, 8.4, -2, -9.4, 13 + lift * 0.6, -2, 0.9, chrome);
+  // The bucket narrows toward its teeth.
+  list.slope(wrist[0], wrist[1] - 3.6, -2, 2.4, 4.4, 4, chrome, 2, 1, 0.8);
 }
 
 /** Draws a vehicle from its middle. The front points along the heading. */
@@ -119,7 +132,7 @@ export function drawVehicle(
   list: List,
   kind: Vehicle,
   seed: number,
-  { x, y = 0, z, heading = 0 }: Place,
+  { x, y = 0, z, heading = 0, slant = 0 }: Place,
   { dark, braking, seconds, hazard, wet }: State,
 ) {
   const pick = <T>(from: T[], salt: number) =>
@@ -128,9 +141,11 @@ export function drawVehicle(
   const half = long / 2;
   const cabin = dark * 0.75;
   const pane = (glow: number) => (glow > 0.2 ? warm : glass);
-  list.at(x, y, z, heading);
-  const wheels = (ends: number[], wide: number, size = 3.4) => {
-    for (const end of ends) list.box(end, 0, 0, size + 0.4, size, wide, tire);
+  list.at(x, y, z, heading, slant);
+  const wheels = (ends: number[], wide: number, size = 3.9) => {
+    for (const end of ends)
+      for (const side of [-1, 1])
+        drawWheel(list, end, side * (wide / 2 - 0.9), size, 1.8, chrome);
   };
   const lamps = (wide: number, height: number) => {
     for (const side of [-1, 1]) {
@@ -167,86 +182,148 @@ export function drawVehicle(
   switch (kind) {
     case 'jeepney': {
       const [body, trim, stripe] = pick(jeepneys, 0.2);
-      wheels([-10, 9], 10.4);
-      list.box(-3, 1.6, 0, 28, 4.4, 10.5, body);
-      list.box(-3, 3.2, 0, 28.2, 1, 10.8, stripe);
-      // An open cabin with passengers facing each other
-      list.box(-4, 6, 0, 25, 3.4, 9.6, pane(cabin), cabin);
+      wheels([-9.5, 11.5], 10.6, 4.2);
+      // The long tub, with a step at the back
+      list.box(-4.6, 2, 0, 24.6, 4, 10.2, body);
+      list.box(-4.6, 3.6, 0, 24.8, 1, 10.5, stripe);
+      list.box(-17.2, 1.4, 0, 1.6, 0.8, 7, chrome);
+      // Two benches face each other behind open windows.
+      list.box(-4.6, 6, 0, 24, 3.6, 7.4, pane(cabin), cabin);
       for (let i = 0; i < 5; i++)
-        list.box(-15 + i * 5.6, 6, 0, 1, 3.4, 10.2, body);
-      for (let i = 0; i < 4; i++)
-        list.box(-12.4 + i * 5.6, 6, 0, 1.8, 2, 9.9, tint(body, 0.35));
-      list.box(-4, 9.4, 0, 27, 1.3, 11, trim);
-      list.box(-4, 10.7, 0, 22, 0.7, 7.5, chrome);
-      // Hood, chrome grille and the small horse on top
-      list.box(13, 1.6, 0, 7.4, 4.2, 8.6, trim);
-      list.box(16.6, 1.4, 0, 0.9, 4, 8.8, chrome);
-      list.box(12.6, 5.8, 0, 1.6, 1.8, 1, chrome);
-      list.box(8.4, 9.8, 0, 2, 2.4, 9, stripe, dark * 0.5);
-      lamps(9, 3);
+        for (const side of [-4.5, 4.5]) {
+          if (i < 4 && chance(seed + i * 0.3 + side) > 0.25)
+            list.ball(
+              -13.6 + i * 5.7,
+              5.8,
+              side * 0.86,
+              2.3,
+              2.6,
+              1.6,
+              heads[(i + (side > 0 ? 1 : 0)) % 3],
+            );
+          list.box(-16.4 + i * 5.8, 6, side, 0.8, 3.7, 0.8, body);
+        }
+      list.slope(-4.4, 9.6, 0, 27, 1.5, 11.2, trim, 0.98, 0.84);
+      for (const side of [-3, 3])
+        list.box(-6, 11.4, side, 18, 0.5, 0.5, chrome);
+      // A slanted windshield, a sign and the long hood of an old army jeep
+      list.slope(8.2, 6, 0, 1.4, 3.7, 9.4, glass, 0.6, 1, -1);
+      list.slope(8, 9.8, 0, 1.4, 2.2, 8.4, stripe, 1, 0.9, 0, 0, dark * 0.5);
+      list.slope(12.8, 2.2, 0, 8, 4, 6.8, trim, 0.94, 0.86);
+      for (const side of [-4.3, 4.3])
+        list.slope(11.6, 3.6, side, 6.4, 1.4, 2.2, body, 0.6, 1);
+      list.box(16.7, 2, 0, 0.7, 4, 6, chrome);
+      for (let i = -2; i < 3; i++)
+        list.box(17.1, 2.4, i * 1.1, 0.3, 3, 0.5, tire);
+      list.box(17, 1.2, 0, 1, 1, 10, chrome);
+      // The small horse on the hood
+      list.box(13.6, 6.2, 0, 1.5, 1, 0.6, chrome);
+      list.slope(14.2, 6.8, 0, 0.6, 1.4, 0.5, chrome, 1, 1, 0.5);
+      lamps(9.6, 3.2);
       break;
     }
     case 'bus': {
       const [body, trim] = pick(buses, 0.2);
-      wheels([-17, 17], 12.2, 3.8);
-      list.box(0, 1.6, 0, 56, 5.4, 12.4, body);
-      list.box(0, 3.4, 0, 56.3, 1.3, 12.7, trim);
-      list.box(0, 7, 0, 55, 4.2, 12, pane(cabin), cabin);
+      wheels([-17, 18], 12.4, 4.6);
+      list.box(0, 1.8, 0, 55.4, 5.2, 12.2, body);
+      list.box(0, 3.4, 0, 55.6, 1.3, 12.5, trim);
+      list.box(-0.6, 7, 0, 54, 4.4, 11.8, pane(cabin), cabin);
       for (let i = 0; i < 8; i++)
-        list.box(-27 + i * 7.7, 7, 0, 1.2, 4.2, 12.5, body);
-      list.box(0, 11.2, 0, 56, 1.8, 12.4, body);
-      list.box(-6, 13, 0, 16, 1.2, 8, tint(body, 0.85));
-      list.box(14, 13, 0, 7, 0.9, 6, tint(body, 0.8));
-      list.box(27.8, 5.4, 0, 0.8, 5, 10.6, glass);
-      list.box(28, 10.6, 0, 0.8, 1.8, 8, amber, 0.4 + dark * 0.6);
+        list.box(-27 + i * 7.2, 7, 0, 1, 4.4, 12.2, body);
+      list.box(-0.2, 11.4, 0, 55, 1.2, 12.2, body);
+      list.slope(-0.2, 12.6, 0, 55, 1.2, 12.2, body, 0.98, 0.82);
+      // A tall windshield that leans back, and the route above it
+      list.slope(27.4, 5, 0, 1.4, 6, 11.2, glass, 0.3, 0.97, -0.5);
+      list.box(27.6, 11, 0, 0.6, 1.6, 8, amber, 0.4 + dark * 0.6);
+      // Doors are on the right, next to the curb.
+      for (const door of [20.4, -6])
+        list.box(door, 2, 6.1, 4.4, 9, 0.5, tint(glass, 0.8));
+      list.slope(-8, 13.6, 0, 15, 1.4, 7, tint(body, 0.85), 0.9, 0.85);
+      list.slope(12, 13.6, 0, 7, 1, 6, tint(body, 0.8), 0.9, 0.85);
+      for (const side of [-6.6, 6.6])
+        list.box(27.6, 8.6, side, 0.8, 2.2, 1, tire);
       lamps(12, 2.8);
       break;
     }
-    case 'truck':
+    case 'truck': {
       // Far more gravel than the axles can take
-      wheels([-19, -13, 0, 16], 11.4, 4);
-      list.box(-6, 3.4, 0, 37, 6.6, 12, packed('#c98a2e'));
+      const gravel = packed('#8d8a82');
+      wheels([-19, -13, 0, 17], 11.6, 4.6);
+      list.box(-1, 3.2, 0, 46, 1.4, 6, tire);
+      list.slope(-6, 4.4, 0, 35, 6, 10.4, packed('#c98a2e'), 1.05, 1.14);
       for (let i = 0; i < 6; i++)
-        list.box(-22 + i * 6.4, 3.4, 0, 1, 6.6, 12.5, packed('#9b661e'));
-      list.box(-6, 10, 0, 34, 2.6, 10.6, packed('#8d8a82'));
-      list.box(-7, 12.4, 0, 24, 2.4, 7.6, packed('#a09c92'));
-      list.box(-8, 14.6, 0, 12, 1.8, 4.6, packed('#8d8a82'));
-      list.box(19, 3, 0, 11, 9.5, 11.4, packed('#3f7fc0'));
-      list.box(22, 7.6, 0, 6, 3.4, 11.6, glass);
-      lamps(11, 3.2);
-      break;
-    case 'mixer':
-      wheels([-14, -8, 14], 11, 4);
-      list.box(-2, 3.4, 0, 38, 1.8, 9, tire);
-      list.box(16, 3, 0, 10, 9.4, 11, white);
-      list.box(19, 7.4, 0, 5, 3.2, 11.2, glass);
-      for (let i = 0; i < 7; i++) {
-        const thick = 8 + Math.sin(((i + 0.6) / 7) * Math.PI) * 5;
-        const striped = (i + Math.floor(seconds * 5)) % 3 === 0;
-        list.box(
-          -17 + i * 4,
-          6 + (13 - thick) / 2,
+        list.slope(
+          -21.5 + i * 6.2,
+          4.4,
           0,
-          4,
-          thick,
-          thick,
-          striped ? packed('#f58a2d') : white,
+          0.9,
+          6,
+          10.9,
+          packed('#9b661e'),
+          1,
+          1.14,
+        );
+      list.slope(-6, 10.2, 0, 35, 4, 11, gravel, 0.7, 0.5);
+      list.slope(-8, 14, 0, 22, 2.6, 5, packed('#a09c92'), 0.3, 0.2);
+      const paint = packed('#3f7fc0');
+      list.box(19, 3, 0, 11, 5, 11.2, paint);
+      list.slope(18.8, 8, 0, 10.6, 5, 11, glass, 0.72, 0.9, -1.2);
+      list.slope(17.6, 13, 0, 8, 0.9, 10.2, paint, 0.9, 0.9);
+      lamps(11, 3.6);
+      break;
+    }
+    case 'mixer': {
+      wheels([-15, -9, 15], 11.2, 4.6);
+      list.box(-2, 3.4, 0, 40, 1.6, 7, tire);
+      list.box(16.4, 3, 0, 10, 4.8, 11, white);
+      list.slope(16.2, 7.8, 0, 9.6, 5, 10.6, glass, 0.74, 0.9, -1);
+      list.slope(15.2, 12.8, 0, 7.4, 0.9, 9.8, white, 0.9, 0.9);
+      // Two cones make the drum. It rests higher at the back.
+      const axle = 11.4;
+      list.tube(-13.4, axle - 3, 0, 11, 6, 6, white, 'x', 1.85);
+      list.tube(-1, axle - 5.6, 0, 13.8, 11.2, 11.2, white, 'x', 0.55);
+      for (let i = 0; i < 9; i++) {
+        // Painted stripes show that it turns.
+        const share = i / 8;
+        const wide = share < 0.45 ? 3.4 + share * 5 : 7.6 - share * 4.2;
+        const angle = seconds * 3 + i * 0.75;
+        list.box(
+          -17 + share * 21,
+          axle + Math.cos(angle) * wide - 0.7,
+          Math.sin(angle) * wide,
+          2.6,
+          1.4,
+          1.4,
+          packed('#f58a2d'),
         );
       }
-      lamps(11, 3.4);
+      list.bar(-19, 6, 0, -22, 2.6, 0, 1.6, chrome);
+      list.slope(-18.4, axle + 2, 0, 3, 3, 4, chrome, 1.6, 1.4);
+      lamps(11, 3.6);
       break;
+    }
     case 'digger':
       // The arm swings while it works and folds up on the road.
       drawDigger(list, x, z, 0);
       break;
     case 'motorcycle':
     case 'delivery': {
-      wheels([-4, 4], 1.6, 3.4);
-      list.box(0, 2.4, 0, 8, 2.4, 2, pick(paints, 0.6));
-      list.box(3.4, 4.6, 0, 1, 2.6, 4.6, tire);
-      if (kind === 'delivery')
-        list.box(-5, 5, 0, 5, 5, 5, pick(colors('#f0468a', '#3fae62'), 0.5));
-      list.box(5.8, 4, 0, 0.8, 1.2, 1.4, headlight, 0.2 + dark * 0.8);
+      const paint = pick(paints, 0.6);
+      for (const end of [-4.2, 4.2]) drawWheel(list, end, 0, 3.8, 1.1, chrome);
+      list.box(-0.2, 1.5, 0, 3.6, 2, 1.5, chrome);
+      list.slope(1.2, 3.4, 0, 3.6, 1.9, 1.7, paint, 0.7, 0.8, -0.3);
+      list.slope(-2.6, 3.4, 0, 5.4, 1.4, 1.8, tire, 1, 0.9, -0.6);
+      list.slope(-4.8, 3.6, 0, 1.8, 1.2, 1.2, paint, 0.6, 0.8, -0.6);
+      list.bar(4.2, 1.9, 0, 2.8, 6.2, 0, 0.8, chrome);
+      list.slope(4.1, 3.8, 0, 1.6, 2, 1.8, paint, 0.6, 0.8, -0.7);
+      list.box(2.9, 6.1, 0, 0.6, 0.5, 4.6, tire);
+      list.bar(0.4, 1.2, 1, -4.4, 1.9, 1.2, 0.6, chrome);
+      if (kind === 'delivery') {
+        const box = pick(colors('#f0468a', '#3fae62'), 0.5);
+        list.box(-5, 5, 0, 4.8, 4.6, 5, box);
+        list.box(-5, 9.6, 0, 5, 0.6, 5.2, tint(box, 0.8));
+      }
+      list.box(5, 4.6, 0, 0.8, 1.2, 1.3, headlight, 0.2 + dark * 0.8);
       list.box(-6, 3, 0, 0.8, 1.2, 1.4, taillight, braking ? 1 : dark * 0.5);
       list.light(16, 0.4, 0, 11, headlight, dark * 0.4);
       // Some motorcycles are taxis with a passenger on the back.
@@ -255,25 +332,35 @@ export function drawVehicle(
       const coat = wet ? 'raincoat' : undefined;
       for (let i = 0; i < (shared ? 2 : 1); i++) {
         const back = i ? 3.6 : shared ? -0.8 : 0;
+        const [fx, fz] = [
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+          [0, 1],
+        ][heading];
+        const [ahead, right] = [Math.cos(slant), Math.sin(slant)];
         const place = {
-          x: x + (heading === 1 ? back : heading === 0 ? -back : 0),
-          y: y + i * 0.6,
-          z: z + (heading === 2 ? back : heading === 3 ? -back : 0),
+          x: x - (fx * ahead - fz * right) * back,
+          y: y + i * 0.5,
+          z: z - (fx * right + fz * ahead) * back,
           heading,
+          slant,
         };
         const wear = riderOf(seed + i * 0.5);
-        const { hip, neck } = drawPerson(list, wear, place, 'ride', 0, coat);
-        if (shared && !i && !wet) list.box(0, hip + 0.6, 0, 3, 2.6, 4.2, brand);
-        // Everyone wears a helmet.
-        list.box(
-          0.2,
-          neck + 0.6,
+        const { hip, neck, head } = drawPerson(
+          list,
+          wear,
+          place,
+          'ride',
           0,
-          3.8,
-          3,
-          3.6,
-          shared ? brand : pick(paints, 0.8),
+          coat,
         );
+        if (shared && !i && !wet)
+          list.slope(0.2, hip + 0.4, 0, 2.6, 2.8, 3.3, brand, 1.05, 1.25, 0.8);
+        // Everyone wears a helmet.
+        const shell = shared ? brand : pick(paints, 0.8);
+        list.ball(head - 0.1, neck + 0.1, 0, 3.4, 3.4, 3.3, shell);
+        list.box(head + 1.4, neck + 1, 0, 0.7, 1.2, 2.2, tire);
       }
       break;
     }
@@ -284,26 +371,79 @@ export function drawVehicle(
           : kind === 'van'
             ? pick(paints, 0.3)
             : pick(paints, 0.25);
-      const tall = kind === 'van' ? 10.4 : kind === 'suv' ? 8.8 : 7.6;
-      const roof = kind === 'van' ? long - 6 : kind === 'suv' ? 16 : 12;
-      const back = kind === 'car' || kind === 'taxi' ? -1 : -2.4;
+      // Length of the glass at the bottom and at the top, and where it sits
+      const [foot, roof, back, tall] =
+        kind === 'van'
+          ? [24, 0.88, -1.4, 5]
+          : kind === 'suv'
+            ? [18, 0.8, -2.4, 3.8]
+            : [14.4, 0.6, -1.2, 3.2];
+      const low = kind === 'van' ? 5.4 : 5;
       wheels([-half + 5, half - 5], 9.6);
-      list.box(0, 1.5, 0, long, 3.6, 9.4, body);
-      list.box(
+      // A lower body, then a hood and a trunk that round off a little
+      list.box(0, 1.3, 0, long, 2.4, 9.3, body);
+      list.box(0, 1.2, 0, long + 0.4, 0.9, 8.6, tire);
+      list.slope(0, 3.7, 0, long, low - 3.7, 9.3, body, 0.93, 0.92);
+      const glow = cabin * 0.4;
+      list.slope(
         back,
-        5.1,
+        low,
         0,
-        roof + 1.6,
-        tall - 6,
-        8.6,
-        pane(cabin * 0.4),
-        cabin * 0.4,
+        foot,
+        tall,
+        8.4,
+        pane(glow),
+        roof,
+        0.84,
+        -0.4,
+        0,
+        glow,
       );
-      list.box(back, 5.1, 0, 1.2, tall - 6, 9, body);
-      list.box(back, tall - 0.9, 0, roof, 1, 8.8, body);
+      // Pillars between the doors, and the roof on top
+      list.slope(back, low, 0, 1, tall, 8.7, body, 1, 0.84, -0.4);
+      if (kind !== 'car' && kind !== 'taxi')
+        list.slope(
+          back - foot * 0.3,
+          low,
+          0,
+          1.2,
+          tall,
+          8.7,
+          body,
+          1,
+          0.84,
+          0.4,
+        );
+      const top = low + tall;
+      list.slope(
+        back - 0.4,
+        top,
+        0,
+        foot * roof + 0.6,
+        0.8,
+        7.4,
+        body,
+        0.9,
+        0.88,
+      );
+      for (const side of [-5, 5])
+        list.box(back + foot * 0.38, low, side, 0.8, 1, 0.9, body);
       if (kind === 'taxi') {
-        list.box(back, tall, 0, 2.4, 1.6, 4.6, amber, 0.5 + dark * 0.5);
-        list.box(0, 2.6, 0, 12, 1.4, 9.7, packed('#f0c63f'));
+        list.slope(
+          back - 0.4,
+          top + 0.7,
+          0,
+          2,
+          1.4,
+          4.4,
+          amber,
+          0.8,
+          0.9,
+          0,
+          0,
+          0.5 + dark * 0.5,
+        );
+        list.box(0, 2.6, 0, 12, 1.2, 9.6, packed('#f0c63f'));
       }
       lamps(9, 2.8);
     }

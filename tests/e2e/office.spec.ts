@@ -4,12 +4,12 @@ import { outputMeter } from './output-meter';
 function point(page: Page, x: number, y: number) {
   const { width, height } = page.viewportSize()!;
   const scale = Math.min(
-    (height - (height > 640 ? 112 : 60)) / 418,
-    width / 510,
+    (height - (height > 640 ? 112 : 60)) / 502,
+    width / 685,
   );
   return [
-    width / 2 + (x - 250) * scale,
-    height / 2 + (y - 209) * scale,
+    width / 2 + (x - 206) * scale,
+    height / 2 + (y - 251) * scale,
   ] as const;
 }
 async function interact(page: Page, x: number, y: number) {
@@ -161,9 +161,9 @@ test('explores the office without leaving the room', async ({ page }) => {
   await expect(page.locator('#detail')).toBeHidden();
   await use('Room settings');
   await page.getByRole('button', { name: 'Morning', exact: true }).click();
-  await use('Toggle lights');
+  await use('Monitor lamp');
   await use('Room settings');
-  const lamp = page.getByRole('button', { name: 'Desk lamp' });
+  const lamp = page.locator('#barLight');
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
   await lamp.click();
   await expect(lamp).toHaveAttribute('aria-pressed', 'true');
@@ -272,7 +272,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
   await expect(body).toHaveAttribute('data-source', 'laptop');
   await interact(page, 128, 177);
   await expect(body).toHaveAttribute('data-source', 'mini');
-  await interact(page, 182, 164);
+  await interact(page, 177, 162);
   await expect(body).toHaveAttribute('data-source', 'laptop');
   for (const [x, y] of [
     [176, 190],
@@ -286,7 +286,7 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
     await expect(portrait).toHaveAttribute('aria-pressed', value);
   }
   for (const value of ['true', 'false']) {
-    await interact(page, 147, 266);
+    await bag.press('Enter');
     await expect(bag).toHaveAttribute('aria-expanded', value);
   }
   for (const key of [
@@ -548,9 +548,9 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   await useCanvasFallback(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await interact(page, 252, 68);
+  await interact(page, 476, 180);
   await expect(page.locator('#detail')).toContainText('A little reminder');
-  await interact(page, 276, 105);
+  await interact(page, 500, 217);
   await expect(page.locator('#detail.calendar canvas')).toBeVisible();
   await interact(page, 432, 151);
   await expect(page.locator('#detail.clock canvas')).toBeVisible();
@@ -694,13 +694,14 @@ function sampleRoom(page: Page, regions: Record<string, number[]>) {
     .locator('#scene canvas')
     .evaluate((canvas: HTMLCanvasElement, rects) => {
       const ctx = canvas.getContext('2d')!;
+      const k = Number(canvas.dataset.enlarged);
       return Object.fromEntries(
         Object.entries(rects).map(([name, [x, y, w, h]]) => {
           const pixels = ctx.getImageData(
-            Math.round(canvas.width / 2 + x - 250),
-            Math.round(canvas.height / 2 + y - 209),
-            w,
-            h,
+            Math.round(canvas.width / k / 2 + x - 206) * k,
+            Math.round(canvas.height / k / 2 + y - 251) * k,
+            w * k,
+            h * k,
           ).data;
           return [name, String.fromCharCode(...pixels)];
         }),
@@ -724,7 +725,7 @@ test('office animation stays inside powered screens and follows reduced motion',
       side: [184, 93, 30, 41],
       tv: [374, 195, 53, 18],
       window: [54, 118, 32, 40],
-      lamp: [239, 113, 25, 29],
+      lamp: [140, 165, 50, 22],
     });
   async function changes() {
     await page.clock.fastForward(250);
@@ -1190,4 +1191,158 @@ test('a suspended audio device cannot leave music playing or block a retry', asy
   await expect.poll(peak).toBeGreaterThan(0.001);
   await page.locator('#sound').click();
   await expect.poll(peak).toBeLessThan(0.0001);
+});
+
+/**
+ * iPadOS rules that Chromium does not have: silent mode hides sound outside a
+ * playback session, and an interrupted context restarts only in a tap.
+ */
+async function likeAnIPad(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'audioSession', {
+      value: { type: 'auto' },
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    const Original = AudioContext;
+    window.AudioContext = class extends Original {
+      interrupted = false;
+      asleep = false;
+      constructor() {
+        super();
+        Object.assign(window, {
+          sleep: async () => {
+            const hide = (hidden: boolean) => {
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value: hidden,
+              });
+              document.dispatchEvent(new Event('visibilitychange'));
+            };
+            hide(true);
+            this.asleep = true;
+            await super.suspend();
+            hide(false);
+          },
+          interrupt: async () => {
+            this.interrupted = true;
+            await super.suspend();
+          },
+        });
+      }
+      get state(): AudioContextState {
+        // WebKit can call a context running although it stays silent.
+        if (this.asleep) return 'running';
+        return this.interrupted ? 'interrupted' : super.state;
+      }
+      resume() {
+        if (this.asleep) return Promise.resolve();
+        if (this.interrupted && !navigator.userActivation.isActive)
+          return new Promise<void>(() => {});
+        this.interrupted = false;
+        return super.resume();
+      }
+    };
+  });
+  return {
+    session: () =>
+      page.evaluate(
+        () =>
+          (navigator as unknown as { audioSession: { type: string } })
+            .audioSession.type,
+      ),
+    sleep: () =>
+      page.evaluate(() =>
+        (window as unknown as { sleep(): Promise<void> }).sleep(),
+      ),
+    interrupt: () =>
+      page.evaluate(() =>
+        (window as unknown as { interrupt(): Promise<void> }).interrupt(),
+      ),
+  };
+}
+
+test('office effects are audible in silent mode until sound is muted', async ({
+  page,
+}) => {
+  const { session } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  expect(await session()).toBe('auto');
+  await page.locator('[data-object=door]').press('Enter');
+  expect(await session()).toBe('playback');
+  // The hum lasts, so it can be measured.
+  await page.locator('[data-object=fan]').press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.locator('#sound').click();
+  expect(await session()).toBe('auto');
+});
+
+test('music interrupted by leaving the page shows as paused and returns with a tap', async ({
+  page,
+}) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  // Any key or tap counts, not only one on an object that makes a sound.
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});
+
+test('starting the computer ends interrupted music', async ({ page }) => {
+  const { interrupt } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const music = page.locator('[data-object=music]');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  await interrupt();
+  await expect(music).toHaveAccessibleName('Play music');
+  await page.locator('#enter').click();
+  await page.getByRole('button', { name: 'Back to office' }).click();
+  await page.keyboard.press('a');
+  await expect(music).toHaveAccessibleName('Play music');
+});
+
+test('sound returns after the iPad sleeps, even if the old context claims to run', async ({
+  page,
+}) => {
+  const { sleep } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  const fan = page.locator('[data-object=fan]');
+  await fan.press('Enter');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await sleep();
+  await expect.poll(peak).toBeLessThan(0.0001);
+  // The fan was on all along, so any tap brings back its hum.
+  await page.locator('body').press('a');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await fan.press('Enter');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Pause music');
+  for (let nights = 0; nights < 2; nights++) {
+    await sleep();
+    await expect(music).toHaveAccessibleName('Play music');
+    await music.press('Enter');
+    await expect(music).toHaveAccessibleName('Pause music');
+    await expect.poll(peak).toBeGreaterThan(0.001);
+  }
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Play music');
 });

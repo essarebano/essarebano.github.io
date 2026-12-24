@@ -1,11 +1,13 @@
 flowchart TB
   Checkout["Scoped branch"] --> PR["Pull request"]
-  PR --> Setup["CI installs the pinned Node.js and pnpm, then audits dependencies"]
-  Setup --> Checks["Format, lint, types, unit and release tests"]
-  Checks --> Build["Production build and Playwright"]
-  Build --> Review["Review the diff and test evidence"]
+  PR --> Fast["Fast checks audit dependencies, then run format, lint, types, unit and release tests"]
+  PR --> Build["One production build of the site and Storybook"]
+  Build --> Browser["Six browser jobs share the Playwright tests on that build"]
+  Fast --> Gate["The check job passes only if every job passed"]
+  Browser --> Gate
+  Gate --> Review["Review the diff and test evidence"]
   Review --> Main["Reviewed merge to main"]
-  Main --> Archive["Rebuild, retest and retain a SHA-tagged archive"]
+  Main --> Archive["Repeat the checks and retain the tested build with its SHA"]
   Archive --> Approval["Owner approves the waiting release"]
   Approval --> Pages["GitHub Pages deployment"]
   Pages --> Smoke["Verify every HTML page over HTTPS, and the nested 404"]

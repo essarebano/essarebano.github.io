@@ -60,7 +60,7 @@ flowchart LR
 ```
 apps/web/build/          Markdown validation, page metadata and static rendering
 apps/web/public/         404 page, page styles, fonts and license texts
-apps/web/src/office/     homepage room, 2D canvas and 3D scene
+apps/web/src/office/     homepage room in 2D and 3D, its objects and Hammy
 apps/web/src/desktop/    app registry, windows, settings and host
 apps/web/src/desktop/wallpaper/  live Makati wallpaper
 apps/web/src/terminal/   Terminal, its standalone entry and companion
@@ -140,7 +140,7 @@ The browser keeps these versioned records in localStorage. Each name starts with
 
 | Record | Holds |
 | --- | --- |
-| `preferences.v2` | Theme, reduce motion and window layout |
+| `preferences.v2` | Theme, motion choice and window layout |
 | `geometry.v1.<app>` | One app’s floating position and size |
 | `wallpaper.view.v1`, `wallpaper.options.v1` | Wallpaper style, and its time, weather, events, streets and decorations |
 | `office.view.v1`, `office.motion.v1`, `office.muted.v1` | 2D or 3D room, room motion and sound |

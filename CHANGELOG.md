@@ -6,7 +6,27 @@
 - Added the license texts for React, Zustand, Tailwind CSS, Storybook and Nunito Sans to the published site.
 - Rewrote the README for visitors, with current screenshots, one architecture overview and a shorter setup.
 - Gave the wallpaper its own guide, brought the architecture, design, security and roadmap documents up to date, and labeled both reviews as historical.
-- Corrected the release diagram, which showed the pull request after the checks, and added current issue states to the dependency map. Both now share one style.
+- Corrected the release diagram, which showed the pull request after the checks. It now shows the parallel test jobs. Added current issue states to the dependency map. Both share one style.
+
+- Explained a still desktop on devices that ask for reduced motion. The taskbar says **Motion is off**, and **Settings → Motion** can animate the wallpaper, windows and Terminal anyway. The system setting still applies by default.
+- Fixed the 3D wallpaper staying blank when a browser never reports that its shaders are ready, or loses its graphics while the wallpaper loads.
+- Made the office’s startup chord, effects and hum audible on an iPad or iPhone in silent mode, as music already was. Sound returns with the next tap after you leave the page or the device sleeps, in the office and in Terminal.
+
+- Split the checks on GitHub into fast checks, one build and six browser test jobs that use that build. The `check` job still decides whether a PR can merge, and a release still publishes the files that were tested. CI no longer downloads extra fonts or the full Chrome.
+- Fixed lounge tests that could time out on a slow machine because they drew 3D frames they did not check.
+
+- Extended the office and made it rotate. Buttons, arrow keys or a drag turn the 3D room all the way round, and the 2D room has a second drawn side.
+- Furnished the far side with a hobby cabinet of books, cards, game cartridges and collectible cards to browse, a door with a jacket on its hanger, and a green couch with pillows, a blanket, a plant and a standing lamp. Hammy sometimes naps or watches TV on the couch.
+- Moved the laptop bag to a bench by the door, with shoes, slippers, an umbrella, keys and a cap, and moved the corkboard and calendar away from the desk to the wall right of the clock.
+- Gave the office warmer materials after an interior design review: cane and dark hardwood, a woven planter, a handwoven cloth above the couch, a small side table and a green border on the rug that ties in the couch and door.
+- Sharpened the office after separate 2D and 3D pixel-art reviews. Each art pixel now covers the same area on any screen, 2D edges have no gaps, floorboards no longer break into dots, and night is darker so that lamps and screens stand out.
+- Added detail to the backs of the screens and TV console, a lighter door, a lamp that glows through its top, clearer moving air and fan blades, and a smooth start to each turn. The room settles when the mouse stops.
+- Fixed the 3D portrait monitor passing through the shelf, window glow on the backs of the monitors, lamp glow outside the 2D walls, and air drawn over the 2D furniture. The jacket now keeps to the door when it opens.
+- Replaced the shelf robot’s colors and antennae, the mark on the mini computer and the purple team chat with designs that do not resemble existing products.
+- Fixed the 2D desk standing on top of the TV console. The console now hides the desk’s front leg.
+- Added a window aircon and an electric fan on a shared timer that takes turns between them, with air circulating around the room.
+- Replaced the desk lamp with a light bar on the main monitor, put the headphones on a stand and gave everything on the desk its own place. The two lamps have separate switches.
+
 - Replaced the office plush and Terminal companion, which copied a character owned by someone else, with an original one. Hammy is a round, grumpy tricolor hamster and the office’s tech manager. He appears in full in Terminal with his own replies, moods and squeaks. Type `hammy` to call him after finding the postcard. Discovery progress carries over.
 - Gave Hammy a daily routine in the office. He sleeps on his back in the morning, watches TV in the afternoon and runs around the rug in the evening, with his own reactions to a nudge, spin or flight in each. Now and then he climbs on the desk to type and push the mouse, and the screens show his work.
 - The office TV starts on in the afternoon and can be switched off from the channel cycle.
@@ -17,6 +37,10 @@
 - Added a pastel gradient as a plain wallpaper. It is based on Aqua Splash, Pantone’s Color of the Year 2027, and follows the same day and night cycle.
 - Added random events to the wallpaper: roadworks that take days, concerts, a midnight marathon, fiestas, Car-Free Sundays, rain with floods, and the Christmas season. Enforcers direct each lane by hand in heavy traffic, motorcycles squeeze between the lanes, and umbrellas open in rain and strong sun. Reduce motion holds the picture still.
 - People in the wallpaper now arrive by train, bus or on foot, use the doors of buildings and leave the same way. Picnics, stalls and events start with setting up and end with packing.
+- Made the wallpaper smoother, with 30 even pictures a second in 3D and 2D instead of about 10, and less work for the graphics card in each. A slow device first loses small shadows, then some of the pace.
+- Corrected the low-poly shapes of the wallpaper: people with round heads and swinging arms and legs, round wheels, jeepneys with a long nose, trains, trees, roofs, stalls and stage gear.
+- Made the routines in the wallpaper believable. MRT passengers leave by the stairs on their own side, and nobody walks over the tracks or through walls. People stand on the ground, children walk with an adult, vehicles steer into the next lane, and the sun rises in the east.
+- Made rain matter in the wallpaper. Every shower leaves puddles that dry slowly. About half of the showers are heavy: muddy water covers Ayala Avenue, the EDSA underpass fills up and traffic waits on both sides until it drains. One driver tries anyway and floats, waving from the roof.
 
 - Added `play` to the Terminal and rock paper scissors, best of five. Two animated ASCII hands play at the standard prompt. With the companion open, it bounces, throws a paw and reacts to the result.
 - Added a racing game to the office’s PS4 and gamepad. Dodge traffic across three lanes with the keyboard or by touch. The score grows until you hit something.

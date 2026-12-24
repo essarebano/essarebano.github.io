@@ -147,7 +147,10 @@ export default function Terminal({
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(0);
-  const companion = useCompanion(active, reduced);
+  const systemStill = useReducedMotion();
+  // The desktop has already weighed the system setting against its own.
+  const still = embedded ? reduced : systemStill;
+  const companion = useCompanion(active, still);
   const { progress, enabled, speech } = companion;
   const context = useRef(newContext());
   const game = useRef<Game | null>(null);
@@ -170,8 +173,6 @@ export default function Terminal({
   const known =
     parse(input.trimStart()) !== null ||
     Boolean(progress && /^\s*hammy\s*$/i.test(input));
-  const systemStill = useReducedMotion();
-  const still = reduced || systemStill;
   const [cwd, setCwd] = useState(home);
   const directory = useRef(home);
   const files = useRef(Promise.resolve());

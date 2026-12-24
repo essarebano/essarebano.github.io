@@ -29,7 +29,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
     <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Project explorer, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
   </tr>
   <tr>
-    <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, rain and street events.</td>
+    <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, floods and street events.</td>
     <td><strong>Real windows.</strong> Drag, resize, minimize, maximize or tile them, by pointer or keyboard. Light and dark themes included.</td>
   </tr>
   <tr>
@@ -44,14 +44,14 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 ### Meet Hammy
 
-<p><img src="docs/portfolio-os/evidence/office/hammy.gif" width="420" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." /></p>
+<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." /></p>
 
-Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he climbs on the desk and gets some work done.
+Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he naps on the couch, or climbs on the desk and gets some work done.
 
 ### Things to try
 
-- **In the office**, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
-- **On the desktop**, open Settings and change the hour, the weather or the event outside.
+- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
+- **On the desktop**, open Settings and change the hour, start an event or flood the avenue outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
 

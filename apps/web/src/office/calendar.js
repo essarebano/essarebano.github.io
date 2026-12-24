@@ -1,6 +1,7 @@
 import { P, display, rect, dot, ink, seam } from './pixel';
+import { cork } from './layout';
 
-export const calendarCenter = P(56, 95, 5);
+export const calendarCenter = P(cork.x + 14, 95, 5);
 const months = [
   'Jan',
   'Feb',

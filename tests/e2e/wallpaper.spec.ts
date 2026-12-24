@@ -1,13 +1,22 @@
 import { expect, test, type Page } from '@playwright/test';
 import { allowSoftware3D } from './software-3d';
 
-/** The average brightness and a fingerprint of the picture on the canvas */
+/**
+ * The average brightness and a fingerprint of the picture on the screen. The
+ * 3D canvas lies below the 2D one, which stays clear except for dissolves.
+ */
 const picture = (page: Page) =>
   page.locator('.desk-wallpaper').evaluate((element) => {
-    const canvas = element as HTMLCanvasElement;
-    const { data } = canvas
-      .getContext('2d')!
-      .getImageData(0, 0, canvas.width, canvas.height);
+    const top = element as HTMLCanvasElement;
+    const canvas = document.createElement('canvas');
+    canvas.width = top.width;
+    canvas.height = top.height;
+    const context = canvas.getContext('2d')!;
+    for (const layer of document.querySelectorAll<HTMLCanvasElement>(
+      '.desk-scene canvas, .desk-wallpaper',
+    ))
+      context.drawImage(layer, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
     let sum = 0;
     let print = 0;
     for (let i = 0; i < data.length; i++) {
@@ -224,4 +233,70 @@ test('a pastel gradient replaces the city and keeps day and night', async ({
   await page.getByLabel('Style').selectOption('2d');
   await expect(wallpaper).toHaveAttribute('data-view', '2d');
   await expect(page.getByLabel('Weather')).toHaveCount(1);
+});
+
+test('the 3D wallpaper appears even if the browser never reports its shaders ready', async ({
+  page,
+}) => {
+  await allowSoftware3D(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const { getExtension, getProgramParameter } =
+      WebGL2RenderingContext.prototype;
+    // The test renderer lacks KHR_parallel_shader_compile, which Safari has.
+    WebGL2RenderingContext.prototype.getExtension = function (
+      this: WebGL2RenderingContext,
+      name: string,
+    ) {
+      return name === 'KHR_parallel_shader_compile'
+        ? { COMPLETION_STATUS_KHR: 0x91b1 }
+        : (getExtension.call(this, name as 'WEBGL_multi_draw') as unknown);
+    } as typeof getExtension;
+    WebGL2RenderingContext.prototype.getProgramParameter = function (
+      program,
+      name,
+    ) {
+      return name === 0x91b1
+        ? false
+        : (getProgramParameter.call(this, program, name) as unknown);
+    };
+  });
+  await page.goto('/desktop.html');
+  await expect(page.locator('.desk-wallpaper')).toHaveAttribute(
+    'data-view',
+    '3d',
+    { timeout: 20_000 },
+  );
+  expect((await picture(page)).light).toBeGreaterThan(90);
+});
+
+test('a graphics context lost while 3D loads leaves a moving 2D wallpaper', async ({
+  page,
+}) => {
+  await allowSoftware3D(page);
+  await page.addInitScript(() => {
+    const { linkProgram } = WebGL2RenderingContext.prototype;
+    let lost = false;
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      linkProgram.call(this, program);
+      if (lost) return;
+      lost = true;
+      setTimeout(() => this.getExtension('WEBGL_lose_context')!.loseContext());
+    };
+  });
+  await page.goto('/desktop.html');
+  await expect(page.locator('.desk-wallpaper')).toHaveAttribute(
+    'data-view',
+    '2d',
+  );
+  // The shaders can still report that they are ready after the loss.
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.desk-wallpaper')).toHaveAttribute(
+    'data-view',
+    '2d',
+  );
+  const before = await picture(page);
+  await expect
+    .poll(async () => (await picture(page)).print)
+    .not.toBe(before.print);
 });

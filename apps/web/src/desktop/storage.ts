@@ -57,6 +57,8 @@ interface LegacyPreferences {
 
 export interface Preferences extends LegacyPreferences {
   layout: 'floating' | 'tiled';
+  /** The visitor asked for motion here, although the system reduces it. */
+  animate?: boolean;
 }
 const defaults: Preferences = {
   theme: 'light',
@@ -76,7 +78,8 @@ function isPreferences(value: unknown): value is Preferences {
   return (
     isLegacy(value) &&
     'layout' in value &&
-    (value.layout === 'floating' || value.layout === 'tiled')
+    (value.layout === 'floating' || value.layout === 'tiled') &&
+    (!('animate' in value) || typeof value.animate === 'boolean')
   );
 }
 
@@ -92,6 +95,12 @@ export function readPreferences(): Preferences {
       }
     : defaults;
 }
+
+/** The system setting counts unless the visitor chose motion in Settings. */
+export const reducesMotion = (
+  { reduceMotion, animate }: Preferences,
+  system: boolean,
+) => reduceMotion || (system && !animate);
 
 export function writePreferences(preferences: Preferences) {
   writeRecord('preferences.v2', preferences);

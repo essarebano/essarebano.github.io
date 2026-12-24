@@ -13,9 +13,9 @@ The requested cursor blinks at the focused insertion point. Preserve selection, 
 
 ## Desktop and phone layout
 
-The desktop at `/desktop.html` uses system UI type, plain window controls and a keyboard focus ring. The [live wallpaper](#live-wallpaper) fills the space behind the windows. Window opening motion follows the reduced-motion preference.
+The desktop at `/desktop.html` uses system UI type, plain window controls and a keyboard focus ring. The [live wallpaper](#live-wallpaper) fills the space behind the windows. Window motion follows the [motion setting](#window-motion).
 
-The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings exposes light and dark desktop chrome and a reduce-motion toggle. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
+The launcher uses full-screen windows at widths up to 600 CSS pixels, or 820 with a coarse pointer. Short landscapes also qualify at up to 920 × 400, or 899 × 480 with a coarse pointer. Home and browser Back return to the launcher and keep minimized apps available. The desktop sizes to the visual viewport when a virtual keyboard reduces it and scrolls the focused control into view. Settings offers light and dark desktop chrome, and **Motion** with three choices: same as this device, reduce motion or always animate. The terminal uses the native input caret and CSS to keep it steady when reduced motion is active.
 
 The desktop launcher icons are drawn on a 32-unit SVG grid. When a floating window opens, the bottom taskbar shows the same icons with labels for opening, focusing or restoring apps. Terminal uses the self-hosted Fira Code font with its [license](../../apps/web/public/fonts/Fira-Code-LICENSE.txt).
 
@@ -57,6 +57,6 @@ The [window runtime](../../packages/runtime/src/windows.ts) owns focus order, bo
 | Minimize | The frame becomes inert immediately. It shrinks toward the taskbar over 190 ms, then hides. Drafts and app instances stay mounted. |
 | Restore | A floating window returns from the chosen shortcut over 235 ms. Compact screens use the shorter opening motion. |
 | Maximize, return to floating or tile | Translation and a 235 ms frame resize keep text and controls at their natural proportions. Resizing can trigger layout, so keep expensive work outside the frame’s render path. |
-| Reduce motion | Either the system setting or the local preference cancels playback, including the loading loop. Focus, selection, the activity label and pressed states stay visible. |
+| Reduce motion | The system setting or **Settings → Motion → Reduce motion** cancels playback, including the loading loop. The taskbar says **Motion is off** when the system is the reason. **Always animate** is an explicit choice that overrides the system on the desktop, in the embedded Terminal and, unless its own Animations setting says otherwise, in the office. The loading loop still follows the system. Focus, selection, the activity label and pressed states stay visible. |
 
 Run `pnpm build:web` and `pnpm exec playwright test tests/e2e/motion.spec.ts`. The tests pause native playback for interruption and geometry checks and use normal playback for drag, loading and tile recovery. For manual review, reverse maximize mid-flight, drag to the stage edge, minimize a draft, restore from the taskbar, then repeat with Reduce motion. Check Home on a phone and the keyboard shortcut path on a physical tablet. Emulation alone cannot establish display smoothness or touch latency.

@@ -43,9 +43,9 @@ Much of the artwork, and all of the music and sound, has no image or audio file,
 | Design | Where it is |
 | --- | --- |
 | Hammy, the office hamster: his look, poses, routine, squeaks and replies | [apps/web/src/office/hamster/](apps/web/src/office/hamster/), [audio.js](apps/web/src/office/audio.js), [hamster-art.ts](apps/web/src/terminal/hamster-art.ts), [voice.ts](apps/web/src/terminal/voice.ts), [dialogue.ts](apps/web/src/terminal/dialogue.ts) and [chat.ts](apps/web/src/terminal/chat.ts) |
-| The office room, its objects, TV programs and lettering | [apps/web/src/office/](apps/web/src/office/), including `solid/` |
+| The office room and its furniture, the books, cards and games in its cabinet, TV programs and lettering | [apps/web/src/office/](apps/web/src/office/), including `solid/` |
 | “After Hours” and the office sounds | [apps/web/src/office/audio.js](apps/web/src/office/audio.js) |
-| The Makati wallpaper, its buildings, people, vehicles and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |
+| The Makati wallpaper, its buildings, people, vehicles, weather and events | [apps/web/src/desktop/wallpaper/](apps/web/src/desktop/wallpaper/) |
 | Desktop and office icons | [packages/ui/src/Icon.tsx](packages/ui/src/Icon.tsx) and [apps/web/src/office/icons.js](apps/web/src/office/icons.js) |
 | Terminal globe, hands and ASCII art | [globe.ts](apps/web/src/terminal/globe.ts), [hands-art.ts](apps/web/src/terminal/hands-art.ts) and [art.ts](apps/web/src/terminal/art.ts) |
 
@@ -59,7 +59,7 @@ Earlier versions of the office and Terminal showed Dedenne, a Pokémon character
 
 ## Other names and brands
 
-The office draws or names a Steam Deck (Valve), a PS4 (Sony) and a Mac mini (Apple). The gradient wallpaper refers to a Pantone color. Links and labels mention GitHub. The city wallpaper is a miniature inspired by Makati, not a map. It shows an MRT station sign and, during roadworks, a DPWH sign. DPWH is the Philippine Department of Public Works and Highways.
+The office draws or names a Steam Deck (Valve), a PS4 (Sony) and a Mac mini (Apple). The books, cards, games and creatures in the hobby cabinet are made up for this room. The gradient wallpaper refers to a Pantone color. Links and labels mention GitHub. The city wallpaper is a miniature inspired by Makati, not a map. It shows an MRT station sign and, during roadworks, a DPWH sign. DPWH is the Philippine Department of Public Works and Highways.
 
 These names and product designs belong to their owners. They are used to describe what is shown. No affiliation or endorsement is implied, and this project grants no rights in them.
 
