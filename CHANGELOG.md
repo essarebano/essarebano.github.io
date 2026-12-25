@@ -10,6 +10,7 @@
 - On phones, Back no longer opens an app again after you close it. Alt or Cmd with an arrow key goes to the browser instead of moving a window, and layouts stay in the command palette while a tablet shows its keyboard.
 - On a phone, the end of Hammy’s reply stays above the keyboard. The Terminal links, the hobby cabinet and the “Page not found” page fit at 200% text, and the office hint keeps its distance from **Start computer**.
 - An iPad Mini held sideways shows all seven apps in one taskbar row. Returning to Terminal in a small tile shows its prompt, and its status bar shows a whole project path.
+- Browser tests that draw the 3D room get a minute instead of 30 seconds, because a slow machine could stop a release.
 - A still wallpaper that follows the local time shows the right hour as soon as a window uncovers it.
 - Terminal without JavaScript has a heading and links to the plain pages, and the profile’s description names only what the page holds. Corrected the README, roadmap and specification.
 
