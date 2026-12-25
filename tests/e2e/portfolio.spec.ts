@@ -128,9 +128,16 @@ test('Storybook opens on an introduction and shows every foundation', async ({
   const sections = Object.values<{ title: string }>(index.entries).map(
     ({ title }) => title.split('/')[0],
   );
-  expect([...new Set(sections)].slice(0, 2)).toEqual([
+  expect([...new Set(sections)]).toEqual([
     'Introduction',
+    'Office',
+    'Hammy',
+    'Makati',
+    'Terminal',
+    'Portfolio',
+    'Desktop',
     'Foundations',
+    'Controls',
   ]);
   for (const [story, shown] of [
     ['foundations-colors--semantic-pairs', '--paper'],
