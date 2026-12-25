@@ -141,6 +141,9 @@ test('questions about Essa without a published answer say so', () => {
     'What is Essa’s salary?',
     'How much do you charge?',
     'Are you authorized to work in the UK?',
+    'Where is he based?',
+    'What is their notice period?',
+    'Where did she study?',
   ]) {
     assert.match(unpublished(line).text, /isn’t published/);
     assert.ok(unpublished(line, true), line);
@@ -148,6 +151,7 @@ test('questions about Essa without a published answer say so', () => {
   assert.ok(unpublished('where do you live?'));
   assert.equal(unpublished('where do you live?', true), null);
   assert.equal(unpublished('what is this page?'), null);
+  assert.equal(unpublished('is your site based on React?'), null);
   assert.equal(unpublished('are you in charge?'), null);
   assert.equal(unpublished('do you charge your phone?'), null);
 });

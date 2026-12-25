@@ -235,6 +235,8 @@ const lighting = $('#lighting');
 const timeControl = $('#time');
 function setMenu(open) {
   lighting.hidden = !open;
+  // The menu opens over the race.
+  if (open) arcade.pause();
   timeControl.setAttribute('aria-expanded', open);
 }
 timeControl.onclick = () => setMenu(lighting.hidden);
@@ -375,8 +377,8 @@ function play() {
   if (audio.musicReturned()) return answer('music', '♫ After Hours');
   // Asking for music also asks for sound, even after an earlier mute.
   // Sound that comes back can restart the music and change state.playing.
-  const wanted = !state.playing;
-  const unmuting = wanted && audio.muted;
+  const unmuting = audio.muted;
+  const wanted = unmuting || !state.playing;
   if (unmuting) setMuted(false);
   function unavailable() {
     setPlaying(false);
@@ -933,7 +935,8 @@ $('#view').onclick = () => {
 };
 // A note about something out of sight would point at nothing.
 function closeHiddenNote() {
-  if (!scene.shows(detail.subject())) detail.hide();
+  const subject = detail.subject();
+  if (subject && !scene.shows(subject)) detail.hide();
 }
 function recenter() {
   scene.recenter();
@@ -944,10 +947,8 @@ function rotate(direction) {
   messages.hideLabel();
   hover();
   // A phone first slides to the edge of the room and then turns it.
-  if (scene.rotate(direction)) {
-    closeHiddenNote();
-    toast(views[scene.facing()]);
-  }
+  if (scene.rotate(direction)) toast(views[scene.facing()]);
+  closeHiddenNote();
   place();
   audio.chirp(direction > 0 ? 392 : 523, direction > 0 ? 523 : 392);
 }

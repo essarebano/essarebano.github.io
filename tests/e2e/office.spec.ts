@@ -1540,6 +1540,13 @@ test('the headphones turn sound on, say so first and keep the choice', async ({
   // Muting the track releases the playback route.
   await speaker.click();
   expect((await heard()).session).toBe('auto');
+  // Asking for music again brings the sound back instead of pausing silence.
+  await expect(music).toHaveAccessibleName(
+    'Headphones · Play music · Turns sound on',
+  );
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect(speaker).toHaveAccessibleName('Mute sound');
 });
 
 test('a suspended audio device cannot leave music playing or block a retry', async ({

@@ -262,6 +262,18 @@ export default function Terminal({
     }
   }, [embedded, demoRequest]);
 
+  // Coming back focuses the prompt when there is a mouse, so a small tile
+  // has to show it, even below a welcome that no command has followed yet.
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    const back = opened.current && active;
+    opened.current = true;
+    if (!back || !window.matchMedia('(pointer: fine)').matches) return;
+    const terminal = terminalRef.current!;
+    view.current.atEnd = true;
+    terminal.scrollTop = terminal.scrollHeight;
+  }, [active]);
+
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
     if (!terminal || !active) return;

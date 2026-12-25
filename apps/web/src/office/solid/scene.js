@@ -24,6 +24,7 @@ import {
   nearby,
   slideRoom,
   slideToEdge,
+  staysInView,
   slideToward,
   watchSize,
 } from '../view';
@@ -476,10 +477,23 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     homeShift = 0;
     turnTo(4 * Math.round(homeYaw / fullTurn));
   }
-  /** Whether an object is in sight once the room has finished turning. */
+  /** Where an object ends up once the room has finished moving. */
+  function boundsAhead(name) {
+    const now = [yaw, tilt, shift];
+    [yaw, tilt, shift] = [homeYaw, homeTilt, homeShift];
+    move(zoom);
+    const box = bounds(name);
+    [yaw, tilt, shift] = now;
+    move(zoom);
+    return box;
+  }
+  /** Whether an object is in sight once the room has finished moving. */
   function shows(name) {
     const wall = wallOf[name];
-    return !wall || wallsAt(Math.PI / 4 + homeYaw)[wall];
+    return (
+      (!wall || wallsAt(Math.PI / 4 + homeYaw)[wall]) &&
+      (!frameSize.spare || staysInView(boundsAhead(name), width, 0, frameSize))
+    );
   }
   /** Turn an object that faces away towards the visitor, and slide to it. */
   function reveal(name) {
@@ -493,13 +507,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     }[wall];
     if (seen < 0.2) face(wall === 'north' || wall === 'west' ? 0 : 2);
     if (!frameSize.spare) return;
-    // Look ahead to where the object ends up after the turn.
-    const now = [yaw, tilt, shift];
-    [yaw, tilt, shift] = [homeYaw, homeTilt, homeShift];
-    move(zoom);
-    homeShift = slideToward(bounds(name), width, shift, frameSize);
-    [yaw, tilt, shift] = now;
-    move(zoom);
+    homeShift = slideToward(boundsAhead(name), width, homeShift, frameSize);
   }
   function settle(step) {
     yaw += (targetYaw - yaw) * step;

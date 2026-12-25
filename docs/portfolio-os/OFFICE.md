@@ -76,7 +76,7 @@ Two objects lead to the portfolio. Selecting one opens a note with a link, so no
 | Robot figurine | Projects |
 | Laptop bag | Profile |
 
-Notes include these two, the corkboard, the wall clock and the calendar. They stay open until you close them with ✕, Escape or a tap elsewhere. Opening one from the keyboard moves focus into it, and closing it returns focus.
+Notes include these two, the corkboard, the wall clock and the calendar. They stay open until you close them with ✕, Escape or a tap elsewhere, or until a button turns or slides their object out of sight. Opening one from the keyboard moves focus into it, and closing it returns focus.
 
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. In the afternoon the last step switches the TV off. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
@@ -114,7 +114,7 @@ Select the PS4 or the gamepad to play on a close-up of the TV. [Watch it](eviden
 | Keyboard | ← and →, or A and D. One press moves one lane. |
 | Touch or mouse | Tap the left or right half of the screen, or the arrow buttons |
 
-Nothing moves until you choose **Start**, including with reduced motion. The race pauses when the window loses focus. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+Nothing moves until you choose **Start**, including with reduced motion. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
 
 `race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
 

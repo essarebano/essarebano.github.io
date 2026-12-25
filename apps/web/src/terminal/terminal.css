@@ -132,6 +132,19 @@
     padding-inline: 6px;
   }
 }
+/* Larger browser text gives the links rows of their own. */
+@media (max-width: 17em) {
+  .masthead {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .masthead nav {
+    flex-wrap: wrap;
+  }
+  .profile-link {
+    min-height: 44px;
+  }
+}
 /* With room to spare, the site shows around the Terminal like a window. */
 @media (min-width: 48rem) and (min-height: 40rem) {
   .layout {
@@ -1005,9 +1018,14 @@
     margin: 0.3rem auto 0;
   }
 }
+.status-path {
+  max-width: min(40ch, 40cqw);
+}
+.prompt-path {
+  max-width: 18ch;
+}
 .prompt-path,
 .status-path {
-  max-width: 18ch;
   overflow: hidden;
   display: inline-block;
   text-overflow: ellipsis;

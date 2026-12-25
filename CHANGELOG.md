@@ -5,9 +5,11 @@
 - Terminal always answers a line about self-harm with the emergency reply. A word about work, such as “hire” or “career”, could open a page instead. It also understands more ways to say it.
 - Terminal says that the site was made with AI tools when asked. It used to answer only that the site runs no AI.
 - Terminal answers more questions about Essa’s experience, skills and availability, ignores a space that a phone keyboard adds after a path, explains when a path is a file, and accepts names in more scripts. Ctrl+L also stops Hammy’s reply, and “tell me more” no longer returns to an older topic.
-- Notes in the office close as soon as a button turns their object out of sight, also in 3D and with **Reset view**. The arrow keys keep turning the hobby cabinet after a click on its picture, and the headphones start the music again after a muted iPad sleeps.
+- Notes in the office close as soon as a button turns or slides their object out of sight, also in 3D and with **Reset view**. The arrow keys keep turning the hobby cabinet after a click on its picture, and the headphones start the music again after a muted iPad sleeps or while the room is muted. Room settings open over the race, which pauses, and the room has a heading for screen readers.
 - Fixed Android phones and tablets with a fractional pixel ratio being treated as if their keyboard were open, which hid window controls and the Terminal status bar.
 - On phones, Back no longer opens an app again after you close it. Alt or Cmd with an arrow key goes to the browser instead of moving a window, and layouts stay in the command palette while a tablet shows its keyboard.
+- On a phone, the end of Hammy’s reply stays above the keyboard. The Terminal links, the hobby cabinet and the “Page not found” page fit at 200% text, and the office hint keeps its distance from **Start computer**.
+- An iPad Mini held sideways shows all seven apps in one taskbar row. Returning to Terminal in a small tile shows its prompt, and its status bar shows a whole project path.
 - A still wallpaper that follows the local time shows the right hour as soon as a window uncovers it.
 - Terminal without JavaScript has a heading and links to the plain pages, and the profile’s description names only what the page holds. Corrected the README, roadmap and specification.
 

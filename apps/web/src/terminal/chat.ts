@@ -124,7 +124,7 @@ const topicTests: [Topic, RegExp][] = [
   // is about what runs in it, which the privacy answer covers.
   [
     'making',
-    /^(?!are you\b)(?!.*\b(my|data|type|send|collect|messages?|repl(y|ies)|answers?|chat|visitors?|cost)\b)(?=.*\b(ai|llms?|chatgpt|claude|copilot|artificial intelligence)\b).*\b(built|made|wrote|written|created|coded|generated|designed|developed|drew|drawn|(did|used?|using)\b.*\b(build|make|write|create|code|design|develop|draw|help)|how much)\b|\bvibe[ -]?cod(ed|ing)\b/,
+    /^(?!are you\b)(?!.*\b(my|data|type|send|collect|messages?|repl(y|ies)|answers?|chat|visitors?|cost)\b)(?=.*\b(ai|llms?|chatgpt|claude|copilot|artificial intelligence)\b).*\b(built|made|wrote|written|created|coded|generated|designed|developed|drew|drawn|(did|used?|using)\b.*\b(build|make|write|create|code|design|develop|draw|help)|(did|has|have) (you|essa|he|she|they) (ever )?used?|how much)\b|\b(did|has|have) (you|essa|he|she|they) .*\b(writ(e|ten)|buil[dt]|ma[dk]e|cod(e|ed)|design(ed)?|drawn?)\b.*\b(himself|herself|themsel(f|ves)|yourself|by hand)\b|\bvibe[ -]?cod(ed|ing)\b/,
   ],
   [
     'privacy',
@@ -725,9 +725,9 @@ const depthReply = (topic: Topic, level: number, context: Context): Reply => {
  * companion in personal questions, but still Essa in work ones. */
 export function unpublished(input: string, companion = false): Reply | null {
   const q = normalize(input);
-  const you = /\b(essa|you|your)\b/.test(q);
+  const you = /\b(essa|you|your|he|his|she|her|they|their)\b/.test(q);
   const work =
-    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|work authori[sz]ation|(authori[sz]ed|eligible) to work|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b|\b(do|does|would|will) (you|essa) charge\b(?! (your|a|an|the|my|it)\b)/;
+    /\b(located|location|based(?! on)|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|work authori[sz]ation|(authori[sz]ed|eligible) to work|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b|\b(do|does|would|will) (you|essa) charge\b(?! (your|a|an|the|my|it)\b)/;
   const personal =
     /\b(how old|age|live|lives|nationality|married|hobbies|birthday|languages? do(es)? (you|essa) speak)\b/;
   // Recruiters also type these as headings, without “you”.

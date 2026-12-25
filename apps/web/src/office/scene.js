@@ -53,6 +53,7 @@ import {
   nearby,
   slideRoom,
   slideToEdge,
+  staysInView,
   slideToward,
   watchSize,
 } from './view';
@@ -585,11 +586,19 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const facing = () => side * 2;
   const drawn = (name) =>
     layers.find((layer) => layer.name === name && layer.side === side);
-  function shows(name) {
+  function faces(name) {
     const wall = wallOf[name];
     return (
       Boolean(drawn(name)) &&
       (!wall || (wall === 'east' || wall === 'south') === Boolean(side))
+    );
+  }
+  /** Whether an object is in sight once the room has finished sliding. */
+  function shows(name) {
+    return (
+      faces(name) &&
+      (!frameSize.spare ||
+        staysInView(bounds(name), width, homeShift - shift, frameSize))
     );
   }
   /** Returns whether the other side came round, and not only this side's edge. */
@@ -600,7 +609,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     return next.turns;
   }
   function reveal(name) {
-    if (!shows(name)) turnTo(1 - side);
+    if (!faces(name)) turnTo(1 - side);
     homeShift = slideToward(bounds(name), width, shift, frameSize);
   }
   function settle(step) {

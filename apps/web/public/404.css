@@ -12,7 +12,7 @@ body {
   min-height: 100svh;
   margin: 0;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template: auto 1fr / minmax(0, 1fr);
   background-image: radial-gradient(var(--pattern) 0.8px, transparent 0.8px);
   background-size: 4px 4px;
 }

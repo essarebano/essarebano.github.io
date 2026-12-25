@@ -502,33 +502,37 @@
   display: none;
 }
 /* On a phone with its keyboard open, the end of the reply matters most. */
-@container (height < 16rem) {
-  .desk[data-compact][data-keyboard-viewport] {
-    & .terminal {
-      padding-block: 0.25rem;
-    }
-    /* Hammy can still be muted or closed, in one row that scrolls. */
-    & .terminal > .terminal-choices,
-    & .companion-panel > .scene,
-    & .companion-panel .terminal-choices ~ *,
-    & .command-line .prompt > :not(.prompt-symbol) {
+@container (height < 26rem) {
+  /* Hammy can still be muted or closed, in one row that scrolls. */
+  .desk[data-compact][data-keyboard-viewport] .companion-panel {
+    padding-top: 0;
+    border: 0;
+    & > .scene,
+    & .terminal-choices ~ * {
       display: none;
     }
-    & .companion-panel {
-      padding-top: 0;
-      border: 0;
-    }
-    & .companion-panel > div {
+    & > div {
       min-width: 0;
     }
-    & .companion-panel .terminal-choices {
+    & .terminal-choices {
       flex-wrap: nowrap;
       margin: 0;
       overflow-x: auto;
       white-space: nowrap;
     }
-    & .companion-panel .terminal-choices > * {
+    & .terminal-choices > * {
       flex: none;
+    }
+  }
+}
+@container (height < 16rem) {
+  .desk[data-compact][data-keyboard-viewport] {
+    & .terminal {
+      padding-block: 0.25rem;
+    }
+    & .terminal > .terminal-choices,
+    & .command-line .prompt > :not(.prompt-symbol) {
+      display: none;
     }
     & .entry:last-child {
       margin-bottom: 0;
@@ -707,6 +711,12 @@
   }
 }
 
+/* One row for seven apps and the count on an iPad Mini held sideways. */
+@media (max-width: 67em) {
+  .desk-status > button {
+    margin-inline-end: 0.15rem;
+  }
+}
 @media (max-width: 40em) {
   .desk-date {
     display: none;
