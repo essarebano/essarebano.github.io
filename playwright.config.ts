@@ -19,6 +19,9 @@ export default defineConfig({
   fullyParallel: true,
   // A leftover test.only would let the required check pass on one test.
   forbidOnly: ci,
+  // Without a GPU, one 3D picture can take a tenth of a second. The longest of
+  // these tests need most of the default 30 seconds even on a fast machine.
+  timeout: 60_000,
   // CI uploads the HTML report when the job fails.
   reporter: ci
     ? [['dot'], ['github'], ['html', { open: 'never' }]]
