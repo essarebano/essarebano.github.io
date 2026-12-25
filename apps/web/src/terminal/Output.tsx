@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
 import { portfolio } from '../portfolio/data';
+import { EmailLink } from '../portfolio/Entries';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
 import type { Mood } from './dialogue';
@@ -316,8 +317,18 @@ export function CommandOutput({
     case 'contact':
       return (
         <p>
-          No email address, phone number or availability is published here yet.
-          For now, the public way to reach Essa is GitHub:{' '}
+          {portfolio.email ? (
+            <>
+              The best way to reach Essa is by email:{' '}
+              <EmailLink email={portfolio.email} />. Essa’s code is on
+              GitHub:{' '}
+            </>
+          ) : (
+            <>
+              No email address, phone number or availability is published here
+              yet. For now, the public way to reach Essa is GitHub:{' '}
+            </>
+          )}
           <a href={github} target="_blank" rel="noopener noreferrer">
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>

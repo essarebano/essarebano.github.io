@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an email address for getting in touch, on the profile, experience and CV pages, in the profile window and in Terminal’s `contact`. All read it from an optional section of `content/portfolio.md`.
 - Storybook now shows all the art and apps, not only the shared controls: Hammy and his moods, each office object, the vehicles, people, stalls, places, weather and events of Makati, the Terminal drawings, the portfolio pages and the desktop. 2D and 3D stand side by side, 3D pieces turn, and one page builds a model from plain shapes to pixels. Every page explains what a piece is, why it looks that way and how to use it. See [ADR 0011](docs/decisions/0011-art-catalog.md).
 - Terminal always answers a line about self-harm with the emergency reply. A word about work, such as “hire” or “career”, could open a page instead. It also understands more ways to say it.
 - Terminal says that the site was made with AI tools when asked. It used to answer only that the site runs no AI.

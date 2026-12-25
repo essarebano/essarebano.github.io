@@ -97,6 +97,32 @@ test('entries become jobs, skill groups, a CV file and projects', () => {
   );
 });
 
+test('contact is optional and takes one email address', () => {
+  const contact = (text) =>
+    parsePortfolio(source.replace(/## Contact\n[^]*?(?=## Skills)/, () => text))
+      .email;
+  assert.equal(contact(''), undefined);
+  assert.equal(
+    contact('## Contact\n\nEmail: a.b_c@example.com\n\n'),
+    'a.b_c@example.com',
+  );
+  for (const [text, message] of [
+    ['Email:', 'Contact › Email › This field is empty'],
+    ['Email: a@b', 'Contact › Email › Use one address'],
+    [
+      'Email: a@example.com?bcc=b@example.com',
+      'Contact › Email › Use one address',
+    ],
+    ['Phone: 1', 'Contact › Phone › Unknown field'],
+    ['Email: a@example.com\n\nCall me', 'Contact › Remove the text after'],
+  ])
+    assert.throws(
+      () => contact(`## Contact\n\n${text}\n\n`),
+      ({ message: actual }) => actual.startsWith('portfolio.md: ' + message),
+      text,
+    );
+});
+
 test('a mistake names its section, entry and field', () => {
   const job = 'Experience › Senior sample engineer';
   for (const [from, to, message] of [

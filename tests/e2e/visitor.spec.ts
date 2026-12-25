@@ -481,6 +481,8 @@ test('desktop links open a window or say where they lead', async ({ page }) => {
           !element.getAttribute('href')!.startsWith('#') &&
           !(element as HTMLAnchorElement).download &&
           element.textContent !== 'Back to office' &&
+          // An email link opens no tab. Its text is the address it writes to.
+          element.getAttribute('href') !== 'mailto:' + element.textContent &&
           !(
             element.getAttribute('target') === '_blank' &&
             /\(new tab\)$/.test(element.textContent!.trim())

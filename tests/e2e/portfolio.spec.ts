@@ -52,6 +52,33 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
+test('one address is ready to read, copy or select on the plain pages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/about/', '/experience/', '/resume/']) {
+    await page.goto(route);
+    const email = page.getByRole('main').locator('a[href^="mailto:"]');
+    await expect(email).toHaveCount(1);
+    await expect(email).toBeInViewport({ ratio: 1 });
+    // Visitors without an email app can still copy it.
+    expect('mailto:' + (await email.innerText())).toBe(
+      await email.getAttribute('href'),
+    );
+    expect((await email.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('Terminal shows the whole address on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/terminal.html');
+  const input = page.getByRole('textbox');
+  await input.fill('contact');
+  await input.press('Enter');
+  const email = page.getByRole('log').locator('a[href^="mailto:"]');
+  await expect(email).toBeInViewport({ ratio: 1 });
+});
+
 test('opens both portfolio apps with usable profile and source links', async ({
   page,
 }) => {
@@ -70,6 +97,9 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
+  await expect(
+    page.locator('#window-profile a[href^="mailto:"]'),
+  ).toBeInViewport({ ratio: 1 });
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
   ).toHaveAttribute('target', '_blank');
