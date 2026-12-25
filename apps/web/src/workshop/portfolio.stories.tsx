@@ -25,7 +25,7 @@ function Page({ route }: { route: string }) {
     </div>
   );
 }
-const [, atlas] = portfolio.Projects;
+const [, lighthouse] = portfolio.Projects;
 const [job] =
   typeof portfolio.Experience === 'string' ? [] : portfolio.Experience;
 const meta = {
@@ -42,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Profile: Story = {};
 export const Projects: Story = { args: { route: '/projects/' } };
-export const Project: Story = { args: { route: projectRoute(atlas) } };
+export const Project: Story = { args: { route: projectRoute(lighthouse) } };
 export const Entries: Story = {
   parameters: { controls: { disable: true } },
   render: () => (

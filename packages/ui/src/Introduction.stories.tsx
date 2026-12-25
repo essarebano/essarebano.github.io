@@ -106,8 +106,6 @@ function Introduction() {
 const meta = {
   title: 'Introduction',
   component: Introduction,
-  // It has nothing to change, so it gets the whole window.
-  parameters: { controls: { disable: true }, options: { showPanel: false } },
   tags: ['!autodocs'],
 } satisfies Meta<typeof Introduction>;
 export default meta;

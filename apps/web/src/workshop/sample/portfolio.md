@@ -1,66 +1,66 @@
-# Sample Person
+# Pat Placeholder
 
 ## Role
 
-Fictional workshop engineer
+Make-believe toymaker
 
 ## Skills
 
-### Sample languages
+### Workshop tools
 
-- Sampletongue
-- Mockscript
+- Tiny hammers
+- Very patient glue
 
-### Sample practices
+### Workshop habits
 
-- Reviewing imaginary changes
-- Testing pretend buttons with a keyboard
+- Measuring everything twice
+- Labeling drawers before filling them
 
 ## Experience
 
-### Senior sample engineer
+### Head of small wheels
 
-Company: Fictional Widgets
+Company: The Pretend Toy Company
 Start: 2021-03
 End: present
-Location: Nowhere, Exampleland
+Location: Toytown
 
-- Led the fictional rebuild of an imaginary widget catalogue.
-- Mentored three invented teammates through a pretend release.
+- Rebuilt a wooden train that nobody had ever built before.
+- Taught three teddy bears to file their own repairs.
 
-### Junior sample engineer
+### Apprentice of springs
 
-Company: Placeholder and Daughters
+Company: Windup and Co
 Start: 2018-09
 End: 2021-02
 
-- Fixed invented defects in a fictional booking form.
+- Kept every jack-in-the-box on schedule.
 
 ## CV
 
-The sample person has not written one yet.
+Pat has not written one yet.
 
 ## Projects
 
 ### Portfolio OS
 
 Slug: portfolio-os
-Summary: A fictional summary for the sample copy of this project.
+Summary: A stand-in summary, so that the catalog has a page to show.
 Source: https://github.com/essarebano/essarebano.github.io
 
-These sample notes stand in for the real ones.
+The real notes are on the site.
 
-### Imaginary atlas
+### Paper lighthouse
 
-Slug: imaginary-atlas
-Summary: A fictional map of places that were never built.
-Demo: https://example.com/imaginary-atlas
+Slug: paper-lighthouse
+Summary: A folding lighthouse for ships in a bottle.
+Demo: https://example.com/paper-lighthouse
 
-#### Pretend problem
+#### The puzzle
 
-Nobody in the sample could find the invented harbour.
+The ships were too small to see a normal light.
 
-#### Pretend decision
+#### The answer
 
-- Drew every fictional road twice.
-- Left the imaginary sea empty.
+- Folded the tower from one sheet.
+- Asked a firefly to work nights.
