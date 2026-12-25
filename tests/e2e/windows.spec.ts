@@ -184,12 +184,15 @@ test('keeps compact keyboard focus visible and preserves floating geometry', asy
   const floating = await frame.boundingBox();
   expect(floating).not.toBeNull();
   await page.setViewportSize({ width: 390, height: 700 });
+  // The phone layout adds a history entry. A reload in the same instant would
+  // catch the browser between the two addresses.
+  const home = page.getByRole('button', { name: 'Home', exact: true });
+  await expect(home).toBeVisible();
   await page.reload();
   await expect.poll(async () => (await frame.boundingBox())?.width).toBe(390);
   await expect(launcher).toHaveCount(0);
   await expect(frame).toBeFocused();
   // The menu bar comes before the app, and Home comes first in it.
-  const home = page.getByRole('button', { name: 'Home', exact: true });
   await expect(async () => {
     await page.keyboard.press('Shift+Tab');
     await expect(home).toBeFocused({ timeout: 100 });
