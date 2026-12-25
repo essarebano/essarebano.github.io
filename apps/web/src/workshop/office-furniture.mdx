@@ -1,0 +1,52 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-furniture.stories';
+
+<Meta of={Stories} />
+
+# Furniture
+
+The big, quiet pieces make the office feel lived in. There is a chair to spin, a green couch to sink into and a cabinet full of hobbies. The couch and the bench by the door are inspired by things Essa has owned.
+
+Turn the 3D piece with the buttons or by dragging. The 2D drawing stands beside it.
+
+<Canvas of={Stories.DeskChair} sourceState="none" />
+<Controls of={Stories.DeskChair} />
+
+## Every piece
+
+- `desk`: a wooden desk with drawers. Its thick top casts a narrow shadow on the front.
+- `chair`: a desk chair with a headrest, usually with Hammy on it. In the office, one tap nudges it, two spin it and three quick ones send it flying.
+- `couch`: green, with pillows and a blanket over one arm. **Fluff the pillows** makes them hop.
+- `table`: a round side table woven from cane, within reach of the couch.
+- `plant`: broad leaves in a pot, and the freshest green in the room.
+- `lamp`: a standing lamp that lights the lounge. Its **on** control works here.
+- `cabinet`: four shelves for books, playing cards, game cartridges and collectible cards.
+- `bench`: a place to sit by the door, with shoes and slippers below and pegs for an umbrella, keys and a cap.
+- `media`: the low unit under the TV, which carries the consoles.
+
+**time** changes the light. **step** shows how the 3D model is built up, from plain blocks to finished pixels.
+
+## Soft things and warm light
+
+The couch faces the TV. Its cushions have their corners knocked off so that cloth does not look like timber.
+
+<Canvas of={Stories.Couch} sourceState="none" />
+
+During the day the window outshines the standing lamp, so its glow is weaker. After dark it is the warmest light in the lounge.
+
+<Canvas of={Stories.StandingLamp} sourceState="none" />
+
+## A cabinet of invented hobbies
+
+Every title and picture in the cabinet is made up for this room. See them up close on the <a href="./?path=/docs/office-games-and-tv--docs" target="_top">Games and TV</a> page.
+
+<Canvas of={Stories.HobbyCabinet} sourceState="none" />
+<Canvas of={Stories.Desk} sourceState="none" />
+
+## Use it
+
+- The desk and the media console are built in `apps/web/src/office/solid/workstation.js`, by `desk` and `media`.
+- The chair is `seat` in `solid/seat.js`. The couch, table, plant, lamp, cabinet and bench are in `solid/lounge.js`.
+- The 2D drawings are in `desk.js`, `chair.js`, `lounge.js` and `gaming.js`, in `apps/web/src/office/`.
+
+3D furniture is made from a few helpers in `solid/parts.js`: `box`, `drum`, `ball`, `ring` and `rod`. `bake` then joins the shapes of a piece into one mesh. If you change the shape of a piece, change its 2D drawing too. Nothing keeps those two in step for you.

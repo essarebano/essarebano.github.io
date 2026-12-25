@@ -1,0 +1,56 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-games.stories';
+
+<Meta of={Stories} />
+
+# Games and TV
+
+The look of this site comes from games, and this corner of the office is where they are played. It is inspired by things Essa has owned. The consoles are drawn after real ones. Everything on the screens is original.
+
+<Canvas of={Stories.TV} sourceState="none" />
+<Controls of={Stories.TV} />
+
+## Every piece
+
+- `tv`: the TV on its low unit. Its **on** control turns it off.
+- `ps4`: a PS4. On lights it up. In the office it starts the racing game.
+- `handheld`: a Steam Deck on a stand. On lights its screen, and in the office it adds a game channel to the TV.
+- `gamepad`: the controller. In the office it starts the racing game too.
+- `pegboard`: hooks for a controller, a handheld radio, a coiled cable and a small keyboard.
+
+## Every channel
+
+Only the TV uses the **channel** control.
+
+- `off`: a dark screen with a reflection.
+- `news`: a studio, a globe and a ticker that scrolls.
+- `reality`: two contestants cook against the clock.
+- `series`: a rainy detective story. Hammy watches this one in the afternoon.
+- `movie`: a road movie at sunset, with black bars above and below.
+- `game`: the view from a space station over a violet moon.
+
+<Canvas of={Stories.SteamDeck} sourceState="none" />
+<Canvas of={Stories.Pegboard} sourceState="none" />
+
+## The racing game
+
+This is a real game, shown here in the demo that plays by itself. Traffic fills one or two of three lanes, so there is always a way through. The road gets faster the longer you last.
+
+<Canvas of={Stories.RacingGame} sourceState="none" />
+
+To play it, select the PS4 or the controller in the office. It works with arrow keys, A and D, a mouse or a finger.
+
+## Inside the hobby cabinet
+
+Twelve invented things sit on four shelves: books, playing cards, cartridges and collectible cards. None of them exists outside this room, and that is the rule for new ones. Do not add real books, games, cards or brands.
+
+<Canvas of={Stories.CabinetCollection} sourceState="none" />
+
+## Use it
+
+- `apps/web/src/office/gaming.js` draws the TV, its channels, the consoles and the race. `media` in `solid/workstation.js` builds the 3D pieces.
+- The pegboard is in `decor.js` for 2D and in `solid/interior.js` for 3D.
+- `race.js` holds the rules of the game with no drawing in it, so they can be tested alone. `arcade.js` holds the controls.
+- `collection.js` holds the cabinet. Each item has a `title`, a `text` and a `draw` function. Add one to a shelf and it shows up here.
+
+A channel is one function that paints 87 by 48 pixels for a moment in time. Add it to `channels` in `gaming.js`, and give it a glow in `channelColor`.

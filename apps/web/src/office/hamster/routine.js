@@ -393,7 +393,7 @@ const current = (state, now) =>
   (state.push && reacting(state, now)) || idle(state, now);
 
 // One telling moment of each mood for a room without animation.
-const portrait = {
+export const portrait = {
   startled: 900,
   braced: 900,
   dizzy: 300,

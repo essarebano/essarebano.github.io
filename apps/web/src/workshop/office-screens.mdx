@@ -1,0 +1,42 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-screens.stories';
+
+<Meta of={Stories} />
+
+# Screens and panels
+
+Between the office and the desktop there is a short walk: start the computer, watch it warm up and log in as a guest. These are the screens on that way, and the panels that open over the room.
+
+They are pictures of the real page, so their buttons do nothing here. Try them on the site.
+
+<Canvas of={Stories.Login} sourceState="none" />
+<Controls of={Stories.Login} />
+
+## Every screen
+
+- `buttons`: the name, the controls, the hint and **Start computer**, as they sit around the room.
+- `settings`: the menu for the time of day, the lamps and the animations.
+- `cabinet`: the hobby cabinet up close, one item at a time.
+- `race`: the racing game with its score and its buttons.
+- `startup`: a sweet potato, warm from the oven, while the computer starts.
+- `login`: the time, the date and one way in. Guests need no account.
+
+**time** changes the landscape behind the login.
+
+<Canvas of={Stories.LoginAtNight} sourceState="none" />
+<Canvas of={Stories.Startup} sourceState="none" />
+
+## Around the room
+
+The buttons keep clear of the art, and each has a dark edge so that it stays readable over any time of day.
+
+<Canvas of={Stories.Buttons} sourceState="none" />
+<Canvas of={Stories.RoomSettings} sourceState="none" />
+<Canvas of={Stories.Cabinet} sourceState="none" />
+<Canvas of={Stories.RacePanel} sourceState="none" />
+
+## Use it
+
+- `apps/web/index.html` holds the markup of every screen on this page, and `apps/web/src/office/style.css` its styles.
+- `apps/web/src/office/main.js` opens and closes them and gives the buttons their work.
+- `apps/web/src/workshop/office-screens.tsx` takes a screen from that page and keeps its styles in a box of its own, so nothing is drawn twice.

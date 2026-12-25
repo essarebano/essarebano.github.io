@@ -27,8 +27,17 @@ function Palette() {
     </ul>
   );
 }
-const meta = { title: 'Foundations/Colors', component: Palette } satisfies Meta<
-  typeof Palette
->;
+const meta = {
+  title: 'Foundations/Colors',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'The shared colors, each paired with a text color that stays readable on it. Choose a color by its job, not by its looks. Drawings such as the office, Hammy and Makati have palettes of their own. Switch the theme in the toolbar to compare.',
+      },
+    },
+  },
+  component: Palette,
+} satisfies Meta<typeof Palette>;
 export default meta;
 export const SemanticPairs: StoryObj<typeof meta> = {};

@@ -5,6 +5,14 @@ import { Button } from './Button';
 const meta = {
   component: Button,
   title: 'Controls/Button',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'A native button for an action on the current screen. Use primary for the one main action, neutral for the rest and danger only when something will be lost. To go to another page, use a link instead.',
+      },
+    },
+  },
   args: { children: 'Save' },
   argTypes: {
     tone: { control: 'select', options: ['neutral', 'primary', 'danger'] },

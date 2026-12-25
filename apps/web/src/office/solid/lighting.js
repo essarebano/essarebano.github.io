@@ -2,7 +2,7 @@ import * as T from 'three';
 import { channelColor } from '../gaming';
 import { glow } from './parts';
 
-const schemes = {
+export const schemes = {
   morning: ['#ffedce', '#dba2a2', '#fff0c5', 1.9, 2.35],
   day: ['#e1ebff', '#c789a0', '#fff6e9', 1.95, 2.05],
   sunset: ['#d9b4e6', '#9a78b4', '#ffa878', 1.6, 2.5],

@@ -9,6 +9,9 @@ Fix a violation instead of accepting it. An accepted exception goes in the `acce
 
 A clean scan is not proof of access. axe cannot judge keyboard order, focus, most canvas art or how a screen reader sounds.
 
+## Catalog check
+`tests/e2e/catalog.spec.ts` opens every Storybook story and page of text, and fails on an error, an empty turntable or saved browser data. It scans the pages with axe. `tests/workshop/catalog.test.mjs` keeps the catalog complete.
+
 ## Phone check
 `tests/e2e/phone.spec.ts` covers the phone layout with emulated touch, safe areas and keyboard height. It cannot show a real keyboard, notch or browser bar. Run this by hand on an iPhone in Safari and an Android phone in Chrome, and record the device, system version and result of each step in the issue or PR.
 

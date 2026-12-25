@@ -1,0 +1,64 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Stories from './desktop-parts.stories';
+
+<Meta of={Stories} />
+
+# Apps and tools
+
+Start the computer in the office and you arrive at a small desktop, with apps for files, text, settings and the story behind the site. These are the parts inside its windows, and you can use them here.
+
+**Nothing on this page is kept.** The files are samples in memory, and the settings belong to the examples. They cannot read or change what you have saved on the site, and they are gone when you reload.
+
+## Files
+
+File explorer moves between the project files and the visitor’s own.
+
+<Canvas of={Stories.Files} sourceState="none" />
+
+## Text editor
+
+Write something, give it a name and save it. The site asks before unsaved text is lost, and says so when a save fails.
+
+<Canvas of={Stories.Editor} sourceState="none" />
+
+## Settings
+
+Theme, motion, wallpaper, window layout and a way to reset everything. In this sample, reset has nothing to clear.
+
+<Canvas of={Stories.SettingsApp} sourceState="none" />
+
+## Command palette
+
+One field finds every app, theme, layout and document. On the desktop it opens with Ctrl or Cmd+K. Here, use the button. The four sample commands only report that you chose them.
+
+<Canvas of={Stories.CommandPalette} sourceState="none" />
+
+Use the arrow keys to move, Enter to choose and Escape to close.
+
+## Architecture
+
+The drawings and decisions behind the site, with a menu to move between them. These documents are the real ones.
+
+<Canvas of={Stories.ArchitectureApp} sourceState="none" />
+
+Diagrams are too detailed for a small window, so they can be zoomed.
+
+<Canvas of={Stories.Diagram} sourceState="none" />
+
+## Clock
+
+The date and time in the menu bar, written the way the visitor’s browser prefers. It updates once a minute.
+
+<Canvas of={Stories.Clock} sourceState="none" />
+
+## Use it
+
+All of these are in `apps/web/src/desktop/`.
+
+- `FileApps.tsx`: `FileExplorer` and `TextEditor`.
+- `Settings.tsx`: gets the preferences and reports each change. The desktop saves them.
+- `Palette.tsx`: `Palette` takes a list of commands, each with a group, a label and something to do.
+- `Architecture.tsx` and `Diagram.tsx`: the documents and the zoom. `documents.ts` lists every document.
+- `DesktopClock.tsx`: takes no settings.
+
+For the catalog, `apps/web/storybook.vite.ts` swaps the visitor’s files for `workshop/sample/files.ts`. Keep it that way. Storybook shares an address with the site, so a story that reached the real files could change them.

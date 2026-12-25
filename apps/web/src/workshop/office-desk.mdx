@@ -1,0 +1,52 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-desk.stories';
+
+<Meta of={Stories} />
+
+# On the desk
+
+This is the working corner of the office, and the way into the rest of the site. Visitors start the main monitor to open the desktop. The other pieces are there to be switched, tapped and sipped.
+
+<Canvas of={Stories.MainMonitor} sourceState="none" />
+<Controls of={Stories.MainMonitor} />
+
+## Every piece
+
+Most of them have a switch, which is the **on** control.
+
+- `computer`: the main monitor. Off puts it to sleep.
+- `portrait`: a second monitor turned on its side, with its own power switch.
+- `laptop`: on connects it to the screens.
+- `mini`: a Mac mini. On connects it to the screens instead of the laptop.
+- `kvm`: the small box that switches the screens between the two. On is the Mac mini, off is the laptop.
+- `keyboard`: the keyboard and the mouse, which come as a pair. They have no switch here.
+- `lights`: a light bar clipped to the top of the main monitor, shining on the keys.
+- `music`: headphones on a stand. In the office they play or pause a tune called After Hours.
+- `coffee`: a mug on a coaster. On is full and off is empty.
+
+## The screens follow the clock
+
+Change **time** to see what is on the two monitors.
+
+- `morning`: a website with developer tools, and a code editor.
+- `day`: a video meeting and a team chat.
+- `sunset` and `night`: a video and illustrated articles.
+
+<Canvas of={Stories.PortraitMonitor} sourceState="none" />
+<Canvas of={Stories.Laptop} sourceState="none" />
+
+The keyboard is not only for decoration. Now and then Hammy climbs up, stamps across the keys and shoves the mouse with his whole body.
+
+<Canvas of={Stories.Keyboard} sourceState="none" />
+
+Coffee is for mornings only, so this one stays in morning light whatever you pick.
+
+<Canvas of={Stories.Coffee} sourceState="none" />
+
+## Use it
+
+- `apps/web/src/office/solid/workstation.js` builds the 3D pieces. `desk` makes the machines and `accessories` makes the light bar and the mug.
+- `apps/web/src/office/desk.js` draws the 2D objects, and `screens.js` paints what the two monitors show.
+- To add something to a monitor, write a function that paints it for a moment `t`, then add it to `programs` in `screens.js`. Both rooms show the same programs.
+
+Only the picture on a screen is painted. The case, the stand and the buttons are real shapes, so they cover the picture correctly from every angle.

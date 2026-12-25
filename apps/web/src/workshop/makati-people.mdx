@@ -1,0 +1,72 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './makati-people.stories';
+
+<Meta of={Stories} />
+
+# People
+
+A city is mostly people. These are the students, vendors, guards and runners who fill the streets of the wallpaper. Each one is a few simple shapes, but you can tell from the way they walk and what they carry what kind of day they are having.
+
+<Canvas of={Stories.TahoVendor} sourceState="none" />
+<Controls of={Stories.TahoVendor} />
+
+## Every role
+
+- `student`: a white uniform and a full backpack.
+- `office`: a bag, a lanyard and pressed clothes.
+- `nurse`: a teal uniform and white shoes.
+- `casual`: someone out for a walk. Clothes are mixed freely, so few look alike.
+- `elder`: gray hair, and always an umbrella.
+- `jogger`: shorts and white shoes.
+- `taho`: sells taho, a warm soy pudding, from two buckets on a shoulder pole.
+- `sweeper`: a straw hat, a safety vest and a broom.
+- `builder`: a hard hat and a safety vest.
+- `enforcer`: directs traffic in a cap and a vest.
+- `guard`: a white shirt and a peaked cap.
+- `dogStroller`: pushes a dog in a baby stroller.
+- `dogWalker`: has a dog on a leash.
+- `cyclist`: comes with a bicycle.
+- `runner`: a marathon runner with a number on the chest.
+- `child`: walks beside an adult, never alone.
+- `band`: a red jacket and a plume, for the parade.
+- `dancer`: a bright dress and flowers, for the fiesta.
+- `artist`: plays at the concert.
+
+## Every pose
+
+- `stand`, `walk`, `run`, `sit`: what they sound like.
+- `cheer`: both arms up.
+- `ride`: hands on the handlebars.
+- `halt`: one arm up to hold traffic.
+- `direct`: one arm swings to let traffic through.
+- `wave`: sits and waves with one hand.
+- `push`: leans forward, as if behind a stalled car.
+
+<Canvas of={Stories.TrafficEnforcer} sourceState="none" />
+<Canvas of={Stories.FiestaDancer} sourceState="none" />
+<Canvas of={Stories.Cyclist} sourceState="none" />
+
+## Ready for the weather
+
+The **cover** control has four choices.
+
+- `none`: nothing overhead.
+- `umbrella`: for rain, and for the noon sun.
+- `bag`: a bag held overhead by someone who forgot the umbrella.
+- `raincoat`: for those who need both hands.
+
+<Canvas of={Stories.OfficeWorker} sourceState="none" />
+
+**outfit** picks the clothes, skin and hair. The same number always gives the same person. **festive** puts a Santa hat on a few of the students, office workers, children and people in casual clothes, so try several outfits. **hour** sets the light, and **heading** the way they face: `right`, `left`, `away` or `near`.
+
+## And one stray dog
+
+<Canvas of={Stories.StrayDog} sourceState="none" />
+
+## Use it
+
+- `apps/web/src/desktop/wallpaper/people.ts` has `look` for the clothes, `drawPerson` for the body and `drawGear` for what they carry.
+- `passerby` in the same file decides who walks by at each hour. Students start and finish first.
+- `wallpaper/crowd.ts` and `routes.ts` move everyone from one door to another.
+
+To add a role, name it in `Role`, dress it in `look` and add gear if it needs any. This page then asks you for its name in `city.tsx`.

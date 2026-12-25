@@ -192,6 +192,7 @@ const sprites = {
     '    111    ',
   ],
 };
+export const iconNames = Object.keys(sprites);
 export function icon(key) {
   const rows = sprites[key],
     colors = [

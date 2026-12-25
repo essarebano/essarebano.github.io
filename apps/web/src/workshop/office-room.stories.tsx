@@ -1,0 +1,29 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { airs, Backdrops, OfficeIcons, OfficeRoom, times } from './office';
+
+const meta = {
+  title: 'Office/The room',
+  tags: ['!autodocs'],
+  component: OfficeRoom,
+  args: { view: '3d', time: 'day', lamps: true, air: 'still' },
+  argTypes: {
+    view: { control: 'inline-radio', options: ['3d', '2d'] },
+    air: { control: 'inline-radio', options: airs },
+    time: { control: 'inline-radio', options: times },
+  },
+} satisfies Meta<typeof OfficeRoom>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const In3D: Story = {};
+export const In2D: Story = { args: { view: '2d' } };
+export const AtNight: Story = { args: { view: '2d', time: 'night' } };
+export const MovingAir: Story = { args: { air: 'fan' } };
+export const Icons: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => <OfficeIcons />,
+};
+export const Pictures: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => <Backdrops />,
+};

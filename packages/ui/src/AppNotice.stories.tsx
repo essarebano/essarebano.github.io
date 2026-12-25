@@ -3,6 +3,14 @@ import { AppNotice } from './AppNotice';
 import { Button } from './Button';
 const meta = {
   title: 'Desktop/AppNotice',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Tells people what happened inside an app, with the next useful step beside it. Use it for empty states, warnings and failures. Set urgent only for a failure that stops the work, because a screen reader announces it at once.',
+      },
+    },
+  },
   component: AppNotice,
   args: {
     title: 'Architecture couldn’t open.',

@@ -1,0 +1,91 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './makati-day.stories';
+
+<Meta of={Stories} />
+
+# Day, weather and events
+
+The desktop wallpaper is a miniature Makati that lives through a whole day in five minutes. People go to work, stalls open, trains come and go, and sometimes the streets flood.
+
+Essa chose Makati because no other place feels as alive to them. They see it as the busiest part of the Philippines, full of traffic, offices and shopping, and a place where the line between rich and poor is easy to see. Everything is there, so everything is in the picture.
+
+<Canvas of={Stories.In3D} sourceState="none" />
+<Controls of={Stories.In3D} />
+
+## What you can change
+
+These are the same choices that visitors get in Settings.
+
+**view**
+
+- `3d`: the city built from simple solids.
+- `2d`: the same moment drawn flat. It also steps in when a device cannot show 3D.
+- `gradient`: soft colors only. It starts from a blue-green and follows the time of day.
+
+**time**
+
+- `cycle`: the whole day, over and over.
+- `clock`: the visitor’s own time.
+- `sunrise`: sweepers, first joggers and the coffee stall.
+- `morning`: rush hour, students and office workers.
+- `afternoon`: umbrellas against the sun, juice and shoppers.
+- `sunset`: everyone heads home, and the barbecue is hot.
+- `evening`: lit windows, billboards and headlights.
+
+**minutes** is how long the `cycle` takes: `5`, `10`, `20` or `60`.
+
+**weather**
+
+- `auto`: changes by itself.
+- `clear`: dry all day.
+- `rain`: umbrellas, raincoats and puddles.
+- `flood`: rain that covers the avenue and fills the underpass.
+
+**event**
+
+- `random`: a surprise about every other day.
+- `none`: an ordinary day.
+- `concert`: a stage on the lawn. The show fills the evening.
+- `marathon`: the race starts at midnight and lasts until after sunrise.
+- `fiesta`: a parade with a band, dancers and giants in the afternoon.
+- `carfree`: people walk, run and cycle on the avenue from 6:00 to 10:00.
+- `roadwork`: a broken slab, a crew and one lane fewer for three days.
+
+**streets** is `busy` or `calm`.
+
+**christmas**
+
+- `season`: decorations from September to 10 January, by the visitor’s calendar.
+- `on`: always.
+- `off`: never.
+
+<Canvas of={Stories.In2D} sourceState="none" />
+<Canvas of={Stories.PastelGradient} sourceState="none" />
+
+## When it rains too much
+
+The flood has a story. The underpass fills first and traffic stops, but one driver goes in anyway. The car floats, and its driver waves from the roof under an umbrella. Others push a stalled car, carry a friend or walk with their shoes in one hand. When the water is gone, everyone leaves the way they came.
+
+<Canvas of={Stories.FloodedStreets} sourceState="none" />
+
+## Reasons to stay a little longer
+
+<Canvas of={Stories.Fiesta} sourceState="none" />
+<Canvas of={Stories.Concert} sourceState="none" />
+<Canvas of={Stories.Marathon} sourceState="none" />
+<Canvas of={Stories.Christmas} sourceState="none" />
+
+Nobody and nothing pops into view. People arrive by train or bus or walk out of a door, and leave the same way. Vendors push in their carts, and crews build the stage piece by piece.
+
+## A miniature, not a map
+
+Ayala Avenue, EDSA, the station, the mall, the village and the settlement are gathered into one view. The towers only resemble known ones and carry no names. The real Ayala station is underground. Here the train is raised so that you can see it.
+
+## Use it
+
+- `apps/web/src/desktop/Wallpaper.tsx` runs the clock and picks the view.
+- `wallpaper/options.ts` lists the choices above, and `wallpaper/calendar.ts` plans the days, showers and events.
+- `wallpaper/world.ts` puts the city, the traffic and the people together for each moment.
+- `wallpaper/flat.ts` paints the 2D picture and `wallpaper/solid.ts` the 3D one. Both read the same list of shapes from `wallpaper/list.ts`.
+
+With reduced motion, the wallpaper shows one still picture. On the desktop it also stops while the page is hidden or a full-size window covers it. `docs/portfolio-os/WALLPAPER.md` has the full guide.

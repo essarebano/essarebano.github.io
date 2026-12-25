@@ -20,6 +20,7 @@ export const documents = {
   '0008': '0008 · Storage',
   '0009': '0009 · Components',
   '0010': '0010 · Licensing',
+  '0011': '0011 · Art catalog',
   roadmap: 'Roadmap',
 };
 export type DocumentId = keyof typeof documents;

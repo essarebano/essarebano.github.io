@@ -3,6 +3,14 @@ import { AppLoading } from './AppLoading';
 
 const meta = {
   title: 'Desktop/AppLoading',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Shows that an app is on its way while its code loads. Use it only while something is pending and its length is unknown. If loading fails, show AppNotice instead.',
+      },
+    },
+  },
   component: AppLoading,
   args: { title: 'Terminal' },
 } satisfies Meta<typeof AppLoading>;

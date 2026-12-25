@@ -1,0 +1,81 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-room.stories';
+
+<Meta of={Stories} />
+
+# The room
+
+This is where the site begins: a home office with a desk, a couch, a corner for games and a hamster in charge. It is the home office Essa imagines. Some of its pieces are inspired by things Essa has owned, and the rest was made up to go with them.
+
+Drag the picture to look around, or use the buttons.
+
+<Canvas of={Stories.In3D} sourceState="none" />
+<Controls of={Stories.In3D} />
+
+## What you can change
+
+**view**
+
+- `3d`: a low-poly room that turns all the way round. The walls nearest you sink out of the way.
+- `2d`: the same room drawn flat, from two sides. The buttons flip between them.
+
+**time**
+
+- `morning`: warm sun, a hot coffee and Hammy asleep on the chair.
+- `day`: clear light and Hammy’s afternoon show on the TV.
+- `sunset`: orange light through the window, with the game on the TV.
+- `night`: blue light outside, and the lamps do the work.
+
+**air** starts the aircon or the fan, or leaves the air `still`. Wisps leave the machine, cross the room, sink on the far side and return along the floor.
+
+<Canvas of={Stories.MovingAir} sourceState="none" />
+
+**Launch the chair** does what three quick taps do on the site. The chair takes off with smoke and sparks, and dust rises when it lands. With reduced motion the button is off.
+
+**lamps** turns the monitor lamp and the standing lamp on or off together.
+
+## Two rooms, one idea
+
+Visitors get the 3D room when their browser supports WebGL 2, and the 2D room when it does not. They can also switch by hand. Both rooms share the same furniture, the same rules and the same hamster, so nobody gets a lesser version.
+
+<Canvas of={Stories.In2D} sourceState="none" />
+
+At night the room dims, and the lamps, the TV and the monitors give most of the color.
+
+<Canvas of={Stories.AtNight} sourceState="none" />
+
+## The small pictures
+
+The office draws its own button icons from rows of numbers, where each number is a color.
+
+<Canvas of={Stories.Icons} sourceState="none" />
+
+- `turnRight`, `turnLeft`: rotate the room.
+- `home`: back to the first view.
+- `pc`: the yellow monitor, which is also the logo.
+- `moon`, `sun`: open Room settings. The icon follows the time in the room.
+- `speaker`, `mute`: sound on and sound off.
+- `expand`, `shrink`: enter and leave full screen.
+- `pointer`: sits beside the hint for first-time visitors.
+- `arrow`, `back`: go forward and go back.
+- `close`: close a note or a panel.
+- `spark`: the star that points out something to try.
+
+These are the larger pictures: two landscapes that also hang on the corkboard, the coast behind the login screen, the clouds behind the office, the picture that shared links show and Hammy’s portrait.
+
+<Canvas of={Stories.Pictures} sourceState="none" />
+
+## How it works
+
+Both rooms are drawn small, at one pixel to a unit, and then enlarged. That is why every art pixel keeps the same size. In the 3D room, strips and lines need to be at least one unit wide, or they drop out between pixels.
+
+## Use it
+
+- `apps/web/src/office/scene.js` has `createRoom`, which starts either view from one state object.
+- `apps/web/src/office/layout.js` holds the size of the room and where the furniture on the far side stands.
+- `apps/web/src/office/solid/` builds the 3D room. The files beside that folder draw the 2D one.
+- `cooling.js` works out the moving air with `airflow`, and `effects.js` the smoke, sparks and dust. Both rooms draw from the same numbers.
+- `apps/web/src/office/icons.js` holds the icons. Add a sprite there and it appears in the list above.
+- `apps/web/src/office/scenery.js` paints the two landscapes.
+
+To add an object, draw it for both rooms, name it in `objects.js`, then list it in `apps/web/src/workshop/pieces.js` and on one of the Office pages. The full guide is in `docs/portfolio-os/OFFICE.md`.

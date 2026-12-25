@@ -1,0 +1,52 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './makati-vehicles.stories';
+
+<Meta of={Stories} />
+
+# Vehicles
+
+There is no Makati without traffic. Eleven kinds of vehicles fill its lanes, and the jeepney leads the way with bright paint, open windows and a small horse on the hood.
+
+<Canvas of={Stories.Jeepney} sourceState="none" />
+<Controls of={Stories.Jeepney} />
+
+## Every vehicle
+
+- `jeepney`: shared transport with two benches facing each other, and the long hood of an old army jeep.
+- `bus`: the longest of them all, with doors on the right, next to the curb.
+- `car`: a small car with a low roof.
+- `suv`: longer than the car, with a taller cabin.
+- `taxi`: a white car with a yellow band and a lit sign on the roof.
+- `van`: mostly cabin, with windows down the side.
+- `motorcycle`: sometimes a taxi, with a passenger on the back.
+- `delivery`: a motorcycle with a big box behind the rider.
+- `truck`: carries far more gravel than its axles can take.
+- `mixer`: a cement mixer. The painted stripes show that its drum turns.
+- `digger`: a yellow excavator on tracks.
+
+## What you can change
+
+- **paint** picks the colors, the riders and small differences. The same number always gives the same vehicle.
+- **hour** turns on the headlights and the cabin after dark.
+- **rain** puts motorcycle riders in raincoats once it passes 0.3.
+- **braking** lights up the red lamps at the back.
+- **hazard** makes the corner lights blink. Motorcycles have none.
+- **heading** is the way it points: `right`, `left`, `away` or `near`.
+
+The digger always looks the same and always faces the same way. It ignores the controls, apart from the light of the **hour**.
+
+<Canvas of={Stories.JeepneyAtNight} sourceState="none" />
+<Canvas of={Stories.Bus} sourceState="none" />
+<Canvas of={Stories.DeliveryRider} sourceState="none" />
+<Canvas of={Stories.Digger} sourceState="none" />
+
+## In traffic
+
+Vehicles keep to the right and never overlap within a lane. Motorcycles squeeze between the lanes and wait at the front. In heavy traffic, enforcers let one lane at a time pour through the crossing. Filipinos call this _buhos_.
+
+## Use it
+
+- `apps/web/src/desktop/wallpaper/vehicles.ts` has `drawVehicle`, which draws every kind, and `lengths`, which says how much of the lane each one takes.
+- `wallpaper/life.ts` moves the traffic. It knows nothing about pictures.
+
+To add a vehicle, give it a name, a length and a case in `drawVehicle`. Use `box`, `slope`, `tube` and `ball`. You draw it once, and it appears in both 2D and 3D.

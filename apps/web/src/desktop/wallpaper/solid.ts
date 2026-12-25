@@ -79,7 +79,7 @@ if (receiveShadow && uMoving > 0.5) reflectedLight.directDiffuse *= getShadow(di
  * Shapes stay as plain numbers. The graphics card places them, colors them and
  * draws their windows, so a frame only copies a few arrays.
  */
-function paintShapes(kind: Shape, uniforms: Record<string, T.IUniform>) {
+export function paintShapes(kind: Shape, uniforms: Record<string, T.IUniform>) {
   const put = (shader: Program) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -167,7 +167,7 @@ const float steps[16] = float[16](${pattern.map((step) => step.toFixed(5)).join(
 ivec2 grid = ivec2(gl_FragCoord.xy) & 3;
 gl_FragColor.rgb = floor(gl_FragColor.rgb * 26.0 + steps[grid.y * 4 + grid.x]) / 26.0;`;
 
-function paintLeaves(uniforms: Record<string, T.IUniform>) {
+export function paintLeaves(uniforms: Record<string, T.IUniform>) {
   const put = (shader: Program) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -206,7 +206,7 @@ ${unpack}`,
 }
 
 /** A flat pool on the ground, or a round halo for lamps in the air */
-const glowMaterial = () =>
+export const glowMaterial = () =>
   new T.ShaderMaterial({
     transparent: true,
     side: T.DoubleSide,
@@ -240,7 +240,7 @@ void main() {
   });
 
 /** Joins corners that meet, since the card finds the flat faces by itself. */
-function weld(round: T.BufferGeometry) {
+export function weld(round: T.BufferGeometry) {
   const from = round.getAttribute('position');
   const corners = new Map<string, number>();
   const places: number[] = [];
@@ -262,7 +262,7 @@ function weld(round: T.BufferGeometry) {
 }
 
 /** A box without its underside, which nobody can see from up here */
-function openBox() {
+export function openBox() {
   const box = new T.BoxGeometry(1, 1, 1);
   const { start, count } = box.groups[3];
   const index = [...box.index!.array];
@@ -290,7 +290,7 @@ function nearFirst(data: Float32Array, count: number) {
 }
 
 /** One geometry whose copies read their place from a growing array */
-function copies(
+export function copies(
   shape: T.BufferGeometry,
   stride: number,
   parts: readonly (readonly [string, number, number])[],
@@ -321,17 +321,17 @@ function copies(
     },
   };
 }
-const shapeParts = [
+export const shapeParts = [
   ['rowA', 4, 0],
   ['rowB', 4, 4],
   ['rowC', 4, 8],
   ['rowD', 4, 12],
 ] as const;
-const leafParts = [
+export const leafParts = [
   ['clump', 4, 0],
   ['leaf', 1, 4],
 ] as const;
-const lightParts = [
+export const lightParts = [
   ['clump', 4, 0],
   ['leaf', 2, 4],
 ] as const;
