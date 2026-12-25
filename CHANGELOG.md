@@ -4,8 +4,8 @@
 
 - Terminal always answers a line about self-harm with the emergency reply. A word about work, such as “hire” or “career”, could open a page instead. It also understands more ways to say it.
 - Terminal says that the site was made with AI tools when asked. It used to answer only that the site runs no AI.
-- Terminal answers more questions about Essa’s experience, skills and availability, ignores a space that a phone keyboard adds after a path, explains when a path is a file, and accepts names in more scripts. Ctrl+L also stops Hammy’s reply, and “tell me more” follows the latest answer.
-- Notes in the office close as soon as their object turns out of sight, also in 3D and with **Reset view**. The arrow keys keep turning the hobby cabinet after a click on its picture, and the headphones start the music again after a muted iPad sleeps.
+- Terminal answers more questions about Essa’s experience, skills and availability, ignores a space that a phone keyboard adds after a path, explains when a path is a file, and accepts names in more scripts. Ctrl+L also stops Hammy’s reply, and “tell me more” no longer returns to an older topic.
+- Notes in the office close as soon as a button turns their object out of sight, also in 3D and with **Reset view**. The arrow keys keep turning the hobby cabinet after a click on its picture, and the headphones start the music again after a muted iPad sleeps.
 - Fixed Android phones and tablets with a fractional pixel ratio being treated as if their keyboard were open, which hid window controls and the Terminal status bar.
 - On phones, Back no longer opens an app again after you close it. Alt or Cmd with an arrow key goes to the browser instead of moving a window, and layouts stay in the command palette while a tablet shows its keyboard.
 - A still wallpaper that follows the local time shows the right hour as soon as a window uncovers it.

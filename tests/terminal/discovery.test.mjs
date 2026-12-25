@@ -249,6 +249,7 @@ test('recruiters reach an answer however they type the question', () => {
       'projects please',
       'can i see the projects please',
       'what projects have you done',
+      'has essa built any AI products?',
       'what are you working on',
     ],
     github: ['code samples', 'can i see your code'],
@@ -289,6 +290,10 @@ test('broad phrases do not swallow other shells’ commands or remarks', () => {
     'what does ls && cat do?',
     'how much do you weigh?',
     'has this used react?',
+    'have you used TypeScript for this site?',
+    'which framework do you use here?',
+    'which tools do you use to track me?',
+    'how many years have you been alive?',
   ])
     assert.equal(intent(line), null, line);
 });

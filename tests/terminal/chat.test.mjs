@@ -114,6 +114,13 @@ test('follow-ups go deeper, then end with somewhere to go', () => {
   assert.match(seen[3].text, /all I have/);
   assert.equal(new Set(seen.map((reply) => reply.text)).size, 4);
   assert.ok(seen.every((reply) => reply.next.length >= 1));
+  // Any other answer in between ends the topic.
+  for (const other of ['what time is it?', 'call me Sam', 'what is rain?']) {
+    const context = newContext();
+    chat('What is this built with?', context, now);
+    chat(other, context, now);
+    assert.doesNotMatch(chat('tell me more', context, now).text, /Zustand/);
+  }
 });
 
 test('names are plain words and unknown lines always offer two choices', () => {
@@ -141,6 +148,8 @@ test('questions about Essa without a published answer say so', () => {
   assert.ok(unpublished('where do you live?'));
   assert.equal(unpublished('where do you live?', true), null);
   assert.equal(unpublished('what is this page?'), null);
+  assert.equal(unpublished('are you in charge?'), null);
+  assert.equal(unpublished('do you charge your phone?'), null);
 });
 
 test('games keep their place, accept an answer and can be left', () => {

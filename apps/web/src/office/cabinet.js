@@ -62,7 +62,8 @@ export function createCabinet(element) {
       !(event.target === document.body || element.contains(event.target)) ||
       event.ctrlKey ||
       event.metaKey ||
-      event.altKey
+      event.altKey ||
+      event.shiftKey
     )
       return;
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];

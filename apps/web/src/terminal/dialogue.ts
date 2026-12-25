@@ -137,7 +137,7 @@ const workPatterns: [CommandName, RegExp][] = [
   ],
   [
     'experience',
-    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|how (much experience|many years) (do|does|has|have) (essa|you|he|she|they)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you|he|she|they) ((currently|now) )?work(ed)?|where (are you|is essa) ((currently|now) )?(working|employed)|who (do|does|did|are|is|have|has) (you|essa) ((currently|now) )?work(ed|ing)? (for|with)|(are you|is essa) ((currently|now) )?(employed|working (at|for))|do you have a job(?! for)|how (senior|junior|experienced) (are you|is essa)|what (level|grade)( of seniority)? (are you|is essa)|(your|essa's) (seniority )?level( of (experience|seniority))?$|what level of (experience|seniority)|how long (has|have) (essa|you|he|she|they) been (coding|programming|developing|working|an? (\w+ )?(developer|engineer|programmer))|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
+    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|how much experience (do|does|has|have) (essa|you|he|she|they)|how many years (do|does|has|have) (essa|you|he|she|they)\b.*\b(experience|used?|work(ed|ing)?|cod(ed|ing)|programm(ed|ing)|develop(ed|er|ing)|engineer)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you|he|she|they) ((currently|now) )?work(ed)?|where (are you|is essa) ((currently|now) )?(working|employed)|who (do|does|did|are|is|have|has) (you|essa) ((currently|now) )?work(ed|ing)? (for|with)|(are you|is essa) ((currently|now) )?(employed|working (at|for))|do you have a job(?! for)|how (senior|junior|experienced) (are you|is essa)|what (level|grade)( of seniority)? (are you|is essa)|(your|essa's) (seniority )?level( of (experience|seniority))?$|what level of (experience|seniority)|how long (has|have) (essa|you|he|she|they) been (coding|programming|developing|working|an? (\w+ )?(developer|engineer|programmer))|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
   ],
   [
     'skills',
@@ -147,23 +147,27 @@ const workPatterns: [CommandName, RegExp][] = [
         '|\\b(can|do) you (know|use|work with|code in|program in) ' +
         skill +
         '(?!\\w)' +
-        '|\\b(does|can|do) (he|she|they) (know|use|work with|code in|program in) ' +
-        skill +
-        '(?!\\w)' +
-        '|\\b(has|have) (essa|you|he|she|they) (ever )?(used|learned|worked with|coded in|programmed in) ' +
-        skill +
-        '(?!\\w)' +
         '|^(?!my\\b).+ skills$|\\b(full|front|back)[ -]?(stack|end) (dev|developer|engineer)\\b' +
-        '|\\b(what|which) (programming )?(languages?|tech|technologies|tools|frameworks?|libraries|stack) (do|does|can) (you|essa) (use|know|work with|code in|program in)\\b' +
         "|\\b(your|essa's) (tech(nical)? )?stack\\b" +
         '|\\b(are you|is essa) (good|great|strong|experienced|familiar|comfortable|proficient) (with|at|in) ' +
         skill +
         '(?!\\w)',
     ),
   ],
+  // “Which framework do you use here?” is about this site, not about Essa.
+  [
+    'skills',
+    new RegExp(
+      '^(?!.*\\b(here|this|(web)?site|repo(sitory)?|track(ing)?|analytics)\\b).*(' +
+        '\\b(what|which) (programming )?(languages?|tech|technologies|tools|frameworks?|libraries|stack) (do|does|can) (you|essa) (use|know|work with|code in|program in)\\b' +
+        '|\\b((does|can|do) (he|she|they) (know|use|work with|code in|program in)|(has|have) (essa|you|he|she|they) (ever )?(used|learned|worked with|coded in|programmed in)) ' +
+        skill +
+        '(?!\\w))',
+    ),
+  ],
   [
     'projects',
-    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
+    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|(have|has) (you|essa) (ever )?(built|made|shipped|worked on) (an?|any|other)|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
   ],
   [
     'whoami',

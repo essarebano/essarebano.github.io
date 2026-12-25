@@ -459,8 +459,9 @@ export default function Terminal({
   /** Answers a line that isn’t a command. */
   function converse(submitted: string, id: number): Partial<Entry> {
     const q = normalize(submitted);
-    const invite = context.current.invite;
-    context.current.invite = null;
+    const { invite, offer, topic } = context.current;
+    // Only chat() can carry a topic on.
+    Object.assign(context.current, { invite: null, offer: null, topic: null });
     const answer = (reply: Reply) => respond(reply, id);
     const urgent = crisis(submitted);
     if (urgent) {
@@ -522,6 +523,7 @@ export default function Terminal({
       }
     }
     if (!enabled) {
+      Object.assign(context.current, { offer, topic });
       const reply = chat(submitted, context.current, new Date());
       if (reply && !(reply.vague && typo)) return answer(reply);
     }
@@ -635,7 +637,7 @@ export default function Terminal({
       return;
     }
     // Leaving a game takes priority over leaving the session.
-    const leaving = game.current && /^(quit|exit)$/i.test(line.trim());
+    const leaving = game.current && /^(quit|exit)[.!]*$/i.test(line.trim());
     const typed = leaving ? null : parse(line);
     const call = typed ?? (leaving ? null : phrase(line));
     const submitted =
@@ -656,10 +658,11 @@ export default function Terminal({
     }
     if (call) {
       game.current = null;
-      context.current.invite = null;
-      // “Tell me more” is about the latest reply, not one from before this.
-      context.current.offer = null;
-      context.current.topic = null;
+      Object.assign(context.current, {
+        invite: null,
+        offer: null,
+        topic: null,
+      });
     }
     const id = nextId.current++;
     const entry: Entry = {

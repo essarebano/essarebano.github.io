@@ -812,13 +812,13 @@ test('clearing the screen by keyboard also ends a reply', async ({ page }) => {
   await expect(page.getByRole('log')).toBeEmpty();
 });
 
-test('“tell me more” never returns to a topic from before a command', async ({
-  page,
-}) => {
+test('“tell me more” never returns to an older topic', async ({ page }) => {
   await open(page);
-  await run(page, 'What is this built with?');
-  await expect(last(page)).toContainText('React');
-  await run(page, 'experience');
-  await run(page, 'tell me more');
-  await expect(last(page)).not.toContainText('Zustand');
+  for (const other of ['experience', 'What is Essa’s salary?', 'sudo ls']) {
+    await run(page, 'What is this built with?');
+    await expect(last(page)).toContainText('React');
+    await run(page, other);
+    await run(page, 'tell me more');
+    await expect(last(page)).not.toContainText('Zustand');
+  }
 });

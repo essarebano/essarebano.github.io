@@ -124,7 +124,7 @@ const topicTests: [Topic, RegExp][] = [
   // is about what runs in it, which the privacy answer covers.
   [
     'making',
-    /^(?!are you\b)(?=.*\b(ai|llms?|chatgpt|claude|copilot|artificial intelligence)\b).*\b(built|made|wrote|written|created|coded|generated|designed|developed|drew|drawn|(did|used?|using)\b.*\b(build|make|write|create|code|design|develop|draw|help)|how much)\b|\bvibe[ -]?cod(ed|ing)\b/,
+    /^(?!are you\b)(?!.*\b(my|data|type|send|collect|messages?|repl(y|ies)|answers?|chat|visitors?|cost)\b)(?=.*\b(ai|llms?|chatgpt|claude|copilot|artificial intelligence)\b).*\b(built|made|wrote|written|created|coded|generated|designed|developed|drew|drawn|(did|used?|using)\b.*\b(build|make|write|create|code|design|develop|draw|help)|how much)\b|\bvibe[ -]?cod(ed|ing)\b/,
   ],
   [
     'privacy',
@@ -516,8 +516,12 @@ export const newContext = (): Context => ({
 });
 
 const notNames =
-  /^(an?|the|not|no|later|back|maybe|when|if|now|soon|asap|today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day|anytime|sometime|sometimes|at|on|in|after|before|please|crazy|whatever|anything|something)$/;
+  /^(an?|the|not|no|later|back|maybe|when|if|now|soon|today|tonight|tomorrow|anytime|sometime|sometimes|at|on|in|after|before|please|crazy|whatever|anything|something)$/;
+// “Call me Monday” asks for a call, but someone can be named Wednesday.
+const callLater =
+  /\bcall me (asap|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
 export function introduction(input: string) {
+  if (callLater.test(input)) return null;
   const name =
     /^(?:hi,? |hello,? |hey,? )?(?:my name(?:'|’)?(?:s| is)|(?:please |you can |just )?call me) (\p{L}[\p{L}\p{M}'’-]{0,19}(?: \p{L}[\p{L}\p{M}'’-]{0,19})?)[.!]*$/iu
       .exec(input.trim())?.[1]
@@ -723,7 +727,7 @@ export function unpublished(input: string, companion = false): Reply | null {
   const q = normalize(input);
   const you = /\b(essa|you|your)\b/.test(q);
   const work =
-    /\b(located|location|based|salary|compensation|rates?|charge|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|work authori[sz]ation|(authori[sz]ed|eligible) to work|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b/;
+    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|work authori[sz]ation|(authori[sz]ed|eligible) to work|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b|\b(do|does|would|will) (you|essa) charge\b(?! (your|a|an|the|my|it)\b)/;
   const personal =
     /\b(how old|age|live|lives|nationality|married|hobbies|birthday|languages? do(es)? (you|essa) speak)\b/;
   // Recruiters also type these as headings, without “you”.
@@ -805,8 +809,9 @@ export function readsAsCommand(input: string) {
 export function chat(input: string, context: Context, now: Date): Reply | null {
   const q = normalize(input);
   const turn = context.turn++;
-  const offer = context.offer;
-  context.offer = null;
+  // “Tell me more” is about the latest reply, so any other answer drops these.
+  const { offer, topic: last } = context;
+  context.offer = context.topic = null;
 
   const name = introduction(input);
   if (name) {
@@ -819,16 +824,15 @@ export function chat(input: string, context: Context, now: Date): Reply | null {
   const fact = facts(input, context.name, now);
   if (fact) return fact;
   if (
-    context.topic &&
+    last &&
     /^((tell|show) me more|more|go on|continue|and( then)?|what else|anything else|keep going|why|how( so)?|really|explain|elaborate|yes|yeah|yep|sure|ok(ay)?|yes,? please)( please)?$/.test(
       q,
     ) &&
     (offer || !/^(yes|yeah|yep|sure|ok)/.test(q))
   ) {
-    if (context.level + 1 < depth[context.topic].lines.length)
-      return depthReply(context.topic, context.level + 1, context);
-    const { next } = depth[context.topic];
-    context.topic = null;
+    if (context.level + 1 < depth[last].lines.length)
+      return depthReply(last, context.level + 1, context);
+    const { next } = depth[last];
     return { text: 'That’s all I have on that. Where next?', next };
   }
   if (/\b(hidden|hint|clue|secrets?|dotfiles?)\b/.test(q))
@@ -840,7 +844,6 @@ export function chat(input: string, context: Context, now: Date): Reply | null {
   const scene = scenes.find(([test]) => test.test(q));
   if (scene) {
     const [, lines, next, art, invite] = scene;
-    context.topic = null;
     return {
       text:
         typeof lines === 'function'
