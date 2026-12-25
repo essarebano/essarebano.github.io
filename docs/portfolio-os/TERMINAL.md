@@ -67,7 +67,7 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 
 Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode, during a game and whatever else it mentions.
 
-Work, contact and CV questions run a command in both modes. No email address or phone number is published, so `contact` says that and links to GitHub and the profile page. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
+Work, contact and CV questions run a command in both modes. `contact` gives the address from `content/portfolio.md` and links to GitHub and the profile page. Without an address it says that none is published. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
 ## Navigation
 

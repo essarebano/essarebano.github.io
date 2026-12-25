@@ -38,6 +38,8 @@ export interface Project {
 export interface Content {
   name: string;
   Role: string;
+  /** An address that is meant to be public. Nothing shows without one. */
+  email?: string;
   Skills: string | SkillGroup[];
   Experience: string | Job[];
   CV: string | CvFile;
@@ -234,6 +236,19 @@ function readJob({
   };
 }
 
+function readContact(lines: string[]) {
+  const { values, rest } = readFields(['Contact'], lines, ['Email']);
+  if (rest.some((line) => line.trim()))
+    fail(['Contact'], 'Remove the text after the fields');
+  if (
+    !/^[a-z0-9]+([._+-][a-z0-9]+)*@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(
+      values.Email,
+    )
+  )
+    fail(['Contact', 'Email'], `Use one address. Found “${values.Email}”`);
+  return values.Email;
+}
+
 function readCv(
   lines: string[],
   readFile: (name: string) => Uint8Array | undefined,
@@ -321,12 +336,15 @@ export function parsePortfolio(
   const name = /^# ([^\n]+)$/.exec(heading.trim())?.[1].trim();
   if (!name) fail([], 'Expected “# ” and one name, then the “## ” sections');
   const fields = ['Role', 'Skills', 'Experience', 'CV', 'Projects'] as const;
-  const sections = {} as Record<(typeof fields)[number], string[]>;
+  const known = [...fields, 'Contact'] as const;
+  const sections = {} as Record<(typeof fields)[number], string[]> & {
+    Contact?: string[];
+  };
   for (const part of parts) {
     const [first, ...lines] = part.split('\n');
     const title = first.trim();
-    const key = fields.find((field) => field === title);
-    if (!key) fail([title], 'Unknown section. Use ' + fields.join(', '));
+    const key = known.find((field) => field === title);
+    if (!key) fail([title], 'Unknown section. Use ' + known.join(', '));
     if (key in sections) fail([title], 'Repeated section');
     sections[key] = lines;
   }
@@ -335,6 +353,7 @@ export function parsePortfolio(
   return {
     name: plain(['Name'], name),
     Role: readPlain(['Role'], sections.Role),
+    email: sections.Contact && readContact(sections.Contact),
     Skills:
       readEntries(['Skills'], sections.Skills)?.map(
         ({ title, where, body, repeated }) => {

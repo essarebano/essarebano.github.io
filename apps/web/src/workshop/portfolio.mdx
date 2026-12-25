@@ -30,13 +30,13 @@ Dates, jobs, skills, lists and the CV link are drawn by the same parts in three 
 
 <Canvas of={Stories.Entries} sourceState="none" />
 
-The CV link and the demo link are samples as well, and the CV link points to a file that is not there. The GitHub links are real.
+The email, CV and demo links are samples as well. The address reaches nobody, and the CV link points to a file that is not there. The GitHub links are real.
 
 ## Use it
 
 - `content/portfolio.md` is the one source of text for the site. The build checks it and stops at the first mistake.
 - `apps/web/src/portfolio/Article.tsx` arranges a page. It takes the content and a route.
-- `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Skills` and `CvLink`.
+- `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Skills`, `EmailLink` and `CvLink`.
 - `apps/web/src/workshop/sample/portfolio.md` is the made-up person. Keep it clearly fictional.
 
 `docs/portfolio-os/CONTENT.md` explains how to add a job, a skill or a project.

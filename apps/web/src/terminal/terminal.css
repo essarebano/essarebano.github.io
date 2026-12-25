@@ -537,6 +537,8 @@
 .hint,
 .output p {
   margin: 0;
+  /* Addresses can be wider than a phone. */
+  overflow-wrap: anywhere;
 }
 .output p,
 .terminal-answer {

@@ -5,6 +5,7 @@ import { DemoCommand } from './DemoCommand.tsx';
 import {
   Bullets,
   CvLink,
+  EmailLink,
   Heading,
   Jobs,
   Month,
@@ -222,6 +223,16 @@ function ProjectDetails({
   );
 }
 
+function Contact({ email }: { email?: string }) {
+  return (
+    email && (
+      <p className="contact">
+        Get in touch: <EmailLink email={email} />
+      </p>
+    )
+  );
+}
+
 /** The page has a shorter work history, because /experience/ holds the rest. */
 function Profile({
   content,
@@ -235,6 +246,7 @@ function Profile({
   return (
     <>
       <p className="role">{content.Role}</p>
+      <Contact email={content.email} />
       <NewTab href="https://github.com/essarebano">
         github.com/essarebano
       </NewTab>
@@ -336,6 +348,9 @@ export function Article({
           <Jobs jobs={content.Experience} level={level + 1} />
         ))}
       {route === '/resume/' && <Resume cv={content.CV} />}
+      {(route === '/experience/' || route === '/resume/') && (
+        <Contact email={content.email} />
+      )}
       {project && <ProjectDetails project={project} level={level + 1} />}
       {projects && (
         // Safari drops the list role when the bullets are hidden.
