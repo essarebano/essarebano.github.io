@@ -46,6 +46,9 @@ export function createDetail(element, placement, state, mark) {
     element.append(...content, close);
     element.hidden = false;
     refresh();
+    // Measure from the corner. Beside the last object, the edge of the screen
+    // could squeeze it.
+    element.style.left = element.style.top = 0;
     size = { width: element.offsetWidth, height: element.offsetHeight };
     place();
     if (from)

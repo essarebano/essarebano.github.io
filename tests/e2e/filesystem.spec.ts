@@ -170,3 +170,27 @@ test('reads a saved guest file across sessions and clears it only after confirma
     await expect(lastOutput).toHaveText('(empty directory)');
   }
 });
+
+test('a space after a path is dropped unless a file has that name', async ({
+  page,
+}) => {
+  await seedGuestFiles(page);
+  await page.goto('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  const output = page.getByRole('log').locator('.output').last();
+  for (const [command, expected] of [
+    // Phone keyboards add the space after a word they complete.
+    ['cd /portfolio/Projects ', '/portfolio/Projects'],
+    ['cat PortfolioOS.txt ', /./],
+    ['cd .. ', '/portfolio'],
+    ['cat ~/Project Notes.txt ', '<em>Saved notes</em>'],
+    ['ls README.txt', '/portfolio/README.txt is a file. Read it with cat.'],
+    ['cat missing ', /^Couldn’t find \/portfolio\/missing\. Check spelling/],
+  ] as const) {
+    await input.fill(command);
+    await input.press('Enter');
+    await expect(output).toHaveText(expected);
+    if (expected instanceof RegExp && command.startsWith('cat Portfolio'))
+      await expect(output).not.toContainText('Couldn’t find');
+  }
+});

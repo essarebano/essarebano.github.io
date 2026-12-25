@@ -50,6 +50,7 @@ function describe({
   name,
   Role,
   Projects,
+  Skills,
   Experience,
   CV,
 }: Content): Record<string, string> {
@@ -61,7 +62,12 @@ function describe({
     '/': `The portfolio of ${name}, ${role}. Explore an interactive office, a browser desktop and the projects behind them.`,
     '/desktop.html': `A browser desktop with the profile, projects and Terminal of ${name}, ${role}.`,
     '/terminal.html': `Ask questions or type commands to explore the work of ${name}, ${role}.`,
-    '/about/': `Profile, skills and experience of ${name}, ${role}.`,
+    // Promise skills and experience only once the page holds them.
+    '/about/': `${list.format([
+      'Profile',
+      ...(typeof Skills === 'string' ? [] : ['skills']),
+      ...(typeof Experience === 'string' ? [] : ['experience']),
+    ])} of ${name}, ${role}.`,
     '/experience/':
       typeof Experience === 'string'
         ? `${name}, ${role}. ${pending(Experience)}`

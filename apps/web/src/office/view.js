@@ -34,6 +34,12 @@ export function slideToward({ left, right }, width, shift, { wide, spare }) {
   return within(shift + (over * wide) / width, spare);
 }
 
+// Whether the middle of an object is still on screen after sliding on by `more`.
+export function staysInView({ left, right }, width, more, { wide }) {
+  const middle = (left + right) / 2 - (more * width) / wide;
+  return middle > 0 && middle < width;
+}
+
 // A button moves the room the way it turns: first to the edge of a cropped view,
 // then round, where the same corner of the room is at the other edge.
 export function slideToEdge(shift, direction, { spare }) {

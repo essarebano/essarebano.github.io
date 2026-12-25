@@ -95,8 +95,9 @@ export function intent(input: string) {
   if (letter) return 'cat /portfolio/Projects/.' + letter[3];
   // Work questions get a straight answer in both modes. A shell operator or
   // another shell’s command means a command was meant, so don’t guess from it.
-  if (/[|<>;&`$]/.test(q) || (otherShell.test(q) && !remark.test(q)))
-    return null;
+  // “Can I see your CV & projects?” still reads as a question.
+  const chained = isQuestion(input) ? /[|<>`$]|&&/ : /[|<>;&`$]/;
+  if (chained.test(q) || (otherShell.test(q) && !remark.test(q))) return null;
   const spelled = q.includes(' ')
     ? misspelled.reduce((line, [wrong, word]) => line.replace(wrong, word), q)
     : q;
@@ -132,11 +133,11 @@ const workPatterns: [CommandName, RegExp][] = [
   ['resume', /\b(cv|curriculum vitae)\b|\br[eé]sum[eé](?![a-z])/],
   [
     'contact',
-    /\b(contact|e-?mail|phone number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(job|work|roles?)|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|(developer|engineer|dev|front[ -]?end) (job|role|position|vacancy|opening)|(you|essa) on the (job )?market|touch base|ping (me|you|essa)|drop (you|essa) a (line|note|message)|(discuss|(talk|speak|chat) (to (you|essa) )?about) (a|an|the|this|our) (\w+ )?(job|role|position|opportunity|vacancy|opening)|(what('?s| is)|have|get|give me|share|send me) (your|essa's) number(?! (one|two|of|in|\d+)\b)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|(when|how soon) (can|could|would|will|might|are|is) (you|essa) (be )?((able|available|free|ready) to )?(start|join|begin)|((your|essa's) (earliest )?|earliest )start date|(message|call) (you|essa)|(are you|is essa) available)\b|^(please )?call me (back|later|tomorrow)$/,
+    /\b(contact|e-?mail|phone number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new |contract |freelance |remote |full[- ]time |part[- ]time )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(new )?(job|work|roles?)|(role|job|work|position)s? (are you|is essa) looking for|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|(developer|engineer|dev|front[ -]?end) (job|role|position|vacancy|opening)|(you|essa) on the (job )?market|touch base|ping (me|you|essa)|drop (you|essa) a (line|note|message)|(discuss|(talk|speak|chat) (to (you|essa) )?about) (a|an|the|this|our) (\w+ )?(job|role|position|opportunity|vacancy|opening)|(what('?s| is)|have|get|give me|share|send me) (your|essa's) number(?! (one|two|of|in|\d+)\b)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|(when|how soon) (can|could|would|will|might|are|is) (you|essa) (be )?((able|available|free|ready) to )?(start|join|begin)|((your|essa's) (earliest )?|earliest )start date|(message|call) (you|essa)|(are you|is (essa|he|she)|are they) available)\b|^(please )?call me (back|later|asap|tomorrow|(on )?(mon|tues|wednes|thurs|fri|satur|sun)day)$|^let(')?s (talk|chat|speak|connect|meet)( (soon|more|business|sometime|today|tomorrow))?$/,
   ],
   [
     'experience',
-    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you) ((currently|now) )?work(ed)?|where (are you|is essa) ((currently|now) )?(working|employed)|who (do|does|did|are|is|have|has) (you|essa) ((currently|now) )?work(ed|ing)? (for|with)|(are you|is essa) ((currently|now) )?(employed|working (at|for))|do you have a job(?! for)|how (senior|junior|experienced) (are you|is essa)|what (level|grade)( of seniority)? (are you|is essa)|(your|essa's) (seniority )?level( of (experience|seniority))?$|what level of (experience|seniority)|how long (has|have) (essa|you) been (coding|programming|developing|working)|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
+    /\b(work history|career|(previous|past|last|current) (jobs?|roles?|employers?|company|companies|experience)|years?( of)? (experience|exp)|how much experience (do|does|has|have) (essa|you|he|she|they)|how many years (do|does) (essa|you|he|she|they) have|how many years (do|does|has|have) (essa|you|he|she|they)\b.*\b(experience|used?|work(ed|ing)?|cod(ed|ing)|programm(ed|ing)|develop(ed|er|ing)|engineer)|work experience|(your|essa's) (experience|background|seniority|job(?! title))|where (has|have|does|do|did) (essa|you|he|she|they) ((currently|now) )?work(ed)?|where (are you|is essa) ((currently|now) )?(working|employed)|who (do|does|did|are|is|have|has) (you|essa) ((currently|now) )?work(ed|ing)? (for|with)|(are you|is essa) ((currently|now) )?(employed|working (at|for))|do you have a job(?! for)|how (senior|junior|experienced) (are you|is essa)|what (level|grade)( of seniority)? (are you|is essa)|(your|essa's) (seniority )?level( of (experience|seniority))?$|what level of (experience|seniority)|how long (has|have) (essa|you|he|she|they) been (coding|programming|developing|working|an? (\w+ )?(developer|engineer|programmer))|(are you|is essa) (a |an )?(junior|mid[ -]?level|senior)|companies|employers?|what experience|show me experience|experience (with|in))\b|^(?!.*\b(great|nice|good|bad|cool|fun|user|this|an?|my)\b).+ experience$/,
   ],
   [
     'skills',
@@ -147,20 +148,30 @@ const workPatterns: [CommandName, RegExp][] = [
         skill +
         '(?!\\w)' +
         '|^(?!my\\b).+ skills$|\\b(full|front|back)[ -]?(stack|end) (dev|developer|engineer)\\b' +
-        '|\\bwhat (programming )?(languages?|tech|technologies|tools|frameworks?|libraries|stack) (do|does|can) (you|essa) (use|know|work with|code in|program in)\\b' +
         "|\\b(your|essa's) (tech(nical)? )?stack\\b" +
         '|\\b(are you|is essa) (good|great|strong|experienced|familiar|comfortable|proficient) (with|at|in) ' +
         skill +
         '(?!\\w)',
     ),
   ],
+  // “Which framework do you use here?” is about this site, not about Essa.
+  [
+    'skills',
+    new RegExp(
+      '^(?!.*\\b(here|this|(web)?site|repo(sitory)?|track(ing)?|analytics)\\b).*(' +
+        '\\b(what|which) (programming )?(languages?|tech|technologies|tools|frameworks?|libraries|stack) (do|does|can) (you|essa) (use|know|work with|code in|program in)\\b' +
+        '|\\b((does|can|do) (he|she|they) (know|use|work with|code in|program in)|(has|have) (essa|you|he|she|they) (ever )?(used|learned|worked with|coded in|programmed in)) ' +
+        skill +
+        '(?!\\w))',
+    ),
+  ],
   [
     'projects',
-    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
+    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|(have|has) (you|essa) (ever )?(built|made|shipped) (an?|any|other)\b(?! of\b).*\b(apps?|(web)?sites?|products?|projects?|tools?|games?|things?|software|systems?|platforms?|components?|librar(y|ies))|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
   ],
   [
     'whoami',
-    /^((can|could) you )?(who('?s| is) essa( rebano)?|(tell me )?(more )?about (essa( rebano)?|me|you|yourself)|introduce essa|what (do you|does essa) do( (at|for) (a )?(work|living))?|what('?s| is) (your|essa's) (role|job title|title|position|profession)|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
+    /^((can|could) you )?(who('?s| is| are) (essa( rebano)?|he|she|they)|(tell me )?(more )?about (essa( rebano)?|me|you|yourself)|introduce essa|what (do (you|they)|does (essa|he|she)) do( (at|for) (a )?(work|living))?|what('?s| is) (your|essa's) (role|job title|title|position|profession)|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
   ],
   [
     'github',

@@ -2,7 +2,7 @@
 
 > A personal portfolio. An engineering playground. An ongoing experiment.
 
-**[🌐 Explore it live](https://essarebano.github.io/)** · [👋 About](https://essarebano.github.io/about/) · [📁 Projects](https://essarebano.github.io/projects/) · [⌨️ Terminal](https://essarebano.github.io/terminal.html) · [🧩 Components](https://essarebano.github.io/storybook/)
+**[🌐 Explore it live](https://essarebano.github.io/)** · [👋 Profile](https://essarebano.github.io/about/) · [📁 Projects](https://essarebano.github.io/projects/) · [⌨️ Terminal](https://essarebano.github.io/terminal.html) · [🧩 Components](https://essarebano.github.io/storybook/)
 
 [![Build](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/essarebano/essarebano.github.io/actions/workflows/check.yml)
 [![Version](https://img.shields.io/github/package-json/v/essarebano/essarebano.github.io?filename=package.json&label=version)](package.json)
@@ -13,7 +13,7 @@
 
 Hi, I’m Essa, a front-end engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
-**In a hurry?** [About](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. The case study, work history and CV are still being prepared in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+**In a hurry?** [Profile](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. The case study, skills, work history and CV are still being prepared in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
 ## 💡 Why
 
@@ -44,14 +44,14 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 ### Meet Hammy
 
-<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and typing on the desk." /></p>
+<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and sitting on the chair with his back to us, facing the desk." /></p>
 
 Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he naps on the couch, or climbs on the desk and gets some work done.
 
 ### Things to try
 
 - **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
-- **On the desktop**, press Ctrl or Cmd+K to reach any app or setting. Open Settings to change the hour, start an event or flood the avenue outside.
+- **On the desktop**, press Ctrl or Cmd+K to reach any app, window, theme, layout or document. Open Settings to change the hour, start an event or flood the avenue outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
 
@@ -132,7 +132,7 @@ The live site is version 0.2.0. Version 1.0 is the goal: a desktop with nine app
 | State | Work |
 | --- | --- |
 | ✅ Working | Office, desktop and phone sessions, tiling, Terminal, virtual files, architecture viewer and live wallpaper |
-| ✍️ Waiting for content | [Case study, work history and CV](https://github.com/essarebano/essarebano.github.io/issues/8) |
+| ✍️ Waiting for content | [Case study, skills, work history and CV](https://github.com/essarebano/essarebano.github.io/issues/8) |
 | 📋 Planned | [Shell pipes and scripts](https://github.com/essarebano/essarebano.github.io/issues/13), [System monitor](https://github.com/essarebano/essarebano.github.io/issues/14), [an interactive simulation](https://github.com/essarebano/essarebano.github.io/issues/16) and [checks on real devices](https://github.com/essarebano/essarebano.github.io/issues/17) |
 
 See the [roadmap](docs/portfolio-os/ROADMAP.md), the [changelog](CHANGELOG.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues).

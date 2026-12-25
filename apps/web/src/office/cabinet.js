@@ -55,8 +55,17 @@ export function createCabinet(element) {
   find('close').onclick = () => close(true);
   find('previous').onclick = () => show(index - 1);
   find('next').onclick = () => show(index + 1);
-  element.addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+  // A click on the picture or the text leaves the focus on the page itself.
+  document.addEventListener('keydown', (event) => {
+    if (
+      element.hidden ||
+      !(event.target === document.body || element.contains(event.target)) ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!step) return;
     event.preventDefault();

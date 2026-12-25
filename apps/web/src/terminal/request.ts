@@ -6,7 +6,7 @@ import {
   type CommandName,
 } from '@portfolio/shell';
 import { isArt } from './art.ts';
-import { isGame } from './chat.ts';
+import { crisis, isGame } from './chat.ts';
 import { intent } from './dialogue.ts';
 import { isTheme } from './themes.ts';
 
@@ -47,6 +47,8 @@ export function parse(line: string): Call | null {
 
 /** A command that a plain phrase asks for, such as “Projects?”. */
 export function phrase(line: string): Call | null {
+  // “I want to die because nobody will hire me” is not a question about work.
+  if (crisis(line)) return null;
   const known = intent(line);
   if (known) return parse(known);
   const word = /^([a-z]+)[?!.]+$/i.exec(line.trimEnd())?.[1].toLowerCase();

@@ -243,6 +243,7 @@ header .controls {
 }
 footer {
   bottom: clamp(24px, 4vh, 50px);
+  column-gap: 12px;
 }
 header button,
 footer button {
@@ -259,6 +260,7 @@ footer button {
   align-items: center;
 }
 .brand {
+  margin: 0;
   font: var(--lettering-m);
   gap: 12px;
   text-shadow: 2px 2px var(--ink);
@@ -372,9 +374,10 @@ footer button {
   transform: translateX(-50%);
 }
 #lighting {
-  /* Below the header, however many rows it has. */
+  /* Below the header, however many rows it has, and over the race and the
+     cabinet. */
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   pointer-events: auto;
   overflow: auto;
   margin: 0;
@@ -587,6 +590,8 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .exhibit {
   display: flex;
+  /* Larger browser text moves below the picture. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   margin-bottom: 10px;
@@ -598,6 +603,9 @@ body:is([data-time='morning'], [data-time='day'])
   height: 192px;
   image-rendering: pixelated;
   border: var(--border);
+}
+.exhibit > div {
+  flex: 1 1 6.5rem;
 }
 .exhibit strong {
   display: block;

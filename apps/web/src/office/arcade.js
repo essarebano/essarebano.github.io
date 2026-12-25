@@ -118,5 +118,5 @@ export function createArcade(element, state, repaint) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
-  return { open, close };
+  return { open, close, pause };
 }

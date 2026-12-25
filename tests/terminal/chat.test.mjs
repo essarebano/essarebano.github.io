@@ -114,6 +114,15 @@ test('follow-ups go deeper, then end with somewhere to go', () => {
   assert.match(seen[3].text, /all I have/);
   assert.equal(new Set(seen.map((reply) => reply.text)).size, 4);
   assert.ok(seen.every((reply) => reply.next.length >= 1));
+  for (const line of ['what tools do you use here?', 'which tech do you use?'])
+    assert.match(chat(line, newContext(), now).text, /React and TypeScript/);
+  // Any other answer in between ends the topic.
+  for (const other of ['what time is it?', 'call me Sam', 'what is rain?']) {
+    const context = newContext();
+    chat('What is this built with?', context, now);
+    chat(other, context, now);
+    assert.doesNotMatch(chat('tell me more', context, now).text, /Zustand/);
+  }
 });
 
 test('names are plain words and unknown lines always offer two choices', () => {
@@ -132,6 +141,11 @@ test('questions about Essa without a published answer say so', () => {
     'How old is Essa?',
     'Where is Essa based?',
     'What is Essa’s salary?',
+    'How much do you charge?',
+    'Are you authorized to work in the UK?',
+    'Where is he based?',
+    'What is their notice period?',
+    'Where did she study?',
   ]) {
     assert.match(unpublished(line).text, /isn’t published/);
     assert.ok(unpublished(line, true), line);
@@ -139,6 +153,9 @@ test('questions about Essa without a published answer say so', () => {
   assert.ok(unpublished('where do you live?'));
   assert.equal(unpublished('where do you live?', true), null);
   assert.equal(unpublished('what is this page?'), null);
+  assert.equal(unpublished('is your site based on React?'), null);
+  assert.equal(unpublished('are you in charge?'), null);
+  assert.equal(unpublished('do you charge your phone?'), null);
 });
 
 test('games keep their place, accept an answer and can be left', () => {
@@ -279,6 +296,7 @@ test('art fits a phone and long words wrap inside the bubble', () => {
   for (const text of ['', 'hi', 'x'.repeat(160), 'one two '.repeat(20)])
     for (const row of say(text).split('\n')) assert.ok(row.length <= 34);
   assert.equal(say('x'.repeat(160)).match(/x/g).length, 160);
+  assert.ok(say('x' + '🐹'.repeat(40)).isWellFormed());
 });
 
 // Relative luminance and contrast as defined by WCAG 2.

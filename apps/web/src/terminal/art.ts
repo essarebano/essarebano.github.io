@@ -83,9 +83,13 @@ export function say(text: string) {
     let rest = word;
     if (lines.at(-1) && lines.at(-1)!.length + 1 + rest.length > 28)
       lines.push('');
-    for (; rest.length > 28; rest = rest.slice(28)) {
-      lines[lines.length - 1] = rest.slice(0, 28);
+    while (rest.length > 28) {
+      // An emoji is two units long. Move it to the next line instead of
+      // cutting it in half.
+      const end = /[\uD800-\uDBFF]/.test(rest[27]) ? 27 : 28;
+      lines[lines.length - 1] = rest.slice(0, end);
       lines.push('');
+      rest = rest.slice(end);
     }
     lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + rest;
   }

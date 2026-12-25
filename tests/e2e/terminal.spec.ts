@@ -650,3 +650,41 @@ test('fits a 320 pixel screen', async ({ page }) => {
       .getByRole('link', { name: 'GitHub' }),
   ).toBeInViewport({ ratio: 1 });
 });
+
+test('returning to Terminal in a small tile shows its prompt', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'touch', 'Touch does not focus the prompt.');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  for (const name of ['Profile', 'Projects', 'Terminal'])
+    await page.getByRole('button', { name: 'Open ' + name }).click();
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  await page.getByLabel('Window layout').selectOption('tiled');
+  await page.getByRole('button', { name: 'Focus Terminal' }).click();
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  // It holds after the window was read from the top and left again.
+  await page.locator('.terminal').evaluate((pane) => (pane.scrollTop = 0));
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  await page.getByRole('button', { name: 'Focus Terminal' }).click();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  // Pressing a button in the welcome does not move it from under the pointer.
+  await page.locator('.terminal').evaluate((pane) => (pane.scrollTop = 0));
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  const box = (await page
+    .getByRole('button', { name: 'Show tech stack' })
+    .boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(terminal(page).log).toContainText('TypeScript');
+});
+
+test('the status bar shows a whole project path', async ({ page }) => {
+  await page.goto('/terminal.html');
+  await run(page, 'cd /portfolio/Projects');
+  const path = page.locator('.status-path');
+  await expect(path).toHaveText('/portfolio/Projects');
+  expect(await path.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});

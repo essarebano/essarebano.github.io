@@ -1540,6 +1540,13 @@ test('the headphones turn sound on, say so first and keep the choice', async ({
   // Muting the track releases the playback route.
   await speaker.click();
   expect((await heard()).session).toBe('auto');
+  // Asking for music again brings the sound back instead of pausing silence.
+  await expect(music).toHaveAccessibleName(
+    'Headphones · Play music · Turns sound on',
+  );
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect(speaker).toHaveAccessibleName('Mute sound');
 });
 
 test('a suspended audio device cannot leave music playing or block a retry', async ({
@@ -1733,4 +1740,24 @@ test('sound returns after the iPad sleeps, even if the old context claims to run
   }
   await music.press('Enter');
   await expect(music).toHaveAccessibleName('Headphones · Play music');
+});
+
+test('the headphones play when asked, even as sound returns after sleep', async ({
+  page,
+}) => {
+  const { sleep } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  await page.locator('[data-object=fan]').press('Enter');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await page.locator('#sound').click();
+  await sleep();
+  await expect(music).toHaveAccessibleName(/Play music/);
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect(page.locator('#toast')).toContainText('After Hours');
+  await expect.poll(peak).toBeGreaterThan(0.001);
 });

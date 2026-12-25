@@ -53,10 +53,10 @@ export function labelOf(key, state, muted) {
       board: 'Read a note',
       calendar: 'Look closer',
       window: 'Change time of day',
-      music: state.playing
-        ? 'Pause music'
-        : muted
-          ? 'Play music · Turns sound on'
+      music: muted
+        ? 'Play music · Turns sound on'
+        : state.playing
+          ? 'Pause music'
           : 'Play music',
       coffee: state.empty ? 'Refill' : 'Take a sip',
       lights: power(state.lights),

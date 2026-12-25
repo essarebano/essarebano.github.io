@@ -106,3 +106,21 @@ test.describe('with JavaScript disabled', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('Terminal with JavaScript disabled', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('explains itself and leads to the plain pages', async ({ page }) => {
+    await page.goto('/terminal.html');
+    const main = page.getByRole('main');
+    await expect(main).toHaveCount(1);
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+      'Essa’s terminal',
+    );
+    await expect(
+      main.getByRole('link', { name: 'Browse projects' }),
+    ).toBeVisible();
+    await main.getByRole('link', { name: 'Read the profile' }).click();
+    await expect(page).toHaveURL('/about/');
+  });
+});

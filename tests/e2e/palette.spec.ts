@@ -411,3 +411,18 @@ test('motion shows its state, and reset only leads to its button', async ({
   await expect(reset).toBeFocused();
   await expect(reset).toBeInViewport({ ratio: 1 });
 });
+
+test('layouts stay in the list while a tablet shows its keyboard', async ({
+  page,
+}) => {
+  await page.goto('/desktop.html');
+  await button(page, 'Commands').click();
+  await expect(field(page)).toBeFocused();
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { value: 420 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await page.keyboard.type('tiled');
+  await expect(options(page)).toHaveText(/^Tiled layout/);
+});

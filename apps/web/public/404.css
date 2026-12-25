@@ -12,7 +12,7 @@ body {
   min-height: 100svh;
   margin: 0;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template: auto 1fr / minmax(0, 1fr);
   background-image: radial-gradient(var(--pattern) 0.8px, transparent 0.8px);
   background-size: 4px 4px;
 }
@@ -50,15 +50,18 @@ svg {
 main {
   display: grid;
   place-items: center;
-  padding: clamp(1rem, 5vw, 3rem);
+  /* Larger browser text keeps the room for itself. */
+  padding: min(5vw, 3rem);
 }
 
 section {
   width: min(100%, 32rem);
-  padding: clamp(1.15rem, 5vw, 2.5rem);
+  padding: clamp(min(1.15rem, 6vw), 5vw, 2.5rem);
   border: var(--border);
   background: var(--paper);
   box-shadow: var(--shadow);
+  /* The font is the visitor’s own, so any word can be too wide. */
+  overflow-wrap: anywhere;
 }
 
 h1 {

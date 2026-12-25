@@ -301,6 +301,17 @@ test('Hammy can be muted and closed above a phone keyboard', async ({
   const mute = button(page, 'Mute Hammy');
   await expect(mute).toBeInViewport({ ratio: 1 });
   await expect(command(page)).toBeInViewport({ ratio: 1 });
+  // The end of his reply matters more than his picture.
+  for (const height of [330, 400, 430]) {
+    await keyboard(page, height);
+    await command(page).fill('hello');
+    await command(page).press('Enter');
+    await expect(command(page)).toHaveValue('');
+    await expect(
+      page.locator('.entry').last().locator('.terminal-answer'),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(command(page)).toBeInViewport({ ratio: 1 });
+  }
   await mute.tap();
   await button(page, 'Turn sound on').waitFor();
   await button(page, 'Close Hammy').tap();
@@ -579,3 +590,114 @@ test.describe('with a mouse', () => {
       .toBeGreaterThan(800);
   });
 });
+
+for (const width of [320, 393])
+  test(`pages outside the desktop fit a ${width}px screen with 32px text`, async ({
+    page,
+    context,
+  }) => {
+    const device = await context.newCDPSession(page);
+    await device.send('Page.setFontSizes', {
+      fontSizes: { standard: 32, fixed: 32 },
+    });
+    await page.setViewportSize({ width, height: 700 });
+    for (const path of ['/404.html', '/terminal.html']) {
+      await page.goto(path);
+      // The “Page not found” page uses a font of the device, which can be wide.
+      if (path === '/404.html')
+        await page.locator('body').evaluate((body) => {
+          body.style.letterSpacing = '0.12em';
+        });
+      expect(
+        await page.locator('html').evaluate((el) => el.scrollWidth),
+        path,
+      ).toBe(width);
+    }
+    const links = page.getByRole('navigation', { name: 'Terminal links' });
+    await expect(links.getByRole('link')).toHaveCount(4);
+    for (const link of await links.getByRole('link').all())
+      await expect(link).toBeInViewport({ ratio: 1 });
+    await page.goto('/');
+    await page.locator('[data-object=cabinet]').press('Enter');
+    const cabinet = page.locator('#collection');
+    await expect(cabinet).toBeVisible();
+    expect(
+      await cabinet.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0);
+  });
+
+test('the office hint keeps its distance from Start computer', async ({
+  page,
+}) => {
+  for (const width of [360, 393, 430]) {
+    await page.setViewportSize({ width, height: 659 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'The Office',
+    );
+    const hint = (await page.locator('.hint span').boundingBox())!;
+    const start = (await page.locator('#enter').boundingBox())!;
+    expect(start.x - hint.x - hint.width, String(width)).toBeGreaterThan(8);
+  }
+});
+
+test('room settings open over the race, which waits', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.goto('/');
+  await page.locator('[data-object=ps4]').press('Enter');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  await race.getByRole('button', { name: 'Start' }).tap();
+  await button(page, 'Room settings').tap();
+  await expect(race.getByRole('button', { name: 'Resume' })).toBeVisible();
+  // A tap fails when the panel of the race covers the option.
+  for (const name of ['Night', 'Standing lamp', 'Monitor lamp'])
+    await button(page, name).tap();
+  await expect(page.locator('body')).toHaveAttribute('data-time', 'night');
+});
+
+test('a tablet held sideways shows every app in one row', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/desktop.html');
+  await page.locator('#launch-files').tap();
+  await expect(button(page, 'Open Settings')).toBeVisible();
+  const tops = await page
+    .locator('.desk-status > button')
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+  expect(tops).toHaveLength(7);
+  expect(new Set(tops).size).toBe(1);
+});
+
+for (const view of ['3d', '2d'])
+  test(`a note closes as a button slides its object off a phone in ${view}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => {
+      localStorage.setItem('portfolio.office.view.v1', JSON.stringify(value));
+    }, view);
+    await page.setViewportSize({ width: 393, height: 659 });
+    await page.goto('/');
+    const note = page.locator('#detail');
+    const at = async (key: string) => {
+      await page.locator('[data-object=' + key + ']').press('Enter');
+      await expect(note).toBeVisible();
+      const { width, height } = (await note.boundingBox())!;
+      return { width, height };
+    };
+    // The one before it does not squeeze a note against the screen's edge.
+    const first = await at('robot');
+    await page.keyboard.press('Escape');
+    await at('clock');
+    await page.keyboard.press('Escape');
+    expect(await at('robot')).toEqual(first);
+    // Going round once always takes the robot off this narrow screen.
+    let closed = false;
+    for (let i = 0; i < 8 && !closed; i++) {
+      await button(page, 'Rotate right').press('Enter');
+      closed = await note.isHidden();
+      const box = (await page.locator('[data-object=robot]').boundingBox())!;
+      const middle = box.x + box.width / 2;
+      if (!closed)
+        expect(middle > 0 && middle < 393, String(middle)).toBe(true);
+    }
+    expect(closed).toBe(true);
+  });

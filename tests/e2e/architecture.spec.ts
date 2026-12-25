@@ -398,9 +398,12 @@ test.describe('a diagram on a phone', () => {
     const area = dialog.getByRole('region', { name: 'Full-screen diagram' });
     const image = area.getByRole('img');
     // Labels are 15px in the file, and one image pixel is one CSS pixel here.
-    expect((await image.boundingBox())!.width).toBe(
-      await image.evaluate((element: HTMLImageElement) => element.naturalWidth),
-    );
+    // The file can still be on its way, although its space is reserved.
+    await expect
+      .poll(() =>
+        image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBe((await image.boundingBox())!.width);
     const [x, y] = await middle(area);
     expect(x).toBeCloseTo(0.6, 1);
     expect(y).toBeCloseTo(0.55, 1);

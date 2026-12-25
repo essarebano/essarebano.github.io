@@ -24,6 +24,7 @@ import {
   nearby,
   slideRoom,
   slideToEdge,
+  staysInView,
   slideToward,
   watchSize,
 } from '../view';
@@ -179,6 +180,17 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const dust = particles(root, state);
   const outline = outlines(root);
 
+  /** The walls that stand for a camera at this angle. Edge-on, the walls around
+   * the screens win. */
+  function wallsAt(azimuth) {
+    const [side, front] = [Math.sin(azimuth), Math.cos(azimuth)];
+    return {
+      north: front > -0.02,
+      west: side > -0.02,
+      south: front < -0.02,
+      east: side < -0.02,
+    };
+  }
   // Walls between the camera and the room sink into the floor.
   const rise = { north: 1, west: 1, south: 0, east: 0 };
   let standing = { ...rise };
@@ -267,14 +279,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       .setFromSphericalCoords(680, halfPi - elevation, azimuth)
       .add(target);
     camera.lookAt(target);
-    // Edge-on, the walls around the screens win.
     const [side, front] = [Math.sin(azimuth), Math.cos(azimuth)];
-    standing = {
-      north: front > -0.02,
-      west: side > -0.02,
-      south: front < -0.02,
-      east: side < -0.02,
-    };
+    standing = wallsAt(azimuth);
     lightFar(
       Math.max(0, -front, -side),
       T.MathUtils.clamp(side / 0.3, 0, 1),
@@ -471,9 +477,23 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     homeShift = 0;
     turnTo(4 * Math.round(homeYaw / fullTurn));
   }
+  /** Where an object ends up once the room has finished moving. */
+  function boundsAhead(name) {
+    const now = [yaw, tilt, shift];
+    [yaw, tilt, shift] = [homeYaw, homeTilt, homeShift];
+    move(zoom);
+    const box = bounds(name);
+    [yaw, tilt, shift] = now;
+    move(zoom);
+    return box;
+  }
+  /** Whether an object is in sight once the room has finished moving. */
   function shows(name) {
     const wall = wallOf[name];
-    return !wall || Boolean(standing[wall]);
+    return (
+      (!wall || wallsAt(Math.PI / 4 + homeYaw)[wall]) &&
+      (!frameSize.spare || staysInView(boundsAhead(name), width, 0, frameSize))
+    );
   }
   /** Turn an object that faces away towards the visitor, and slide to it. */
   function reveal(name) {
@@ -487,13 +507,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     }[wall];
     if (seen < 0.2) face(wall === 'north' || wall === 'west' ? 0 : 2);
     if (!frameSize.spare) return;
-    // Look ahead to where the object ends up after the turn.
-    const now = [yaw, tilt, shift];
-    [yaw, tilt, shift] = [homeYaw, homeTilt, homeShift];
-    move(zoom);
-    homeShift = slideToward(bounds(name), width, shift, frameSize);
-    [yaw, tilt, shift] = now;
-    move(zoom);
+    homeShift = slideToward(boundsAhead(name), width, homeShift, frameSize);
   }
   function settle(step) {
     yaw += (targetYaw - yaw) * step;

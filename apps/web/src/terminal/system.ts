@@ -21,9 +21,10 @@ export function echo(
   line: string,
   environment: Readonly<Record<string, string>>,
 ): Printed {
-  // The parser keeps an unquoted semicolon as text, so look for it here.
+  // The parser keeps an unquoted semicolon as text and expects nothing after a
+  // single “&”, so look for both here.
   const bare = line.replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/gs, '');
-  if (/;|&&|\|\|/.test(bare)) return { output: unsupported, error: true };
+  if (/[;&]|\|\|/.test(bare)) return { output: unsupported, error: true };
   try {
     const [pipeline] = parseShell(line);
     const [command] = pipeline.commands;
