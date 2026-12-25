@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The office says who it belongs to, “Essa, Software Engineer”, with **Profile**, **Projects** and **Start computer** side by side. The keyboard reaches them before the objects. The role is now Software Engineer everywhere.
+- The office, login and desktop are one trip. All three show the same hour, login shows Makati instead of the former coast, a still picture of the city stands in until the live wallpaper is ready, and login dissolves into the desktop in browsers that support it.
+- A first visit gets three short tips from Hammy in the office and two on the desktop. They block nothing, count what you already did, and close for good. **Room settings → Show tips** brings the office’s back.
+- Profile starts with ways to act and shows the work as cards with a picture. Sections that wait for content share one short list. Projects can have a picture.
+- Every screen from a 320px phone to an unscaled 4K TV has a fitting layout, checked in the browser tests. The office keeps clear of notches, **Start here** comes before the apps on an upright phone, phones show the sun or moon instead of the time in the header, and the narrowest leave out **Full screen**. The office moves less often on a device that cannot keep up. See [device support](docs/portfolio-os/DEVICES.md).
 - Storybook now shows all the art and apps, not only the shared controls: Hammy and his moods, each office object, the vehicles, people, stalls, places, weather and events of Makati, the Terminal drawings, the portfolio pages and the desktop. 2D and 3D stand side by side, 3D pieces turn, and one page builds a model from plain shapes to pixels. Every page explains what a piece is, why it looks that way and how to use it. See [ADR 0011](docs/decisions/0011-art-catalog.md).
 - Terminal always answers a line about self-harm with the emergency reply. A word about work, such as “hire” or “career”, could open a page instead. It also understands more ways to say it.
 - Terminal says that the site was made with AI tools when asked. It used to answer only that the site runs no AI.

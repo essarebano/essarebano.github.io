@@ -143,6 +143,34 @@ export function every(interval, phase = 0) {
   };
 }
 
+/**
+ * Calls once when most frames of a trial come late. Loading does not count, and
+ * neither does a single long pause.
+ */
+export function createPace(slow, { trial = 60, skip = 20, late = 70 } = {}) {
+  let last,
+    frames = -skip,
+    delayed = 0,
+    done = false;
+  return {
+    pause() {
+      last = undefined;
+    },
+    tick(time) {
+      if (done) return;
+      const wait = time - last;
+      last = time;
+      if (!(wait > 0)) return;
+      if (++frames <= 0) return;
+      if (wait > late) delayed++;
+      if (frames < trial) return;
+      done = delayed > trial / 2;
+      if (done) slow();
+      frames = delayed = 0;
+    },
+  };
+}
+
 // Search outward from the tap, nearest ring first.
 export function nearby(x, y, reach, test) {
   const exact = test(x, y);

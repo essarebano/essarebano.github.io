@@ -1,6 +1,6 @@
 # Design
 
-One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel landscape, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
+One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel view of Makati, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
 
 ## Foundation
 
@@ -66,7 +66,19 @@ The monitor logo opens About PortfolioOS, with **Close all windows** and a same-
 
 File explorer opens in the bundled project files, with **Project files** and **My files** to move between those and the visitor’s own. Its rows are buttons with an icon, a name, and a size or kind. Text editor fills its window. Ctrl or Cmd+S saves while its window has the keyboard and is left to the browser elsewhere. Closing a dirty editor, or opening another file over it, asks in a modal dialog. **Keep editing** has focus first, and Escape and Back keep the text. Minimizing, Home and **Show desktop** keep it without asking.
 
-Each destination has one name everywhere: Profile and Projects, on icons, windows, menus, quick links, static pages and in Terminal. An empty desktop shows a **Start here** card beside or below the icons, with **View profile**, **See projects** and one line each about Terminal and Architecture. The card is part of the wallpaper. It is not a window, is never saved, and is inert while a window is open. On small screens the launcher footer keeps the quick links on one row and leaves out the taskbar, because the same icons are above it.
+Each destination has one name everywhere: Profile and Projects, on icons, windows, menus, quick links, static pages and in Terminal. An empty desktop shows a **Start here** card beside or below the icons, with **View profile**, **See projects** and one line each about Terminal and Architecture. The card is part of the wallpaper. It is not a window, is never saved, and is inert while a window is open. On small screens the card comes above the apps. On small screens the launcher footer keeps the quick links on one row and leaves out the taskbar, because the same icons are above it.
+
+### First-visit tips
+
+With a first window open, a small note on the wallpaper gives one tip about snapping and then one about **Commands**. It lies below every window, takes no focus and goes away for good once both are done or it is closed. Phones and tiled layouts do not show it. Resetting the desktop brings it back.
+
+### Profile and Projects
+
+The Profile starts with the role and ways to act: **GitHub**, and the CV once there is one. **Work** follows as cards with a picture, a summary and a link. Sections that wait for content share one short **Coming next** list, so that placeholders never look like the work. A section with content gets its own heading again.
+
+### Very large screens
+
+At 3000 × 1600 CSS pixels and more, which means an unscaled 4K monitor or a TV, the root text size doubles and new windows with it. See [Devices](DEVICES.md).
 
 ## Art catalog
 
@@ -99,7 +111,7 @@ Tiled windows use registry order, so switching focus leaves their positions stab
 
 ## Live wallpaper
 
-The desktop background is a living pixel-art view of Makati. It replaced the coastal landscape on 23 December 2026 at the owner’s request. The landscape stays behind the office login. Visitors choose 3D, 2D or a plain gradient in Settings, along with the hour, weather, events, streets and Christmas decorations. The canvas is decorative and hidden from assistive technology. Reduce motion shows a still picture.
+The desktop background is a living pixel-art view of Makati. It replaced the coastal landscape on 23 December 2026 at the owner’s request. A still picture of it stands behind the office login. Visitors choose 3D, 2D or a plain gradient in Settings, along with the hour, weather, events, streets and Christmas decorations. The canvas is decorative and hidden from assistive technology. Reduce motion shows a still picture.
 
 The [wallpaper guide](WALLPAPER.md) covers every choice, the rules for the street and the files behind it.
 

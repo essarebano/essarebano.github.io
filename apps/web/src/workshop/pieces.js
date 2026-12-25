@@ -508,6 +508,7 @@ export function blow(state, key) {
 }
 
 export { createRoom } from '../office/scene';
+export { tipText } from '../office/guide';
 export { icon, iconNames } from '../office/icons';
 export { landscape } from '../office/scenery';
 export { portrait as tellingAge } from '../office/hamster/routine';

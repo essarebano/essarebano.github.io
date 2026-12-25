@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The tips of a first visit have their own tests in guide.spec.ts.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.guided.v1', 'true'),
+  ),
+);
+
 const views = ['3d', '2d'] as const;
 const sizes = [
   { width: 390, height: 844 },

@@ -80,9 +80,15 @@ export function fileSize(bytes: number) {
     : (kilobytes / 1024).toFixed(1) + ' MB';
 }
 
-export function CvLink({ cv }: { cv: CvFile }) {
+export function CvLink({
+  cv,
+  className = 'standalone',
+}: {
+  cv: CvFile;
+  className?: string;
+}) {
   return (
-    <a className="standalone" href={'/' + cv.file} download>
+    <a className={className} href={'/' + cv.file} download>
       Download CV (PDF, {fileSize(cv.bytes)})
     </a>
   );

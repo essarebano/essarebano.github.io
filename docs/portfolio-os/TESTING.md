@@ -3,7 +3,7 @@
 The [local and CI workflow](../WORKFLOW.md) uses Node tests, Python archive tests and Playwright against the production build. The two size budgets are enforced in `tests/e2e/budget.spec.ts`. The desktop script budget counts unique script requests through launcher readiness and allows 200 KiB with gzip. The code that the 3D wallpaper adds afterwards has its own limit of 150 KiB. The public Storybook has its own bundles. Its manager, styled iframe, deep links and refresh are tested separately. Layout tests cover legacy migration, malformed records, geometry round-trips, minimum-size fallback, compact navigation and clean reload. Portfolio layouts are also tested with [fictional content](CONTENT.md#sample-content) that never ships. Keep storage isolated per test and use fake clocks for time-dependent behavior. Coverage thresholds and wider browser qualification remain open targets.
 
 ## Accessibility scan
-`tests/e2e/accessibility.spec.ts` runs axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules on every public route and the main states of the office, login, desktop, Terminal and phone layout. Any violation fails `pnpm test`, locally and in CI. It runs in the desktop project only, and the phone layout sets its own screen. It reads the desktop apps from the launcher and the Terminal themes from the `theme` reply, so new ones are scanned too. Give any other new route or state a scan.
+`tests/e2e/accessibility.spec.ts` runs axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules on every public route and the main states of the office, login, desktop, Terminal and phone layout. Any violation fails `pnpm test`, locally and in CI. It runs in the desktop project only, and the phone layout sets its own screen. A first visit to the office and to a window also scans the tips. It reads the desktop apps from the launcher and the Terminal themes from the `theme` reply, so new ones are scanned too. Give any other new route or state a scan.
 
 Fix a violation instead of accepting it. An accepted exception goes in the `accepted` list in that file with its state, rule, selector, reason and issue, and fails the run once it stops matching. The list is empty. A unit test keeps the faintest parts of the Terminal drawings at 4.5:1 in every theme.
 
@@ -29,17 +29,17 @@ A clean scan is not proof of access. axe cannot judge keyboard order, focus, mos
 | 10. Open each of the seven apps and its menu in both directions. | Every button is easy to hit on the first try and no page scrolls sideways. |
 
 ## Homepage download budget
-A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The last measurement was 226.5 KiB:
+A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The last measurement was 224.3 KiB:
 
 | Files | KiB |
 | --- | --- |
-| Office script | 178.1 |
-| Hammy’s picture on login | 30.2 |
-| Other scripts | 6.0 |
-| Stylesheet | 4.6 |
+| Office scripts | 206.1 |
+| Other scripts | 3.1 |
+| Stylesheet | 5.6 |
 | Jersey 10 font | 3.8 |
-| HTML | 2.8 |
-| Tab icon and clouds | 0.9 |
+| HTML | 3.2 |
+| Hammy’s portrait in the tips | 1.9 |
+| Tab icon | 0.6 |
 
 Raise the limit only with a reason in the same change.
 

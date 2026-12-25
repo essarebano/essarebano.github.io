@@ -19,6 +19,7 @@ import {
 import { cork, floor, places, wallOf } from '../layout';
 import {
   dragToLook,
+  createPace,
   every,
   frameRoom,
   nearby,
@@ -543,12 +544,20 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   let previous = 0,
     request,
     stirring = false;
-  const outsideDue = every(1000 / 6),
+  let outsideDue = every(1000 / 6),
     programsDue = every(1000 / 12),
     wakingDue = every(1000 / 30);
+  // A device that cannot draw this often gets fewer pictures, so that it still
+  // answers quickly. Speed says more than a guess from the model or browser.
+  const pace = createPace(() => {
+    outsideDue = every(1000 / 3);
+    programsDue = every(1000 / 6);
+    wakingDue = every(1000 / 10);
+  });
   function frame(t) {
     request = requestAnimationFrame(frame);
-    if (parent.hidden || document.hidden) return;
+    if (parent.hidden || document.hidden) return pace.pause();
+    pace.tick(t);
     const blend = 1 - Math.exp(-(t - previous) / (look.dragging() ? 24 : 110));
     if (raise(Math.min(1, (t - previous) / 260))) showWalls();
     previous = t;
