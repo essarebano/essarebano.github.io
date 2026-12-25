@@ -2,7 +2,7 @@
 
 ## Status
 
-Checked on 23 December 2026. The [issue tracker](https://github.com/essarebano/essarebano.github.io/issues) is the live record.
+Checked on 24 December 2026. The [issue tracker](https://github.com/essarebano/essarebano.github.io/issues) is the live record.
 
 | Work | State |
 | --- | --- |
@@ -20,7 +20,7 @@ Checked on 23 December 2026. The [issue tracker](https://github.com/essarebano/e
 | E02 — Simulation | Open in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). It needs a concept from the owner. |
 | Q01 — Stable release | Open in [#17](https://github.com/essarebano/essarebano.github.io/issues/17) |
 
-The office homepage and the [live wallpaper](WALLPAPER.md) shipped outside this plan. Usability work is tracked in [#66](https://github.com/essarebano/essarebano.github.io/issues/66) to [#83](https://github.com/essarebano/essarebano.github.io/issues/83).
+The office homepage and the [live wallpaper](WALLPAPER.md) shipped outside this plan. Most of the usability work in #66 to #83 shipped in [#90](https://github.com/essarebano/essarebano.github.io/pull/90). [#66](https://github.com/essarebano/essarebano.github.io/issues/66), [#67](https://github.com/essarebano/essarebano.github.io/issues/67), [#68](https://github.com/essarebano/essarebano.github.io/issues/68), [#79](https://github.com/essarebano/essarebano.github.io/issues/79) and [#83](https://github.com/essarebano/essarebano.github.io/issues/83) are still open.
 
 ## Plan
 

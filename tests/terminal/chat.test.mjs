@@ -132,6 +132,8 @@ test('questions about Essa without a published answer say so', () => {
     'How old is Essa?',
     'Where is Essa based?',
     'What is Essa’s salary?',
+    'How much do you charge?',
+    'Are you authorized to work in the UK?',
   ]) {
     assert.match(unpublished(line).text, /isn’t published/);
     assert.ok(unpublished(line, true), line);
@@ -279,6 +281,7 @@ test('art fits a phone and long words wrap inside the bubble', () => {
   for (const text of ['', 'hi', 'x'.repeat(160), 'one two '.repeat(20)])
     for (const row of say(text).split('\n')) assert.ok(row.length <= 34);
   assert.equal(say('x'.repeat(160)).match(/x/g).length, 160);
+  assert.ok(say('x' + '🐹'.repeat(40)).isWellFormed());
 });
 
 // Relative luminance and contrast as defined by WCAG 2.

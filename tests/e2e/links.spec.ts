@@ -454,3 +454,24 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL('/about/');
   });
 });
+
+test.describe('on a phone, after the app from a link closes', () => {
+  test.use({ viewport: phone, hasTouch: true });
+
+  test('Back does not open it again', async ({ page }) => {
+    await visit(page, '#app=projects');
+    await button(page, 'Open Architecture').first().click();
+    await expect(app(page, 'architecture')).toBeVisible();
+    await page.goBack();
+    await expect(app(page, 'projects')).toBeVisible();
+    await (await closeControl(page, 'Projects')).click();
+    await expect(app(page, 'architecture')).toBeVisible();
+    await expect(page).toHaveURL(/#app=architecture/);
+    await page.goBack();
+    await expect(launcher(page)).toBeVisible();
+    await expect(open(page)).toHaveCount(0);
+    await expect(page).toHaveURL('/desktop.html');
+    await page.goBack();
+    await expect(page).toHaveURL('/about/');
+  });
+});

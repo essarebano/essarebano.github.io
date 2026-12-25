@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Terminal always answers a line about self-harm with the emergency reply. A word about work, such as “hire” or “career”, could open a page instead. It also understands more ways to say it.
+- Terminal says that the site was made with AI tools when asked. It used to answer only that the site runs no AI.
+- Terminal answers more questions about Essa’s experience, skills and availability, ignores a space that a phone keyboard adds after a path, explains when a path is a file, and accepts names in more scripts. Ctrl+L also stops Hammy’s reply, and “tell me more” follows the latest answer.
+- Notes in the office close as soon as their object turns out of sight, also in 3D and with **Reset view**. The arrow keys keep turning the hobby cabinet after a click on its picture, and the headphones start the music again after a muted iPad sleeps.
+- Fixed Android phones and tablets with a fractional pixel ratio being treated as if their keyboard were open, which hid window controls and the Terminal status bar.
+- On phones, Back no longer opens an app again after you close it. Alt or Cmd with an arrow key goes to the browser instead of moving a window, and layouts stay in the command palette while a tablet shows its keyboard.
+- A still wallpaper that follows the local time shows the right hour as soon as a window uncovers it.
+- Terminal without JavaScript has a heading and links to the plain pages, and the profile’s description names only what the page holds. Corrected the README, roadmap and specification.
+
 - Licensed the original source code under MIT. Essa’s name, bio, CV, portfolio text, artwork, Hammy, other designs and sounds made by code, documentation and screenshots stay reserved. The README and `NOTICE.md` say that the project was built with AI tools. `NOTICE.md` lists the exceptions and the shipped libraries and fonts, apart from the smaller libraries inside Storybook. See [ADR 0010](docs/decisions/0010-licensing.md).
 - Added the license texts for React, Zustand, Tailwind CSS, Storybook, React Aria and Nunito Sans to the published site.
 - Removed the red tab from the jacket in the office and changed the color of the play badge on the main monitor, because both resembled real brands.
@@ -118,4 +127,4 @@
 - Failed browser runs keep a report with screenshots, newer PR pushes cancel older runs, and Dependabot groups its updates. A new test checks documentation links and the source links in Architecture.
 - Added the Tailwind component workspace, original desktop art, public Storybook build, import checks, desktop JavaScript budget and optional pre-push verification.
 
-The package version stays at 0.2.0 pending an approved release. See [release history](https://github.com/essarebano/essarebano.github.io/releases) for retained artifacts.
+These changes are live once their release is approved. The package version stays at 0.2.0 until the first OS release. See [release history](https://github.com/essarebano/essarebano.github.io/releases) for retained artifacts.

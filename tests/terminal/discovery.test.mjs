@@ -179,12 +179,21 @@ test('recruiters reach an answer however they type the question', () => {
       'what is your number',
       'links',
       'socials',
+      'let’s talk',
+      'let’s connect',
+      'call me asap',
+      'call me monday',
+      'are you looking for a new job?',
+      'what kind of role are you looking for?',
+      'open to contract work?',
+      'is he available?',
     ],
     resume: [
       'résumé',
       'resumé',
       'can i see your resumee',
       'got a resume i can look at',
+      'Can I see your CV & projects?',
     ],
     whoami: [
       'about me',
@@ -196,6 +205,8 @@ test('recruiters reach an answer however they type the question', () => {
       'your bio',
       'about page',
       'whats your job title',
+      'who is he?',
+      'what does she do?',
     ],
     experience: [
       'how long have you been coding',
@@ -214,6 +225,10 @@ test('recruiters reach an answer however they type the question', () => {
       'seniority',
       'work',
       'experience please',
+      'how much experience does essa have with react?',
+      'how many years has essa used typescript',
+      'where does he work?',
+      'how long have you been a developer?',
     ],
     skills: [
       'what tech do you use',
@@ -221,6 +236,10 @@ test('recruiters reach an answer however they type the question', () => {
       'what frameworks do you use',
       'are you good with css',
       'your skils',
+      'which frameworks do you know?',
+      'has essa used React?',
+      'have you worked with docker?',
+      'does he know react',
     ],
     projects: [
       'portfolio',
@@ -265,6 +284,11 @@ test('broad phrases do not swallow other shells’ commands or remarks', () => {
     'touch typing is fun',
     'i want a job',
     'does this work on my phone',
+    'let’s talk about the weather',
+    'skills & projects',
+    'what does ls && cat do?',
+    'how much do you weigh?',
+    'has this used react?',
   ])
     assert.equal(intent(line), null, line);
 });

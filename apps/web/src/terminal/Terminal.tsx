@@ -205,6 +205,7 @@ export default function Terminal({
     releaseTab.current = false;
   }
   function clearScreen() {
+    speech.stop();
     generation.current++;
     game.current = null;
     setWelcome(false);
@@ -656,6 +657,9 @@ export default function Terminal({
     if (call) {
       game.current = null;
       context.current.invite = null;
+      // “Tell me more” is about the latest reply, not one from before this.
+      context.current.offer = null;
+      context.current.topic = null;
     }
     const id = nextId.current++;
     const entry: Entry = {

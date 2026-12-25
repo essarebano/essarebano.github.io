@@ -310,3 +310,23 @@ test('a graphics context lost while 3D loads leaves a moving 2D wallpaper', asyn
     .poll(async () => (await picture(page)).print)
     .not.toBe(before.print);
 });
+
+test('a still picture by the local clock is right after a window covered it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await chooseTheme(page, 'Light');
+  await page.getByLabel('Time of day').selectOption('My local time');
+  const morning = await picture(page);
+  await page.getByRole('button', { name: 'Maximize Settings' }).click();
+  const restore = page.getByRole('button', { name: 'Restore Settings size' });
+  await expect(restore).toBeVisible();
+  await page.clock.setFixedTime(new Date(2026, 5, 1, 22));
+  await restore.click();
+  await expect
+    .poll(async () => (await picture(page)).light)
+    .toBeLessThan(morning.light * 0.75);
+});

@@ -130,6 +130,31 @@ test('recruiter shorthand reaches a page before shell habits', () => {
     assert.ok(habit(line), line);
 });
 
+test('danger is answered before any word about work', () => {
+  for (const line of [
+    'I want to die because nobody will hire me',
+    'suicidal after losing my career',
+    'my career is over and I want to kill myself',
+    'I wanna die',
+    'i want to kill my self',
+    'i dont want to live anymore',
+    'I don’t want to live.',
+    'I want to end it all',
+    'I wish I was dead',
+  ]) {
+    assert.ok(crisis(line), line);
+    assert.equal(phrase(line), null, line);
+  }
+  for (const line of [
+    'I don’t want to live in a big city',
+    'how do I end the game',
+    'where does it all end?',
+    'can we live chat about a job?',
+  ])
+    assert.equal(crisis(line), null, line);
+  assert.equal(phrase('nobody will hire me').command, 'contact');
+});
+
 test('sympathy needs a feeling, and danger gets a plain answer', () => {
   for (const line of [
     'is the site down',
@@ -172,10 +197,17 @@ test('a game ends when the visitor asks to stop or changes the subject', () => {
 });
 
 test('names are not promises to call', () => {
-  for (const line of ['call me later', 'call me back', 'call me maybe'])
+  for (const line of [
+    'call me later',
+    'call me back',
+    'call me maybe',
+    'call me asap',
+    'call me monday',
+  ])
     assert.equal(introduction(line), null, line);
   assert.equal(introduction('my name is Mary Jane'), 'Mary Jane');
   assert.equal(introduction('call me sam please'), 'Sam');
+  assert.equal(introduction('call me नेहा'), 'नेहा');
   assert.match(facts('what’s my name?', 'Sam', now).text, /Sam/);
 });
 
@@ -204,10 +236,39 @@ test('Hammy understands ordinary greetings and real questions', () => {
   assert.equal(assurance('what is rain?'), null);
 });
 
+test('questions about AI separate how the site was made from what it runs', () => {
+  for (const line of [
+    'did you use ai to build this?',
+    'was this made with AI?',
+    'did AI write this code?',
+    'is this site AI generated?',
+    'how much of this is AI?',
+    'was this vibe coded?',
+  ]) {
+    assert.equal(intent(line), null, line);
+    for (const reply of [say(line), assurance(line)])
+      assert.match(reply.text, /made with AI tools.*runs no AI/, line);
+  }
+  for (const line of [
+    'are you an AI?',
+    'are you a chatbot made with AI?',
+    'do you use AI?',
+    'is there an AI in this terminal?',
+  ])
+    assert.match(say(line).text, /no AI service/, line);
+});
+
 test('echo refuses to chain commands but prints quoted operators', () => {
-  for (const line of ['echo hi; ls', 'echo hi&&ls', 'echo a || b'])
+  for (const line of [
+    'echo hi; ls',
+    'echo hi&&ls',
+    'echo a || b',
+    'echo R & D',
+    'echo AT&T',
+  ])
     assert.match(echo(line, {}).output, /aren’t available/, line);
   assert.equal(echo('echo "a; b && c"', {}).output, 'a; b && c');
+  assert.equal(echo('echo "AT&T"', {}).output, 'AT&T');
 });
 
 test('work questions about me get a straight answer in both modes', () => {

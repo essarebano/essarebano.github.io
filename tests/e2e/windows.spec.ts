@@ -1323,3 +1323,47 @@ test('a drag ends when the desktop changes size', async ({ page }, info) => {
   await expect(page.locator('.geometry-panel')).toHaveCount(0);
   expect(await savedBounds(page, 'settings')).toBeNull();
 });
+
+test('a fractional pixel ratio is not taken for an on-screen keyboard', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const desk = page.locator('.desk');
+  const shrink = (by: number) =>
+    page.evaluate((by) => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, 'height', {
+        configurable: true,
+        value: innerHeight - by,
+      });
+      viewport.dispatchEvent(new Event('resize'));
+    }, by);
+  // Chromium rounds innerHeight up, but not the visual viewport.
+  await shrink(0.34);
+  await expect(desk).not.toHaveAttribute('data-keyboard-viewport');
+  await expect(
+    page.getByRole('button', { name: 'Move Settings' }),
+  ).toBeVisible();
+  await shrink(300);
+  if (info.project.name === 'touch')
+    await expect(desk).toHaveAttribute('data-keyboard-viewport');
+  else await expect(desk).not.toHaveAttribute('data-keyboard-viewport');
+});
+
+test('browser shortcuts with an arrow key leave a window where it is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 850 });
+  await page.goto('/desktop.html');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const frame = page.getByRole('region', { name: 'Settings window' });
+  const before = await frame.boundingBox();
+  for (const name of ['Move Settings', 'Resize Settings'])
+    for (const key of ['Alt+ArrowUp', 'Control+ArrowUp', 'Meta+ArrowUp'])
+      await page.getByRole('button', { name }).press(key);
+  expect(await frame.boundingBox()).toEqual(before);
+  await page.getByRole('button', { name: 'Move Settings' }).press('ArrowUp');
+  expect(await frame.boundingBox()).not.toEqual(before);
+});

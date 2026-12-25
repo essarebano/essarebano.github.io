@@ -149,6 +149,9 @@ function goBack() {
   history.back();
 }
 
+const isRunning = (id: string) =>
+  runtime.getState().some((win) => win.id === id);
+
 function setMobileHistory(id: string) {
   const { portfolioApp, below, picture } = history.state ?? {};
   // An open picture keeps the last entry until it closes.
@@ -161,8 +164,9 @@ function setMobileHistory(id: string) {
   }
   const { href } = location;
   let linked: string | undefined = readLink(location.hash)?.app;
-  if (linked === id) {
-    // Two entries for one app would make Back seem to do nothing.
+  if (linked && (linked === id || !isRunning(linked))) {
+    // Two entries for one app would make Back seem to do nothing, and an entry
+    // for a closed one would open it again.
     linked = undefined;
     showAddress('');
   }
@@ -437,11 +441,13 @@ function Desktop() {
       wasCompact = isCompact;
       focusBefore.current = document.activeElement;
       setCompact(isCompact);
-      // Safari can resize only the visual viewport for its touch keyboard.
+      // Safari can resize only the visual viewport for its touch keyboard. A
+      // difference under a pixel is Chromium rounding innerHeight up on a
+      // screen with a fractional pixel ratio.
       const viewportHeight =
         (isCompact || touchPointer.matches) &&
         viewport?.scale === 1 &&
-        viewport.height < innerHeight
+        viewport.height < innerHeight - 1
           ? viewport.height
           : undefined;
       root.style.height =
@@ -767,7 +773,7 @@ function Desktop() {
         note: theme === preferences.theme ? 'Current' : undefined,
         run: () => changePreferences({ theme }),
       })),
-      ...(fullScreen ? [] : layouts).map(([layout, text]) => ({
+      ...(compact ? [] : layouts).map(([layout, text]) => ({
         group: 'Window layout',
         label: text + ' layout',
         note: layout === preferences.layout ? 'Current' : undefined,

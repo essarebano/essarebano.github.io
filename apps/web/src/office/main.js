@@ -374,19 +374,19 @@ function play() {
   // This tap already restarted the music, so it should not pause it again.
   if (audio.musicReturned()) return answer('music', '♫ After Hours');
   // Asking for music also asks for sound, even after an earlier mute.
-  const unmuting = !state.playing && audio.muted;
+  // Sound that comes back can restart the music and change state.playing.
+  const wanted = !state.playing;
+  const unmuting = wanted && audio.muted;
   if (unmuting) setMuted(false);
   function unavailable() {
     setPlaying(false);
     answer('music', 'Audio unavailable');
   }
-  if (!audio.music(!state.playing, unavailable)) return unavailable();
-  setPlaying(!state.playing);
+  if (!audio.music(wanted, unavailable)) return unavailable();
+  setPlaying(wanted);
   answer(
     'music',
-    !state.playing
-      ? 'Music paused'
-      : '♫ After Hours' + (unmuting ? ' · Sound on' : ''),
+    wanted ? '♫ After Hours' + (unmuting ? ' · Sound on' : '') : 'Music paused',
   );
 }
 let sips = 0;
@@ -886,7 +886,7 @@ function connectRoom() {
     }
     // Two taps on empty space face the room forward again.
     const now = performance.now();
-    if (!key && now - floorTap <= 480) scene.recenter();
+    if (!key && now - floorTap <= 480) recenter();
     floorTap = key ? -Infinity : now;
     activate(key, e);
   };
@@ -931,13 +931,21 @@ $('#view').onclick = () => {
   }
   writeOfficeView(view);
 };
+// A note about something out of sight would point at nothing.
+function closeHiddenNote() {
+  if (!scene.shows(detail.subject())) detail.hide();
+}
+function recenter() {
+  scene.recenter();
+  closeHiddenNote();
+}
 function rotate(direction) {
   if (phase !== 'room') return;
   messages.hideLabel();
   hover();
   // A phone first slides to the edge of the room and then turns it.
   if (scene.rotate(direction)) {
-    if (!scene.shows(detail.subject())) detail.hide();
+    closeHiddenNote();
     toast(views[scene.facing()]);
   }
   place();
@@ -945,7 +953,7 @@ function rotate(direction) {
 }
 for (const button of document.querySelectorAll('[data-turn]'))
   button.onclick = () => rotate(Number(button.dataset.turn));
-$('#lookReset').onclick = () => scene.recenter();
+$('#lookReset').onclick = recenter;
 // Nothing to switch to when the browser could not start the 3D room.
 $('#view').hidden = !scene.solid && readOfficeView() === '3d';
 connectRoom();

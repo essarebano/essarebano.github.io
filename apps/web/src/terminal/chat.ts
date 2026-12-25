@@ -59,7 +59,13 @@ export const followUps: Partial<Record<string, Choice[]>> = {
 
 // Follow-ups answer "tell me more". They describe this repository only.
 type Topic =
-  'stack' | 'projects' | 'files' | 'terminal' | 'quality' | 'privacy';
+  | 'stack'
+  | 'projects'
+  | 'files'
+  | 'terminal'
+  | 'quality'
+  | 'privacy'
+  | 'making';
 const depth: Record<Topic, { lines: string[]; next: Choice[] }> = {
   stack: {
     lines: [
@@ -106,8 +112,20 @@ const depth: Record<Topic, { lines: string[]; next: Choice[] }> = {
     ],
     next: [go.files, go.source],
   },
+  making: {
+    lines: [
+      'This site was made with AI tools. The code, artwork, music, sounds and documentation were generated with AI under Essa’s guidance, and every change passes automated tests. The site itself runs no AI.',
+    ],
+    next: [go.source, go.stack],
+  },
 };
 const topicTests: [Topic, RegExp][] = [
+  // “Was this made with AI?” is about how the site was made. “Are you an AI?”
+  // is about what runs in it, which the privacy answer covers.
+  [
+    'making',
+    /^(?!are you\b)(?=.*\b(ai|llms?|chatgpt|claude|copilot|artificial intelligence)\b).*\b(built|made|wrote|written|created|coded|generated|designed|developed|drew|drawn|(did|used?|using)\b.*\b(build|make|write|create|code|design|develop|draw|help)|how much)\b|\bvibe[ -]?cod(ed|ing)\b/,
+  ],
   [
     'privacy',
     /\b(privacy|private|track(ing|ed)?|analytics|cookies?|data do you|collect|spying|record(ing)? me|are you (an? )?(ai|llm|bot|robot|human|real|chatgpt|claude)|ai|llms?|chatgpt|artificial intelligence)\b/,
@@ -498,10 +516,10 @@ export const newContext = (): Context => ({
 });
 
 const notNames =
-  /^(an?|the|not|no|later|back|maybe|when|if|now|soon|today|tonight|tomorrow|anytime|sometime|sometimes|at|on|in|after|before|please|crazy|whatever|anything|something)$/;
+  /^(an?|the|not|no|later|back|maybe|when|if|now|soon|asap|today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day|anytime|sometime|sometimes|at|on|in|after|before|please|crazy|whatever|anything|something)$/;
 export function introduction(input: string) {
   const name =
-    /^(?:hi,? |hello,? |hey,? )?(?:my name(?:'|’)?(?:s| is)|(?:please |you can |just )?call me) (\p{L}[\p{L}'’-]{0,19}(?: \p{L}[\p{L}'’-]{0,19})?)[.!]*$/iu
+    /^(?:hi,? |hello,? |hey,? )?(?:my name(?:'|’)?(?:s| is)|(?:please |you can |just )?call me) (\p{L}[\p{L}\p{M}'’-]{0,19}(?: \p{L}[\p{L}\p{M}'’-]{0,19})?)[.!]*$/iu
       .exec(input.trim())?.[1]
       .replace(/ please$/i, '');
   if (!name) return null;
@@ -705,7 +723,7 @@ export function unpublished(input: string, companion = false): Reply | null {
   const q = normalize(input);
   const you = /\b(essa|you|your)\b/.test(q);
   const work =
-    /\b(located|location|based|salary|compensation|rates?|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b/;
+    /\b(located|location|based|salary|compensation|rates?|charge|education|degree|university|college|graduated?|school|study|studied|relocat(e|ion)|visa|sponsorship|right to work|work permit|work authori[sz]ation|(authori[sz]ed|eligible) to work|remote(ly)?|notice period|time ?zone|references?|referees?|vouch for|testimonials?|qualifications?|qualified|certifi(ed|cates?|cations?)|(home|postal) address|your address)\b/;
   const personal =
     /\b(how old|age|live|lives|nationality|married|hobbies|birthday|languages? do(es)? (you|essa) speak)\b/;
   // Recruiters also type these as headings, without “you”.
@@ -726,7 +744,7 @@ export function unpublished(input: string, companion = false): Reply | null {
 
 /** Someone in danger gets one plain answer, whatever mode or game is on. */
 export function crisis(input: string): Reply | null {
-  return /\b(suicid(e|al)|kill(ing)? myself|end(ing)? my life|want to die|self[- ]harm|(hurt|harm)(ing)? myself)\b/.test(
+  return /\b(suicid(e|al)|kill(ing)? my ?self|end(ing)? my life|((want|going) to|wanna|gonna) (die|end it all)|wish i (was|were) dead|(do(n'?t| not)|no longer) (want to|wanna) (live|exist|be alive)(?= (anymore|any more|any longer|because)\b|$|[,.!?;])|self[- ]?harm(ing)?|(hurt|harm)(ing)? my ?self)\b/.test(
     normalize(input),
   )
     ? {
@@ -760,11 +778,12 @@ export function facts(input: string, name: string | null, now: Date) {
   return null;
 }
 
-/** Privacy and quality questions deserve a real answer from Hammy too. */
+/** Questions about AI, privacy and quality deserve a real answer from Hammy too. */
 export function assurance(input: string): Reply | null {
   const q = normalize(input);
   const topic = topicTests.find(([, test]) => test.test(q))?.[0];
-  return isQuestion(input) && (topic === 'privacy' || topic === 'quality')
+  return isQuestion(input) &&
+    (topic === 'making' || topic === 'privacy' || topic === 'quality')
     ? { text: depth[topic].lines[0], next: depth[topic].next }
     : null;
 }
@@ -834,7 +853,7 @@ export function chat(input: string, context: Context, now: Date): Reply | null {
   }
   const topic = topicTests.find(([, test]) => test.test(q))?.[0];
   const words = q.split(' ').length;
-  const plain = /^[\p{L}\p{N} '’,;:()/.+#-]+$/u.test(q);
+  const plain = /^[\p{L}\p{M}\p{N} '’,;:()/.+#-]+$/u.test(q);
   if (topic && plain && (words > 1 || isQuestion(input) || q in depth))
     return depthReply(topic, 0, context);
   // One or two odd words look like a command. A sentence deserves an answer.

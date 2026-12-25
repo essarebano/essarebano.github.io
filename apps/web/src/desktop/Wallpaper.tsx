@@ -253,6 +253,8 @@ function Makati({
       first ||
       changed ||
       (reduced && now.theme !== theme) ||
+      // The hour can pass while a window covers a still picture.
+      (reduced && clocked && !covered) ||
       reduced !== now.reduced
     ) {
       const soft = !first && !reduced && !covered;

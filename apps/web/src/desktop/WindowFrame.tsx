@@ -230,7 +230,8 @@ export function WindowFrame({
       ...gesture.handlers(operation === 'resize' ? 'se' : undefined),
       onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
         const d = directions.find(([key]) => key === e.key);
-        if (!d || win.maximized) return;
+        // Alt or Cmd with an arrow is the browser’s own shortcut, such as Back.
+        if (!d || win.maximized || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
         step(operation, d[1], d[2]);
       },

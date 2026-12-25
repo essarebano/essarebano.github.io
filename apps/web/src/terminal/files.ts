@@ -41,6 +41,22 @@ export async function resolve(path: string, cwd: string) {
   return target;
 }
 
+// Phone keyboards add a space after a word they complete. A name may really end
+// in one, so the space is dropped only when nothing has that exact name.
+async function locate(path: string, cwd: string) {
+  const target = await resolve(path, cwd);
+  const trimmed = path.trimEnd();
+  if (!trimmed || trimmed === path) return target;
+  try {
+    await guestFiles.stat(target);
+    return target;
+  } catch (error) {
+    if (error instanceof FileError && error.code === 'NOT_FOUND')
+      return resolve(trimmed, cwd);
+    throw error;
+  }
+}
+
 // A long listing without invented owners or dates. The filesystem has neither.
 function detail(entry: Pick<FileInfo, 'kind' | 'writable' | 'size'>) {
   return (
@@ -117,7 +133,7 @@ export async function fileCommand(
     };
   }
   try {
-    const target = await resolve(path || (name === 'cd' ? home : cwd), cwd);
+    const target = await locate(path || (name === 'cd' ? home : cwd), cwd);
     if (name === 'cd') {
       const node = await guestFiles.stat(target);
       if (node.kind !== 'directory')
@@ -192,6 +208,12 @@ export async function fileCommand(
         output: error.path + ' is a folder. List its files to choose one.',
         error: true,
         listPath: await recoveryDirectory(error.path + '/'),
+      };
+    if (error instanceof FileError && error.code === 'NOT_DIRECTORY')
+      return {
+        output: error.path + ' is a file. Read it with cat.',
+        error: true,
+        listPath: await recoveryDirectory(error.path),
       };
     return {
       output:

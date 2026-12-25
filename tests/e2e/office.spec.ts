@@ -1734,3 +1734,23 @@ test('sound returns after the iPad sleeps, even if the old context claims to run
   await music.press('Enter');
   await expect(music).toHaveAccessibleName('Headphones · Play music');
 });
+
+test('the headphones play when asked, even as sound returns after sleep', async ({
+  page,
+}) => {
+  const { sleep } = await likeAnIPad(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const peak = await outputMeter(page);
+  const music = page.locator('[data-object=music]');
+  await page.locator('[data-object=fan]').press('Enter');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await page.locator('#sound').click();
+  await sleep();
+  await expect(music).toHaveAccessibleName(/Play music/);
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await expect(page.locator('#toast')).toContainText('After Hours');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+});

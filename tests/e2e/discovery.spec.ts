@@ -793,3 +793,32 @@ for (const [name, viewport] of Object.entries({
     await expect(input(page)).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.hamster')).toBeInViewport();
   });
+
+test('clearing the screen by keyboard also ends a reply', async ({ page }) => {
+  await silence(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page);
+  await discover(page);
+  const html = page.locator('html');
+  await button(page, 'Turn sound on').click();
+  await expect(html).toHaveAttribute('data-starts', '1');
+  await run(page, 'What is this built with?');
+  await expect(html).toHaveAttribute('data-starts', '2');
+  // A reply that finishes by itself never stops its source.
+  const stops = Number(await html.getAttribute('data-stops'));
+  await input(page).press('Control+l');
+  await expect(html).toHaveAttribute('data-stops', String(stops + 1));
+  await expect(button(page, 'Show full reply')).toHaveCount(0);
+  await expect(page.getByRole('log')).toBeEmpty();
+});
+
+test('“tell me more” never returns to a topic from before a command', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, 'What is this built with?');
+  await expect(last(page)).toContainText('React');
+  await run(page, 'experience');
+  await run(page, 'tell me more');
+  await expect(last(page)).not.toContainText('Zustand');
+});

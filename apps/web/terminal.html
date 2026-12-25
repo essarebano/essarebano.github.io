@@ -29,10 +29,10 @@
   </head>
   <body>
     <div id="root">
-      <div class="splash">
+      <main class="splash">
         <div class="boot-session">
           <img src="/favicon.svg" alt="" width="64" height="64" />
-          <strong>Essa’s terminal</strong>
+          <h1>Essa’s terminal</h1>
           <div class="boot-message">
             <p class="boot-progress" role="status">Opening session…</p>
             <div class="boot-recovery">
@@ -45,15 +45,23 @@
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
-    <noscript
-      >Enable JavaScript to use Essa’s terminal portfolio.
-      <a href="/projects/">Browse projects</a>
-      <a href="https://github.com/essarebano"
-        >Open Essa’s GitHub profile</a
-      ></noscript
-    >
+    <noscript>
+      <main>
+        <h1>Essa’s terminal</h1>
+        <p>Enable JavaScript to use this terminal, or read the plain pages.</p>
+        <ul>
+          <li><a href="/about/">Read the profile</a></li>
+          <li><a href="/projects/">Browse projects</a></li>
+          <li>
+            <a href="https://github.com/essarebano"
+              >Open Essa’s GitHub profile</a
+            >
+          </li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/terminal/main.tsx"></script>
   </body>
 </html>

@@ -399,3 +399,42 @@ test('the 3D room is drawn at the full resolution of the screen', async ({
     ]);
   for (const ratio of size) expect(ratio).toBeGreaterThanOrEqual(1);
 });
+
+test('the arrow keys keep turning the cabinet after a click on its picture', async ({
+  page,
+}) => {
+  await open(page, '2d');
+  await object(page, 'cabinet').press('Enter');
+  const panel = page.locator('#collection');
+  await panel.locator('canvas').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(panel).toContainText('2 of 12');
+  await panel.locator('p').first().click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(panel).toContainText('1 of 12');
+});
+
+for (const view of ['3d', '2d'] as const)
+  test(`a note closes as its object turns out of sight in ${view}`, async ({
+    page,
+  }) => {
+    await open(page, view);
+    const note = page.locator('#detail');
+    const press = (name: string) =>
+      page.getByRole('button', { name }).press('Enter');
+    // The room is still turning while these run, because the clock is paused.
+    for (const key of ['board', 'clock']) {
+      await object(page, key).press('Enter');
+      await expect(note).toBeVisible();
+      await press('Rotate right');
+      await expect(note).toBeHidden();
+      await press('Reset view');
+    }
+    // The bag stands on the far side, so the first view hides it.
+    const bag = object(page, 'bag');
+    await bag.press('Enter');
+    await expect(note).toBeVisible();
+    await press('Reset view');
+    await expect(note).toBeHidden();
+    await expect(bag).toHaveAttribute('aria-expanded', 'false');
+  });

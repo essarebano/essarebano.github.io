@@ -65,7 +65,7 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
-Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode and during a game.
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode, during a game and whatever else it mentions.
 
 Work, contact and CV questions run a command in both modes. No email address or phone number is published, so `contact` says that and links to GitHub and the profile page. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
@@ -75,7 +75,7 @@ Work, contact and CV questions run a command in both modes. No email address or 
 
 - Use `help` for the catalog. `clear` clears visible output and invalidates pending reads.
 - Start at `/home/guest`. Run `pwd`, `cd Projects`, `ls`, `cat PortfolioOS.txt` and `cd` to return home. Bare `Projects` from home resolves to `/portfolio/Projects` unless a guest entry has that name. Use the absolute path to reach the portfolio in either case.
-- Command names ignore case. Paths preserve case and spaces. Each file command takes one literal path. `ls` accepts `-a` for dotfiles and `-l` for type, access and size. File operations run in submission order. Text stays inert in the transcript.
+- Command names ignore case. Paths preserve case and spaces. A space at the end is dropped when nothing has that exact name, because phone keyboards add one. Each file command takes one literal path. `ls` accepts `-a` for dotfiles and `-l` for type, access and size. File operations run in submission order. Text stays inert in the transcript.
 - The [shared virtual filesystem](FILESYSTEM.md) supplies the read-only project and postcard. File explorer and Text editor use the same files, so `cat` reads what the editor saved.
 
 <details>
