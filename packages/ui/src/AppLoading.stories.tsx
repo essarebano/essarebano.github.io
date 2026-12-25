@@ -17,6 +17,7 @@ const meta = {
 export default meta;
 export const Pending: StoryObj<typeof meta> = {};
 export const ReducedMotion: StoryObj<typeof meta> = {
+  name: 'Reduced motion',
   decorators: [
     (Story) => (
       <div data-motion="reduced">

@@ -18,11 +18,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const InBothRooms: Story = {};
+export const InBothRooms: Story = { name: 'In both rooms' };
 export const Running: Story = { args: { mood: 'run' } };
 export const Asleep: Story = { args: { mood: 'asleep', time: 'night' } };
-export const PlainBlocks: Story = { args: { step: 'blocks' } };
+export const PlainBlocks: Story = {
+  name: 'Plain blocks',
+  args: { step: 'blocks' },
+};
 export const EveryMood: Story = {
+  name: 'Every mood',
   parameters: { controls: { disable: true } },
   render: () => <MoodBoard />,
 };
@@ -31,6 +35,7 @@ export const Sheet: Story = {
   render: () => <SpriteSheet />,
 };
 export const FurColors: Story = {
+  name: 'Fur colors',
   parameters: { controls: { disable: true } },
   render: () => <Fur />,
 };

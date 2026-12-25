@@ -31,7 +31,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Window: Story = { args: { time: 'sunset' } };
 export const Corkboard: Story = { args: { piece: 'board' } };
-export const WallClock: Story = { args: { piece: 'clock' } };
+export const WallClock: Story = {
+  name: 'Wall clock',
+  args: { piece: 'clock' },
+};
 export const Robot: Story = { args: { piece: 'robot' } };
 export const Door: Story = { args: { piece: 'door' } };
-export const EmptyRoom: Story = { args: { piece: 'shell' } };
+export const EmptyRoom: Story = {
+  name: 'Empty room',
+  args: { piece: 'shell' },
+};

@@ -62,7 +62,10 @@ function Commands() {
     </div>
   );
 }
-export const CommandPalette: Story = { render: () => <Commands /> };
+export const CommandPalette: Story = {
+  name: 'Command palette',
+  render: () => <Commands />,
+};
 
 /** Settings that only last as long as the story */
 function SampleSettings() {
@@ -89,6 +92,7 @@ function SampleSettings() {
   );
 }
 export const SettingsApp: Story = {
+  name: 'Settings app',
   render: () => (
     <App>
       <SampleSettings />
@@ -144,6 +148,7 @@ function Documents() {
   );
 }
 export const ArchitectureApp: Story = {
+  name: 'Architecture app',
   render: () => (
     <App>
       <Documents />

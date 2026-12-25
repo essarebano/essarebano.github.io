@@ -100,4 +100,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Floating: Story = {};
-export const OnAPhone: Story = { args: { compact: true } };
+export const OnAPhone: Story = { name: 'On a phone', args: { compact: true } };

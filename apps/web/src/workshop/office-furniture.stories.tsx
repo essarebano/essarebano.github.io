@@ -29,8 +29,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const DeskChair: Story = {};
+export const DeskChair: Story = { name: 'Desk chair' };
 export const Couch: Story = { args: { piece: 'couch' } };
-export const StandingLamp: Story = { args: { piece: 'lamp', time: 'night' } };
-export const HobbyCabinet: Story = { args: { piece: 'cabinet' } };
+export const StandingLamp: Story = {
+  name: 'Standing lamp',
+  args: { piece: 'lamp', time: 'night' },
+};
+export const HobbyCabinet: Story = {
+  name: 'Hobby cabinet',
+  args: { piece: 'cabinet' },
+};
 export const Desk: Story = { args: { piece: 'desk' } };

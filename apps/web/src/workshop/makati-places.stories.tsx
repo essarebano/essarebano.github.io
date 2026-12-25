@@ -17,11 +17,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Station: Story = {};
 export const Park: Story = { args: { place: 'park' } };
-export const NightMarket: Story = { args: { place: 'market', hour: 20 } };
+export const NightMarket: Story = {
+  name: 'Night market',
+  args: { place: 'market', hour: 20 },
+};
 export const FloodedUnderpass: Story = {
+  name: 'Flooded underpass',
   args: { place: 'underpass', weather: 'flood' },
 };
-export const WholeMiniature: Story = { args: { place: 'city' } };
+export const WholeMiniature: Story = {
+  name: 'Whole miniature',
+  args: { place: 'city' },
+};
 export const Surprises: StoryObj<typeof CitySurprise> = {
   args: { surprise: 'balloon' },
   argTypes: {

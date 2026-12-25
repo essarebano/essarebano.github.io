@@ -27,13 +27,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const TV: Story = {};
-export const SteamDeck: Story = { args: { piece: 'handheld' } };
+export const SteamDeck: Story = {
+  name: 'Steam Deck',
+  args: { piece: 'handheld' },
+};
 export const Pegboard: Story = { args: { piece: 'pegboard' } };
 export const RacingGame: Story = {
+  name: 'Racing game',
   parameters: { controls: { disable: true } },
   render: () => <Race />,
 };
 export const CabinetCollection: Story = {
+  name: 'Cabinet collection',
   parameters: { controls: { disable: true } },
   render: () => (
     <>

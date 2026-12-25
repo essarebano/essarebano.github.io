@@ -29,8 +29,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const MainMonitor: Story = {};
-export const PortraitMonitor: Story = { args: { piece: 'portrait' } };
+export const MainMonitor: Story = { name: 'Main monitor' };
+export const PortraitMonitor: Story = {
+  name: 'Portrait monitor',
+  args: { piece: 'portrait' },
+};
 export const Laptop: Story = { args: { piece: 'laptop' } };
 export const Keyboard: Story = { args: { piece: 'keyboard' } };
 export const Coffee: Story = { args: { piece: 'coffee' } };

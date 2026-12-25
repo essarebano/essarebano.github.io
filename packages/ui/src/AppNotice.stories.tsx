@@ -35,6 +35,7 @@ export const Empty: Story = {
   },
 };
 export const StorageUnavailable: Story = {
+  name: 'Storage unavailable',
   args: {
     urgent: false,
     title: 'Storage unavailable',

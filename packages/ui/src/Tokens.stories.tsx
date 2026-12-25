@@ -40,4 +40,4 @@ const meta = {
   component: Palette,
 } satisfies Meta<typeof Palette>;
 export default meta;
-export const SemanticPairs: StoryObj<typeof meta> = {};
+export const SemanticPairs: StoryObj<typeof meta> = { name: 'Semantic pairs' };

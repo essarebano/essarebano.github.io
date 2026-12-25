@@ -17,4 +17,7 @@ type Story = StoryObj<typeof meta>;
 export const Barbecue: Story = {};
 export const Coffee: Story = { args: { stall: 'coffee', hour: 8 } };
 export const Juice: Story = { args: { stall: 'juice', hour: 12 } };
-export const StreetFood: Story = { args: { stall: 'streetFood', hour: 17 } };
+export const StreetFood: Story = {
+  name: 'Street food',
+  args: { stall: 'streetFood', hour: 17 },
+};

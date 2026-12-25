@@ -76,10 +76,12 @@ export const Light: Story = { args: { step: 'light' } };
 export const Pixels: Story = {};
 export const Outline: Story = { args: { step: 'outline' } };
 export const CityColors: Story = {
+  name: 'City colors',
   parameters: { controls: { disable: true } },
   render: () => <DayColors />,
 };
 export const OfficeLight: Story = {
+  name: 'Office light',
   parameters: { controls: { disable: true } },
   render: () => (
     <>

@@ -60,9 +60,8 @@ function Introduction() {
       </h1>
       <p>
         Portfolio OS is Essa’s portfolio, built as a small computer that you can
-        explore. This catalog takes it apart. Every object, character and
-        control has a page that says what it is, why it looks that way and how
-        it works.
+        explore. This catalog takes it apart. Its pages show every object,
+        character and control, and explain how each one is made.
       </p>
       <h2 className="mt-6 mb-2" style={{ font: 'var(--lettering-m)' }}>
         Start in the office
@@ -94,10 +93,12 @@ function Introduction() {
         How to read a page
       </h2>
       <p>
-        Each page starts with a short introduction for everyone. Below it you
-        can change the piece with its controls. The last part, “Use it”, is for
-        developers and names the files behind it. The theme button in the
-        toolbar switches between light and dark.
+        Most pages start with a short introduction for everyone. Below it you
+        can change the piece with its controls. Where there is a “step” control,
+        it shows how the 3D model is built, from plain blocks to finished
+        pixels. The last part, “Use it”, is for developers and names the files
+        behind it. The theme button in the toolbar switches between light and
+        dark.
       </p>
     </main>
   );

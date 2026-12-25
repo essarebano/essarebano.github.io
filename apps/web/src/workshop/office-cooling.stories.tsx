@@ -19,6 +19,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ElectricFan: Story = {};
+export const ElectricFan: Story = { name: 'Electric fan' };
 export const Aircon: Story = { args: { piece: 'aircon' } };
 export const Timer: Story = { args: { piece: 'switcher' } };

@@ -14,13 +14,13 @@ const pages = readdirSync(workshop).filter((file) =>
 );
 const sections = [
   'Introduction',
-  'Foundations',
-  'Hammy',
   'Office',
+  'Hammy',
   'Makati',
   'Terminal',
   'Portfolio',
   'Desktop',
+  'Foundations',
   'Controls',
 ];
 

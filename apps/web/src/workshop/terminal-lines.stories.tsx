@@ -78,6 +78,7 @@ export const Help: Story = { args: { line: 'help' } };
 export const Listing: Story = { args: { line: 'ls' } };
 export const Failed: Story = { args: { line: 'error' } };
 export const EveryTheme: Story = {
+  name: 'Every theme',
   parameters: { controls: { disable: true } },
   render: () => (
     <div className="shop-pair">
@@ -109,6 +110,7 @@ function Pausable() {
   );
 }
 export const PauseControl: Story = {
+  name: 'Pause control',
   parameters: { controls: { disable: true } },
   render: () => <Pausable />,
 };

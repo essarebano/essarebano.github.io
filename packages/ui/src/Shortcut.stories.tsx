@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Opens or switches to an app. Leave out action for the large launcher icon. Set it in the taskbar, where the mark below the icon shows whether the app is running or minimized. For any other action, use Button.',
+          'Opens or switches to an app. Leave out action for the large launcher icon. Set action in the taskbar, where the mark below the icon shows whether the app is running or minimized. For any other action, use Button.',
       },
     },
   },

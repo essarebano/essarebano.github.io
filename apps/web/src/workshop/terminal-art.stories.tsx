@@ -62,8 +62,11 @@ const without = (...names: string[]): object =>
   Object.fromEntries(names.map((name) => [name, { table: { disable: true } }]));
 const themeOnly = without('hour', 'goodnight', 'typed');
 
-export const TurningGlobe: Story = {};
-export const GoodNight: Story = { args: { hour: 22, goodnight: true } };
+export const TurningGlobe: Story = { name: 'Turning globe' };
+export const GoodNight: Story = {
+  name: 'Good night',
+  args: { hour: 22, goodnight: true },
+};
 
 interface FaceArgs {
   theme: Theme;
@@ -78,6 +81,7 @@ function Face({ theme, mood, typed }: FaceArgs) {
   );
 }
 export const HammyInText: StoryObj<typeof Face> = {
+  name: 'Hammy in text',
   args: { mood: 'curious' },
   argTypes: {
     mood: { control: 'select', options: moods },
@@ -111,6 +115,7 @@ function Game({ theme, yours, mine }: GameArgs) {
   );
 }
 export const HandGame: StoryObj<typeof Game> = {
+  name: 'Hand game',
   args: { yours: 'paper', mine: 'rock' },
   argTypes: {
     yours: { control: 'inline-radio', options: throws },
@@ -121,6 +126,7 @@ export const HandGame: StoryObj<typeof Game> = {
 };
 
 export const TextGallery: Story = {
+  name: 'Text gallery',
   argTypes: { ...themeOnly },
   render: ({ theme }) => (
     <TerminalPane theme={theme}>
@@ -138,6 +144,7 @@ export const TextGallery: Story = {
   ),
 };
 export const SnailSays: StoryObj<{ theme: Theme; text: string }> = {
+  name: 'Snail says',
   args: { text: 'Slow is smooth.' },
   argTypes: { ...themeOnly },
   render: ({ theme, text }) => (

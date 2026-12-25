@@ -28,6 +28,7 @@ export default meta;
 export const Pictogram: StoryObj<typeof meta> = {};
 
 export const SizeComparison: StoryObj<typeof meta> = {
+  name: 'Size comparison',
   render: () => (
     <div className="flex flex-wrap gap-3">
       {['light', 'dark'].map((theme) => (

@@ -17,8 +17,11 @@ type Story = StoryObj<typeof meta>;
 
 export const In3D: Story = { name: 'In 3D' };
 export const In2D: Story = { name: 'In 2D', args: { view: '2d' } };
-export const AtNight: Story = { args: { view: '2d', time: 'night' } };
-export const MovingAir: Story = { args: { air: 'fan' } };
+export const AtNight: Story = {
+  name: 'At night',
+  args: { view: '2d', time: 'night' },
+};
+export const MovingAir: Story = { name: 'Moving air', args: { air: 'fan' } };
 export const Icons: Story = {
   parameters: { controls: { disable: true } },
   render: () => <OfficeIcons />,

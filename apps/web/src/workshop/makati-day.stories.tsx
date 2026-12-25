@@ -75,8 +75,14 @@ type Story = StoryObj<typeof meta>;
 
 export const In3D: Story = { name: 'In 3D' };
 export const In2D: Story = { name: 'In 2D', args: { view: '2d' } };
-export const PastelGradient: Story = { args: { view: 'gradient' } };
-export const FloodedStreets: Story = { args: { view: '2d', weather: 'flood' } };
+export const PastelGradient: Story = {
+  name: 'Pastel gradient',
+  args: { view: 'gradient' },
+};
+export const FloodedStreets: Story = {
+  name: 'Flooded streets',
+  args: { view: '2d', weather: 'flood' },
+};
 export const Fiesta: Story = { args: { view: '2d', event: 'fiesta' } };
 export const Concert: Story = {
   args: { view: '2d', event: 'concert', time: 'evening' },

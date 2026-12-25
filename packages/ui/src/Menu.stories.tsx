@@ -28,7 +28,7 @@ const meta = {
   },
 } satisfies Meta<typeof Menu>;
 export default meta;
-export const WindowActions: StoryObj<typeof meta> = {};
+export const WindowActions: StoryObj<typeof meta> = { name: 'Window actions' };
 
 function OptionsExample() {
   const [theme, setTheme] = useState('auto');

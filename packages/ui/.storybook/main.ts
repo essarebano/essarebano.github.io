@@ -22,14 +22,14 @@ export default {
     {
       order: [
         'Introduction',
-        'Foundations',
-        'Hammy',
         'Office',
         ['The room'],
+        'Hammy',
         'Makati',
         'Terminal',
         'Portfolio',
         'Desktop',
+        'Foundations',
         'Controls',
       ],
     },

@@ -132,8 +132,8 @@ export const LogoAndIcons: Story = {
         ))}
       </div>
       <p>
-        The logo and the icons share a 16-pixel grid. Show them at 32 or 64px so
-        each pixel stays whole.
+        The logo and the icons share a 16-pixel grid. Show the logo at 16, 32,
+        48 or 64px and the icons at 32 or 64px, so that each pixel stays whole.
       </p>
       <div className={row}>
         {iconNames.map((name) => (

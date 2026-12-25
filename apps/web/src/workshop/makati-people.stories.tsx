@@ -26,18 +26,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TahoVendor: Story = {};
+export const TahoVendor: Story = { name: 'Taho vendor' };
 export const OfficeWorker: Story = {
+  name: 'Office worker',
   args: { role: 'office', cover: 'umbrella' },
 };
 export const TrafficEnforcer: Story = {
+  name: 'Traffic enforcer',
   args: { role: 'enforcer', pose: 'halt' },
 };
-export const FiestaDancer: Story = { args: { role: 'dancer', pose: 'cheer' } };
+export const FiestaDancer: Story = {
+  name: 'Fiesta dancer',
+  args: { role: 'dancer', pose: 'cheer' },
+};
 export const Cyclist: Story = {
   args: { role: 'cyclist', pose: 'ride', heading: 'right' },
 };
 export const StrayDog: Story = {
+  name: 'Stray dog',
   parameters: { controls: { disable: true } },
   render: () => <CityDog coat={3} hour={10} />,
 };

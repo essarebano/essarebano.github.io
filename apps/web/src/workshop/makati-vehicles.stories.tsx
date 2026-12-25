@@ -26,7 +26,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Jeepney: Story = {};
-export const JeepneyAtNight: Story = { args: { hour: 21, braking: true } };
+export const JeepneyAtNight: Story = {
+  name: 'Jeepney at night',
+  args: { hour: 21, braking: true },
+};
 export const Bus: Story = { args: { vehicle: 'bus' } };
-export const DeliveryRider: Story = { args: { vehicle: 'delivery' } };
+export const DeliveryRider: Story = {
+  name: 'Delivery rider',
+  args: { vehicle: 'delivery' },
+};
 export const Digger: Story = { args: { vehicle: 'digger' } };
