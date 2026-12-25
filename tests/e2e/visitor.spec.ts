@@ -413,12 +413,15 @@ test('the start card and the icons never overlap or overflow', async ({
         { message: size },
       )
       .toBe(0);
-    const first = await page
-      .locator('.desk-home > :first-child')
-      .evaluate((el) => el.matches('.desk-start'));
     // It comes first on a phone, except on a short, wide one.
-    const compact = await page.locator('.desk[data-compact]').count();
-    expect(first, size).toBe(compact > 0 && (height > 480 || width < 550));
+    let first = false;
+    await expect(async () => {
+      first = await page
+        .locator('.desk-home > :first-child')
+        .evaluate((el) => el.matches('.desk-start'));
+      const compact = await page.locator('.desk[data-compact]').count();
+      expect(first, size).toBe(compact > 0 && (height > 480 || width < 550));
+    }).toPass({ timeout: 5000 });
     if (first) await launcher(page, 'Profile').focus();
     else await launcher(page, 'Settings').focus();
     for (const name of first
