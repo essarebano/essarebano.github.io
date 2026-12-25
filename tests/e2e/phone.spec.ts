@@ -603,6 +603,11 @@ for (const width of [320, 393])
     await page.setViewportSize({ width, height: 700 });
     for (const path of ['/404.html', '/terminal.html']) {
       await page.goto(path);
+      // The “Page not found” page uses a font of the device, which can be wide.
+      if (path === '/404.html')
+        await page.locator('body').evaluate((body) => {
+          body.style.letterSpacing = '0.12em';
+        });
       expect(
         await page.locator('html').evaluate((el) => el.scrollWidth),
         path,

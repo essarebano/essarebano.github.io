@@ -227,6 +227,7 @@ test('recruiters reach an answer however they type the question', () => {
       'experience please',
       'how much experience does essa have with react?',
       'how many years has essa used typescript',
+      'how many years do you have with React?',
       'where does he work?',
       'how long have you been a developer?',
     ],
@@ -294,6 +295,9 @@ test('broad phrases do not swallow other shells’ commands or remarks', () => {
     'which framework do you use here?',
     'which tools do you use to track me?',
     'how many years have you been alive?',
+    'have you made any of this yourself?',
+    'have you made a mistake?',
+    'have you made any friends?',
   ])
     assert.equal(intent(line), null, line);
 });

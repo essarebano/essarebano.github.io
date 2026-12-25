@@ -671,6 +671,14 @@ test('returning to Terminal in a small tile shows its prompt', async ({
   await page.getByRole('button', { name: 'Focus Settings' }).click();
   await page.getByRole('button', { name: 'Focus Terminal' }).click();
   await expect(input).toBeInViewport({ ratio: 1 });
+  // Pressing a button in the welcome does not move it from under the pointer.
+  await page.locator('.terminal').evaluate((pane) => (pane.scrollTop = 0));
+  await page.getByRole('button', { name: 'Focus Settings' }).click();
+  const box = (await page
+    .getByRole('button', { name: 'Show tech stack' })
+    .boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(terminal(page).log).toContainText('TypeScript');
 });
 
 test('the status bar shows a whole project path', async ({ page }) => {

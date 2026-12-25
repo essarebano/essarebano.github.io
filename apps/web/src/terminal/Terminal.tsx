@@ -270,6 +270,8 @@ export default function Terminal({
     opened.current = true;
     if (!back || !window.matchMedia('(pointer: fine)').matches) return;
     const terminal = terminalRef.current!;
+    // Do not move a button of the welcome from under the press on it.
+    if (terminal.matches(':active')) return;
     view.current.atEnd = true;
     terminal.scrollTop = terminal.scrollHeight;
   }, [active]);

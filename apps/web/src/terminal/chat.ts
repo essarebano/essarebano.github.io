@@ -136,7 +136,7 @@ const topicTests: [Topic, RegExp][] = [
   ],
   [
     'stack',
-    /\b(stack|built|made with|technolog(y|ies)|react|typescript|vite|tailwind|storybook|zustand|frameworks?|librar(y|ies)|architecture|how does (this|it) work|code)\b/,
+    /\b(stack|built|made with|technolog(y|ies)|react|typescript|vite|tailwind|storybook|zustand|frameworks?|librar(y|ies)|architecture|how does (this|it) work|code|(what|which) (tech|tools|(programming )?languages?) (do|does|did) (you|essa) use)\b/,
   ],
   ['files', /\b(files?|folders?|directory|directories|filesystem|storage)\b/],
   [

@@ -114,6 +114,8 @@ test('follow-ups go deeper, then end with somewhere to go', () => {
   assert.match(seen[3].text, /all I have/);
   assert.equal(new Set(seen.map((reply) => reply.text)).size, 4);
   assert.ok(seen.every((reply) => reply.next.length >= 1));
+  for (const line of ['what tools do you use here?', 'which tech do you use?'])
+    assert.match(chat(line, newContext(), now).text, /React and TypeScript/);
   // Any other answer in between ends the topic.
   for (const other of ['what time is it?', 'call me Sam', 'what is rain?']) {
     const context = newContext();

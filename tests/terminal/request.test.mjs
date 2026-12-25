@@ -246,6 +246,7 @@ test('questions about AI separate how the site was made from what it runs', () =
     'how much of this is AI?',
     'was this vibe coded?',
     'did you use ChatGPT?',
+    'Has Essa made any of this with AI?',
     'did Essa write this code himself?',
   ]) {
     assert.equal(intent(line), null, line);
