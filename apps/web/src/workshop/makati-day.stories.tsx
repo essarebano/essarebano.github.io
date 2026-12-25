@@ -73,8 +73,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const In3D: Story = {};
-export const In2D: Story = { args: { view: '2d' } };
+export const In3D: Story = { name: 'In 3D' };
+export const In2D: Story = { name: 'In 2D', args: { view: '2d' } };
 export const PastelGradient: Story = { args: { view: 'gradient' } };
 export const FloodedStreets: Story = { args: { view: '2d', weather: 'flood' } };
 export const Fiesta: Story = { args: { view: '2d', event: 'fiesta' } };
