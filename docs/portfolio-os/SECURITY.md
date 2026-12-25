@@ -12,7 +12,7 @@ Preserve restrictive CSP intent from existing site; verify actual policy against
 default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'
 ```
 
-The 404 page allows only its own stylesheet. Storybook has no policy, because it needs inline scripts. It shares an origin with the site, so its stories never load guest data. See [ADR 0009](../decisions/0009-components-and-pages.md). A meta tag cannot set every directive, such as `frame-ancestors`. That needs response headers, which GitHub Pages does not offer.
+The 404 page allows only its own stylesheet. Storybook has no policy, because it needs inline scripts. It shares an origin with the site, so its stories never load guest data. The catalog swaps `guest-files.ts` for files in memory and uses a made-up portfolio. See [ADR 0009](../decisions/0009-components-and-pages.md) and [ADR 0011](../decisions/0011-art-catalog.md). A meta tag cannot set every directive, such as `frame-ancestors`. That needs response headers, which GitHub Pages does not offer.
 
 ## Public access and bot traffic
 

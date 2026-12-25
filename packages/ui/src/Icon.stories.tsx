@@ -3,6 +3,14 @@ import { Icon, iconNames } from './Icon';
 const meta = {
   component: Icon,
   title: 'Desktop/Icon',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'A pictogram on the same 16-pixel grid as the logo. Show it at 32 or 64px, so that each pixel stays whole. It is decorative and has no name of its own, so always put it beside a label or inside a control that has one.',
+      },
+    },
+  },
   args: { name: 'terminal' },
   render: (args) => (
     <div className="size-16">
@@ -20,6 +28,7 @@ export default meta;
 export const Pictogram: StoryObj<typeof meta> = {};
 
 export const SizeComparison: StoryObj<typeof meta> = {
+  name: 'Size comparison',
   render: () => (
     <div className="flex flex-wrap gap-3">
       {['light', 'dark'].map((theme) => (

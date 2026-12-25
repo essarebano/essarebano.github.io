@@ -4,6 +4,14 @@ import { Shortcut } from './Shortcut';
 const meta = {
   component: Shortcut,
   title: 'Desktop/Shortcut',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Opens or switches to an app. Leave out action for the large launcher icon. Set action in the taskbar, where the mark below the icon shows whether the app is running or minimized. For any other action, use Button.',
+      },
+    },
+  },
   args: { label: 'Terminal', icon: 'terminal' },
   argTypes: {
     icon: {

@@ -117,7 +117,7 @@ pnpm start
 
 | I want to | Command |
 | --- | --- |
-| Work on shared controls | `pnpm storybook` |
+| Work on shared controls, or browse all 2D and 3D art | `pnpm storybook` |
 | Check formatting, lint, types and unit tests | `pnpm check` |
 | Test one part in the browser | `pnpm test tests/e2e/terminal.spec.ts` |
 | Run everything before review | `pnpm verify` |

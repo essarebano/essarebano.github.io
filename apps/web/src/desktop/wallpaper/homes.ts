@@ -581,7 +581,7 @@ export function drawHomes(now: Now) {
     }
   }
 
-  // Barefoot basketball, every afternoon until the light goes
+  // Barefoot basketball, from morning until well after dark
   if (rain < 0.3 && hour > 7 && hour < 21.5) {
     const players = hour > 15 ? 6 : 4;
     const shot = wrap(seconds, 5);

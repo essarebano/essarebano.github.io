@@ -1,0 +1,60 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './art.stories';
+
+<Meta of={Stories} />
+
+# Pixel art
+
+Much of the art on this site is built in 3D and finished as pixels. The look comes from games Essa has played. This page takes one model through every step, with Hammy as the volunteer.
+
+<Canvas of={Stories.Pixels} sourceState="none" />
+<Controls of={Stories.Pixels} />
+
+## Step by step
+
+**1. `blocks`: get the shape right.** Everything starts as simple solids in one gray. If a thing is hard to recognize here, color will not save it.
+
+<Canvas of={Stories.Blocks} sourceState="none" />
+
+**2. `color`: add flat color.** The light is even from all sides, so you only see the palette.
+
+<Canvas of={Stories.Color} sourceState="none" />
+
+**3. `light`: add light and shadow.** One sun, one sky and a cast shadow give the shape its weight. **time** changes the light from here on.
+
+<Canvas of={Stories.Light} sourceState="none" />
+
+**4. `pixels`: draw it small.** The picture is drawn at one pixel to a unit and then enlarged by a whole number. This is what visitors see.
+
+**5. `outline`: show what is selected.** A light line and a dark line around it mark the object under the pointer or the keyboard. Two lines stay visible on any background.
+
+<Canvas of={Stories.Outline} sourceState="none" />
+
+## Colors that follow the clock
+
+In Makati, the sky sets the light for the whole city. Move the hour through the day, then add rain to turn it gray.
+
+<Canvas of={Stories.CityColors} sourceState="none" />
+
+- `skyTop`, `skyMiddle`, `skyLow`: the sky from top to bottom.
+- `cloud`, `cloudShade`: the clouds and their shaded side.
+- `farCity`, `farGlass`: the skyline in the distance and its windows.
+- `sun`: the sun.
+- `light`: the daylight that falls on the streets.
+
+The office has four times of day instead. Each has three colors: `sky` from above, `ground` from below and `sun` from the window. The TV adds a glow of its own for every channel.
+
+<Canvas of={Stories.OfficeLight} sourceState="none" />
+
+## How it was made
+
+Essa made this project with AI tools. The code, artwork, characters, music, sounds and documentation were generated with AI under Essa’s guidance. That guidance was ideas and direction, plus rounds of review. The third-party software, fonts and map data listed in `NOTICE.md` were not made this way.
+
+## Use it
+
+- `apps/web/src/workshop/turntable.ts` shows a 3D model in these five steps.
+- `apps/web/src/office/solid/parts.js` has the shapes for the office. `apps/web/src/desktop/wallpaper/list.ts` has the shapes for the city.
+- `apps/web/src/office/solid/lighting.js` holds the office light in `schemes`, and `outline.js` draws the outline.
+- `apps/web/src/desktop/wallpaper/palette.ts` has `colorsAt`, which gives the colors for any hour and any amount of rain.
+
+Two rules keep the pixels clean. Make strips at least one unit wide in the 3D room. Enlarge by whole numbers, because a stretched picture gets pixels of uneven size.

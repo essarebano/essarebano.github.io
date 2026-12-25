@@ -1,0 +1,42 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './portfolio.stories';
+
+<Meta of={Stories} />
+
+# Pages and entries
+
+These are the plain pages, for anyone who wants the facts without the tour. They hold a profile, projects, experience and a CV on simple paper sheets. On the site they work without JavaScript.
+
+**The person on this page does not exist.** The name, jobs, skills and projects are samples, made up so that the catalog never says anything untrue about Essa. The real pages are on the site.
+
+<Canvas of={Stories.Profile} sourceState="none" />
+<Controls of={Stories.Profile} />
+
+## Every page
+
+- `/about/`: Profile, with the role, skills and experience at a glance.
+- `/experience/`: each job, with dates and highlights.
+- `/projects/`: a list of projects with a summary of each.
+- `/projects/portfolio-os/`: the project page for this site, with links to look under the hood.
+- `/projects/paper-lighthouse/`: a project page with notes and a demo link.
+- `/resume/`: the CV, or a line that says it is on its way.
+
+<Canvas of={Stories.Projects} sourceState="none" />
+<Canvas of={Stories.Project} sourceState="none" />
+
+## The small parts
+
+Dates, jobs, skills, lists and the CV link are drawn by the same parts in three places: the pages, the desktop windows and Terminal.
+
+<Canvas of={Stories.Entries} sourceState="none" />
+
+The CV link and the demo link are samples as well, and the CV link points to a file that is not there. The GitHub links are real.
+
+## Use it
+
+- `content/portfolio.md` is the one source of text for the site. The build checks it and stops at the first mistake.
+- `apps/web/src/portfolio/Article.tsx` arranges a page. It takes the content and a route.
+- `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Skills` and `CvLink`.
+- `apps/web/src/workshop/sample/portfolio.md` is the made-up person. Keep it clearly fictional.
+
+`docs/portfolio-os/CONTENT.md` explains how to add a job, a skill or a project.

@@ -1,0 +1,37 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './desktop-window.stories';
+
+<Meta of={Stories} />
+
+# Window
+
+Every app on the desktop lives in the same kind of window: paper, a dark border and a hard shadow. The classic Macintosh of System 6 and 7 inspired its frame. Try this one. You can drag it, resize it, minimize it and open it again.
+
+The window and its text are samples. Where you leave it is not saved.
+
+<Canvas of={Stories.Floating} sourceState="none" />
+<Controls of={Stories.Floating} />
+
+## What you can change
+
+- **title**: the name in the title bar. It is also part of the name of each button.
+- **text**: what the window holds.
+- **compact**: fills the space, as an app does on a phone.
+
+<Canvas of={Stories.OnAPhone} sourceState="none" />
+
+## How it moves
+
+- A window opens in about a fifth of a second.
+- It follows the pointer exactly while you drag it. A deeper shadow shows that you picked it up.
+- Escape during a drag puts it back.
+- Arrow keys move and resize it from its handles, so a mouse is never required.
+- With reduced motion, it changes place at once.
+
+## Use it
+
+- `apps/web/src/desktop/WindowFrame.tsx` draws the frame and its handles around any app.
+- `useWindowGesture.ts` handles dragging and resizing, and `useWindowMotion.ts` the animation.
+- `packages/runtime/src/windows.ts` keeps the order, size and state of the windows. It knows nothing about React or the site.
+
+To add an app, register it in `apps.ts` with its first size and its smallest size, then add its content in `main.tsx`. The frame does the rest. For the title bar alone, see <a href="./?path=/docs/desktop-windowtitle--docs" target="_top">WindowTitle</a>.

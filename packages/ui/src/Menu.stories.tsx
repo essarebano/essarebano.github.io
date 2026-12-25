@@ -3,6 +3,14 @@ import { useState } from 'react';
 import { Menu, MenuOptions } from './Menu';
 const meta = {
   title: 'Desktop/Menu',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'A button that opens a short list of links or actions. Tab moves through the list and Escape closes it. Add MenuOptions for one choice from a few. For a setting in a form, use FieldRow with a select.',
+      },
+    },
+  },
   component: Menu,
   args: {
     label: 'Window',
@@ -20,7 +28,7 @@ const meta = {
   },
 } satisfies Meta<typeof Menu>;
 export default meta;
-export const WindowActions: StoryObj<typeof meta> = {};
+export const WindowActions: StoryObj<typeof meta> = { name: 'Window actions' };
 
 function OptionsExample() {
   const [theme, setTheme] = useState('auto');

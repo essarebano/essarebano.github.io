@@ -68,6 +68,15 @@ File explorer opens in the bundled project files, with **Project files** and **M
 
 Each destination has one name everywhere: Profile and Projects, on icons, windows, menus, quick links, static pages and in Terminal. An empty desktop shows a **Start here** card beside or below the icons, with **View profile**, **See projects** and one line each about Terminal and Architecture. The card is part of the wallpaper. It is not a window, is never saved, and is inert while a window is open. On small screens the launcher footer keeps the quick links on one row and leaves out the taskbar, because the same icons are above it.
 
+## Art catalog
+
+Hammy, the office, Makati, the Terminal drawings, the apps and the portfolio pages have their own sections in Storybook. Their stories live in [`apps/web/src/workshop/`](../../apps/web/src/workshop/) and call the site’s own drawing code, so a change to a piece shows in both. Each `*.stories.tsx` has an `.mdx` page beside it with the explanation.
+
+- Add an office object to `pieces.js` and to the list of one `office-*.stories.tsx` page.
+- Types in `city.tsx` and `terminal-art.stories.tsx` ask for a name when the city gets a new vehicle, role, pose, stall or surprise, or Terminal gets a new mood. Other lists come from the site itself.
+- `tests/workshop/catalog.test.mjs` fails when an object, component, picture or page of text is missing, or when a story gives away what visitors should find in Terminal. The Storybook build stops when a story reaches saved data through any import.
+- 3D runs only while it is on screen. A turntable starts still, and reduced motion holds every drawing on one frame.
+
 ## Shared controls
 
 Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. It opens on an introduction. Foundations shows the colors, type, spacing, frames, motion, logo and icons. Switch the theme in the toolbar. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.

@@ -1,0 +1,35 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './makati-stalls.stories';
+
+<Meta of={Stories} />
+
+# Food stalls
+
+You can tell the time in this city by what is cooking. Coffee comes first, juice arrives with the heat and the barbecue smokes from late afternoon. Each stall has a striped awning, a vendor and a short line of customers that changes every so often.
+
+<Canvas of={Stories.Barbecue} sourceState="none" />
+<Controls of={Stories.Barbecue} />
+
+## Every stall
+
+- `coffee`: a machine, white cups and a little steam. It opens soon after five in the morning.
+- `juice`: four jars in bright colors. It opens around eight, and stays away when it rains.
+- `barbecue`: skewers over glowing coals, with plenty of smoke. It opens around four in the afternoon.
+- `streetFood`: a row of snacks on sticks. It opens around three.
+
+On this page every stall is open at any **hour**, so you can compare them. The hour only changes the light. After dark, a bulb under the awning takes over.
+
+<Canvas of={Stories.Coffee} sourceState="none" />
+<Canvas of={Stories.Juice} sourceState="none" />
+<Canvas of={Stories.StreetFood} sourceState="none" />
+
+## Arriving for work
+
+On the wallpaper, a stall never just appears. The vendor pushes the cart in, opens the awning and sets out the food. Customers come after that.
+
+## Use it
+
+- `apps/web/src/desktop/wallpaper/props.ts` has `drawStall` for the cart and the line, and `drawGoods` for the food.
+- `stallHours` in `wallpaper/life.ts` sets the opening hours.
+
+To add a stall, give it an awning and a front in `kitchens`, draw its food in `drawGoods` and add its hours to `stallHours`.

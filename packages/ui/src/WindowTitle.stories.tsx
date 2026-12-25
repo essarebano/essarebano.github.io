@@ -3,6 +3,14 @@ import { fn } from 'storybook/test';
 import { WindowTitle } from './WindowTitle';
 const meta = {
   title: 'Desktop/WindowTitle',
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'The title bar of a window, with its pixel-drawn controls. Leave out an action that is not available, and its button goes away. Phones use the menu bar instead. For the whole window, see Desktop/Window.',
+      },
+    },
+  },
   component: WindowTitle,
   args: {
     title: 'Terminal',

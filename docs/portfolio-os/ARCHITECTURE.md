@@ -46,6 +46,7 @@ packages/shell/src/      commands, suggestions and parser
 packages/filesystem/src/ shared virtual files
 packages/ui/src/         React controls, tokens and stories
 packages/ui/.storybook/  local and static catalog configuration
+apps/web/src/workshop/   stories and text for the art and the apps
 content/portfolio.md     public preview text
 scripts/                 release, hook and sprite tools
 tests/                   Node, Python and browser checks
@@ -85,7 +86,7 @@ The host composes the guest adapter and registry. The runtime supplies window st
 | Change the wallpaper | `desktop/Settings.tsx` → `desktop/main.tsx` → `Wallpaper` | The style and the other choices each have a record. |
 | Save guest text | `desktop/FileApps.tsx` → `adapters/guest-files.ts` → `@portfolio/filesystem` → IndexedDB | A successful durable transaction replaces the revisioned guest snapshot. Session-only writes are labeled. |
 | Read a file from Terminal | `terminal/Terminal.tsx` → the same filesystem instance in that page | Read-only. Desktop command history persists independently. |
-| Open component docs | `/storybook/` → manager → story iframe | Public examples use static inputs. Keep guest data out of the catalog. |
+| Open component docs | `/storybook/` → manager → story iframe | Public examples use static inputs, a made-up person and files in memory. Keep guest data out of the catalog. |
 
 The web paths above start at `apps/web/src/`. The [runtime contract](RUNTIME.md) distinguishes current commands from future process services. Terminal dispatches the [command catalog](../../packages/shell/src/commands.ts) directly. Only `echo` uses the [shell parser](SHELL.md#s01-parser) so far, for its quotes and variables.
 

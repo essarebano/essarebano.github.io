@@ -1,0 +1,69 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './hammy.stories';
+
+<Meta of={Stories} />
+
+# Hammy
+
+Hammy is a round, grumpy hamster and the tech manager of the office. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he even gets some work done.
+
+Why a hamster? Essa always liked rodents when younger, had hamsters as pets, and finds them cute whenever they show up in reels. Hammy himself is an original character, with his own look and temper.
+
+<Canvas of={Stories.InBothRooms} sourceState="none" />
+<Controls of={Stories.InBothRooms} />
+
+## His looks
+
+He has cheeks as wide as his hips, no neck and a very small face. One eye patch is brown and the other is black. A badge on a teal lanyard makes his job official.
+
+<Canvas of={Stories.FurColors} sourceState="none" />
+
+- `ink`: eyes, whiskers and fine lines.
+- `brown`, `milk`, `coal`: the three colors of his coat.
+- `pink`: ears, nose, paws and feet.
+- `white`: the card on his lanyard, his teeth and the shine in his eyes.
+- `mouth`, `tongue`: for when he complains.
+- `strap`: the lanyard.
+
+## Every mood
+
+<Canvas of={Stories.EveryMood} sourceState="none" />
+
+- `startled`: bolt upright, paws to his chest.
+- `braced`: holding on tight while the chair flies.
+- `asleep`: on his back, tummy up.
+- `stir`: a twitch and a kick, then back to sleep.
+- `dizzy`: swaying after a spin.
+- `cross`: puffs his cheeks, stamps, then turns his nose up.
+- `groom`: a quick wash to settle his nerves.
+- `sigh`: one deep breath, then everything sinks.
+- `watch`: glued to the TV with a seed.
+- `wow`: something happened on the TV.
+- `glare`: tapping one foot, waiting for an explanation.
+- `sniff`: up on his hind legs, testing the air.
+- `shove`: pushing the computer mouse with his whole weight.
+- `run`: laps around the rug.
+- `type`: both paws on the keys.
+
+<Canvas of={Stories.Running} sourceState="none" />
+<Canvas of={Stories.Asleep} sourceState="none" />
+
+## One hamster, two rooms
+
+There is only one Hammy. The 3D room draws his model directly. A script takes pictures of the same model for the 2D room and lays them out on a sheet, so he looks the same in both.
+
+<Canvas of={Stories.PlainBlocks} sourceState="none" />
+<Canvas of={Stories.Sheet} sourceState="none" />
+
+The sheet holds 168 drawings, each 80 pixels wide. He can face 24 ways when he is startled or braced and 12 ways when he runs. Other moods are drawn from one or two sides, so the 2D picture above does not always follow the 3D one when you turn it. **time** changes the light in 3D only.
+
+## Use it
+
+- `apps/web/src/office/hamster/model.js` defines his body and colors.
+- `hamster/mood.js` holds one pose for each mood, as a function of time.
+- `hamster/routine.js` decides what he is doing, and where. Both rooms read the same answer.
+- `solid/plush.js` shows the model in 3D.
+
+To change him or add a mood, edit the model or the pose, then run `pnpm sprites` to draw the sheet and his portrait again. A test fails if they are out of date.
+
+You may reuse the code around Hammy, but not Hammy. His design is reserved, as `NOTICE.md` explains.

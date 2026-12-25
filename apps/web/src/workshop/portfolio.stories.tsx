@@ -1,0 +1,79 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { portfolio } from '../portfolio/data';
+import { projectRoute } from '../portfolio/demo';
+import { DemoCommand } from '../portfolio/DemoCommand';
+import { Article, pageTitles } from '../portfolio/Article';
+import {
+  Bullets,
+  CvLink,
+  Heading,
+  Jobs,
+  Month,
+  Period,
+  Skills,
+} from '../portfolio/Entries';
+import './workshop.css';
+
+/** A page about a made-up person, in the styles of the real pages */
+function Page({ route }: { route: string }) {
+  return (
+    <div className="portfolio-page">
+      <link rel="stylesheet" href="/portfolio.css" precedence="default" />
+      <main>
+        <Article content={portfolio} route={route} />
+      </main>
+    </div>
+  );
+}
+const [, lighthouse] = portfolio.Projects;
+const [job] =
+  typeof portfolio.Experience === 'string' ? [] : portfolio.Experience;
+const meta = {
+  title: 'Portfolio/Pages and entries',
+  tags: ['!autodocs'],
+  component: Page,
+  args: { route: '/about/' },
+  argTypes: {
+    route: { control: 'select', options: Object.keys(pageTitles(portfolio)) },
+  },
+} satisfies Meta<typeof Page>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Profile: Story = {};
+export const Projects: Story = { args: { route: '/projects/' } };
+export const Project: Story = { args: { route: projectRoute(lighthouse) } };
+export const Entries: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="portfolio-page">
+      <link rel="stylesheet" href="/portfolio.css" precedence="default" />
+      <main>
+        <article className="portfolio">
+          <Heading level={2}>Heading</Heading>
+          <Bullets items={['A list of plain lines', 'With nothing hidden']} />
+          <p>
+            One month: <Month value="2024-05" />. A period:{' '}
+            {job && <Period job={job} />}
+          </p>
+          {typeof portfolio.Experience !== 'string' && (
+            <Jobs jobs={portfolio.Experience} level={3} />
+          )}
+          {typeof portfolio.Skills !== 'string' && (
+            <Skills groups={portfolio.Skills} level={3} />
+          )}
+          <p>
+            <CvLink
+              cv={{ file: 'sample.pdf', updated: '2024-05', bytes: 84_000 }}
+            />
+          </p>
+          <p>
+            <code>
+              <DemoCommand />
+            </code>
+          </p>
+        </article>
+      </main>
+    </div>
+  ),
+};

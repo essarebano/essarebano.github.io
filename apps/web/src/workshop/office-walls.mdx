@@ -1,0 +1,44 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-walls.stories';
+
+<Meta of={Stories} />
+
+# Walls and doors
+
+The walls have plenty to look at: a window that changes the time of day, notes pinned to cork, a tin robot and a door with a jacket behind it.
+
+<Canvas of={Stories.Window} sourceState="none" />
+<Controls of={Stories.Window} />
+
+## Every piece
+
+- `window`: palms and distant hills. In the office, a tap moves the light on to the next time of day.
+- `board`: a corkboard with two snapshots and two notes.
+- `calendar`: a tear-off page with the month, the date and the weekday.
+- `clock`: a round wall clock with moving hands.
+- `robot`: an invented tin robot on a shelf of books. In the office it leads to Projects.
+- `hanging`: a framed handwoven cloth with a made-up pattern.
+- `door`: opens and shuts with **on**. The jacket behind it sways on its hanger.
+- `bag`: a laptop bag that opens with **on**. In the office it leads to Profile.
+- `shell`: the room before anyone moved in, with its floor, walls, window and rug.
+
+**time** changes the light, and with it the view outside.
+
+<Canvas of={Stories.Corkboard} sourceState="none" />
+
+In the office the clock and the calendar follow the visitor’s own time. In this catalog they hold still at 10:09 on 15 December 2026.
+
+<Canvas of={Stories.WallClock} sourceState="none" />
+<Canvas of={Stories.Robot} sourceState="none" />
+<Canvas of={Stories.Door} sourceState="none" />
+<Canvas of={Stories.EmptyRoom} sourceState="none" />
+
+## A personal touch, drawn from scratch
+
+The woven hanging is one of the home details inspired by things Essa has owned. The cloth itself is new, because a real pattern would belong to the people who wove it.
+
+## Use it
+
+- `apps/web/src/office/solid/interior.js` builds the shell, the corkboard, the calendar, the clock and the robot in 3D. `room.js`, `decor.js` and `calendar.js` draw them in 2D.
+- The door, the bag and the hanging are in `solid/lounge.js`, with 2D drawings in `lounge.js` and `desk.js`.
+- `objects.js` gives every object that visitors can select one name. Its label, message and accessible name all start from it.

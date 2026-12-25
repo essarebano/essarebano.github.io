@@ -1,0 +1,56 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './terminal-lines.stories';
+
+<Meta of={Stories} />
+
+# Lines and themes
+
+Terminal is the part of the site you talk to. Type a command or a question, and it answers from written rules and public content. There is no AI service behind it. This page shows what a command and its answer look like.
+
+The person and the files here are made up. The real Terminal answers about Essa.
+
+<Canvas of={Stories.Projects} sourceState="none" />
+<Controls of={Stories.Projects} />
+
+## Every line
+
+- `help`: the list of commands, in groups.
+- `projects`: titles and summaries, with links.
+- `skills`: what the person works with.
+- `experience`: roles, companies and dates.
+- `resume`: the CV, or a line that says there is none yet.
+- `neofetch`: a short summary of the system.
+- `ls`: the files and folders in one place.
+- `cat`: the text of a file.
+- `answer`: a reply to a question in plain words.
+- `error`: what you see when something goes wrong.
+
+A command that Terminal knows turns green. A question keeps the normal color.
+
+<Canvas of={Stories.Help} sourceState="none" />
+<Canvas of={Stories.Listing} sourceState="none" />
+<Canvas of={Stories.Failed} sourceState="none" />
+
+## Five themes
+
+<Canvas of={Stories.EveryTheme} sourceState="none" />
+
+- `dracula`: violet night, and the default.
+- `nord`: cool arctic blue.
+- `gruvbox`: warm and worn in.
+- `phosphor`: an old green monitor.
+- `paper`: ink on a light page.
+
+A test keeps the text of every theme at a contrast of 4.5:1 or better. Dracula, Nord and Gruvbox are named after the community color schemes that inspired them.
+
+## A way to stop
+
+Movement that lasts needs a pause button. This is the one that the drawings share.
+
+<Canvas of={Stories.PauseControl} sourceState="none" />
+
+## Use it
+
+- `apps/web/src/terminal/Output.tsx` has `Prompt`, `Highlight` and `CommandOutput`, which prints the answer to each command.
+- `themes.ts` names the themes, and `terminal.css` holds their colors. A new theme needs both.
+- `PauseButton` is in `Motion.tsx`. Give it a `name`, so that a screen reader can say what it pauses.

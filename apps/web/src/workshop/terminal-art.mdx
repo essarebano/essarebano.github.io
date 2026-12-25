@@ -1,0 +1,73 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './terminal-art.stories';
+
+<Meta of={Stories} />
+
+# Drawings
+
+Terminal has no pictures, only letters, so its art is made of letters too. A globe turns beside the welcome, hands play rock paper scissors and a snail repeats what you tell it.
+
+<Canvas of={Stories.TurningGlobe} sourceState="none" />
+<Controls of={Stories.TurningGlobe} />
+
+## The globe
+
+The Earth turns west to east once every 24 seconds, with Essa’s name around the equator. The name appears twice, so part of it always faces you.
+
+- **hour** moves the sun. On the site it follows the visitor’s clock, and the night side lights up its cities.
+- **typed** stands for letters in the prompt. Each one switches on a few more cities.
+- **goodnight** turns the lights out, as `exit` does. Only the gold cursor stays on.
+- **theme** changes the colors: `dracula`, `nord`, `gruvbox`, `phosphor` or `paper`.
+
+<Canvas of={Stories.GoodNight} sourceState="none" />
+
+## Hammy, in letters
+
+The office hamster can be drawn this way as well, with the same patches and the same badge. One mood melts into the next. Terminal is kind to people who look around.
+
+<Canvas of={Stories.HammyInText} sourceState="none" />
+<Controls of={Stories.HammyInText} />
+
+- `grumpy`: ears back, cheeks out and one foot tapping.
+- `energetic`: little leaps on the spot, with running paws.
+- `sleepy`: a long yawn and a stretch, then he nods off.
+- `cozy`: a slow wash, cheeks first and then behind the ears.
+- `curious`: up on his hind legs, sniffing the air.
+- `delighted`: a seed in his cheek and a few happy hops.
+
+**typed** makes him look down.
+
+## Rock paper scissors
+
+Two hands shake three times, then throw. The winner moves in and the loser drops back. Pick `rock`, `paper` or `scissors` for **yours** and **mine**.
+
+<Canvas of={Stories.HandGame} sourceState="none" />
+<Controls of={Stories.HandGame} />
+
+## The text gallery
+
+These are small drawings for the `art` command. Each is at most 34 columns wide, so it fits on a phone.
+
+<Canvas of={Stories.TextGallery} sourceState="none" />
+
+- `computer`: an old one, with the prompt on its screen.
+- `coffee`: one more commit.
+- `snail`: in no hurry.
+- `rocket`: on its way up.
+- `palm`: a tree on a very small island.
+- `train`: a steam engine at full speed.
+
+The snail also repeats what you tell it, with the `say` command. Change **text** to try it.
+
+<Canvas of={Stories.SnailSays} sourceState="none" />
+<Controls of={Stories.SnailSays} />
+
+## Use it
+
+All of these are in `apps/web/src/terminal/`.
+
+- `globe.ts`, `hamster-art.ts` and `hands-art.ts` work out one frame at a time. They return rows of text, and each run has a role such as `land` or `name`. The theme gives every role its color.
+- `Scene.tsx`, `Hamster.tsx` and `Hands.tsx` show those frames.
+- `art.ts` holds the gallery and `say`. To add a drawing, add its lines to `gallery` and keep them within 34 columns.
+
+Screen readers skip the drawings and read the words around them. The globe and Hammy have a pause button. The hands stop by themselves within five seconds. The coastlines come from Natural Earth, which is in the public domain.

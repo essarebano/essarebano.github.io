@@ -1,0 +1,64 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './makati-places.stories';
+
+<Meta of={Stories} />
+
+# Places
+
+The wallpaper shows the city from one high window. Here you can walk around it, one place at a time. Office towers, food stalls, a gated village and a settlement all share the same few blocks.
+
+<Canvas of={Stories.Station} sourceState="none" />
+<Controls of={Stories.Station} />
+
+## Every place
+
+- `park`: a lawn with trees, trails and picnics, modeled on Ayala Triangle Gardens.
+- `plaza`: café tables under umbrellas.
+- `crossing`: the crossing on Ayala Avenue, with its traffic lights and enforcers.
+- `offices`: a row of towers with billboards between them.
+- `market`: tents along a side street.
+- `tower`: an unfinished tower with builders and a crane.
+- `mall`: at the end of the walkway, with a garden on the roof.
+- `station`: the raised train station over EDSA, with stairs for each platform.
+- `underpass`: where EDSA dips below the avenue, and where water collects.
+- `terminal`: the bus stop on EDSA.
+- `village`: large houses with pools, behind a wall and a guarded gate.
+- `settlement`: homes that families built themselves, with a basketball court and a corner store.
+- `city`: the whole miniature on one plate.
+
+**hour** changes the light and who is around. **weather** can be `clear`, `rain` or `flood`.
+
+<Canvas of={Stories.Park} sourceState="none" />
+<Canvas of={Stories.NightMarket} sourceState="none" />
+
+## Two sides of the avenue
+
+Essa sees a clear separation between rich and poor in Makati. In this miniature, the gated village and the settlement stand across the avenue from each other, and daily life goes on in both. On a dry day somebody swims laps on one side, and on the other there is barefoot basketball from morning until well after dark.
+
+## Low ground
+
+The underpass is the lowest place in the city, so it floods first and drains last.
+
+<Canvas of={Stories.FloodedUnderpass} sourceState="none" />
+<Canvas of={Stories.WholeMiniature} sourceState="none" />
+
+## Small surprises
+
+Some things only happen by chance. A visitor who looks up at the right moment might catch one.
+
+<Canvas of={Stories.Surprises} sourceState="none" />
+<Controls of={Stories.Surprises} />
+
+- `dog`: a guard chases a stray dog, and the dog gets away.
+- `balloon`: a child loses a balloon.
+- `selfie`: friends squeeze together for a photo.
+- `breakdown`: a jeepney stops in the road, smoking.
+
+## Use it
+
+- `apps/web/src/desktop/wallpaper/makati.ts` has `buildCity`, which builds the land and everything on it.
+- `wallpaper/homes.ts` builds the village and the settlement.
+- `wallpaper/events.ts` plays the small surprises.
+- `views` in `apps/web/src/workshop/city.tsx` says where this page points its camera. Add an entry there to show another corner.
+
+One unit is about 17 cm. X runs along Ayala Avenue, Y points up and Z comes toward the viewer.

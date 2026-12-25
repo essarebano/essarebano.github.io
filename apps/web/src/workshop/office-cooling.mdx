@@ -1,0 +1,37 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-cooling.stories';
+
+<Meta of={Stories} />
+
+# Fan and aircon
+
+An air conditioner, or aircon, and an electric fan share one outlet, with a timer that lets them take turns. It is one of the home details inspired by things Essa has owned.
+
+<Canvas of={Stories.ElectricFan} sourceState="none" />
+<Controls of={Stories.ElectricFan} />
+
+## Every piece
+
+- `fan`: turns its head from side to side. The blades take a moment to speed up and to stop.
+- `aircon`: a box set into the wall. The slats at the front swing while it runs.
+- `switcher`: the timer above the outlet. Its dial moves as the turn runs out.
+
+**on** starts and stops each of them. With reduced motion they stay still, but the switches keep working in the office.
+
+<Canvas of={Stories.Aircon} sourceState="none" />
+<Canvas of={Stories.Timer} sourceState="none" />
+
+## How they take turns
+
+- Start the aircon and the timer starts with it. After 20 seconds the fan takes over, then the aircon again, until you stop them.
+- Start the fan and it runs alone. If the timer is already going, the fan takes its turn at once.
+- Only one of them ever has power.
+
+The timer on this page stops at the end of one turn. To watch the handover, start the aircon in the office.
+
+## Use it
+
+- `apps/web/src/office/cooling.js` holds the rules. `press` says what a tap does, `handOver` changes turns and `shiftOver` is the length of a turn in milliseconds.
+- `fan` and `aircon` in `solid/lounge.js` build the 3D pieces, and `fan`, `aircon` and `switcher` in `lounge.js` draw the 2D ones.
+
+Both views ask `cooling.js` for the angle of the blades, the louvers and the dial, so they always agree.

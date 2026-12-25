@@ -312,7 +312,7 @@ export function lounge(root, state) {
 }
 
 /** A tall leafy plant in a woven planter at the window end of the couch. */
-function plant(root) {
+export function plant(root) {
   const pot = group(
     root,
     'plant',
@@ -345,7 +345,7 @@ function plant(root) {
 }
 
 /** A small cane drum with a hardwood top and a book on it. */
-function table(root) {
+export function table(root) {
   const { x, y, z } = places.table;
   const g = group(root, '', floor.w - x, 0, floor.d - z);
   shadow(g, 0, 0.3, 0, 42, 42, 0.5);
