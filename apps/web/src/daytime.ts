@@ -5,7 +5,9 @@ const periods = [
   [17, 'sunset'],
   [20, 'night'],
 ] as const;
-type Period = (typeof periods)[number][1];
+export type Period = (typeof periods)[number][1];
+export const isPeriod = (value: unknown): value is Period =>
+  periods.some(([, name]) => name === value);
 
 export function timeOfDay(now: Date): Period {
   const hour = now.getHours();

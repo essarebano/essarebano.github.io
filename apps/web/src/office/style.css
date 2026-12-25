@@ -37,6 +37,13 @@
 * {
   box-sizing: border-box;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 body {
   margin: 0;
   overflow: hidden;
@@ -221,11 +228,21 @@ body:is([data-time='morning'], [data-time='day']) #scene::before {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+#room {
+  --side: clamp(22px, 3vw, 54px);
+  --above: clamp(22px, 4vh, 46px);
+  --below: clamp(24px, 4vh, 50px);
+  /* Clear of notches, rounded corners and the home bar */
+  --left: max(var(--side), env(safe-area-inset-left));
+  --right: max(var(--side), env(safe-area-inset-right));
+  --top-edge: max(var(--above), env(safe-area-inset-top));
+  --bottom-edge: max(var(--below), env(safe-area-inset-bottom));
+}
 header,
 footer {
   position: absolute;
-  left: clamp(22px, 3vw, 54px);
-  right: clamp(22px, 3vw, 54px);
+  left: var(--left);
+  right: var(--right);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -233,7 +250,7 @@ footer {
   transition: opacity 0.2s;
 }
 header {
-  top: clamp(22px, 4vh, 46px);
+  top: var(--top-edge);
   /* Larger browser text moves the buttons below the name. */
   flex-wrap: wrap;
   gap: 12px 0;
@@ -242,16 +259,36 @@ header .controls {
   margin-left: auto;
 }
 footer {
-  bottom: clamp(24px, 4vh, 50px);
+  bottom: var(--bottom-edge);
   column-gap: 12px;
 }
-header button,
+header :is(button, a),
 footer button {
   pointer-events: auto;
 }
-.zoom header,
-.zoom footer {
+.zoom :is(header, footer, #guide) {
   opacity: 0;
+}
+/* Straight to the work. In the header for its place in the tab order. */
+#ways {
+  position: fixed;
+  right: var(--right);
+  bottom: var(--bottom-edge);
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+#ways a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  padding: 0 16px;
+  color: inherit;
+  text-decoration: none;
+}
+#ways a:hover {
+  filter: brightness(1.16);
 }
 .brand,
 .controls,
@@ -268,6 +305,70 @@ footer button {
 }
 .brand svg {
   width: 48px;
+}
+.brand > span {
+  display: grid;
+}
+.brand small {
+  font: var(--lettering-s);
+}
+/* Tips for a first visit. They cover nothing and wait to be read. */
+/* It belongs to the header, which it follows on a narrow screen. */
+#guide {
+  position: fixed;
+  /* Above the glints that point at objects, below every note */
+  z-index: 1;
+  pointer-events: auto;
+  left: var(--left);
+  bottom: calc(var(--bottom-edge) + 72px);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  width: min(330px, 100vw - 24px);
+  padding: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  transition: opacity 0.2s;
+  animation: tip 0.3s 1.2s ease-out backwards;
+}
+@keyframes tip {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+#guide img {
+  border: var(--border);
+  background: var(--brand);
+}
+/* A game or an open cabinet comes first. */
+#room:has(> :is(#race, #collection):not([hidden])) #guide {
+  visibility: hidden;
+}
+/* The tip says the same and more. */
+header:has(#guide:not([hidden])) ~ footer .hint {
+  visibility: hidden;
+}
+#guide p {
+  margin: 0;
+  text-wrap: pretty;
+  min-height: 2.8em;
+  font: var(--type-s) / 1.4 var(--font-text);
+}
+#guide small {
+  font: var(--lettering-s);
+}
+#guide button {
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px 0 0;
+}
+#guide button:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: -4px;
 }
 .controls {
   gap: 14px;
@@ -617,20 +718,19 @@ body:is([data-time='morning'], [data-time='day'])
   font: var(--type-m) / 1.4 var(--font-text);
 }
 @media (max-width: 760px), (max-height: 560px) {
-  header,
-  footer {
-    left: 17px;
-    right: 17px;
-  }
-  header {
-    top: 19px;
-  }
-  footer {
-    bottom: 22px;
+  #room {
+    --side: 17px;
+    --above: 19px;
+    --below: 22px;
   }
   .brand {
-    font: var(--lettering-s);
     gap: 6px;
+  }
+  #ways {
+    gap: 10px;
+  }
+  #ways a {
+    padding: 0 12px;
   }
   .brand svg {
     width: 32px;
@@ -668,31 +768,77 @@ body:is([data-time='morning'], [data-time='day'])
     height: 44px;
   }
 }
-@media (max-width: 600px) {
+/* Three ways in take the whole last row, with looking around above them. */
+@media (max-width: 760px), ((max-width: 930px) and (min-height: 481px)) {
+  footer {
+    bottom: calc(var(--bottom-edge) + 62px);
+  }
   #look {
-    position: absolute;
-    bottom: calc(100% + 16px);
-    left: 50%;
     margin: 0;
-    translate: -50%;
+  }
+  #ways {
+    left: var(--left);
+  }
+  #ways > * {
+    flex: 1 1 auto;
   }
   .hint small {
     display: none;
   }
+  header:has(#lighting:not([hidden])) #guide {
+    visibility: hidden;
+  }
+  /* The room stands in the middle, so the space above it is free. */
+  #guide {
+    position: absolute;
+    inset: calc(100% + 12px) 0 auto;
+    margin: auto;
+  }
 }
-@media (max-width: 410px) {
-  #time i {
+/* A short screen keeps them in the corner, clear of the room. */
+@media (max-width: 760px) and (max-height: 480px) {
+  #guide {
+    position: fixed;
+    inset: auto auto calc(var(--bottom-edge) + 62px) var(--left);
+    width: 230px;
+    margin: 0;
+  }
+}
+@media (max-width: 480px) {
+  .brand > i {
     display: none;
   }
 }
-/* Room for the widest time, also before the lettering arrives. */
-@media (max-width: 380px) {
-  header {
-    left: 12px;
-    right: 12px;
+@media (max-width: 400px) {
+  #room {
+    --side: 12px;
   }
   .controls {
     gap: 5px;
+  }
+  #ways {
+    gap: 8px;
+  }
+  #ways a {
+    padding: 0 8px;
+  }
+  .primary {
+    padding-inline: 10px;
+  }
+  #enter i {
+    display: none;
+  }
+}
+/* A phone on its side has no room for both the hint and three ways in. */
+@media (max-height: 480px) and (min-width: 761px) {
+  .hint small {
+    display: none;
+  }
+}
+/* The name comes first. The clocks in the room and on the phone show the time. */
+@media (max-width: 430px) {
+  #time span {
+    display: none;
   }
 }
 @media (max-width: 370px) {
@@ -726,6 +872,9 @@ body:is([data-time='morning'], [data-time='day'])
 #fallback h1 {
   margin: 0 12px 12px;
   font: var(--lettering-l);
+}
+#fallback p {
+  margin: 0 12px 12px;
 }
 #fallback a {
   color: inherit;
@@ -801,10 +950,11 @@ body:is([data-time='morning'], [data-time='day'])
 }
 /* The desktop's own landscape and panel colors, lit for the room's time. */
 #login {
-  --landscape: url('../desktop/coast.svg?no-inline');
+  --landscape: url('../desktop/still/day.png?no-inline');
   text-align: center;
   color: var(--ink);
-  background: var(--wallpaper) var(--landscape) center / 100% 100% no-repeat;
+  background: var(--wallpaper) var(--landscape) 73% center / cover no-repeat;
+  image-rendering: pixelated;
   display: flex;
   align-items: center;
   padding: clamp(22px, 11dvh, 140px) 12px 24px;
@@ -821,14 +971,14 @@ body:is([data-time='morning'], [data-time='day'])
   margin: clamp(18px, 13dvh - 68px, 112px) 0 0 12px;
 }
 body[data-time='morning'] #login {
-  --landscape: url('../desktop/coast.svg?no-inline#morning');
+  --landscape: url('../desktop/still/morning.png?no-inline');
 }
 body[data-time='sunset'] #login {
-  --landscape: url('../desktop/coast.svg?no-inline#sunset');
+  --landscape: url('../desktop/still/sunset.png?no-inline');
   background-color: #7d4177;
 }
 body[data-time='night'] #login {
-  --landscape: url('../desktop/coast.svg?no-inline#night');
+  --landscape: url('../desktop/still/night.png?no-inline');
   background-color: #223862;
 }
 #login :focus-visible {
@@ -839,8 +989,13 @@ body[data-time='night'] #login {
 #date {
   font: var(--lettering-m);
 }
+/* On paper, so that no building shows through the date and the time. */
 .lock-time {
-  padding-bottom: 12px;
+  margin-bottom: 12px;
+  padding: 6px 20px 10px;
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow);
 }
 /* Eight screen pixels to one of the letters, then six and four. */
 #login time {
@@ -893,10 +1048,13 @@ body[data-time='night'] #login {
     font-size: 4rem;
   }
 }
-@media (max-width: 359px) {
-  .brand i {
+@media (max-width: 350px) {
+  /* The name and the other controls need the room. */
+  #fullscreen {
     display: none;
   }
+}
+@media (max-width: 370px) {
   .hint {
     max-width: 110px;
   }
@@ -904,6 +1062,10 @@ body[data-time='night'] #login {
 @media (max-height: 32.5em) {
   #login {
     padding: 16px 10px 12px;
+  }
+  .lock-time {
+    margin-bottom: 8px;
+    padding: 2px 14px 4px;
   }
   #date {
     font: var(--lettering-s);
@@ -964,6 +1126,21 @@ body.reduce-motion #sky::after {
   }
 }
 
+/* Large text on a phone. Start computer gets a row of its own. */
+@media (max-width: 16em) {
+  #ways {
+    flex-wrap: wrap;
+  }
+  #ways a {
+    flex-basis: 30%;
+  }
+  #ways button {
+    flex-basis: 100%;
+  }
+  footer {
+    bottom: calc(var(--bottom-edge) + 130px);
+  }
+}
 @media (max-width: 13em) {
   footer {
     flex-wrap: wrap;
@@ -995,5 +1172,30 @@ body.reduce-motion #sky::after {
   .panel,
   .primary {
     forced-color-adjust: none;
+  }
+}
+
+/* An unscaled 4K screen or a TV across the room. Twice the size keeps every
+   pixel of the lettering whole. */
+@media (min-width: 3000px) and (min-height: 1600px) {
+  #room {
+    --side: 40px;
+    --above: 24px;
+    --below: 24px;
+  }
+  header,
+  footer,
+  #guide,
+  #detail,
+  #race,
+  #collection,
+  #login > * {
+    zoom: 2;
+  }
+  /* These already grow with the header around them. */
+  #tooltip,
+  #toast:not(:empty) {
+    font: var(--lettering-m);
+    max-width: 600px;
   }
 }

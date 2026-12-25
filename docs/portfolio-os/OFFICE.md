@@ -2,15 +2,25 @@
 
 The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps/web/src/office/), with the 3D scene in `solid/`. The browser checks are in [office.spec.ts](../../tests/e2e/office.spec.ts), [objects.spec.ts](../../tests/e2e/objects.spec.ts), [lounge.spec.ts](../../tests/e2e/lounge.spec.ts) and [clock.spec.ts](../../tests/e2e/clock.spec.ts).
 
+## Name, role and ways to the work
+
+The header says “Essa” and “Software Engineer”, the wording that the owner chose on 25 December 2026. **Profile**, **Projects** and **Start computer** are together, in the header on a large screen and along the bottom on a small one. They come before the objects in the tab order. The professional pages, page titles and search data keep the full name from [portfolio.md](../../content/portfolio.md).
+
+## Tips for a first visit
+
+Hammy gives three tips, one at a time: touch something, look around, start the computer. They sit in a corner, take no focus and block nothing. Doing the thing completes its tip, in any order, and closing them once ends them all. Starting the computer ends them too. **Room settings → Show tips** brings them back. Someone who has already continued as a guest never sees them unasked. The device remembers this in `portfolio.office.guided.v1`. The words follow the input and **Reduce motion**. `guide.js` holds them.
+
 ## Starting the computer
 
 Double-click or double-tap the main monitor to zoom in, or select **Start computer**. A double-click also starts a sleeping computer, while a single click only wakes its screen. With the keyboard, focus the monitor and press Enter. The steaming sweet potato marks startup. The zoom takes 0.9 seconds and startup 0.4. Skip startup and reduced motion take you straight to login. Choose **Continue as guest** to open the desktop.
 
-Login is a visual transition. It needs no account and collects no credentials. It shows the desktop’s landscape in the light of the room, including a previewed time of day, and a window with the logo and the main button.
+Login is a visual transition. It needs no account and collects no credentials. It shows the desktop’s view of Makati in the light of the room, including a previewed time of day, and a window with the logo and the main button.
 
 After the first visit, starting the computer opens the desktop at once. The device remembers this in `portfolio.office.guest.v1`. Clearing site data, or a browser that blocks storage, brings back the first trip.
 
-The first start also fetches the desktop’s scripts, styles and landscape, so the desktop opens from the browser’s cache. The build lists those files in an inert `<template id="desktop-files">` on the homepage. Visitors who never start the computer do not download them.
+The first start also fetches the desktop’s scripts and styles, so the desktop opens from the browser’s cache. The build lists those files in an inert `<template id="desktop-files">` on the homepage. Visitors who never start the computer do not download them.
+
+The desktop opens at the hour that the room showed, on the same [still picture](WALLPAPER.md#still-pictures), and the office dissolves into it in browsers that support that. `dissolve.ts` turns the effect on for this one step only, because browsers report an error when the next page takes no part. The room leaves its hour in `portfolio.arrival.v1` in session storage, and the desktop reads it once.
 
 Login adds one history entry and keeps the address at `/`. **Back to office**, Escape and the browser’s Back all return through it, and a second Back leaves the site. The desktop then takes login’s place, so Back from the desktop shows the office.
 
@@ -46,6 +56,8 @@ Keyboard focus on an object out of sight brings its side of the room round and, 
 Both rooms are drawn small, at one pixel to a unit, and then enlarged. When the screen is close to a whole number of pixels for each art pixel, the room is framed to match it exactly. Otherwise 3D blends only the edges between art pixels, and 2D enlarges by a whole number and lets the browser reduce the result. Do not stretch the small image straight to the page, because its pixels come out in uneven sizes. A browser check covers this.
 
 Keep strips and lines in the 3D room at least one unit wide. Thinner ones drop out between pixels.
+
+On a device that draws most frames late, outside views, screens and Hammy move at half or a third of their usual pace. Drags and taps do not. See [Devices](DEVICES.md).
 
 `layout.js` holds the size of the room and where the far side’s furniture stands. Both views, Hammy and the tests read it.
 

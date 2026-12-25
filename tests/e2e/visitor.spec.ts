@@ -354,8 +354,12 @@ test('the empty desktop opens the profile or the projects in one click', async (
   await expect(page.getByText('No open windows')).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 
-  await launcher(page, 'Settings').focus();
-  await page.keyboard.press('Tab');
+  // The card stands before the apps on a tablet held upright, after them on
+  // a wider screen.
+  const before = test.info().project.name === 'touch';
+  await launcher(page, before ? 'Profile' : 'Settings').focus();
+  await page.keyboard.press(before ? 'Shift+Tab' : 'Tab');
+  if (before) await page.keyboard.press('Shift+Tab');
   await expect(button(page, 'View profile')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'See projects')).toBeFocused();
@@ -394,8 +398,14 @@ test('the start card and the icons never overlap or overflow', async ({
               .getBoundingClientRect();
             const covered = [...home.querySelectorAll('nav button')].filter(
               (icon) => {
-                const { right, bottom } = icon.getBoundingClientRect();
-                return right > card.left && bottom > card.top;
+                const { left, top, right, bottom } =
+                  icon.getBoundingClientRect();
+                return (
+                  right > card.left &&
+                  bottom > card.top &&
+                  left < card.right &&
+                  top < card.bottom
+                );
               },
             );
             return covered.length + home.scrollWidth - home.clientWidth;
@@ -403,9 +413,18 @@ test('the start card and the icons never overlap or overflow', async ({
         { message: size },
       )
       .toBe(0);
-    await launcher(page, 'Settings').focus();
-    for (const name of ['View profile', 'See projects']) {
-      await page.keyboard.press('Tab');
+    const first = await page
+      .locator('.desk-home > :first-child')
+      .evaluate((el) => el.matches('.desk-start'));
+    // It comes first on a phone, except on a short, wide one.
+    const compact = await page.locator('.desk[data-compact]').count();
+    expect(first, size).toBe(compact > 0 && (height > 480 || width < 550));
+    if (first) await launcher(page, 'Profile').focus();
+    else await launcher(page, 'Settings').focus();
+    for (const name of first
+      ? ['See projects', 'View profile']
+      : ['View profile', 'See projects']) {
+      await page.keyboard.press(first ? 'Shift+Tab' : 'Tab');
       await expect(button(page, name)).toBeFocused();
       await expect(button(page, name)).toBeInViewport({ ratio: 0.95 });
     }

@@ -608,6 +608,29 @@
   /* A press belongs to the desktop, which keeps focus on a double-click. */
   pointer-events: none;
 }
+/* The office shows the same pictures behind login, so the city is already there
+   while the live one loads. */
+.desk-scene[data-still] {
+  background: 50% / cover;
+}
+.desk-scene[data-still='morning'] {
+  background-image: url('./still/morning.png?no-inline');
+}
+.desk-scene[data-still='day'] {
+  background-image: url('./still/day.png?no-inline');
+}
+.desk-scene[data-still='sunset'] {
+  background-image: url('./still/sunset.png?no-inline');
+}
+.desk-scene[data-still='night'] {
+  background-image: url('./still/night.png?no-inline');
+}
+/* See dissolve.ts. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
 .desk-home {
   position: absolute;
   inset: 0;
@@ -641,6 +664,35 @@
 .desk-start p {
   margin: 0.2rem 0 0;
 }
+/* On the wallpaper, below every window. */
+.desk-tip {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  width: 17rem;
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  font-size: var(--type-s);
+  line-height: 1.4;
+}
+.desk-tip p {
+  margin: 0;
+}
+.desk-tip button {
+  width: 44px;
+  height: 44px;
+  margin-top: -0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--lettering-m);
+  cursor: pointer;
+}
 .desk-launcher {
   flex: none;
   display: grid;
@@ -668,6 +720,9 @@
   .desk-wallpaper {
     object-position: 73% center;
   }
+  .desk-scene {
+    background-position-x: 73%;
+  }
 }
 .desk[data-compact] .desk-home {
   flex-direction: column;
@@ -686,6 +741,10 @@
   align-self: center;
   width: min(24rem, 100% - 1.5rem);
   margin: 0 auto 1rem;
+}
+/* The way to the work comes first, above the apps, where there is height. */
+.desk[data-compact] .desk-start:first-child {
+  margin: 0.75rem auto 0;
 }
 @media (max-width: 360px) {
   .desk-status {
@@ -776,5 +835,12 @@
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+/* An unscaled 4K screen or a TV. main.tsx doubles the windows to match. */
+@media (min-width: 3000px) and (min-height: 1600px) {
+  html {
+    font-size: 200%;
   }
 }

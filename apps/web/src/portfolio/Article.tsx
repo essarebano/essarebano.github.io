@@ -44,6 +44,23 @@ function NewTab({
   );
 }
 
+/** The picture of a project. Its text says the rest. */
+function Picture({ project: { image } }: { project: Project }) {
+  return (
+    image && (
+      <img
+        className="picture"
+        src={'/' + image.file}
+        alt={image.alt}
+        width="960"
+        height="540"
+        loading="lazy"
+        decoding="async"
+      />
+    )
+  );
+}
+
 function Notes({ blocks, level }: { blocks: Block[]; level: number }) {
   return blocks.map((block, i) =>
     block.kind === 'list' ? (
@@ -165,6 +182,7 @@ function ProjectDetails({
   return (
     <>
       <Summary project={project} onArchitecture={onArchitecture} />
+      <Picture project={project} />
       {thisSite && (
         <UnderTheHood
           source={project.source}
@@ -227,31 +245,73 @@ function Profile({
   content,
   level,
   embedded,
+  onProjects,
 }: {
   content: Content;
   level: number;
   embedded: boolean;
+  onProjects?: () => void;
 }) {
+  // Sections that are still one sentence share a short list at the end, so
+  // that the page leads with what is there.
+  const soon = (['Skills', 'Experience', 'CV'] as const).filter(
+    (key) => typeof content[key] === 'string',
+  );
   return (
     <>
       <p className="role">{content.Role}</p>
-      <NewTab href="https://github.com/essarebano">
-        github.com/essarebano
-      </NewTab>
+      <ul className="evidence" role="list">
+        {typeof content.CV !== 'string' && (
+          <li>
+            <CvLink cv={content.CV} className="action action-main" />
+          </li>
+        )}
+        <li>
+          <NewTab href="https://github.com/essarebano" className="action">
+            github.com/essarebano
+          </NewTab>
+        </li>
+      </ul>
       <Heading level={level} className="section-title">
-        Skills
+        Work
       </Heading>
-      {typeof content.Skills === 'string' ? (
-        <p>{content.Skills}</p>
-      ) : (
-        <Skills groups={content.Skills} level={level + 1} />
+      <ul className="cards" role="list">
+        {content.Projects.map((project) => (
+          <li key={project.slug}>
+            <Picture project={project} />
+            <div>
+              <Heading level={level + 1} className="project-title">
+                {onProjects ? (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={onProjects}
+                  >
+                    {project.title}
+                  </button>
+                ) : (
+                  <a href={projectRoute(project)}>{project.title}</a>
+                )}
+              </Heading>
+              <p>{project.summary}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {typeof content.Skills !== 'string' && (
+        <>
+          <Heading level={level} className="section-title">
+            Skills
+          </Heading>
+          <Skills groups={content.Skills} level={level + 1} />
+        </>
       )}
-      <Heading level={level} className="section-title">
-        Experience
-      </Heading>
-      {typeof content.Experience === 'string' ? (
-        <p>{content.Experience}</p>
-      ) : embedded ? (
+      {typeof content.Experience !== 'string' && (
+        <Heading level={level} className="section-title">
+          Experience
+        </Heading>
+      )}
+      {typeof content.Experience === 'string' ? undefined : embedded ? (
         <Jobs jobs={content.Experience} level={level + 1} />
       ) : (
         <>
@@ -267,16 +327,18 @@ function Profile({
           </a>
         </>
       )}
-      <Heading level={level} className="section-title">
-        CV
-      </Heading>
-      <p>
-        {typeof content.CV === 'string' ? (
-          content.CV
-        ) : (
-          <CvLink cv={content.CV} />
-        )}
-      </p>
+      {soon.length > 0 && (
+        <>
+          <Heading level={level} className="section-title">
+            Coming next
+          </Heading>
+          <ul>
+            {soon.map((key) => (
+              <li key={key}>{content[key] as string}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </>
   );
 }
@@ -305,10 +367,12 @@ export function Article({
   embedded = false,
   onDemo,
   onArchitecture,
+  onProjects,
 }: {
   content: Content;
   route: string;
   embedded?: boolean;
+  onProjects?: () => void;
   onDemo?: () => void;
   onArchitecture?: OpenArchitecture;
 }) {
@@ -322,7 +386,12 @@ export function Article({
         {profile ? content.name : pageTitles(content)[route]}
       </Heading>
       {profile && (
-        <Profile content={content} level={level + 1} embedded={embedded} />
+        <Profile
+          content={content}
+          level={level + 1}
+          embedded={embedded}
+          onProjects={onProjects}
+        />
       )}
       {!profile && !project && !projects && (
         <p className="role">
@@ -359,7 +428,10 @@ export function Article({
                   onArchitecture={onArchitecture}
                 />
               ) : (
-                <Summary project={item} />
+                <>
+                  <Summary project={item} />
+                  <Picture project={item} />
+                </>
               )}
             </li>
           ))}

@@ -101,7 +101,7 @@ for (const entry of ['standalone', 'desktop']) {
       ];
       await expect(log.getByRole('term')).toHaveText(names);
       await run(page, 'WHOAMI');
-      await expect(log).toContainText('Essa Rebano · Front-end engineer');
+      await expect(log).toContainText('Essa Rebano · Software Engineer');
       await run(page, 'github');
       const link = log.getByRole('link', { name: /^github\.com/ });
       await expect(link).toHaveAttribute('target', '_blank');
@@ -191,7 +191,7 @@ for (const entry of ['standalone', 'desktop']) {
       const submit = page.getByRole('button', { name: 'Run' });
       if (testInfo.project.name === 'touch') await shortcut.tap();
       else await shortcut.click();
-      await expect(log).toContainText('Essa Rebano · Front-end engineer');
+      await expect(log).toContainText('Essa Rebano · Software Engineer');
       await input.fill('help');
       if (testInfo.project.name === 'touch') await submit.tap();
       else await submit.click();

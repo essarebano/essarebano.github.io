@@ -249,6 +249,7 @@ for (const adjust of [92, 94, 95])
     page,
   }) => {
     test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/*.css', async (route) => {
       const response = await route.fetch();
       const css = await response.text();

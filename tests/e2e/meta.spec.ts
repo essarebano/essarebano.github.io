@@ -66,7 +66,7 @@ test.describe('as a link unfurler reads it', () => {
         '@context': 'https://schema.org',
         '@type': 'Person',
         name: 'Essa Rebano',
-        jobTitle: 'Front-end engineer',
+        jobTitle: 'Software Engineer',
         url: origin + '/',
         sameAs: ['https://github.com/essarebano'],
       });

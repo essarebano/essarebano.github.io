@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The tips of a first visit have their own tests in guide.spec.ts.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.guided.v1', 'true'),
+  ),
+);
+
 // The far side of the office: rotating the room, the lounge and the cooling.
 
 // A high roll keeps Hammy where he is unless a test asks otherwise.
@@ -221,7 +228,7 @@ for (const view of ['3d', '2d'] as const) {
       );
     }
     await page.locator('#time').press('Enter');
-    await page.getByRole('button', { name: 'Standing lamp' }).last().click();
+    await page.locator('#floorLamp').click();
     await expect(object(page, 'lamp')).toHaveAttribute('aria-pressed', 'true');
     await expect(object(page, 'lights')).toHaveAttribute(
       'aria-pressed',

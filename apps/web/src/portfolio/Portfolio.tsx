@@ -5,10 +5,12 @@ export default function Portfolio({
   view,
   onDemo,
   onArchitecture,
+  onProjects,
 }: {
   view: 'profile' | 'projects';
   onDemo: () => void;
   onArchitecture: (view: ArchitectureView) => void;
+  onProjects: () => void;
 }) {
   return (
     <Article
@@ -16,6 +18,7 @@ export default function Portfolio({
       route={view === 'profile' ? '/about/' : '/projects/'}
       onDemo={onDemo}
       onArchitecture={onArchitecture}
+      onProjects={onProjects}
       embedded
     />
   );
