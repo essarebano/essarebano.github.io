@@ -56,15 +56,17 @@ export function Jobs({ jobs, level }: { jobs: Job[]; level: number }) {
   ));
 }
 
-/** Shows the address for visitors without an email app. It wraps at the @. */
-export function EmailLink({ email }: { email: string }) {
-  const [name, domain] = email.split('@');
+/** Starts an email in the visitor's own app, with only the address filled in. */
+export function EmailLink({
+  email,
+  className,
+}: {
+  email: string;
+  className?: string;
+}) {
   return (
-    <a className="standalone" href={'mailto:' + email}>
-      <span>
-        {name}
-        <wbr />@{domain}
-      </span>
+    <a className={className} href={'mailto:' + email}>
+      Get in touch
     </a>
   );
 }

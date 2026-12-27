@@ -64,7 +64,10 @@ export const Entries: Story = {
             <Skills groups={portfolio.Skills} level={3} />
           )}
           <p>
-            <EmailLink email="sample.person@example.com" />
+            <EmailLink
+              email="sample.person@example.com"
+              className="action action-main"
+            />
           </p>
           <p>
             <CvLink

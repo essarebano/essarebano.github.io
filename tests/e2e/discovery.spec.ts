@@ -506,7 +506,7 @@ const github = 'https://github.com/essarebano';
 // A section is one sentence until its real entries are published.
 const { CV, Experience, Skills, Projects, email } = content;
 const contact = [
-  'The best way to reach Essa is by email: ' + email,
+  'The best way to reach Essa is by email: Get in touch.',
   'mailto:' + email,
 ] as const;
 const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;

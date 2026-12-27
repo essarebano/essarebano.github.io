@@ -226,8 +226,8 @@ function ProjectDetails({
 function Contact({ email }: { email?: string }) {
   return (
     email && (
-      <p className="contact">
-        Get in touch: <EmailLink email={email} />
+      <p>
+        <EmailLink email={email} className="action action-main" />
       </p>
     )
   );

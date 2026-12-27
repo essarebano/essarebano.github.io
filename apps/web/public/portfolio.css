@@ -116,9 +116,6 @@
 .portfolio .role {
   font-size: var(--type-l);
 }
-.portfolio .contact {
-  overflow-wrap: anywhere;
-}
 .portfolio a:not(.action) {
   color: var(--focus);
   text-underline-offset: 0.2em;

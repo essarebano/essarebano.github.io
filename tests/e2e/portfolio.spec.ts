@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { parsePortfolio } from '../../apps/web/build/content.ts';
 import { closeControl } from './close-app';
+
+const { email } = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });
@@ -52,31 +56,19 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
-test('one address is ready to read, copy or select on the plain pages', async ({
+test('Get in touch starts an email with only the address filled in', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ['/about/', '/experience/', '/resume/']) {
     await page.goto(route);
-    const email = page.getByRole('main').locator('a[href^="mailto:"]');
-    await expect(email).toHaveCount(1);
-    await expect(email).toBeInViewport({ ratio: 1 });
-    // Visitors without an email app can still copy it.
-    expect('mailto:' + (await email.innerText())).toBe(
-      await email.getAttribute('href'),
-    );
-    expect((await email.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const main = page.getByRole('main');
+    const contact = main.getByRole('link', { name: 'Get in touch' });
+    await expect(contact).toHaveAttribute('href', 'mailto:' + email);
+    await expect(contact).toBeInViewport({ ratio: 1 });
+    await expect(main).not.toContainText(email!);
+    expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-});
-
-test('Terminal shows the whole address on a small phone', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/terminal.html');
-  const input = page.getByRole('textbox');
-  await input.fill('contact');
-  await input.press('Enter');
-  const email = page.getByRole('log').locator('a[href^="mailto:"]');
-  await expect(email).toBeInViewport({ ratio: 1 });
 });
 
 test('opens both portfolio apps with usable profile and source links', async ({
@@ -98,7 +90,7 @@ test('opens both portfolio apps with usable profile and source links', async ({
     page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
   await expect(
-    page.locator('#window-profile a[href^="mailto:"]'),
+    page.locator('#window-profile').getByRole('link', { name: 'Get in touch' }),
   ).toBeInViewport({ ratio: 1 });
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),

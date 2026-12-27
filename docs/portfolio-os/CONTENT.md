@@ -49,7 +49,7 @@ Demo: <optional https address>
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
 - The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
-- Use an address for `Contact` that is meant to be public and can be replaced, such as an alias. It stays in the Git history after a change. Without the section, no page shows a contact line.
+- Use an address for `Contact` that is meant to be public and can be replaced, such as an alias. It stays in the Git history after a change. Visitors see **Get in touch**, which starts an email with only that address filled in. The address isn’t shown, but anyone can read it in the link. Without the section, there is no button.
 - Links go in `Source` and `Demo`. Bold, italics, strikethrough, code marks, tables, rules, footnotes, nested lists and links inside the text fail the build, because visitors would see the symbols.
 - A project title can’t repeat another project’s or a page name such as Terminal, Desktop or Profile, whatever the case.
 - A project page lives at `/projects/<slug>/`. Keep the slug of a published project. `portfolio-os` must stay, because Terminal and shared links use it.
