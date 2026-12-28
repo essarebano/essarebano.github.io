@@ -138,6 +138,7 @@
   margin: var(--space-3) 0 var(--space-4);
   line-height: 1.6;
 }
+/* The logo stays with the first word. The rest of a long name can wrap. */
 .portfolio .named {
   white-space: nowrap;
 }

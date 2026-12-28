@@ -103,7 +103,7 @@ I looked after releases to AWS for an online store. Publishing a release sent it
 
 ### Monitoring and feature flags
 
-I used Datadog and Axiom to investigate bugs and check releases, and added the code that sends them data.
+I used Datadog and Axiom to investigate bugs and check releases, and added the code that sends them data. I used LaunchDarkly for feature flags.
 
 - Datadog
 - Axiom

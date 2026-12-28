@@ -104,6 +104,12 @@ for (const width of [320, 390])
           route,
         ).toBe(width);
         await checkFacts(page, page.locator('body'));
+        // The font of a device can be wide. Long names still wrap.
+        const widest = await page.locator('html').evaluate((html) => {
+          document.body.style.letterSpacing = '0.12em';
+          return html.scrollWidth;
+        });
+        expect(widest, route + ' in a wide font').toBe(width);
       }
     });
 

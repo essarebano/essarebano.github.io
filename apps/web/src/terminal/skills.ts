@@ -90,6 +90,16 @@ const topics: [RegExp, Answer][] = [
     },
   ],
   [
+    /\b(launch ?darkly|feature flag(s|ging)?)\b/,
+    {
+      plain: 'Yes. Essa used LaunchDarkly for feature flags.',
+      hammy:
+        'LaunchDarkly, for feature flags. The only flag I need is the one at the finish line.',
+      mood: 'energetic',
+      next: [ask.monitoring, ask.testing],
+    },
+  ],
+  [
     /\b(aws|amazon web services|cloud|ec2|elastic beanstalk)\b/,
     {
       plain:
@@ -140,6 +150,7 @@ const aliases: Record<string, string[]> = {
   'GitHub Actions': ['github action'],
   'Java (JSP)': ['java', 'jsp'],
   JavaScript: ['js'],
+  LaunchDarkly: ['launch darkly'],
   'Material UI': ['mui'],
   'Next.js': ['nextjs', 'next js'],
   'Node.js': ['node', 'nodejs', 'node js'],

@@ -267,11 +267,15 @@ function Intro({ content }: { content: Content }) {
   const tool = content.mainSkills[0];
   const at = tool ? text.indexOf(tool) : -1;
   if (at < 0) return <p className="role">{text}</p>;
+  const [first] = tool.split(' ');
   return (
     <p className="role">
       {text.slice(0, at)}
-      <strong className="named">
-        <Logo name={tool} /> {tool}
+      <strong>
+        <span className="named">
+          <Logo name={tool} /> {first}
+        </span>
+        {tool.slice(first.length)}
       </strong>
       {text.slice(at + tool.length)}
     </p>

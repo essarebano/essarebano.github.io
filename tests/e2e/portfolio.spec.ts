@@ -70,6 +70,16 @@ test('the profile greets, shows the stack and tags the project', async ({
     await page.goto('/about/');
     await expect(main).toContainText('A software engineer based in the Phil');
     await expect(main.locator('.tools').first()).toContainText('ReactTypeScr');
+    // The full stop stays on the line of the last word.
+    const line = await main.locator('.role').evaluate((role) => {
+      const bottom = (node: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].at(-1)!.bottom;
+      };
+      return bottom(role.lastChild!) - bottom(role.querySelector('strong')!);
+    });
+    expect(Math.abs(line), `${width}px`).toBeLessThan(8);
     const more = main.getByText('See everything I’ve used');
     await expect(main.locator('.skill-group').first()).toBeHidden();
     await more.click();

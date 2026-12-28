@@ -27,6 +27,10 @@ const answers = [
   ['what about testing', /Playwright for browser tests/],
   ['Has Essa used AWS?', /releases to AWS/],
   ['What about monitoring?', /Datadog and Axiom/],
+  ['Does Essa know LaunchDarkly?', /for feature flags/],
+  ['has essa used launch darkly', /for feature flags/],
+  ['Has Essa used feature flags?', /for feature flags/],
+  ['what about feature flagging', /for feature flags/],
   ['Does Essa work with AI?', /subject lines/],
   ['has essa built any AI products?', /subject lines/],
   ['does essa know redux', /list has Redux Toolkit, under Frameworks/],
@@ -102,7 +106,7 @@ test('an answer never claims a tool that is not published', () => {
       .filter((text) => !/isn’t|Not on|but not|, no\./.test(text))
       .join(' ')
       .match(
-        /\b(React Testing Library|Elastic Beanstalk|Claude Code|Next\.js|[A-Z]\w*(DB|Script|Unit)|Playwright|Vitest|Jest|Datadog|Axiom|Codex|EC2|AWS|PHP)\b/g,
+        /\b(React Testing Library|Elastic Beanstalk|Claude Code|Next\.js|[A-Z]\w*(DB|Script|Unit)|Playwright|Vitest|Jest|Datadog|Axiom|LaunchDarkly|Codex|EC2|AWS|PHP)\b/g,
       ),
   ))
     assert.ok(tools.includes(name), name);
