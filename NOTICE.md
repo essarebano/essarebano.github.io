@@ -59,7 +59,7 @@ Hammy is an original character made for this project. He has no connection to an
 
 The office draws or names a Steam Deck (Valve), a PS4 (Sony) and a Mac mini (Apple). The books, cards, games and creatures in the hobby cabinet are made up for this room. The gradient wallpaper refers to a Pantone color. Links and labels mention GitHub. The city wallpaper is a miniature inspired by Makati, not a map. It shows an MRT station sign and, during roadworks, a DPWH sign. DPWH is the Philippine Department of Public Works and Highways.
 
-The skills on the profile show the [logos](apps/web/public/logos/) of the tools and services that Essa has worked with.
+The skills and project tags show the [logos](apps/web/public/logos/) of the tools and services that Essa has worked with. The profile also shows the GitHub and LinkedIn logos beside links to them.
 
 These names, logos and product designs belong to their owners. They are used to describe what is shown. No affiliation or endorsement is implied, and this project grants no rights in them.
 
@@ -77,7 +77,7 @@ These ship in the published site. Each license text is served with it.
 | Tailwind CSS | Generated styles | MIT | [tailwindcss.txt](apps/web/public/licenses/tailwindcss.txt) |
 | Jersey 10, as a smaller subset | Titles and labels | OFL 1.1 | [jersey-10.txt](apps/web/public/licenses/jersey-10.txt) |
 | Fira Code | Terminal type | OFL 1.1 | [Fira-Code-LICENSE.txt](apps/web/public/fonts/Fira-Code-LICENSE.txt) |
-| [Tool logos](apps/web/public/logos/) from SVG Logos and Simple Icons | Skills | CC0 1.0 for the drawings. The logos are trademarks of their owners. | [logos.txt](apps/web/public/licenses/logos.txt) |
+| [Tool logos](apps/web/public/logos/) from SVG Logos and Simple Icons | Skills, project tags and profile links | CC0 1.0 for the drawings. The logos are trademarks of their owners. | [logos.txt](apps/web/public/licenses/logos.txt) |
 | AngularJS logo from Devicon | Skills | MIT for the drawing. The logo is a trademark of its owner. | [devicon.txt](apps/web/public/licenses/devicon.txt) |
 | Storybook | Component catalog | MIT | [storybook.txt](apps/web/public/licenses/storybook.txt) |
 | Nunito Sans | Storybook’s own interface | OFL 1.1 | [nunito-sans.txt](apps/web/public/licenses/nunito-sans.txt) |

@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { portfolio } from '../portfolio/data';
-import { projectRoute } from '../portfolio/demo';
+import { caseStudyRoute, projectRoute } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
-import { Article, pageTitles } from '../portfolio/Article';
+import { Article, articles, pageTitles } from '../portfolio/Article';
 import {
   Bullets,
   CvLink,
   EmailLink,
   Heading,
   Jobs,
+  Logo,
   Month,
   Period,
   Skills,
+  Tools,
 } from '../portfolio/Entries';
 import { logos } from '../portfolio/logos';
 import './workshop.css';
@@ -28,6 +30,7 @@ function Page({ route }: { route: string }) {
   );
 }
 const [, lighthouse] = portfolio.Projects;
+const [bear] = articles(portfolio);
 const [job] =
   typeof portfolio.Experience === 'string' ? [] : portfolio.Experience;
 const meta = {
@@ -45,6 +48,7 @@ type Story = StoryObj<typeof meta>;
 export const Profile: Story = {};
 export const Projects: Story = { args: { route: '/projects/' } };
 export const Project: Story = { args: { route: projectRoute(lighthouse) } };
+export const CaseStudy: Story = { args: { route: caseStudyRoute(bear) } };
 export const ToolLogos: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
@@ -84,6 +88,10 @@ export const Entries: Story = {
           {typeof portfolio.Skills !== 'string' && (
             <Skills groups={portfolio.Skills} level={3} />
           )}
+          <p>
+            <Logo name="React" /> A logo beside a word. The same tools as tags:
+          </p>
+          <Tools names={['React', 'TypeScript']} tags />
           <p>
             <EmailLink
               email="sample.person@example.com"

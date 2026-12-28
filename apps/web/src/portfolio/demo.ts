@@ -6,3 +6,5 @@ export const projectDemoUrl = '/terminal.html?demo=project';
 
 export const projectRoute = ({ slug }: { slug: string }) =>
   '/projects/' + slug + '/';
+export const caseStudyRoute = ({ slug }: { slug: string }) =>
+  '/case-studies/' + slug + '/';

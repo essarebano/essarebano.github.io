@@ -7,8 +7,8 @@ import { logos } from '../../apps/web/src/portfolio/logos.ts';
 const root = new URL('../../', import.meta.url);
 const folder = new URL('apps/web/public/logos/', root);
 
-// No free logo set has these, so they show a letter.
-const letters = [
+// No free logo set has these, so they show their name only.
+const nameOnly = [
   'ASP',
   'Axiom',
   'Changesets',
@@ -18,15 +18,21 @@ const letters = [
 ];
 
 test('every published tool has its logo, and every logo is used', () => {
-  const { Skills } = parsePortfolio(
+  const { Skills, Projects } = parsePortfolio(
     readFileSync(new URL('content/portfolio.md', root), 'utf8'),
+    (name) => readFileSync(new URL('content/' + name, root)),
   );
   const tools = Skills.flatMap(({ skills }) => skills);
+  const elsewhere = ['LinkedIn', ...Projects.flatMap(({ tools }) => tools)];
+  for (const { tools } of Projects)
+    for (const tool of tools) assert.ok(logos[tool], tool);
   assert.equal(new Set(tools).size, tools.length, 'A tool is listed twice');
   // A new spelling would lose its logo without an error.
-  assert.deepEqual(tools.filter((tool) => !logos[tool]).sort(), letters);
+  assert.deepEqual(tools.filter((tool) => !logos[tool]).sort(), nameOnly);
   assert.deepEqual(
-    Object.keys(logos).filter((tool) => !tools.includes(tool)),
+    Object.keys(logos).filter(
+      (tool) => !tools.includes(tool) && !elsewhere.includes(tool),
+    ),
     [],
   );
   assert.deepEqual(

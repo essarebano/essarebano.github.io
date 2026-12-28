@@ -5,7 +5,7 @@ import * as Stories from './portfolio.stories';
 
 # Pages and entries
 
-These are the plain pages, for anyone who wants the facts without the tour. They hold a profile, projects, experience and a CV on simple paper sheets. On the site they work without JavaScript.
+These are the plain pages, for anyone who wants the facts without the tour. They hold a profile, projects, case studies, experience and a CV on simple paper sheets. On the site they work without JavaScript.
 
 **The person on this page does not exist.** The name, jobs, skills and projects are samples, made up so that the catalog never says anything untrue about Essa. The real pages are on the site.
 
@@ -14,15 +14,17 @@ These are the plain pages, for anyone who wants the facts without the tour. They
 
 ## Every page
 
-- `/about/`: Profile, with the role, skills and experience at a glance.
-- `/experience/`: each job, with dates and highlights.
+- `/about/`: Profile, one short page with a greeting, the tech stack, projects, case studies and how to get in touch.
+- `/experience/`: each job, with dates and highlights, or a line that says how to ask.
 - `/projects/`: a list of projects with a summary of each.
 - `/projects/portfolio-os/`: the project page for this site, with links to look under the hood.
 - `/projects/paper-lighthouse/`: a project page with notes and a demo link.
-- `/resume/`: the CV, or a line that says it is on its way.
+- `/case-studies/standing-bear/`: an article about one piece of work.
+- `/resume/`: the CV, or a line that says how to ask for it.
 
 <Canvas of={Stories.Projects} sourceState="none" />
 <Canvas of={Stories.Project} sourceState="none" />
+<Canvas of={Stories.CaseStudy} sourceState="none" />
 
 ## The small parts
 
@@ -30,18 +32,18 @@ Dates, jobs, skills, lists and the CV link are drawn by the same parts in three 
 
 <Canvas of={Stories.Entries} sourceState="none" />
 
-A skill group can say how its tools were used. The first two groups on a page are larger. Each tool shows its real logo, or its first letter when `logos.ts` has none. Terminal leaves the logos out. These are all the logos the site has. They belong to their owners.
+Each tool shows its real logo in a pill, or only its name when `logos.ts` has none. Projects show theirs smaller, as tags. The profile starts with the main tools and folds the full list away. Terminal leaves the logos out and adds a line on how each group was used. These are all the logos the site has. They belong to their owners.
 
 <Canvas of={Stories.ToolLogos} sourceState="none" />
 
-The Get in touch, CV and demo links are samples as well. Its address reaches nobody, and the CV link points to a file that is not there. The GitHub links are real.
+The email, CV and demo links are samples as well. Its address reaches nobody, and the CV link points to a file that is not there. The GitHub links are real.
 
 ## Use it
 
 - `content/portfolio.md` is the one source of text for the site. The build checks it and stops at the first mistake.
 - `apps/web/src/portfolio/Article.tsx` arranges a page. It takes the content and a route.
-- `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Skills`, `EmailLink` and `CvLink`.
+- `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Logo`, `Tools`, `Skills`, `EmailLink` and `CvLink`.
 - `apps/web/src/portfolio/logos.ts` matches the name of a tool to a file in `apps/web/public/logos/`.
 - `apps/web/src/workshop/sample/portfolio.md` is the made-up person. Keep it clearly fictional.
 
-`docs/portfolio-os/CONTENT.md` explains how to add a job, a skill or a project.
+`docs/portfolio-os/CONTENT.md` explains how to add a job, a skill, a project or a case study.

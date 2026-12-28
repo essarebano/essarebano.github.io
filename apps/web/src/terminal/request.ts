@@ -5,9 +5,11 @@ import {
   usage,
   type CommandName,
 } from '@portfolio/shell';
+import type { Content } from '../../build/content';
 import { isArt } from './art.ts';
 import { crisis, isGame } from './chat.ts';
 import { intent } from './dialogue.ts';
+import { aboutSkills } from './skills.ts';
 import { isTheme } from './themes.ts';
 
 // Decides whether a line is a command or conversation. People start sentences
@@ -46,9 +48,11 @@ export function parse(line: string): Call | null {
 }
 
 /** A command that a plain phrase asks for, such as “Projects?”. */
-export function phrase(line: string): Call | null {
+export function phrase(line: string, groups?: Content['Skills']): Call | null {
   // “I want to die because nobody will hire me” is not a question about work.
   if (crisis(line)) return null;
+  // A question about one skill deserves an answer, not the whole list.
+  if (aboutSkills(line, groups)) return null;
   const known = intent(line);
   if (known) return parse(known);
   const word = /^([a-z]+)[?!.]+$/i.exec(line.trimEnd())?.[1].toLowerCase();

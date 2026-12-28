@@ -6,11 +6,13 @@ export default function Portfolio({
   onDemo,
   onArchitecture,
   onProjects,
+  onTerminal,
 }: {
   view: 'profile' | 'projects';
   onDemo: () => void;
   onArchitecture: (view: ArchitectureView) => void;
   onProjects: () => void;
+  onTerminal: () => void;
 }) {
   return (
     <Article
@@ -19,6 +21,7 @@ export default function Portfolio({
       onDemo={onDemo}
       onArchitecture={onArchitecture}
       onProjects={onProjects}
+      onTerminal={onTerminal}
       embedded
     />
   );

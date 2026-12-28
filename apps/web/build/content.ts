@@ -36,19 +36,34 @@ export interface Project {
   demo?: string;
   /** A picture beside portfolio.md, 16 by 9 */
   image?: { file: string; alt: string };
+  /** What it was built with */
+  tools: string[];
   notes: Block[];
+}
+/** An article about one piece of work */
+export interface CaseStudy {
+  slug: string;
+  title: string;
+  summary: string;
+  tools: string[];
+  body: Block[];
 }
 /** A string is a plain note that the section is still on its way. */
 export interface Content {
   name: string;
   Role: string;
-  /** A line or two above the skill groups */
+  /** Greets visitors on the profile. The role stands there without one. */
+  intro?: string;
+  /** A line above the main tools */
   skillsIntro?: string;
+  /** The tools to show first. The groups hold them too. */
+  mainSkills: string[];
   /** An address that is meant to be public. Nothing shows without one. */
   email?: string;
   Skills: string | SkillGroup[];
   Experience: string | Job[];
   CV: string | CvFile;
+  caseStudies?: string | CaseStudy[];
   Projects: Project[];
 }
 
@@ -171,17 +186,22 @@ function readBullets(where: Where, lines: string[]) {
   return list.items;
 }
 
-/** Skills can open with a paragraph. Its groups follow. */
+/** Skills can open with a paragraph and the main tools. Its groups follow. */
 function takeIntro(lines: string[]) {
   const first = lines.findIndex((line) => /^###(\s|$)/.test(line));
-  if (first < 0) return;
-  const [intro, ...others] = readBlocks(['Skills'], lines.splice(0, first));
-  if (others.length || (intro && intro.kind !== 'text'))
+  const blocks =
+    first < 0 ? [] : readBlocks(['Skills'], lines.splice(0, first));
+  const intro = blocks[0]?.kind === 'text' ? blocks.shift() : undefined;
+  const main = blocks[0]?.kind === 'list' ? blocks.shift() : undefined;
+  if (blocks.length)
     fail(
       ['Skills'],
-      'Expected at most one paragraph above the first “### ” entry',
+      'Expected at most one paragraph and one list above the first “### ” entry',
     );
-  return intro?.text;
+  return {
+    skillsIntro: intro?.kind === 'text' ? intro.text : undefined,
+    mainSkills: main?.kind === 'list' ? main.items : [],
+  };
 }
 
 /** One optional paragraph about the group, then its tools. */
@@ -311,8 +331,24 @@ const taken = [
   'Projects',
   'Experience',
   'CV',
+  'Case studies',
   'Page not found',
 ];
+const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+function readSlug(where: Where, slug: string) {
+  if (!slugPattern.test(slug))
+    fail(
+      [...where, 'Slug'],
+      `Use lowercase words joined by hyphens. Found “${slug}”`,
+    );
+  return slug;
+}
+function readTools(where: Where, value = '') {
+  const tools = value ? value.split(',').map((tool) => tool.trim()) : [];
+  if (tools.includes(''))
+    fail([...where, 'Tools'], 'Separate the names with one comma each');
+  return tools;
+}
 
 type ReadFile = (name: string) => Uint8Array | undefined;
 
@@ -349,19 +385,15 @@ function readProjects(lines: string[], name: string, readFile: ReadFile) {
       where,
       body,
       ['Slug', 'Summary'],
-      ['Source', 'Demo', 'Image', 'Alt'],
+      ['Source', 'Demo', 'Image', 'Tools', 'Alt'],
     );
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.Slug))
-      fail(
-        [...where, 'Slug'],
-        `Use lowercase words joined by hyphens. Found “${values.Slug}”`,
-      );
     const notes = readBlocks(where, rest, true);
     if (!notes.length) fail(where, 'Add project notes after a blank line');
     return {
-      slug: values.Slug,
+      slug: readSlug(where, values.Slug),
       title,
       summary: values.Summary,
+      tools: readTools(where, values.Tools),
       source: link([...where, 'Source'], values.Source),
       demo: link([...where, 'Demo'], values.Demo),
       image: readImage(where, values, readFile),
@@ -379,6 +411,37 @@ function readProjects(lines: string[], name: string, readFile: ReadFile) {
   return projects;
 }
 
+function readCaseStudies(lines: string[], used: string[]) {
+  const slugs = new Set<string>();
+  return (
+    readEntries(['Case studies'], lines)?.map(
+      ({ title, where, body, repeated }): CaseStudy => {
+        if (repeated || used.some((page) => same(page) === same(title)))
+          fail(where, 'Another page already has this title');
+        const { values, rest } = readFields(
+          where,
+          body,
+          ['Slug', 'Summary'],
+          ['Tools'],
+        );
+        const slug = readSlug(where, values.Slug);
+        if (slugs.has(slug))
+          fail([...where, 'Slug'], `“${slug}” is already used`);
+        slugs.add(slug);
+        const article = readBlocks(where, rest, true);
+        if (!article.length) fail(where, 'Add the article after a blank line');
+        return {
+          slug,
+          title,
+          summary: values.Summary,
+          tools: readTools(where, values.Tools),
+          body: article,
+        };
+      },
+    ) ?? readPlain(['Case studies'], lines)
+  );
+}
+
 export function parsePortfolio(
   markdown: string,
   readFile: ReadFile = () => undefined,
@@ -390,10 +453,10 @@ export function parsePortfolio(
   const name = /^# ([^\n]+)$/.exec(heading.trim())?.[1].trim();
   if (!name) fail([], 'Expected “# ” and one name, then the “## ” sections');
   const fields = ['Role', 'Skills', 'Experience', 'CV', 'Projects'] as const;
-  const known = [...fields, 'Contact'] as const;
-  const sections = {} as Record<(typeof fields)[number], string[]> & {
-    Contact?: string[];
-  };
+  const extras = ['Intro', 'Contact', 'Case studies'] as const;
+  const known = [...fields, ...extras] as const;
+  const sections = {} as Record<(typeof fields)[number], string[]> &
+    Partial<Record<(typeof extras)[number], string[]>>;
   for (const part of parts) {
     const [first, ...lines] = part.split('\n');
     const title = first.trim();
@@ -404,23 +467,41 @@ export function parsePortfolio(
   }
   for (const field of fields)
     if (!sections[field]) fail([field], 'This section is missing');
+  // Takes its lines out of the section, so it comes before the groups.
+  const opening = takeIntro(sections.Skills);
+  const Skills =
+    readEntries(['Skills'], sections.Skills)?.map(
+      ({ title, where, body, repeated }) => {
+        if (repeated) fail(where, 'Repeated skill group');
+        return { title, ...readSkills(where, body) };
+      },
+    ) ?? readPlain(['Skills'], sections.Skills);
+  // A main tool outside the groups would be missing from the full list.
+  for (const tool of opening.mainSkills)
+    if (
+      typeof Skills !== 'string' &&
+      !Skills.some(({ skills }) => skills.includes(tool))
+    )
+      fail(['Skills', tool], 'Add it to a group below too');
+  const Projects = readProjects(sections.Projects, name, readFile);
   return {
     name: plain(['Name'], name),
     Role: readPlain(['Role'], sections.Role),
-    // Takes its lines out of the section, so it comes before the groups.
-    skillsIntro: takeIntro(sections.Skills),
+    intro: sections.Intro && readPlain(['Intro'], sections.Intro),
+    ...opening,
     email: sections.Contact && readContact(sections.Contact),
-    Skills:
-      readEntries(['Skills'], sections.Skills)?.map(
-        ({ title, where, body, repeated }) => {
-          if (repeated) fail(where, 'Repeated skill group');
-          return { title, ...readSkills(where, body) };
-        },
-      ) ?? readPlain(['Skills'], sections.Skills),
+    Skills,
     Experience:
       readEntries(['Experience'], sections.Experience)?.map(readJob) ??
       readPlain(['Experience'], sections.Experience),
     CV: readCv(sections.CV, readFile),
-    Projects: readProjects(sections.Projects, name, readFile),
+    caseStudies:
+      sections['Case studies'] &&
+      readCaseStudies(sections['Case studies'], [
+        name,
+        ...taken,
+        ...Projects.map(({ title }) => title),
+      ]),
+    Projects,
   };
 }

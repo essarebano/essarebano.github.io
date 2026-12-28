@@ -11,7 +11,7 @@ Equal emphasis on professional portfolio, engineering showcase and experimental 
 | P01 | Skippable short boot and clean desktop | 0.4 | Skip works immediately; reduced motion bypasses animation |
 | P02 | Floating desktop windows | 0.4 | Open, focus, drag, resize, minimize, maximize, restore, close; reachable controls |
 | P03 | Mobile launcher/fullscreen apps | 0.4 | Touch navigation and back/home work without desktop dragging |
-| P04 | Professional profile, CV, projects | 0.4 | Real verified content; downloadable CV; no placeholder claims |
+| P04 | Professional profile, projects | 0.4 | Real verified content; CV by email ([ADR 0012](../decisions/0012-simple-profile.md)); no placeholder claims |
 | P05 | Direct professional URLs | 0.4 | Direct requests and refresh work on GitHub Pages without boot |
 | P06 | Existing terminal behavior | 0.4 | Characterization tests pass; deliberate content improvements documented |
 | P07 | Shared virtual filesystem and editor | 0.5 | Terminal/editor/explorer see consistent files; reload preserves guest files |
@@ -22,7 +22,7 @@ Equal emphasis on professional portfolio, engineering showcase and experimental 
 | P12 | Quality and stable release | 1.0 | All required acceptance scenarios pass; human approval |
 
 ## Application catalog
-Terminal; Profile (career timeline, skills and CV); Projects (case studies and embedded demos); File explorer (bundled project files and the visitor’s saved files); Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture (documentation viewer); Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
+Terminal; Profile (hello, skills, projects and contact); Projects (case studies and embedded demos); File explorer (bundled project files and the visitor’s saved files); Text editor (plain text and shell scripts, unsaved changes warning); Settings; System monitor; Architecture (documentation viewer); Interactive simulation (concept TBD). Only functional applications appear in default launcher. No account, remote guest storage, real OS access or backend required initially. Analytics adapter is no-op; custom service future scope.
 
 ## Session policy
 Every fresh page load starts with no open windows or running jobs, except the one app or document that its address names. See [ADR 0003](../decisions/0003-clean-desktop-persistence.md). Restore preferences, guest files, terminal history and saved per-app window geometry when reopening, clamped to viewport. No workspace snapshot or restore feature. Current directory and environment reset to defaults. Editor recovery drafts may be offered on reopening, not automatically opened.
@@ -38,4 +38,4 @@ The 0.3 foundation is an internal, reviewable build. The first planned public re
 
 ### Public content
 
-Begin with one owner-verified case study that explains the problem, Essa’s contribution, a design decision and what a visitor can try. Link the demo and source where public. A candidate for owner review is the [shopping list built with Valtio](https://github.com/essarebano/react-shopping-list-valtio). Add concrete examples to Skills and Experience and a downloadable, approved CV. A public contact link in Profile is a recommendation, pending Essa’s choice. The shared preview copy must receive owner approval before D03 passes.
+Begin with one owner-verified case study that explains the problem, Essa’s contribution, a design decision and what a visitor can try. Link the demo and source where public. A candidate for owner review is the [shopping list built with Valtio](https://github.com/essarebano/react-shopping-list-valtio). Skills name real tools, and the CV is shared by email. The profile has a public contact link. The shared preview copy must receive owner approval before D03 passes.

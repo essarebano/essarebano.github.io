@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { demoSlug, projectRoute } from '../src/portfolio/demo.ts';
+import {
+  caseStudyRoute,
+  demoSlug,
+  projectRoute,
+} from '../src/portfolio/demo.ts';
 import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
@@ -10,12 +14,17 @@ export const tokens = resolve(
   import.meta.dirname,
   '../../../packages/ui/src/tokens.css',
 );
+// Hammy greets visitors on the profile too. pnpm sprites draws him.
+export const hammy = resolve(
+  import.meta.dirname,
+  '../src/office/hamster/portrait.png',
+);
 /** The missing page's policy refuses fonts, so its copy never asks for one. */
 export const plainTokens = () =>
   readFileSync(tokens, 'utf8').replace(/@font-face \{[^}]*\}\n/g, '');
 
-/** Pages that only say their content is on the way. They stay out of the
- * sitemap and search results until portfolio.md holds the real entries. */
+/** Pages that hold one sentence, such as how to ask for the CV. They stay out
+ * of the menu, the sitemap and search results unless portfolio.md has entries. */
 export const placeholderRoutes = ({ Experience, CV }: Content) => [
   ...(typeof Experience === 'string' ? ['/experience/'] : []),
   ...(typeof CV === 'string' ? ['/resume/'] : []),
@@ -53,6 +62,7 @@ function describe({
   Skills,
   Experience,
   CV,
+  caseStudies,
 }: Content): Record<string, string> {
   const role = Role.toLowerCase();
   // Say what the page holds today, including when it is still in preparation.
@@ -89,6 +99,13 @@ function describe({
       typeof CV === 'string'
         ? `${name}, ${role}. ${pending(CV)}`
         : `Download the CV of ${name}, ${role}.`,
+    ...(typeof caseStudies === 'object' &&
+      Object.fromEntries(
+        caseStudies.map((item) => [
+          caseStudyRoute(item),
+          `${item.title}, a case study by ${name}. ${item.summary}`,
+        ]),
+      )),
   };
 }
 

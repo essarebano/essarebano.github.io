@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Block, Content, Project } from '../../build/content';
-import { demoSlug, projectDemoUrl, projectRoute } from './demo.ts';
+import {
+  caseStudyRoute,
+  demoSlug,
+  projectDemoUrl,
+  projectRoute,
+} from './demo.ts';
 import { DemoCommand } from './DemoCommand.tsx';
 import {
   Bullets,
@@ -8,10 +13,16 @@ import {
   EmailLink,
   Heading,
   Jobs,
+  Logo,
   Month,
   Period,
   Skills,
+  Tools,
 } from './Entries.tsx';
+
+/** The articles, once there are any. Until then the section is one sentence. */
+export const articles = ({ caseStudies }: Content) =>
+  typeof caseStudies === 'object' ? caseStudies : [];
 
 /** Every static page and its title, in the order of the sitemap. */
 export const pageTitles = (content: Content): Record<string, string> => ({
@@ -22,6 +33,9 @@ export const pageTitles = (content: Content): Record<string, string> => ({
     content.Projects.map((project) => [projectRoute(project), project.title]),
   ),
   '/resume/': 'CV',
+  ...Object.fromEntries(
+    articles(content).map((item) => [caseStudyRoute(item), item.title]),
+  ),
 });
 
 function NewTab({
@@ -183,6 +197,7 @@ function ProjectDetails({
   return (
     <>
       <Summary project={project} onArchitecture={onArchitecture} />
+      {project.tools.length > 0 && <Tools names={project.tools} tags />}
       <Picture project={project} />
       {thisSite && (
         <UnderTheHood
@@ -241,52 +256,149 @@ function ProjectDetails({
   );
 }
 
-/** The page has a shorter work history, because /experience/ holds the rest. */
+const initials = (name: string) => {
+  const words = name.split(' ');
+  return words[0][0] + (words.length > 1 ? words.at(-1)![0] : '');
+};
+
+/** Puts the logo beside the main tool, where the introduction names it. */
+function Intro({ content }: { content: Content }) {
+  const text = content.intro ?? content.Role + '.';
+  const tool = content.mainSkills[0];
+  const at = tool ? text.indexOf(tool) : -1;
+  if (at < 0) return <p className="role">{text}</p>;
+  return (
+    <p className="role">
+      {text.slice(0, at)}
+      <strong className="named">
+        <Logo name={tool} /> {tool}
+      </strong>
+      {text.slice(at + tool.length)}
+    </p>
+  );
+}
+
+/** One simple page: hello, tools, work and how to get in touch. */
 function Profile({
   content,
   level,
   embedded,
   onProjects,
+  onTerminal,
 }: {
   content: Content;
   level: number;
   embedded: boolean;
   onProjects?: () => void;
+  onTerminal?: () => void;
 }) {
-  // Sections that are still one sentence share a short list at the end, so
-  // that the page leads with what is there.
-  const soon = (['Skills', 'Experience', 'CV'] as const).filter(
-    (key) => typeof content[key] === 'string',
+  const { email, CV, Skills: groups, Experience, caseStudies } = content;
+  const title = (text: string, id?: string) => (
+    <Heading level={level + 1} className="section-title" id={id}>
+      {text}
+    </Heading>
   );
+  const github = 'https://github.com/essarebano';
   return (
-    <>
-      <p className="role">{content.Role}</p>
-      <ul className="evidence" role="list">
-        {content.email && (
-          <li>
-            <EmailLink email={content.email} className="action action-main" />
-          </li>
-        )}
-        {typeof content.CV !== 'string' && (
-          <li>
-            <CvLink cv={content.CV} className="action action-main" />
-          </li>
-        )}
-        <li>
-          <NewTab href="https://github.com/essarebano" className="action">
-            github.com/essarebano
-          </NewTab>
-        </li>
-      </ul>
-      <Heading level={level} className="section-title">
-        Work
+    <div className="profile">
+      <span className="avatar" aria-hidden="true">
+        {initials(content.name)}
+      </span>
+      <Heading level={level} className="hello">
+        <span>Hey, I’m</span> <span className="mark">{content.name}</span>!
       </Heading>
+      <Intro content={content} />
+      <div className="actions">
+        {email && <EmailLink email={email} className="action action-main" />}
+        {!embedded && (
+          <a className="action" href="/desktop.html">
+            Try my desktop
+          </a>
+        )}
+      </div>
+
+      {typeof groups !== 'string' && (
+        <>
+          {title('Tech stack')}
+          {content.skillsIntro && <p>{content.skillsIntro}</p>}
+          {content.mainSkills.length > 0 ? (
+            <>
+              <Tools names={content.mainSkills} />
+              <details>
+                <summary>
+                  <span>See everything I’ve used</span>
+                </summary>
+                <Skills groups={groups} level={level + 2} />
+              </details>
+            </>
+          ) : (
+            <Skills groups={groups} level={level + 2} />
+          )}
+          <div className="hammy">
+            <img
+              src="/hammy.png"
+              alt="Hammy, a grumpy pixel-art hamster"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
+            />
+            <p>
+              Questions about these?{' '}
+              {onTerminal ? (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={onTerminal}
+                >
+                  Ask in the Terminal
+                </button>
+              ) : (
+                <a href="/terminal.html">Ask in the Terminal</a>
+              )}
+            </p>
+          </div>
+        </>
+      )}
+
+      {typeof Experience !== 'string' && (
+        <>
+          {title('Experience')}
+          {embedded ? (
+            <Jobs jobs={Experience} level={level + 2} />
+          ) : (
+            <>
+              <ul>
+                {Experience.map((job, i) => (
+                  <li key={i}>
+                    {job.role}, {job.company}, <Period job={job} />
+                  </li>
+                ))}
+              </ul>
+              <a className="standalone" href="/experience/">
+                Read the full experience
+              </a>
+            </>
+          )}
+        </>
+      )}
+
+      {title('Projects')}
       <ul className="cards" role="list">
         {content.Projects.map((project) => (
           <li key={project.slug}>
-            <Picture project={project} />
+            {project.image && (
+              <img
+                src={'/' + project.image.file}
+                alt=""
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
             <div>
-              <Heading level={level + 1} className="project-title">
+              <Heading level={level + 2} className="entry-title">
                 {onProjects ? (
                   <button
                     type="button"
@@ -299,53 +411,69 @@ function Profile({
                   <a href={projectRoute(project)}>{project.title}</a>
                 )}
               </Heading>
-              <p>{project.summary}</p>
+              {/* The rest of the summary is on the page of the project. */}
+              <p>{project.summary.split(/(?<=[.!?])\s/)[0]}</p>
             </div>
+            {project.tools.length > 0 && <Tools names={project.tools} tags />}
           </li>
         ))}
       </ul>
-      {typeof content.Skills !== 'string' && (
-        <>
-          <Heading level={level} className="section-title">
-            Skills
-          </Heading>
-          <Skills groups={content.Skills} level={level + 1} />
-        </>
+
+      {caseStudies &&
+        title('Case studies', embedded ? undefined : 'case-studies')}
+      {typeof caseStudies === 'string' && <p>{caseStudies}</p>}
+      {typeof caseStudies === 'object' && (
+        <ul className="cards" role="list">
+          {caseStudies.map((item) => (
+            <li key={item.slug}>
+              <div>
+                <Heading level={level + 2} className="entry-title">
+                  {embedded ? (
+                    <NewTab href={caseStudyRoute(item)} className="">
+                      {item.title}
+                    </NewTab>
+                  ) : (
+                    <a href={caseStudyRoute(item)}>{item.title}</a>
+                  )}
+                </Heading>
+                <p>{item.summary}</p>
+              </div>
+              {item.tools.length > 0 && <Tools names={item.tools} tags />}
+            </li>
+          ))}
+        </ul>
       )}
-      {typeof content.Experience !== 'string' && (
-        <Heading level={level} className="section-title">
-          Experience
-        </Heading>
+
+      {title('Get in touch')}
+      {email && (
+        <p>
+          <EmailLink email={email} className="standalone" />.
+          {typeof CV === 'string' && ' Want my CV? Just ask.'}
+        </p>
       )}
-      {typeof content.Experience === 'string' ? undefined : embedded ? (
-        <Jobs jobs={content.Experience} level={level + 1} />
-      ) : (
-        <>
-          <ul>
-            {content.Experience.map((job, i) => (
-              <li key={i}>
-                {job.role}, {job.company}, <Period job={job} />
-              </li>
-            ))}
-          </ul>
-          <a className="standalone" href="/experience/">
-            Read the full experience
-          </a>
-        </>
+      {typeof CV !== 'string' && (
+        <p>
+          <CvLink cv={CV} />
+        </p>
       )}
-      {soon.length > 0 && (
-        <>
-          <Heading level={level} className="section-title">
-            Coming next
-          </Heading>
-          <ul>
-            {soon.map((key) => (
-              <li key={key}>{content[key] as string}</li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
+      <ul className="social" role="list">
+        <li>
+          {embedded ? (
+            <NewTab href={github} className="social-link">
+              <Logo name="GitHub" /> GitHub
+            </NewTab>
+          ) : (
+            <a className="social-link" href={github}>
+              <Logo name="GitHub" /> GitHub
+            </a>
+          )}
+        </li>
+        {/* Not a link until there is an address to open. */}
+        <li className="social-soon">
+          <Logo name="LinkedIn" /> LinkedIn, soon
+        </li>
+      </ul>
+    </div>
   );
 }
 
@@ -374,30 +502,35 @@ export function Article({
   onDemo,
   onArchitecture,
   onProjects,
+  onTerminal,
 }: {
   content: Content;
   route: string;
   embedded?: boolean;
   onProjects?: () => void;
+  onTerminal?: () => void;
   onDemo?: () => void;
   onArchitecture?: OpenArchitecture;
 }) {
   const level = embedded ? 2 : 1;
   const project = content.Projects.find((item) => projectRoute(item) === route);
+  const study = articles(content).find(
+    (item) => caseStudyRoute(item) === route,
+  );
   const profile = route === '/about/';
   const projects = route === '/projects/';
   return (
     <article className="portfolio">
-      <Heading level={level}>
-        {profile ? content.name : pageTitles(content)[route]}
-      </Heading>
-      {profile && (
+      {profile ? (
         <Profile
           content={content}
-          level={level + 1}
+          level={level}
           embedded={embedded}
           onProjects={onProjects}
+          onTerminal={onTerminal}
         />
+      ) : (
+        <Heading level={level}>{pageTitles(content)[route]}</Heading>
       )}
       {!profile && !project && !projects && (
         <p className="role">
@@ -441,12 +574,30 @@ export function Article({
               ) : (
                 <>
                   <Summary project={item} />
+                  {item.tools.length > 0 && <Tools names={item.tools} tags />}
                   <Picture project={item} />
                 </>
               )}
             </li>
           ))}
         </ul>
+      )}
+      {study && (
+        <>
+          <p>{study.summary}</p>
+          {study.tools.length > 0 && <Tools names={study.tools} tags />}
+          <Notes blocks={study.body} level={level + 1} />
+          {content.email && (
+            <p>
+              <EmailLink email={content.email} className="action action-main" />
+            </p>
+          )}
+          <p className="more">
+            <a className="standalone" href="/about/#case-studies">
+              All case studies
+            </a>
+          </p>
+        </>
       )}
       {project && !embedded && (
         <p className="more">

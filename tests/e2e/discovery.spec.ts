@@ -509,7 +509,7 @@ const github = 'https://github.com/essarebano';
 // A section is one sentence until its real entries are published.
 const { CV, Experience, Skills, Projects, email } = content;
 const contact = [
-  'The best way to reach Essa is by email: Get in touch.',
+  'The best way to reach Essa is by email: Send me an email.',
   'mailto:' + email,
 ] as const;
 const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
@@ -522,13 +522,15 @@ const skills = [
   typeof Skills === 'string' ? Skills : Skills[0].title,
   '/about/',
 ] as const;
+/** Written answers have no link of their own. */
+const said = (text: string) => [text, null] as const;
 const project = [
   Projects[0].summary,
   `/projects/${Projects[0].slug}/`,
 ] as const;
 const source = ['github.com/essarebano', github] as const;
 const unpublished = ['That isn’t published here', '/about/'] as const;
-const questions: [string, readonly [string, string]][] = [
+const questions: [string, readonly [string, string | null]][] = [
   ['contact', contact],
   ['email', contact],
   ['hire', contact],
@@ -556,17 +558,20 @@ const questions: [string, readonly [string, string]][] = [
   ['bio', about],
   ['whats your job title', about],
   ['work experience', experience],
-  ['where have you worked', experience],
-  ['who do you work for', experience],
+  ['where have you worked', said('CV')],
+  ['who do you work for', said('CV')],
   ['where are you working now?', experience],
   ['how senior are you', experience],
   ['your expirience', experience],
   ['how long have you been coding', experience],
   ['are you a senior developer', experience],
-  ['what are your skills', skills],
-  ['do you know react', skills],
-  ['what tech do you use', skills],
-  ['are you good with css', skills],
+  ['skills', skills],
+  ['your skills', skills],
+  ['what are your skills', said('React and TypeScript')],
+  ['do you know react', said('React is Essa’s main tool')],
+  ['what tech do you use', said('React and TypeScript')],
+  ['are you good with css', said('CSS')],
+  ['do you know python', said('list')],
   ['what have you built', project],
   ['side projects', project],
   ['projects please', project],
@@ -574,7 +579,7 @@ const questions: [string, readonly [string, string]][] = [
   ['show me your projects', ['PortfolioOS.txt', '/projects/']],
   ['whats your github', source],
   ['can i see your code', source],
-  ['where are you based', unpublished],
+  ['where are you based', said('Philippines')],
   ['expected salary', unpublished],
   ['do you need visa sponsorship', unpublished],
   ['notice period', unpublished],
@@ -602,13 +607,14 @@ for (const entry of ['standalone', 'desktop'])
         await run(page, 'clear');
         await run(page, question);
         await expect(last(page), question).toContainText(answer);
-        await expect(
-          terminal.locator(`a[href="${href}"]`).first(),
-          question,
-        ).toBeVisible();
+        if (href)
+          await expect(
+            terminal.locator(`a[href="${href}"]`).first(),
+            question,
+          ).toBeVisible();
       }
       for (const href of new Set(questions.map(([, [, link]]) => link)))
-        if (href.startsWith('/'))
+        if (href?.startsWith('/'))
           expect((await page.request.get(href)).status(), href).toBe(200);
     });
 

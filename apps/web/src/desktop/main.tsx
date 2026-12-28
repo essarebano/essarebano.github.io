@@ -1107,6 +1107,7 @@ function Desktop() {
                   }}
                   onArchitecture={openArchitecture}
                   onProjects={() => launch('projects')}
+                  onTerminal={() => launch('terminal')}
                 />
               );
               break;

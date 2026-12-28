@@ -6,6 +6,7 @@ import './facts.css';
 
 const {
   skillsIntro,
+  mainSkills,
   Skills: skills,
   Experience: experience,
   CV: cv,
@@ -36,7 +37,10 @@ export function Facts({
         skills
       ) : (
         <>
-          {skillsIntro && <p className="intro">{skillsIntro}</p>}
+          {skillsIntro && <p>{skillsIntro}</p>}
+          {mainSkills.length > 0 && (
+            <p className="intro">{mainSkills.join(' · ')}</p>
+          )}
           <Skills groups={skills} level={3} plain />
         </>
       ),

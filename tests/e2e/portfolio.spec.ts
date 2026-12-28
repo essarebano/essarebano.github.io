@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { parsePortfolio } from '../../apps/web/build/content.ts';
 import { closeControl } from './close-app';
 
@@ -14,7 +14,7 @@ test.describe('direct Pages entry points', () => {
     page,
   }) => {
     for (const [route, heading] of [
-      ['/about/', 'Essa Rebano'],
+      ['/about/', 'Hey, I’m Essa Rebano!'],
       ['/experience/', 'Experience'],
       ['/projects/', 'Projects'],
       ['/projects/portfolio-os/', 'Portfolio OS'],
@@ -24,7 +24,7 @@ test.describe('direct Pages entry points', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(
         page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link'),
-      ).toHaveText(['Profile', 'Projects', 'CV', 'Desktop']);
+      ).toHaveText(['Profile', 'Projects', 'Desktop']);
       // Structured data is inert; no page script runs here.
       await expect(
         page.locator('script:not([type="application/ld+json"]),[download]'),
@@ -59,138 +59,114 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
-test('skills show how each group was used, with every logo drawn', async ({
+test('the profile greets, shows the stack and tags the project', async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  for (const width of [320, 360, 390, 1280]) {
+  const main = page.getByRole('main');
+  for (const width of [320, 390, 700, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/about/');
-    const groups = page.locator('.skill-group');
-    await expect(groups).toHaveCount(12);
-    for (const group of await groups.all()) {
-      await expect(group.getByRole('heading', { level: 3 })).toBeVisible();
-      await expect(group.getByRole('paragraph')).toHaveCount(1);
-      await group.scrollIntoViewIfNeeded();
-      for (const logo of await group.locator('img').all()) {
-        await logo.scrollIntoViewIfNeeded();
-        await expect(logo).not.toHaveJSProperty('naturalWidth', 0);
-      }
+    await expect(main).toContainText('A software engineer based in the Phil');
+    await expect(main.locator('.tools').first()).toContainText('ReactTypeScr');
+    const more = main.getByText('See everything I’ve used');
+    await expect(main.locator('.skill-group').first()).toBeHidden();
+    await more.click();
+    await expect(main.locator('.skill-group')).toHaveCount(10);
+    for (const image of await main.locator('img').all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).not.toHaveJSProperty('naturalWidth', 0);
     }
-    // No name breaks inside a word, even in a font as wide as Verdana.
-    await page.locator('.skills').evaluateAll((lists) => {
-      for (const list of lists as HTMLElement[])
-        list.style.letterSpacing = '0.08em';
-    });
     expect(
-      await page.locator('.skills li > :last-child').evaluateAll((all) =>
-        all.flatMap(({ firstChild }) => {
-          const text = firstChild!.textContent!;
-          return [...text.matchAll(/[^\s-]+/g)].flatMap(
-            ({ 0: word, index }) => {
-              const range = document.createRange();
-              range.setStart(firstChild!, index);
-              range.setEnd(firstChild!, index + word.length);
-              return range.getClientRects().length > 1 ? [word] : [];
-            },
-          );
-        }),
-      ),
-    ).toEqual([]);
+      await page.locator('html').evaluate((el) => el.scrollWidth),
+      `${width}px`,
+    ).toBe(width);
   }
+  await expect(
+    main
+      .getByRole('listitem')
+      .filter({ hasText: 'A small desktop that runs in your browser.' })
+      .getByRole('list', { name: 'Built with' })
+      .getByRole('listitem'),
+  ).toHaveText([
+    'React',
+    'TypeScript',
+    'Three.js',
+    'Tailwind CSS',
+    'Vite',
+    'Storybook',
+    'Playwright',
+  ]);
   expect(errors).toEqual([]);
 });
 
-test('the main stack leads the skills and is larger', async ({ page }) => {
-  await page.goto('/about/');
-  const groups = page.locator('.skill-group');
-  // The size follows the position, so a new order would shrink the main stack.
-  await expect(groups.nth(0).getByRole('listitem').first()).toHaveText('React');
-  await expect(groups.nth(1).getByRole('listitem').first()).toHaveText(
-    'TypeScript',
-  );
-  const sizes = await groups.evaluateAll((all) =>
-    all.map((group) => [
-      group.querySelector('.logo')!.getBoundingClientRect().width,
-      parseFloat(getComputedStyle(group.querySelector('.skills')!).fontSize),
-    ]),
-  );
-  const [first, second, ...others] = sizes;
-  expect(second).toEqual(first);
-  for (const [tile, text] of others) {
-    expect(tile).toBeLessThan(first[0]);
-    expect(text).toBeLessThan(first[1]);
-  }
-});
-
-test('a group name sits beside the first logo, or above it without a gap', async ({
+test('sections without content promise little and link nowhere', async ({
   page,
 }) => {
-  const layout = (area: Locator) =>
-    area.locator('.skill-group').evaluateAll((all) =>
-      all.map((group) => {
-        const name = group.querySelector('.entry-title')!;
-        const [title, tools, logo] = [
-          name,
-          group.querySelector('.skills')!,
-          group.querySelector('.logo')!,
-        ].map((element) => element.getBoundingClientRect());
-        const line = parseFloat(getComputedStyle(name).lineHeight);
-        const top =
-          group.getBoundingClientRect().top +
-          parseFloat(getComputedStyle(group).paddingTop);
-        const beside = tools.left > title.right;
-        // Beside: its first line is level with the logo. Above: no space on top.
-        const off = beside
-          ? title.top + line / 2 - (logo.top + logo.height / 2)
-          : title.top - top;
-        return { beside, level: Math.abs(off) <= 2 };
-      }),
-    );
-  const all = (beside: boolean) =>
-    Array.from({ length: 12 }, () => ({ beside, level: true }));
-  // At 600px the page is just too narrow for both.
-  for (const [width, beside] of [
-    [390, false],
-    [600, false],
-    [1280, true],
-  ] as const) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/about/');
-    expect(await layout(page.locator('main')), `${width}px`).toEqual(
-      all(beside),
-    );
-  }
-  // Larger text needs more room, on the same screen.
-  await page.setViewportSize({ width: 800, height: 800 });
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%';
-  });
-  expect(await layout(page.locator('main')), '200% text').toEqual(all(false));
+  await page.goto('/about/');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Case studiesMy first one is on its way.');
+  await expect(main).toContainText('Want my CV? Just ask.');
+  await expect(main.getByText('LinkedIn, soon')).toBeVisible();
+  await expect(page.getByRole('link', { name: /LinkedIn|CV/ })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Experience' })).toHaveCount(
+    0,
+  );
+  await expect(main.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/essarebano',
+  );
+  // No role is senior, and no employer is named.
+  await expect(main).not.toContainText(/senior/i);
+  await main.getByRole('link', { name: 'Ask in the Terminal' }).click();
+  await expect(page).toHaveURL('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.fill('Does Essa know React?');
+  await input.press('Enter');
+  await expect(page.getByRole('log')).toContainText('React is Essa’s main');
+  await page.getByRole('button', { name: 'Ask about TypeScript' }).click();
+  await expect(page.getByRole('log')).toContainText('the team moved to both');
 });
 
-test('logo tiles stay light in a dark contrast theme', async ({ page }) => {
+test('the full tool list opens with the keyboard and prints', async ({
+  page,
+}) => {
+  await page.goto('/about/');
+  const last = page.locator('.skill-group').last();
+  await page.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(last).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(last).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('summary')).toBeHidden();
+  expect((await last.boundingBox())!.height).toBeGreaterThan(20);
+});
+
+test('logos stay on a light tile in a dark contrast theme', async ({
+  page,
+}) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await page.goto('/about/');
-  await expect(page.locator('.logo').first()).toHaveCSS(
+  await expect(page.locator('.tools .logo').first()).toHaveCSS(
     'background-color',
     'rgb(255, 253, 244)',
   );
 });
 
-test('Get in touch starts an email with only the address filled in', async ({
-  page,
-}) => {
+test('the email link has only the address filled in', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ['/about/', '/experience/', '/resume/']) {
     await page.goto(route);
     const main = page.getByRole('main');
-    const contact = main.getByRole('link', { name: 'Get in touch' });
-    await expect(contact).toHaveAttribute('href', 'mailto:' + email);
-    await expect(contact).toBeInViewport({ ratio: 1 });
+    const contact = main.getByRole('link', { name: 'Send me an email' });
+    for (const link of await contact.all()) {
+      await expect(link).toHaveAttribute('href', 'mailto:' + email);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(contact.first()).toBeInViewport({ ratio: 1 });
     await expect(main).not.toContainText(email!);
-    expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -206,18 +182,25 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('heading', { name: 'Essa Rebano' }),
   ).toBeVisible();
-  await expect(
-    page.getByText('A downloadable CV is not available yet.'),
-  ).toBeVisible();
+  await expect(page.getByText('Want my CV? Just ask.')).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
   await expect(
-    page.locator('#window-profile').getByRole('link', { name: 'Get in touch' }),
+    page
+      .locator('#window-profile')
+      .getByRole('link', { name: 'Send me an email' })
+      .first(),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
+    page.locator('#window-profile').getByRole('link', {
+      name: 'GitHub (new tab)',
+    }),
   ).toHaveAttribute('target', '_blank');
+  await page.getByRole('button', { name: 'Ask in the Terminal' }).click();
+  await expect(page.locator('#window-terminal')).toBeVisible();
+  await (await closeControl(page, 'Terminal')).click();
+  await page.locator('#launch-profile').dispatchEvent('click');
   await (await closeControl(page, 'Profile')).click();
   await page
     .getByRole('navigation', { name: 'Applications' })

@@ -1,6 +1,6 @@
 /**
- * The picture in /logos/ for each tool named in the text. A tool that isn’t
- * here shows its first letter. NOTICE.md says where the pictures come from.
+ * The picture in /logos/ for each tool named in the text, and for the links to
+ * other sites. A tool that isn’t here shows its name only. NOTICE.md says where the pictures come from.
  */
 export const logos: Record<string, string> = {
   TypeScript: 'typescript',
@@ -40,7 +40,9 @@ export const logos: Record<string, string> = {
   CloudFront: 'aws-cloudfront',
   CodePipeline: 'aws-codepipeline',
   ECR: 'aws',
+  AWS: 'aws',
   Datadog: 'datadog',
+  LaunchDarkly: 'launchdarkly',
   'Node.js': 'nodejs',
   Vite: 'vite',
   Webpack: 'webpack',
@@ -57,4 +59,6 @@ export const logos: Record<string, string> = {
   Bitbucket: 'bitbucket',
   'Claude Code': 'claude-code',
   Codex: 'codex',
+  'Three.js': 'threejs',
+  LinkedIn: 'linkedin',
 };
