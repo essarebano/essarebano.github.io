@@ -11,6 +11,8 @@ Skills, Experience and CV can each hold one plain sentence while the real conten
 ```md
 ## Skills
 
+<optional: one paragraph that sums them up>
+
 ### <group>
 
 <optional: one paragraph on how you used them>

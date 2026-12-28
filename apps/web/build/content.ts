@@ -40,6 +40,8 @@ export interface Project {
 export interface Content {
   name: string;
   Role: string;
+  /** A line or two above the skill groups */
+  skillsIntro?: string;
   Skills: string | SkillGroup[];
   Experience: string | Job[];
   CV: string | CvFile;
@@ -163,6 +165,13 @@ function readBullets(where: Where, lines: string[]) {
   if (list?.kind !== 'list' || others.length)
     fail(where, 'Expected one list of “- ” bullets');
   return list.items;
+}
+
+/** Skills can open with a paragraph. Its groups follow. */
+function takeIntro(lines: string[]) {
+  const first = lines.findIndex((line) => /^###\s/.test(line));
+  if (!lines.slice(0, Math.max(first, 0)).some((line) => line.trim())) return;
+  return readPlain(['Skills'], lines.splice(0, first));
 }
 
 /** One optional paragraph about the group, then its tools. */
@@ -350,6 +359,8 @@ export function parsePortfolio(
   return {
     name: plain(['Name'], name),
     Role: readPlain(['Role'], sections.Role),
+    // Takes its lines out of the section, so it comes before the groups.
+    skillsIntro: takeIntro(sections.Skills),
     Skills:
       readEntries(['Skills'], sections.Skills)?.map(
         ({ title, where, body, repeated }) => {

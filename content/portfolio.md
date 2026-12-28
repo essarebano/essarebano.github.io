@@ -6,6 +6,8 @@ Front-end engineer
 
 ## Skills
 
+Mainly React and TypeScript, with PHP on the back end. Building web software since 2014.
+
 ### Languages
 
 TypeScript and JavaScript for web apps, and PHP for the API endpoints behind them.
@@ -17,7 +19,7 @@ TypeScript and JavaScript for web apps, and PHP for the API endpoints behind the
 
 ### Frameworks and libraries
 
-Rebuilt the Ember pages of an online grocery business in React and moved its dashboards to Next.js. Refactored the cart with Valtio to pass fewer props between components, after finding slow renders in carts of 100 or more items.
+Migrated older marketing screens to React and TypeScript. Traced slow carts of 100 or more items to nested re-renders and prop drilling, then moved the cart’s state to Valtio and React Context.
 
 - React
 - Next.js
@@ -25,12 +27,12 @@ Rebuilt the Ember pages of an online grocery business in React and moved its das
 - Redux Toolkit
 - Redux Thunk
 - Redux-Saga
-- Valtio
 - Zod
+- Valtio
 
 ### Styles and components
 
-Built shared tables, navigation and breadcrumbs with teammates for a corporate banking app. Documented them in Storybook and proposed styled-components over Bootstrap.
+Helped build shared tables, navigation and breadcrumbs for a corporate banking app, documented them in Storybook and proposed styled-components over Bootstrap.
 
 - CSS
 - SCSS
@@ -43,16 +45,16 @@ Built shared tables, navigation and breadcrumbs with teammates for a corporate b
 
 ### APIs and data
 
-Wrote REST endpoints for renaming and moving folders on an email marketing platform, with direct MongoDB access where no backend service existed. Tuned MySQL queries for usage reports.
+Built most of an AI subject-line feature for an email marketing platform, including its PHP API proxy, and wrote REST endpoints for renaming and moving folders. Both shipped to customers. Tuned MySQL queries for usage reports.
 
-- REST APIs
 - MCP
 - MongoDB
 - MySQL
+- REST APIs
 
 ### Unit testing
 
-Introduced the Arrange-Act-Assert and Given-When-Then patterns to a team and shared them in code reviews. Planned changes test-first.
+Introduced a team to the Arrange-Act-Assert and Given-When-Then patterns for structuring tests, and shared them in code reviews.
 
 - Vitest
 - Jest
@@ -65,9 +67,9 @@ Added browser tests to an email marketing platform and checked releases with smo
 
 - Playwright
 
-### Cloud platform
+### Cloud platform (AWS)
 
-Maintained AWS deployments for an online grocery business, where publishing a release put it into production.
+Maintained GitHub Actions releases to EC2 and Elastic Beanstalk for an online store. Publishing a release deployed it to production.
 
 - EC2
 - Elastic Beanstalk
@@ -78,14 +80,14 @@ Maintained AWS deployments for an online grocery business, where publishing a re
 
 ### Monitoring
 
-Searched logs to find the cause of bugs and watched for errors after releases. Worked on dashboards and alerts, and added logging to code.
+Searched logs to find the cause of bugs, watched for errors after releases and added logging to code.
 
-- Axiom
 - Datadog
+- Axiom
 
 ### Build and packages
 
-Helped set up the project structure, component library and release process of a new React app.
+Helped set up the project structure, component library and release process of a new React app. These tools come from several projects.
 
 - Node.js
 - Vite
@@ -110,21 +112,21 @@ Maintained release workflows in GitHub Actions and used CircleCI for CI/CD. Coor
 
 ### AI-assisted development
 
-Explored a codebase and planned tests with these tools. Reviewed each plan before coding and verified the changes with tests.
+Explored a codebase and planned tests with these tools. Reviewed test-first plans before coding and verified the changes with tests.
 
 - Claude Code
 - Codex
 
 ### Earlier tools
 
-Built recruitment pages with JSP and jQuery, and later replaced Ember screens with React. Also worked with C#, ASP and AngularJS.
+Built recruitment pages with JSP and jQuery, and rebuilt an online store’s Ember back-office pages in React. Also worked with C#, ASP and AngularJS.
 
-- Java
+- Java (JSP)
 - jQuery
 - Ember.js
 - C#
-- ASP
 - AngularJS
+- ASP
 
 ## Experience
 

@@ -244,7 +244,10 @@ function Profile({
       {typeof content.Skills === 'string' ? (
         <p>{content.Skills}</p>
       ) : (
-        <Skills groups={content.Skills} level={level + 1} />
+        <>
+          {content.skillsIntro && <p className="role">{content.skillsIntro}</p>}
+          <Skills groups={content.Skills} level={level + 1} />
+        </>
       )}
       <Heading level={level} className="section-title">
         Experience

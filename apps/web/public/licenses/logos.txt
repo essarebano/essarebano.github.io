@@ -3,6 +3,10 @@ The tool logos in /logos/ come from SVG Logos by Gil Barbara
 (https://simpleicons.org). Both sets are released under CC0 1.0. The logos
 themselves remain trademarks of their owners.
 
+ember.svg, jquery.svg, styled-components.svg and testing-library.svg come from
+Simple Icons, with the brand’s color added. The other files come from SVG Logos,
+apart from angularjs.svg, which devicon.txt covers.
+
 # CC0 1.0 Universal
 
 ## Statement of Purpose

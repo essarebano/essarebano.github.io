@@ -22,6 +22,9 @@
   padding-left: 2ch;
   list-style: '- ';
 }
+.facts .intro {
+  margin: 0 0 0.6rem;
+}
 .facts .entry p {
   margin: 0;
 }

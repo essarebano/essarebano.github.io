@@ -60,7 +60,12 @@ test('pages stay out of the sitemap only while their text is on the way', () => 
 });
 
 test('entries become jobs, skill groups, a CV file and projects', () => {
-  const { Skills, Experience, CV, Projects } = parseSample();
+  const { skillsIntro, Skills, Experience, CV, Projects } = parseSample();
+  assert.equal(skillsIntro, 'Mostly fictional tools, listed for a sample.');
+  assert.equal(
+    parseSample('Mostly fictional tools, listed for a sample.\n').skillsIntro,
+    undefined,
+  );
   assert.deepEqual(
     Skills.map(({ title, note, skills }) => [title, note, skills.length]),
     [
@@ -241,6 +246,11 @@ test('a mistake names its section, entry and field', () => {
       '- Mockscript & <b>Fakup</b>',
       '- Mockscript\n\nAfter.',
       'Skills › Sample languages › Expected one list',
+    ],
+    [
+      'Mostly fictional tools',
+      'One.\n\nMostly fictional tools',
+      'Skills › Expected one plain sentence',
     ],
     ['## CV', '## Private', 'Private › Unknown section'],
   ])

@@ -98,7 +98,6 @@ export function Skills({
         {title}
       </Heading>
       <div>
-        {note && <p>{note}</p>}
         {/* Safari drops the list role when the bullets are hidden. */}
         <ul className="skills" role="list">
           {skills.map((skill, i) => (
@@ -108,6 +107,7 @@ export function Skills({
             </li>
           ))}
         </ul>
+        {note && <p>{note}</p>}
       </div>
     </section>
   ));

@@ -70,7 +70,7 @@ for (const entry of ['standalone', 'desktop']) {
       await expect(skills.locator('img')).toHaveCount(0);
       await expect(log.locator('.output')).toHaveText([
         'Portfolio OS · A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
-        /^Languages.*\/about\/ \(new tab\)$/,
+        /^Mainly React and TypeScript.*\/about\/ \(new tab\)$/,
         'Work history is in preparation. /experience/ (new tab)',
       ]);
     });

@@ -7,7 +7,7 @@ export const logos: Record<string, string> = {
   JavaScript: 'javascript',
   PHP: 'php',
   HTML: 'html',
-  Java: 'java',
+  'Java (JSP)': 'java',
   'C#': 'csharp',
   React: 'react',
   'Next.js': 'nextjs',

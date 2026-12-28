@@ -57,7 +57,7 @@ test('skills show how each group was used, with every logo drawn', async ({
 }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  for (const width of [320, 1280]) {
+  for (const width of [320, 360, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/about/');
     const groups = page.locator('.skill-group');
@@ -71,25 +71,44 @@ test('skills show how each group was used, with every logo drawn', async ({
         await expect(logo).not.toHaveJSProperty('naturalWidth', 0);
       }
     }
-    // Names sit beside their logo and stay inside their own column.
+    // No name breaks inside a word, even in a font as wide as Verdana.
+    await page.locator('.skills').evaluateAll((lists) => {
+      for (const list of lists as HTMLElement[])
+        list.style.letterSpacing = '0.08em';
+    });
     expect(
-      await page
-        .locator('.skills li')
-        .evaluateAll((all) =>
-          all
-            .filter((li) => li.scrollWidth > li.clientWidth)
-            .map((li) => li.textContent),
-        ),
+      await page.locator('.skills li > :last-child').evaluateAll((all) =>
+        all.flatMap(({ firstChild }) => {
+          const text = firstChild!.textContent!;
+          return [...text.matchAll(/[^\s-]+/g)].flatMap(
+            ({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(firstChild!, index);
+              range.setEnd(firstChild!, index + word.length);
+              return range.getClientRects().length > 1 ? [word] : [];
+            },
+          );
+        }),
+      ),
     ).toEqual([]);
     // Wide: the group name is a column of its own. Narrow: it is on top.
     const [name, note] = await Promise.all([
       groups.first().getByRole('heading').boundingBox(),
       groups.first().getByRole('paragraph').boundingBox(),
     ]);
-    if (width === 320) expect(note!.y).toBeGreaterThan(name!.y);
+    if (width < 400) expect(note!.y).toBeGreaterThan(name!.y);
     else expect(note!.x).toBeGreaterThan(name!.x + 100);
   }
   expect(errors).toEqual([]);
+});
+
+test('logo tiles stay light in a dark contrast theme', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await page.goto('/about/');
+  await expect(page.locator('.logo').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 253, 244)',
+  );
 });
 
 test('opens both portfolio apps with usable profile and source links', async ({
