@@ -24,6 +24,10 @@ import {
 import { Art, Pair, Side, Turn, useSeen, useStill } from './Stage';
 import type { Step } from './turntable';
 import coastUrl from '../desktop/coast.svg?no-inline';
+import morningUrl from '../desktop/still/morning.png';
+import dayUrl from '../desktop/still/day.png';
+import sunsetUrl from '../desktop/still/sunset.png';
+import nightUrl from '../desktop/still/night.png';
 import cloudsUrl from '../office/clouds.svg?no-inline';
 import portraitUrl from '../office/hamster/portrait.png';
 import sheetUrl from '../office/hamster/sheet.png';
@@ -298,7 +302,7 @@ export function OfficeIcons() {
   );
 }
 
-/** The two snapshots on the corkboard, and the drawings of sky and coast */
+/** The two snapshots on the corkboard, and the pictures around the room */
 export function Backdrops() {
   const night = useRef<HTMLCanvasElement>(null);
   const evening = useRef<HTMLCanvasElement>(null);
@@ -318,7 +322,19 @@ export function Backdrops() {
       <Side title="Last light">
         <canvas ref={evening} role="img" aria-label="Hills at sunset" />
       </Side>
-      <Side title="Coast behind the login">
+      <Side title="Behind login in the morning">
+        <img src={morningUrl} alt="Makati under a low sun" />
+      </Side>
+      <Side title="Behind login in the afternoon">
+        <img src={dayUrl} alt="Makati under a blue sky" />
+      </Side>
+      <Side title="Behind login at sunset">
+        <img src={sunsetUrl} alt="Makati under a pink sky" />
+      </Side>
+      <Side title="Behind login at night">
+        <img src={nightUrl} alt="Makati with lit windows" />
+      </Side>
+      <Side title="Coast, behind login until December 2026">
         <img src={coastUrl} alt="A coast in soft colors" />
       </Side>
       <Side title="Clouds behind the office">

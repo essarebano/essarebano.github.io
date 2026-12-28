@@ -40,6 +40,13 @@ export const parts = [
  * parts of the day from sunrise. Light is mid-morning and dark is early evening.
  */
 export const starts = { light: 1.4, dark: 4.15 };
+/** Where the day starts for a visitor who arrives in each period of the office */
+export const arrivals = {
+  morning: starts.light,
+  day: 2.72,
+  sunset: 3.62,
+  night: starts.dark,
+};
 
 export function hourAt(progress: number) {
   const { from, to } = parts[Math.floor(progress) % parts.length];

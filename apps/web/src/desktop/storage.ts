@@ -1,4 +1,5 @@
 import type { Bounds } from '@portfolio/runtime';
+import { isPeriod, type Period } from '../daytime';
 import {
   defaultOptions,
   isWallpaperOptions,
@@ -212,6 +213,36 @@ export const readOfficeMarked = () =>
   readRecord('office.marked.v1', (value): value is true => value === true) ??
   false;
 export const writeOfficeMarked = () => writeRecord('office.marked.v1', true);
+
+// Set once a visitor finished or closed the tips in the room.
+export const readOfficeGuided = () =>
+  readRecord('office.guided.v1', (value): value is true => value === true) ??
+  false;
+export const writeOfficeGuided = () => writeRecord('office.guided.v1', true);
+// The same for the tips on the desktop.
+export const readDesktopGuided = () =>
+  readRecord('desktop.guided.v1', (value): value is true => value === true) ??
+  false;
+export const writeDesktopGuided = () => writeRecord('desktop.guided.v1', true);
+
+// The office hands its time of day to the desktop once, for the same tab.
+const arrivalKey = recordPrefix + 'arrival.v1';
+export function leaveArrival(period: Period) {
+  try {
+    sessionStorage.setItem(arrivalKey, period);
+  } catch {
+    // The desktop then starts at the visitor's own time.
+  }
+}
+export function takeArrival(): Period | undefined {
+  try {
+    const period = sessionStorage.getItem(arrivalKey);
+    sessionStorage.removeItem(arrivalKey);
+    return isPeriod(period) ? period : undefined;
+  } catch {
+    return;
+  }
+}
 
 export const historyLimit = 100;
 export const desktopHistory = {

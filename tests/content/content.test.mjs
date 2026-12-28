@@ -12,10 +12,13 @@ const source = readFileSync(
   new URL('../../content/portfolio.md', import.meta.url),
   'utf8',
 );
+const home = new URL('../../content/', import.meta.url);
+const readHome = (name) =>
+  existsSync(new URL(name, home)) && readFileSync(new URL(name, home));
 test('only complete, unambiguous portfolio sections can ship', () => {
   assert.deepEqual(
-    parsePortfolio(source.replaceAll('\n', '\r\n')),
-    parsePortfolio(source),
+    parsePortfolio(source.replaceAll('\n', '\r\n'), readHome),
+    parsePortfolio(source, readHome),
   );
   for (const invalid of [
     source.replace('# ', ''),
@@ -23,7 +26,7 @@ test('only complete, unambiguous portfolio sections can ship', () => {
     source + '\n## CV\nRepeated',
     source + '\n## Private\nDraft',
   ]) {
-    assert.throws(() => parsePortfolio(invalid));
+    assert.throws(() => parsePortfolio(invalid, readHome));
   }
 });
 
@@ -40,7 +43,7 @@ const parseSample = (from = '', to = '') => {
 };
 
 test('pages stay out of the sitemap only while their text is on the way', () => {
-  const content = parsePortfolio(source);
+  const content = parsePortfolio(source, readHome);
   const pending = /in preparation|not available yet/;
   assert.match(content.Experience, pending);
   assert.match(content.CV, pending);
@@ -287,9 +290,43 @@ test('project titles can’t repeat the name of any page', () => {
 
 test('structured data text cannot close its script', () => {
   const data = personData(
-    { ...parsePortfolio(source), Role: '</script>' },
+    { ...parsePortfolio(source, readHome), Role: '</script>' },
     '/',
   );
   assert.ok(!data.includes('<'));
   assert.equal(JSON.parse(data).jobTitle, '</script>');
+});
+
+test('a project picture needs a description and a WebP file', () => {
+  const add = (fields, file) =>
+    parsePortfolio(
+      sampleSource.replace('Slug: imaginary-atlas\n', (slug) => slug + fields),
+      (name) => (name === 'atlas.webp' ? file : readFile(name)),
+    );
+  const webp = Buffer.from('RIFF0000WEBPVP8 ');
+  const both = 'Image: atlas.webp\nAlt: An invented harbour\n';
+  assert.deepEqual(add(both, webp).Projects[1].image, {
+    file: 'atlas.webp',
+    alt: 'An invented harbour',
+  });
+  for (const [fields, file, problem] of [
+    ['Image: atlas.webp\n', webp, /Alt › Describe the image/],
+    ['Alt: An invented harbour\n', webp, /Image › Alt needs an Image/],
+    [both.replace('.webp', '.png'), webp, /Image › Use a name such as/],
+    [both, undefined, /Image › atlas\.webp isn’t in the folder/],
+    [both, Buffer.from('<svg>'), /Image › atlas\.webp isn’t a WebP/],
+  ])
+    assert.throws(() => add(fields, file), problem);
+});
+
+test('the office and Terminal introduce Essa with the published role', () => {
+  const { Role } = parsePortfolio(source, readHome);
+  const read = (path) =>
+    readFileSync(new URL('../../apps/web/' + path, import.meta.url), 'utf8');
+  assert.equal(read('index.html').split(Role).length, 3);
+  assert.ok(
+    read('src/terminal/Output.tsx').includes(
+      `I’m Essa, a ${Role.toLowerCase()}.`,
+    ),
+  );
 });

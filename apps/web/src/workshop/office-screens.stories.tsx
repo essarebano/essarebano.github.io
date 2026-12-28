@@ -22,6 +22,7 @@ export const LoginAtNight: Story = {
 };
 export const Startup: Story = { args: { screen: 'startup' } };
 export const Buttons: Story = { args: { screen: 'buttons' } };
+export const Tips: Story = { args: { screen: 'tips' } };
 export const RoomSettings: Story = {
   name: 'Room settings',
   args: { screen: 'settings' },

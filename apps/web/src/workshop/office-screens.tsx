@@ -10,6 +10,7 @@ import {
   drawRace,
   icon,
   raceSize,
+  tipText,
   type Time,
 } from './pieces';
 import { useStill } from './Stage';
@@ -17,6 +18,7 @@ import './workshop.css';
 
 export const screens = [
   'buttons',
+  'tips',
   'settings',
   'cabinet',
   'race',
@@ -26,6 +28,7 @@ export const screens = [
 export type Screen = (typeof screens)[number];
 const about: Record<Screen, string> = {
   buttons: 'The buttons and the hint around the office',
+  tips: 'Hammy’s first tip, above the buttons',
   settings: 'Room settings, open',
   cabinet: 'The hobby cabinet, open at its first card',
   race: 'The racing game, before it starts',
@@ -51,7 +54,8 @@ function markup(screen: Screen, time: Time) {
     parsed.querySelector<Kind>(selector)!;
   for (const spot of parsed.querySelectorAll<HTMLElement>('[data-icon]'))
     spot.innerHTML = icon(spot.dataset.icon!);
-  find<HTMLImageElement>('.avatar').src = portraitUrl;
+  for (const portrait of ['.avatar', '#guide img'])
+    find<HTMLImageElement>(portrait).src = portraitUrl;
   const id = { startup: 'boot', login: 'login' }[screen as string] ?? 'room';
   const shown = find('#' + id);
   shown.hidden = false;
@@ -60,6 +64,12 @@ function markup(screen: Screen, time: Time) {
   find('time').textContent = '10:09';
   if (id === 'room') {
     for (const empty of ['#scene', '#hotspots']) find(empty).remove();
+    if (screen === 'tips') {
+      const tip = find('#guide');
+      tip.hidden = false;
+      tip.querySelector('p')!.textContent = tipText('touch');
+      tip.querySelector('small')!.textContent = '1 of 3';
+    }
     if (screen === 'settings') find('#lighting').hidden = false;
     if (screen === 'race' || screen === 'cabinet') {
       for (const around of ['header', 'footer'])

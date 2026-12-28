@@ -501,7 +501,10 @@ test('Hammy has a moving face that follows the mood, the prompt and a pause', as
 
 // Every answer is checked against the published file, so it cannot drift into
 // a career fact that isn’t there.
-const content = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
+const content = parsePortfolio(
+  readFileSync('content/portfolio.md', 'utf8'),
+  (name) => readFileSync('content/' + name),
+);
 const github = 'https://github.com/essarebano';
 const contact = [
   'No email address, phone number or availability is published here yet.',

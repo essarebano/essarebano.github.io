@@ -1,6 +1,6 @@
 # Live wallpaper
 
-The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape, which stays behind the office login. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
+The desktop shows pixel art of Makati from a high floor of an office building. The owner asked for it on 23 December 2026 to replace the coastal landscape. Since 25 December 2026 a [still picture](#still-pictures) of the same view stands behind the office login. Ayala Avenue runs across the middle, with a park and food stalls on one side and towers on the other. EDSA, the MRT station, the bus terminal and the mall are on the right. Behind them, a gated village faces a dense settlement across the avenue. The scene gathers real places into one view. The towers only resemble known ones and carry no names, and the train is raised so that it can be seen, although the real Ayala station is underground. The canvas is decorative and hidden from assistive technology.
 
 ![The 3D city wallpaper by day, with towers, a busy avenue, the MRT station, a park and a settlement](evidence/wallpaper/shapes-after.png)
 
@@ -71,12 +71,19 @@ Nobody and nothing pops into view. The owner asked for this on 23 December 2026.
 
 With reduced motion, from the device or from **Settings → Motion**, the wallpaper shows one still picture for each theme, or for the chosen time and event. **Always animate** moves it even when the device asks for less motion. See [window motion](DESIGN.md#window-motion). The wallpaper also stops while the page is hidden or a full-size window covers it. See [Styles](#styles) for its pace.
 
+## Still pictures
+
+`still/` holds four pictures of the 2D view, for morning, day, sunset and night, between 33 and 45 KB each. The office shows one behind login, and the desktop shows it until the live 3D view is ready, so a visitor never sees an empty background. A visitor from the office arrives at the hour of the room. Any other visit starts at the visitor’s own time of day, unless the theme says otherwise.
+
+Run `pnpm stills` after changing the city or its colors. A unit test draws them again and fails when they no longer match.
+
 ## Files
 
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
 | `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and adapts the pace to the device |
 | `Gradient.tsx`, `wallpaper/gradient.ts` | The pastel gradient and its colors for each hour |
+| `still/` | One small picture for each part of the day |
 | `wallpaper/options.ts` | The choices in Settings and their defaults |
 | `wallpaper/calendar.ts` | Hours, events, weather, what the visitor chose and what it means for the street |
 | `wallpaper/life.ts` | Traffic, enforcers and people in motion, without pictures |

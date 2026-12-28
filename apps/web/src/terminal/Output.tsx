@@ -107,7 +107,7 @@ export function Banner({
             <span className="sr-only">Portfolio version </span>v{version}
           </span>
         </div>
-        <p className="intro">I’m Essa Rebano, a front-end engineer.</p>
+        <p className="intro">I’m Essa, a software engineer.</p>
         {children}
       </div>
     </div>
