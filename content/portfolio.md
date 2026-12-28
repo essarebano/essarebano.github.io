@@ -6,59 +6,59 @@ Front-end engineer
 
 ## Skills
 
-Mainly React and TypeScript, with PHP on the back end. Building web software since 2014.
+Mainly React and TypeScript, with PHP on the back end. Web work since 2014 spans corporate banking, e-commerce and an AI feature for email marketing.
+
+### Frameworks and libraries
+
+Traced slow carts of 100 or more items to nested re-renders and prop drilling, then moved the cart’s state to Valtio and React Context.
+
+- React
+- Next.js
+- Redux Toolkit
+- TanStack Query
+- Valtio
+- Zod
+- Redux-Saga
+- Redux Thunk
 
 ### Languages
 
-TypeScript and JavaScript for web apps, and PHP for the API endpoints behind them.
+Moved older marketing screens to React and TypeScript, and connected an AI feature to its service through a PHP proxy.
 
 - TypeScript
 - JavaScript
 - PHP
 - HTML
 
-### Frameworks and libraries
+### APIs and data
 
-Migrated older marketing screens to React and TypeScript. Traced slow carts of 100 or more items to nested re-renders and prop drilling, then moved the cart’s state to Valtio and React Context.
+Built most of an AI feature that suggests email subject lines, and wrote PHP endpoints for renaming and moving folders. Both shipped to customers.
 
-- React
-- Next.js
-- TanStack Query
-- Redux Toolkit
-- Redux Thunk
-- Redux-Saga
-- Zod
-- Valtio
+- REST APIs
+- MongoDB
+- MySQL
+- MCP
 
 ### Styles and components
 
-Helped build shared tables, navigation and breadcrumbs for a corporate banking app, documented them in Storybook and proposed styled-components over Bootstrap.
+Helped build reusable tables and navigation for a corporate banking app, documented them in Storybook and proposed styled-components.
 
 - CSS
 - SCSS
 - Tailwind CSS
-- styled-components
 - Material UI
 - Ant Design
-- Bootstrap
+- styled-components
 - Storybook
-
-### APIs and data
-
-Built most of an AI subject-line feature for an email marketing platform, including its PHP API proxy, and wrote REST endpoints for renaming and moving folders. Both shipped to customers. Tuned MySQL queries for usage reports.
-
-- MCP
-- MongoDB
-- MySQL
-- REST APIs
+- Bootstrap
 
 ### Unit testing
 
-Introduced a team to the Arrange-Act-Assert and Given-When-Then patterns for structuring tests, and shared them in code reviews.
+Introduced two patterns for structuring tests, Arrange-Act-Assert and Given-When-Then, and shared them in code reviews.
 
 - Vitest
-- Jest
 - React Testing Library
+- Jest
 - PHPUnit
 
 ### End-to-end testing
@@ -66,6 +66,13 @@ Introduced a team to the Arrange-Act-Assert and Given-When-Then patterns for str
 Added browser tests to an email marketing platform and checked releases with smoke tests in staging and production.
 
 - Playwright
+
+### AI-assisted development
+
+Used both to explore a codebase and plan tests. Reviewed test-first plans before coding, then verified the changes with tests.
+
+- Claude Code
+- Codex
 
 ### Cloud platform (AWS)
 
@@ -80,28 +87,14 @@ Maintained GitHub Actions releases to EC2 and Elastic Beanstalk for an online st
 
 ### Monitoring
 
-Searched logs to find the cause of bugs, watched for errors after releases and added logging to code.
+Used both to investigate bugs and check releases, and wrote the code that sends them data.
 
 - Datadog
 - Axiom
 
-### Build and packages
-
-Helped set up the project structure, component library and release process of a new React app. These tools come from several projects.
-
-- Node.js
-- Vite
-- Webpack
-- Nx
-- Docker
-- pnpm
-- npm
-- Yarn
-- Changesets
-
 ### Delivery and version control
 
-Maintained release workflows in GitHub Actions and used CircleCI for CI/CD. Coordinated releases and reviewed pull requests.
+Coordinated releases and kept the release log for a new React app. Reviewed pull requests and mentored new developers.
 
 - GitHub Actions
 - CircleCI
@@ -110,22 +103,29 @@ Maintained release workflows in GitHub Actions and used CircleCI for CI/CD. Coor
 - GitLab
 - Bitbucket
 
-### AI-assisted development
+### Build and packages
 
-Explored a codebase and planned tests with these tools. Reviewed test-first plans before coding and verified the changes with tests.
+Helped set up the structure, coding standards and release process of a new React app. These tools come from several projects.
 
-- Claude Code
-- Codex
+- Vite
+- Node.js
+- Webpack
+- Docker
+- Nx
+- pnpm
+- npm
+- Yarn
+- Changesets
 
 ### Earlier tools
 
-Built recruitment pages with JSP and jQuery, and rebuilt an online store’s Ember back-office pages in React. Also worked with C#, ASP and AngularJS.
+Rebuilt an online store’s Ember back office in React. Before that, built recruitment pages with JSP and jQuery and tuned MySQL queries.
 
-- Java (JSP)
-- jQuery
 - Ember.js
-- C#
+- jQuery
+- Java (JSP)
 - AngularJS
+- C#
 - ASP
 
 ## Experience

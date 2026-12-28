@@ -46,7 +46,7 @@ The yellow monitor from the office is the only logo. It stands beside the name a
 
 ### Tool logos
 
-Skills shows each tool with its real logo in its own colors, so visitors can find a name at a glance. The owner chose real logos on 28 December 2026 and will review the look later. A logo is 24px in a 36px tile. The tile stays light in the dark theme and in contrast themes, because many logos are nearly black. The name always stands beside it, so the logo is decoration for screen readers. A tool without a free logo shows its first letter in a dashed tile. The tools come before the sentence about them, so a quick look finds names first. Group names form a left column to scan down, and move above their tools where the page or window is narrow.
+Skills shows each tool with its real logo in its own colors, so visitors can find a name at a glance. The owner chose real logos on 28 December 2026 and will review the look later. The first two groups hold the main stack and are larger, with a 24px logo in a 36px tile. The others use 20px in 28px. Keep the main stack first, because the size follows the position. The tile stays light in the dark theme and in contrast themes, because many logos are nearly black. The name always stands beside it, so the logo is decoration for screen readers. A tool without a free logo shows its first letter in a dashed tile. The tools come before the sentence about them, so a quick look finds names first. Tools flow like words in a sentence, so short names leave no gaps. Group names form a left column to scan down, and move above their tools where the page or window is narrow.
 
 ## Principles
 

@@ -102,32 +102,46 @@
   margin-top: 0.35rem;
 }
 /* Skills. The group names line up in a left column to scan down, or sit above
-   their tools where the page or window is narrow. */
+   their tools where the page or window is narrow. The first two groups are the
+   main stack, so they are larger. The rest is for looking things up. */
 .portfolio .skill-group {
+  --tile: 1.75rem;
+  --tile-logo: 1.25rem;
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-4);
+  padding-block: var(--space-3);
+  font-size: var(--type-s);
+}
+.portfolio .skill-group:nth-child(-n + 2 of .skill-group) {
+  --tile: 2.25rem;
+  --tile-logo: 1.5rem;
   padding-block: var(--space-4);
+  font-size: var(--type-m);
+}
+.portfolio .skill-group:nth-child(-n + 2 of .skill-group) .skills {
+  font-weight: 600;
 }
 .portfolio .skill-group + .skill-group {
   border-top: var(--hairline);
 }
 .portfolio .skill-group.entry > .entry-title {
   flex: 1 1 9rem;
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-2);
 }
 .portfolio .skill-group > div {
   flex: 999 1 20rem;
   min-width: 0;
 }
 .portfolio .skill-group p {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
 }
+/* Tools follow each other like words, so none is left alone on a row while
+   there is room for it, and no name has to break. */
 .portfolio .skills {
-  display: grid;
-  /* Wide enough for the longest word beside its logo, also in a wide font. */
-  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -137,7 +151,6 @@
   align-items: center;
   gap: 0.375rem;
   margin: 0;
-  font-size: var(--type-s);
   line-height: 1.25;
 }
 .portfolio .skills li > :last-child {
@@ -148,8 +161,8 @@
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--tile);
+  height: var(--tile);
   border: var(--hairline);
   color: var(--ink);
   background: var(--paper);
@@ -161,8 +174,8 @@
   border-style: dashed;
 }
 .portfolio .logo img {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--tile-logo);
+  height: var(--tile-logo);
   object-fit: contain;
 }
 .portfolio .logo::before {
@@ -227,6 +240,13 @@
 }
 .portfolio .evidence li {
   margin: 0;
+}
+
+/* Beside the tools, a group name lines up with the first logo. */
+@media (min-width: 600px) {
+  .portfolio .skill-group.entry > .entry-title {
+    margin-top: calc((var(--tile) - 1.35em) / 2);
+  }
 }
 
 /* Links on their own line get a full-height tap target. */
