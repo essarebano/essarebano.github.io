@@ -4,7 +4,7 @@
 
 ## Editing
 
-Edit [content/portfolio.md](../../content/portfolio.md). It holds one `# ` name and five sections: `## Role`, `## Skills`, `## Experience`, `## CV` and `## Projects`. Review every line as publishable copy, and keep drafts and personal data out of the public repository. Comments fail the build too, because they would be public.
+Edit [content/portfolio.md](../../content/portfolio.md). It holds one `# ` name and five sections: `## Role`, `## Skills`, `## Experience`, `## CV` and `## Projects`. An optional `## Contact` holds one `Email: ` line. Review every line as publishable copy, and keep drafts and personal data out of the public repository. Comments fail the build too, because they would be public.
 
 Skills, Experience and CV can each hold one plain sentence while the real content is on its way, or the entries below. Projects always holds entries. An entry starts with `### ` and its title. `Field: value` lines come next, each on one line. A blank line ends them.
 
@@ -45,6 +45,8 @@ Slug: <lowercase-words>
 Summary: <one or two sentences on one line>
 Source: <optional https address>
 Demo: <optional https address>
+Image: <optional name.webp>
+Alt: <what the image shows>
 
 <notes>
 ```
@@ -53,8 +55,10 @@ Demo: <optional https address>
 - The first two skill groups are drawn larger, so keep the main stack there.
 - A skill shows its logo when its exact name is in `apps/web/src/portfolio/logos.ts`, and its first letter otherwise. Put a new logo in `apps/web/public/logos/` and record its source in the [notices](../../NOTICE.md). Terminal prints the names only.
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
+- A project’s `Image` is a `.webp` file in `content/`, 16 by 9 and about 960 pixels wide. It needs an `Alt`. The build publishes it at the root of the site.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
 - The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
+- Use an address for `Contact` that is meant to be public and can be replaced, such as an alias. It stays in the Git history after a change. Visitors see **Get in touch**, which starts an email with only that address filled in. The address isn’t shown, but anyone can read it in the link. Without the section, there is no button.
 - Links go in `Source` and `Demo`. Bold, italics, strikethrough, code marks, tables, rules, footnotes, nested lists and links inside the text fail the build, because visitors would see the symbols.
 - A project title can’t repeat another project’s or a page name such as Terminal, Desktop or Profile, whatever the case.
 - A project page lives at `/projects/<slug>/`. Keep the slug of a published project. `portfolio-os` must stay, because Terminal and shared links use it.
@@ -64,6 +68,7 @@ The build stops at the first mistake and names the section, the entry and the fi
 | Source | Visitors see it in |
 | --- | --- |
 | Name, Role | Header and top of every static page, the profile window, `/about/` and `whoami` |
+| Contact | Under the role in the profile window and on `/about/`, on `/experience/` and `/resume/`, and in `contact` |
 | Skills | The profile window, `/about/` and `skills` |
 | Experience | In full in the profile window, `/experience/` and `experience`. `/about/` lists roles, companies and dates |
 | CV | The profile window, `/about/`, `/resume/` and `resume` |

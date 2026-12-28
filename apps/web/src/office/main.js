@@ -35,19 +35,27 @@ import {
   writeOfficeGuest,
   readOfficeMarked,
   writeOfficeMarked,
+  readOfficeGuided,
+  writeOfficeGuided,
+  leaveArrival,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
-import landscape from '../desktop/coast.svg?no-inline';
+import morning from '../desktop/still/morning.png?no-inline';
+import day from '../desktop/still/day.png?no-inline';
+import sunset from '../desktop/still/sunset.png?no-inline';
+import night from '../desktop/still/night.png?no-inline';
 import { createArcade } from './arcade';
 import { isDarkPeriod, timeOfDay } from '../daytime';
+import { setDissolve } from '../dissolve';
 import { about, deskDevices, labelOf, names } from './objects';
 import { createPlacement } from './beside';
 import { createMessages } from './messages';
 import { createMarkers } from './markers';
 import { createCabinet } from './cabinet';
+import { createGuide } from './guide';
 import { handOver, newCooling, press, shiftOver } from './cooling';
 import { views } from './layout';
 
@@ -86,7 +94,7 @@ const state = {
 };
 let scene = createRoom($('#scene'), state, readOfficeView(), loseRoom);
 const placement = createPlacement(
-  [$('.controls'), $('#look'), $('#enter')],
+  [$('.controls'), $('#look'), $('#ways'), $('#guide')],
   (key) => scene.bounds(key),
 );
 const messages = createMessages($('#tooltip'), $('#toast'), placement);
@@ -98,6 +106,19 @@ const arcade = createArcade($('#race'), state, () => scene.refresh('tv'));
 const cabinet = createCabinet($('#collection'));
 const touch = matchMedia('(pointer:coarse)').matches;
 const twice = touch ? 'Double-tap' : 'Double-click';
+// Tips for a first visit. Room settings can bring them back.
+const guide = createGuide(
+  $('#guide'),
+  () => ({ finger: touch, still: state.reduceMotion }),
+  {
+    changed: () => placement.measure(),
+    closed(focused) {
+      writeOfficeGuided();
+      // The button that had the focus is gone, so go on to the next step.
+      if (focused) $('#enter').focus({ preventScroll: true });
+    },
+  },
+);
 let phase = 'room';
 let clockTimer;
 let calendarDate;
@@ -836,6 +857,7 @@ function activate(key, event) {
   if (key !== 'chair') lastPush = -Infinity;
   if (key !== 'computer') monitorTap = undefined;
   if (!key) return;
+  guide.did('touch');
   if (state.sleeping && key !== 'computer' && deskDevices.includes(key))
     return wake(key);
   if (closesBag) {
@@ -851,6 +873,23 @@ function activate(key, event) {
   } else targets[key][2](event);
 }
 let floorTap = -Infinity;
+// Runs before the room's own listener, which keeps a drag to itself.
+let dragStart;
+for (const type of ['pointerdown', 'pointermove'])
+  $('#scene').addEventListener(
+    type,
+    ({ buttons, clientX: x, clientY: y }) => {
+      if (type === 'pointerdown') dragStart = [x, y];
+      else if (
+        buttons &&
+        dragStart &&
+        !state.reduceMotion &&
+        Math.hypot(x - dragStart[0], y - dragStart[1]) > 40
+      )
+        guide.did('look');
+    },
+    true,
+  );
 function connectRoom() {
   const { canvas } = scene;
   let finger = touch;
@@ -944,6 +983,7 @@ function recenter() {
 }
 function rotate(direction) {
   if (phase !== 'room') return;
+  guide.did('look');
   messages.hideLabel();
   hover();
   // A phone first slides to the edge of the room and then turns it.
@@ -1047,7 +1087,7 @@ function showLogin() {
 // Fetch what comes next during the zoom. The build lists the desktop's files
 // in an inert template, which is empty after the first call.
 function fetchDesktop() {
-  new Image().src = landscape;
+  new Image().src = { morning, day, sunset, night }[state.time];
   const files = $('#desktop-files');
   if (files) document.head.append(files.content);
 }
@@ -1088,6 +1128,7 @@ function stopMusic() {
 
 function enter() {
   if (phase !== 'room') return;
+  guide.close();
   if (readOfficeGuest()) {
     // The browser may restore this page later, so leave the room usable.
     stopMusic();
@@ -1116,6 +1157,8 @@ $('#enter').onclick = enter;
 
 // The desktop has its own short boot for direct visits. Skip it after the office.
 function desktopAddress() {
+  leaveArrival(state.time);
+  setDissolve(!state.reduceMotion);
   try {
     sessionStorage.setItem('portfolio.boot.v1', 'done');
     return './desktop.html';
@@ -1201,6 +1244,7 @@ function updateMotion() {
       ? 'Tap objects · Motion is off'
       : 'Click objects · Motion is off';
   document.body.classList.toggle('reduce-motion', state.reduceMotion);
+  guide.refresh();
   if (state.reduceMotion && phase === 'boot') login();
 }
 $('#motion').onclick = () => {
@@ -1208,6 +1252,15 @@ $('#motion').onclick = () => {
   updateMotion();
   audio.chirp();
 };
+$('#tips').onclick = () => {
+  setMenu(false);
+  guide.open(!byPointer);
+  if (byPointer) timeControl.focus({ focusVisible: false });
+};
+// The browser can bring this page back after it left for the desktop.
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) setDissolve(false);
+});
 reduced.addEventListener('change', updateMotion);
 window.addEventListener('storage', updateMotion);
 window.addEventListener('pageshow', updateMotion);
@@ -1217,6 +1270,8 @@ $('#room').hidden = false;
 // Reloading at login keeps login, with the office still one step back.
 followHistory();
 placement.measure();
+// Someone who has been on the desktop knows their way.
+if (phase === 'room' && !readOfficeGuided() && !readOfficeGuest()) guide.open();
 if (phase === 'room' && !readOfficeMarked()) {
   writeOfficeMarked();
   markers = createMarkers(

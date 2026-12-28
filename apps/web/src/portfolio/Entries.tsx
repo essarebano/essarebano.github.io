@@ -57,6 +57,21 @@ export function Jobs({ jobs, level }: { jobs: Job[]; level: number }) {
   ));
 }
 
+/** Starts an email in the visitor's own app, with only the address filled in. */
+export function EmailLink({
+  email,
+  className,
+}: {
+  email: string;
+  className?: string;
+}) {
+  return (
+    <a className={className} href={'mailto:' + email}>
+      Get in touch
+    </a>
+  );
+}
+
 /** Sits beside the name of a tool, so it says nothing itself. */
 function Logo({ name }: { name: string }) {
   const file = Object.hasOwn(logos, name) ? logos[name] : undefined;
@@ -120,9 +135,15 @@ export function fileSize(bytes: number) {
     : (kilobytes / 1024).toFixed(1) + ' MB';
 }
 
-export function CvLink({ cv }: { cv: CvFile }) {
+export function CvLink({
+  cv,
+  className = 'standalone',
+}: {
+  cv: CvFile;
+  className?: string;
+}) {
   return (
-    <a className="standalone" href={'/' + cv.file} download>
+    <a className={className} href={'/' + cv.file} download>
       Download CV (PDF, {fileSize(cv.bytes)})
     </a>
   );

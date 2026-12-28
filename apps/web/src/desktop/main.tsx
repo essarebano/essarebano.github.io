@@ -1,4 +1,5 @@
-import { apps, recoveryLink } from './apps';
+import { setDissolve } from '../dissolve';
+import { apps as catalog, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
 import {
   AppLoading,
@@ -13,6 +14,7 @@ import {
   lazy,
   type MouseEvent,
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -43,12 +45,15 @@ import {
   desktopHistory,
   followPreferences,
   hasStorageWarning,
+  readDesktopGuided,
   readGeometry,
   readPreferences,
   readWallpaperOptions,
   readWallpaperView,
   reducesMotion,
   subscribeToStorage,
+  takeArrival,
+  writeDesktopGuided,
   writeGeometry,
   writePreferences,
   writeWallpaperOptions,
@@ -94,6 +99,21 @@ const FileExplorer = lazyWindow(async () => ({
 const TextEditor = lazyWindow(async () => ({
   default: (await import('./FileApps')).TextEditor,
 }));
+// Lettering doubles on an unscaled 4K screen or a TV, and windows with it.
+const far = matchMedia('(min-width: 3000px) and (min-height: 1600px)').matches;
+const twice = ({ x = 0, y = 0, width, height }: Partial<Bounds> & Size) => ({
+  x: 2 * x,
+  y: 2 * y,
+  width: 2 * width,
+  height: 2 * height,
+});
+const apps = far
+  ? catalog.map((app) => ({
+      ...app,
+      initial: twice(app.initial),
+      minimum: twice(app.minimum),
+    }))
+  : catalog;
 const runtime = createWindowRuntime(apps);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function subscribeToMotion(listener: () => void) {
@@ -101,6 +121,12 @@ function subscribeToMotion(listener: () => void) {
   return () => reducedMotion.removeEventListener('change', listener);
 }
 const touchPointer = matchMedia('(pointer: coarse)');
+// The launcher then has room for Start here above the apps.
+const tallScreen = matchMedia('(min-height: 481px), (max-width: 549px)');
+function subscribeToHeight(listener: () => void) {
+  tallScreen.addEventListener('change', listener);
+  return () => tallScreen.removeEventListener('change', listener);
+}
 const compactLayout = matchMedia(
   '(max-width: 600px), (pointer: coarse) and (max-width: 820px), (max-height: 400px) and (max-width: 920px), (pointer: coarse) and (max-height: 480px) and (max-width: 899px)',
 );
@@ -221,6 +247,38 @@ function StartCard({ launch }: { launch: (id: string) => void }) {
   );
 }
 
+/** Two tips for real windows, one at a time, until they are done or closed. */
+function DesktopTip({
+  windows,
+  searched,
+  close,
+}: {
+  windows: readonly AppWindow[];
+  searched: boolean;
+  close: () => void;
+}) {
+  const [arranged, setArranged] = useState(false);
+  const arranging = windows.some((win) => win.snapped || win.maximized);
+  if (arranging && !arranged) setArranged(true);
+  useEffect(() => {
+    if (searched) close();
+  }, [searched, close]);
+  return (
+    <aside className="desk-tip" aria-label="Desktop tips">
+      <p aria-live="polite">
+        {arranged
+          ? touchPointer.matches
+            ? 'Commands, in the menu bar, finds any app, window or document.'
+            : 'Press Ctrl or Cmd+K to find any app, window or document.'
+          : 'Drag a window’s title to the side of the screen to fill that half.'}
+      </p>
+      <button aria-label="Close tips" title="Close tips" onClick={close}>
+        ×
+      </button>
+    </aside>
+  );
+}
+
 const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
 
 // A hidden or removed control can still be what the page last had in focus.
@@ -324,11 +382,14 @@ function Desktop() {
   const active = activeWindow(windows);
   const [preferences, setPreferences] = useState(readPreferences);
   useEffect(() => followPreferences(setPreferences), []);
+  // The office dissolved into this page. Links from here open at once.
+  useEffect(() => setDissolve(false), []);
   const dark = useSyncExternalStore(subscribeToDaylight, isDarkNow);
   const theme = resolveTheme(preferences.theme, dark);
   useLayoutEffect(() => applyTheme(theme), [theme]);
   const [wallpaper, setWallpaper] = useState(readWallpaperView);
   const [scene, setScene] = useState(readWallpaperOptions);
+  const [arrived] = useState(takeArrival);
   const systemReduced = useSyncExternalStore(
     subscribeToMotion,
     () => reducedMotion.matches,
@@ -347,6 +408,12 @@ function Desktop() {
   const [notice, setNotice] = useState('');
   const [discarding, setDiscarding] = useState<{ proceed: () => void }>();
   const [palette, setPalette] = useState(false);
+  const [guided, setGuided] = useState(readDesktopGuided);
+  const [searched, setSearched] = useState(false);
+  const endTips = useCallback(() => {
+    writeDesktopGuided();
+    setGuided(true);
+  }, []);
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
     source?: DOMRect;
@@ -358,6 +425,11 @@ function Desktop() {
   const [booting, setBooting] = useState(() => !reduceMotion && !hasBooted());
   const [compact, setCompact] = useState(compactLayout.matches);
   const [keyboardViewport, setKeyboardViewport] = useState(false);
+  const tall = useSyncExternalStore(
+    subscribeToHeight,
+    () => tallScreen.matches,
+  );
+  const startFirst = compact && tall;
   const fullScreen = compact || keyboardViewport;
   const showSwitcher = !fullScreen || !active;
   const [area, setArea] = useState<Size>({ width: 0, height: 0 });
@@ -702,6 +774,8 @@ function Desktop() {
     setPreferences(readPreferences());
     setWallpaper(readWallpaperView());
     setScene(readWallpaperOptions());
+    setGuided(readDesktopGuided());
+    setSearched(false);
     setNotice(
       records && files === 'durable'
         ? 'Desktop reset.'
@@ -743,6 +817,7 @@ function Desktop() {
       .querySelector<HTMLElement>('.menu-panel:popover-open')
       ?.hidePopover();
     setPalette(true);
+    setSearched(true);
   }
 
   function commands(): Command[] {
@@ -986,11 +1061,13 @@ function Desktop() {
           view={wallpaper}
           options={scene}
           reduced={reduceMotion}
+          arrived={arrived}
           covered={Boolean(
             active && (singleWindow || (active.maximized && !tiled)),
           )}
         />
         <div className="desk-home" inert={Boolean(active)}>
+          {startFirst && <StartCard launch={launch} />}
           <nav className="desk-launcher" aria-label="Applications">
             {apps.map((app) => (
               <Shortcut
@@ -1007,8 +1084,11 @@ function Desktop() {
               />
             ))}
           </nav>
-          <StartCard launch={launch} />
+          {!startFirst && <StartCard launch={launch} />}
         </div>
+        {!guided && active && !fullScreen && !tiled && (
+          <DesktopTip windows={windows} searched={searched} close={endTips} />
+        )}
         {apps.map((app) => {
           const layer = windows.findIndex((w) => w.id === app.id);
           if (layer < 0) return null;
@@ -1026,6 +1106,7 @@ function Desktop() {
                     launch('terminal');
                   }}
                   onArchitecture={openArchitecture}
+                  onProjects={() => launch('projects')}
                 />
               );
               break;

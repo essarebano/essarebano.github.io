@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "test:unit": "node --test 'tests/**/*.test.mjs'",
     "sprites": "node scripts/render-hamster.mjs",
+    "stills": "node scripts/render-makati.mjs",
     "diagrams": "node scripts/render-diagrams.mjs",
     "share-art": "pnpm build:web && node scripts/render-share-art.mjs",
     "build:web": "pnpm --filter @portfolio/web build",

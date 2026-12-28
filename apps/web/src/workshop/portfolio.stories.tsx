@@ -6,6 +6,7 @@ import { Article, pageTitles } from '../portfolio/Article';
 import {
   Bullets,
   CvLink,
+  EmailLink,
   Heading,
   Jobs,
   Month,
@@ -83,6 +84,12 @@ export const Entries: Story = {
           {typeof portfolio.Skills !== 'string' && (
             <Skills groups={portfolio.Skills} level={3} />
           )}
+          <p>
+            <EmailLink
+              email="sample.person@example.com"
+              className="action action-main"
+            />
+          </p>
           <p>
             <CvLink
               cv={{ file: 'sample.pdf', updated: '2024-05', bytes: 84_000 }}

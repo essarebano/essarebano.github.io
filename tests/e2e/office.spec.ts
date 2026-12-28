@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { outputMeter } from './output-meter';
 
+// The tips of a first visit have their own tests in guide.spec.ts.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.guided.v1', 'true'),
+  ),
+);
+
 function point(page: Page, x: number, y: number) {
   const { width, height } = page.viewportSize()!;
   const scale = Math.min(
@@ -153,7 +160,7 @@ test('office bundle failure leaves a working portfolio route', async ({
   await expect(
     page.getByRole('link', { name: 'Open desktop' }),
   ).toHaveAttribute('href', './desktop.html');
-  await page.getByRole('link', { name: 'View profile and projects' }).click();
+  await page.getByRole('link', { name: 'Profile' }).click();
   await expect(
     page.getByRole('heading', { name: 'Essa Rebano' }),
   ).toBeVisible();
@@ -1186,18 +1193,18 @@ test('a first start reaches login in about 1.3 seconds', async ({ page }) => {
   await expect(guest(page)).toBeVisible();
 });
 
-test('login needs no account and shows the desktop landscape for the room time', async ({
+test('login needs no account and shows the desktop’s city for the room time', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await pauseOfficeClock(page);
   await page.goto('/');
   for (const [mode, lit] of [
-    ['auto', /coast-[^/]+\.svg#morning/],
-    ['morning', /coast-[^/]+\.svg#morning/],
-    ['day', /coast-[^/#]+\.svg"/],
-    ['sunset', /coast-[^/]+\.svg#sunset/],
-    ['night', /coast-[^/]+\.svg#night/],
+    ['auto', /morning-[^/]+\.png/],
+    ['morning', /morning-[^/]+\.png/],
+    ['day', /day-[^/]+\.png/],
+    ['sunset', /sunset-[^/]+\.png/],
+    ['night', /night-[^/]+\.png/],
   ] as const) {
     await page.getByRole('button', { name: 'Room settings' }).click();
     await page.locator(`[data-mode=${mode}]`).click();
@@ -1290,6 +1297,9 @@ test('a returning visitor starts the desktop in one click', async ({
   await skipStartup(page);
   await guest(page).click();
   await expect(page).toHaveURL('/desktop.html');
+  await expect(
+    page.getByRole('navigation', { name: 'Applications' }),
+  ).toBeVisible();
   // The desktop replaced login, so one step back is the office.
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -1402,7 +1412,7 @@ test('the desktop downloads once, after Start computer', async ({ page }) => {
   expect(own).toContainEqual(expect.stringMatching(/desktop-[^/]+\.css$/));
   await page.getByRole('button', { name: 'Robot figurine' }).press('Enter');
   await page.waitForLoadState('networkidle');
-  for (const file of [...own, 'coast-'])
+  for (const file of [...own, 'morning-', 'day-', 'sunset-', 'night-'])
     expect([...requested].join(' ')).not.toContain(file);
 
   await start(page).click();

@@ -28,8 +28,8 @@ The sections below are exceptions. They apply even where the material sits insid
 Copyright © 2026 Essa Rebano. All rights reserved. The MIT License does not cover:
 
 - Essa Rebano’s name, likeness, biography, work history and CV, wherever they appear.
-- The portfolio text in [content/](content/), and the pages and files generated from it.
-- Artwork files: [clouds.svg](apps/web/src/office/clouds.svg), [coast.svg](apps/web/src/desktop/coast.svg), the share image [preview.jpg](apps/web/public/preview.jpg), the logo and icons [favicon.svg](apps/web/public/favicon.svg), [favicon.ico](apps/web/public/favicon.ico) and [apple-touch-icon.png](apps/web/public/apple-touch-icon.png), and Hammy’s [sprite sheet](apps/web/src/office/hamster/sheet.png) and [portrait](apps/web/src/office/hamster/portrait.png).
+- The portfolio text and pictures in [content/](content/), and the pages and files generated from it.
+- Artwork files: [clouds.svg](apps/web/src/office/clouds.svg), [coast.svg](apps/web/src/desktop/coast.svg), the [still pictures](apps/web/src/desktop/still/) of the wallpaper, the share image [preview.jpg](apps/web/public/preview.jpg), the logo and icons [favicon.svg](apps/web/public/favicon.svg), [favicon.ico](apps/web/public/favicon.ico) and [apple-touch-icon.png](apps/web/public/apple-touch-icon.png), and Hammy’s [sprite sheet](apps/web/src/office/hamster/sheet.png) and [portrait](apps/web/src/office/hamster/portrait.png).
 - The designs that code draws or plays, listed in the next section.
 - Written documentation: every Markdown file in this repository, and the diagrams in [docs/portfolio-os/diagrams/](docs/portfolio-os/diagrams/). The words “associated documentation files” in the MIT License do not extend to them.
 - Screenshots and recordings under [docs/portfolio-os/evidence/](docs/portfolio-os/evidence/).

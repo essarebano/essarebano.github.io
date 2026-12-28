@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#291e41" />
     <meta name="referrer" content="no-referrer" />
     <title>The Office · Essa Rebano</title>
@@ -22,9 +25,22 @@
         role="group"
         aria-label="Isometric pixel-art office"
       ></div>
-      <div id="hotspots"></div>
       <header>
-        <h1 class="brand"><i data-icon="pc"></i>The Office</h1>
+        <h1 class="brand">
+          <i data-icon="pc"></i>
+          <span
+            >Essa<span class="sr-only">, </span
+            ><small>Software Engineer</small></span
+          >
+        </h1>
+        <!-- First in the tab order, before about 30 objects in the room. -->
+        <nav id="ways" aria-label="Portfolio">
+          <a class="panel" href="/about/">Profile</a>
+          <a class="panel" href="/projects/">Projects</a>
+          <button class="primary" id="enter">
+            Start computer <i data-icon="arrow"></i>
+          </button>
+        </nav>
         <div class="controls">
           <button
             id="time"
@@ -45,6 +61,7 @@
             <button id="barLight">Monitor lamp</button>
             <button id="floorLamp">Standing lamp</button>
             <button id="motion">Animations</button>
+            <button id="tips">Show tips</button>
           </div>
           <button id="view" class="panel" aria-label="Switch to 2D view">
             2D
@@ -66,6 +83,21 @@
             <i data-icon="expand"></i>
           </button>
         </div>
+        <aside id="guide" aria-label="Tips from Hammy" hidden>
+          <img
+            alt=""
+            src="/src/office/hamster/portrait.png?no-inline"
+            width="44"
+            height="44"
+          />
+          <div>
+            <p aria-live="polite"></p>
+            <small></small>
+          </div>
+          <button aria-label="Close tips" title="Close tips">
+            <i data-icon="close"></i>
+          </button>
+        </aside>
       </header>
       <footer>
         <div class="hint">
@@ -106,10 +138,8 @@
             <i data-icon="turnRight"></i>
           </button>
         </div>
-        <button class="primary" id="enter">
-          Start computer <i data-icon="arrow"></i>
-        </button>
       </footer>
+      <div id="hotspots"></div>
       <div id="detail" role="dialog" hidden></div>
       <section id="collection" aria-label="Hobby cabinet" hidden>
         <div class="race-bar">
@@ -165,9 +195,11 @@
       <div id="toast" role="status"></div>
     </main>
     <main id="fallback">
-      <h1>Essa Rebano</h1>
+      <h1>Essa</h1>
+      <p>Software Engineer</p>
+      <a href="/about/">Profile</a>
+      <a href="/projects/">Projects</a>
       <a href="./desktop.html">Open desktop</a>
-      <a href="/about/">View profile and projects</a>
       <a href="/terminal.html">Open the standalone Terminal</a>
     </main>
     <section id="login" aria-label="Portfolio login" hidden>

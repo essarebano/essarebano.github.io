@@ -303,7 +303,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
   const input = page.getByRole('textbox', { name: 'Terminal command' });
   await input.fill('whoami');
   await input.press('Enter');
-  await expect(page.getByRole('log')).toContainText('Front-end engineer');
+  await expect(page.getByRole('log')).toContainText('Software Engineer');
   await button(page, 'Focus Settings').click();
   const before = await stored(page);
   expect(Object.keys(before)).toContain('portfolio.terminal.history.v1');
@@ -335,7 +335,7 @@ test('one confirmed reset returns the desktop to its first visit, and Cancel cha
     else await cancel.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(reset).toBeFocused();
-    await expect(page.getByRole('log')).toContainText('Front-end engineer');
+    await expect(page.getByRole('log')).toContainText('Software Engineer');
     expect(await stored(page)).toEqual(before);
   }
 
