@@ -506,12 +506,12 @@ const content = parsePortfolio(
   (name) => readFileSync('content/' + name),
 );
 const github = 'https://github.com/essarebano';
-const contact = [
-  'No email address, phone number or availability is published here yet.',
-  github,
-] as const;
 // A section is one sentence until its real entries are published.
-const { CV, Experience, Skills, Projects } = content;
+const { CV, Experience, Skills, Projects, email } = content;
+const contact = [
+  'The best way to reach Essa is by email: Get in touch.',
+  'mailto:' + email,
+] as const;
 const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
 const about = [`${content.name} · ${content.Role}`, '/about/'] as const;
 const experience = [

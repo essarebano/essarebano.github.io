@@ -5,6 +5,7 @@ import { DemoCommand } from './DemoCommand.tsx';
 import {
   Bullets,
   CvLink,
+  EmailLink,
   Heading,
   Jobs,
   Month,
@@ -261,6 +262,11 @@ function Profile({
     <>
       <p className="role">{content.Role}</p>
       <ul className="evidence" role="list">
+        {content.email && (
+          <li>
+            <EmailLink email={content.email} className="action action-main" />
+          </li>
+        )}
         {typeof content.CV !== 'string' && (
           <li>
             <CvLink cv={content.CV} className="action action-main" />
@@ -405,6 +411,11 @@ export function Article({
           <Jobs jobs={content.Experience} level={level + 1} />
         ))}
       {route === '/resume/' && <Resume cv={content.CV} />}
+      {(route === '/experience/' || route === '/resume/') && content.email && (
+        <p>
+          <EmailLink email={content.email} className="action action-main" />
+        </p>
+      )}
       {project && <ProjectDetails project={project} level={level + 1} />}
       {projects && (
         // Safari drops the list role when the bullets are hidden.

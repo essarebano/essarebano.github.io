@@ -56,6 +56,21 @@ export function Jobs({ jobs, level }: { jobs: Job[]; level: number }) {
   ));
 }
 
+/** Starts an email in the visitor's own app, with only the address filled in. */
+export function EmailLink({
+  email,
+  className,
+}: {
+  email: string;
+  className?: string;
+}) {
+  return (
+    <a className={className} href={'mailto:' + email}>
+      Get in touch
+    </a>
+  );
+}
+
 export function Skills({
   groups,
   level,

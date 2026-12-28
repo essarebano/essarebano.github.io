@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { parsePortfolio } from '../../apps/web/build/content.ts';
 import { closeControl } from './close-app';
+
+const { email } = parsePortfolio(
+  readFileSync('content/portfolio.md', 'utf8'),
+  (name) => readFileSync('content/' + name),
+);
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });
@@ -52,6 +59,21 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
+test('Get in touch starts an email with only the address filled in', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/about/', '/experience/', '/resume/']) {
+    await page.goto(route);
+    const main = page.getByRole('main');
+    const contact = main.getByRole('link', { name: 'Get in touch' });
+    await expect(contact).toHaveAttribute('href', 'mailto:' + email);
+    await expect(contact).toBeInViewport({ ratio: 1 });
+    await expect(main).not.toContainText(email!);
+    expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('opens both portfolio apps with usable profile and source links', async ({
   page,
 }) => {
@@ -70,6 +92,9 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
+  await expect(
+    page.locator('#window-profile').getByRole('link', { name: 'Get in touch' }),
+  ).toBeInViewport({ ratio: 1 });
   await expect(
     page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
   ).toHaveAttribute('target', '_blank');

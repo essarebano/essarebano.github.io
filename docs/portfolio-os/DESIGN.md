@@ -74,7 +74,7 @@ With a first window open, a small note on the wallpaper gives one tip about snap
 
 ### Profile and Projects
 
-The Profile starts with the role and ways to act: **GitHub**, and the CV once there is one. **Work** follows as cards with a picture, a summary and a link. Sections that wait for content share one short **Coming next** list, so that placeholders never look like the work. A section with content gets its own heading again.
+The Profile starts with the role and ways to act: **Get in touch**, the CV once there is one, and **GitHub**. **Work** follows as cards with a picture, a summary and a link. Sections that wait for content share one short **Coming next** list, so that placeholders never look like the work. A section with content gets its own heading again.
 
 ### Very large screens
 
