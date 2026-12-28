@@ -1,6 +1,6 @@
 # Design
 
-One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel view of Makati, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
+One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel view of Makati, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original, except the [logos of tools](#tool-logos) in Skills. Avoid decorative controls that do nothing.
 
 ## Foundation
 
@@ -42,7 +42,11 @@ A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divi
 
 ### One logo
 
-The yellow monitor from the office is the only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
+The yellow monitor from the office is the site’s only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
+
+### Tool logos
+
+Each tool shows its real logo in its own colors, so visitors can find a name at a glance. The owner chose real logos on 28 December 2026. A tool is a pill with an 18px logo. On a project it is a smaller tag without a border and with a 16px logo. Pills stay light in the dark theme, and logos keep a light tile in contrast themes, because many logos are nearly black. The name always stands beside it, so the logo is decoration for screen readers. A tool without a free logo shows only its name. Pills follow each other like words, so short names leave no gaps.
 
 ## Principles
 
@@ -74,7 +78,9 @@ With a first window open, a small note on the wallpaper gives one tip about snap
 
 ### Profile and Projects
 
-The Profile starts with the role and ways to act: **Get in touch**, the CV once there is one, and **GitHub**. **Work** follows as cards with a picture, a summary and a link. Sections that wait for content share one short **Coming next** list, so that placeholders never look like the work. A section with content gets its own heading again.
+The profile is one narrow column that reads like a hello, not like a CV. In order: initials in a circle until there is a photo, a greeting, **Send me an email** and **Try my desktop**, the tech stack, projects, case studies and **Get in touch**. It names no employer or date. Keep it short: the main tools show, and the rest folds open under **See everything I’ve used**, which works without a script and prints in full.
+
+Hammy stands under the tech stack with one line that leads to Terminal. The link doesn’t promise him there, because visitors still find him through his postcard. A project card shows a small picture, one sentence and its tools, and the whole card opens the project. **LinkedIn, soon** has a dashed border and is not a link until it has an address. In the desktop window the same page opens Projects and Terminal in place and leaves out **Try my desktop**.
 
 ### Very large screens
 

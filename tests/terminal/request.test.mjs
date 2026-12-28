@@ -281,7 +281,6 @@ test('echo refuses to chain commands but prints quoted operators', () => {
 
 test('work questions about me get a straight answer in both modes', () => {
   for (const line of [
-    'where are you based',
     'whats your salary expectation',
     'expected salary',
     'notice period',

@@ -60,10 +60,18 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'projects');
       await run(page, 'skills');
       await run(page, 'experience');
+      const skills = log.locator('.output').nth(1);
+      await expect(
+        skills.getByRole('heading', { name: 'Languages' }),
+      ).toBeVisible();
+      await expect(
+        skills.getByText('Playwright', { exact: true }),
+      ).toBeVisible();
+      await expect(skills.locator('img')).toHaveCount(0);
       await expect(log.locator('.output')).toHaveText([
-        'Portfolio OS · A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
-        'Skills examples are in preparation. /about/ (new tab)',
-        'Work history is in preparation. /experience/ (new tab)',
+        'Portfolio OS · A small desktop that runs in your browser. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
+        /^What I build with:React · TypeScript.*\/about\/ \(new tab\)$/,
+        'I keep my work history off this site. Send me an email and I’ll share my CV. /experience/ (new tab)',
       ]);
     });
 
@@ -424,10 +432,8 @@ test('the welcome and the prompt fit a short screen, with direct links', async (
     'href',
     '/projects/',
   );
-  await expect(links.getByRole('link', { name: 'CV' })).toHaveAttribute(
-    'href',
-    '/resume/',
-  );
+  // Visitors ask for the CV, so the menu leaves it out.
+  await expect(links.getByRole('link', { name: 'CV' })).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 560 });
   await expect(terminal(page).input).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.welcome .globe')).toBeInViewport({ ratio: 1 });
@@ -472,7 +478,7 @@ test('a phone reaches the portfolio and completes text without a keyboard', asyn
   ).toHaveAccessibleName(/^Tab\b/);
   for (const target of [
     input,
-    page.getByRole('link', { name: 'CV', exact: true }),
+    page.getByRole('link', { name: 'Desktop', exact: true }),
   ]) {
     const box = (await target.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);

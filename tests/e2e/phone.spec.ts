@@ -629,7 +629,11 @@ for (const width of [320, 393])
       ).toBe(width);
     }
     const links = page.getByRole('navigation', { name: 'Terminal links' });
-    await expect(links.getByRole('link')).toHaveCount(4);
+    await expect(links.getByRole('link')).toHaveText([
+      'Projects',
+      'Desktop',
+      'GitHub',
+    ]);
     for (const link of await links.getByRole('link').all())
       await expect(link).toBeInViewport({ ratio: 1 });
     await page.goto('/');

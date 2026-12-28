@@ -1,9 +1,11 @@
 import type { ArtName } from './art.ts';
 import type { Duel, Hand } from './hands-art.ts';
 import { isQuestion, normalize, topics, type Mood } from './dialogue.ts';
+import { aboutSkills } from './skills.ts';
 
 // Conversation for the standard prompt, plus short games both modes share.
-// Every reply is written here. Nothing states a career fact about Essa.
+// Every reply is written here. Nothing states a career fact about Essa, except
+// the answers about skills in skills.ts.
 
 export interface Choice {
   label: string;
@@ -26,7 +28,7 @@ const go = {
   projects: { label: 'See the projects', run: 'projects' },
   skills: { label: 'Read about skills', run: 'skills' },
   experience: { label: 'Read about experience', run: 'experience' },
-  resume: { label: 'Check for the CV', run: 'resume' },
+  resume: { label: 'Ask for the CV', run: 'resume' },
   contact: { label: 'Get in touch', run: 'contact' },
   stack: { label: 'What is it built with?', run: 'What is this built with?' },
   help: { label: 'See all commands', run: 'help' },
@@ -50,9 +52,9 @@ export const followUps: Partial<Record<string, Choice[]>> = {
     { label: 'Browse the project files', run: 'ls /portfolio/Projects' },
     go.stack,
   ],
-  skills: [go.projects, go.experience, go.stack],
-  experience: [go.skills, go.resume],
-  resume: [go.projects, go.contact],
+  skills: [go.projects, go.contact, go.stack],
+  experience: [go.contact, go.skills],
+  resume: [go.contact, go.projects],
   contact: [go.projects, go.resume],
   github: [go.projects, go.stack],
 };
@@ -492,7 +494,8 @@ export function changesSubject(game: Game, input: string) {
     (game.kind === 'riddle' && riddles[game.index][1].test(q))
   )
     return false;
-  if (wantsGame(q) || startGame(q, 0, () => 0)) return true;
+  if (wantsGame(q) || startGame(q, 0, () => 0) || aboutSkills(input))
+    return true;
   const reply = chat(input, newContext(), new Date());
   return Boolean(reply && !reply.vague);
 }

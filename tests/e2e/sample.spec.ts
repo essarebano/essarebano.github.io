@@ -10,12 +10,13 @@ test.use({ baseURL: sampleOrigin });
 const root = resolve(import.meta.dirname, '../..');
 const jobs = ['Senior sample engineer', 'Junior sample engineer'];
 const routes = {
-  '/about/': 'Sample Person',
+  '/about/': 'Hey, I’m Sample Person!',
   '/experience/': 'Experience',
   '/projects/': 'Projects',
   '/projects/portfolio-os/': 'Portfolio OS',
   '/projects/imaginary-atlas/': 'Imaginary atlas',
   '/resume/': 'CV',
+  '/case-studies/missing-harbour/': 'The harbour that was not there',
 };
 
 async function checkFacts(page: Page, area: Locator) {
@@ -53,13 +54,22 @@ async function checkJobs(area: Locator) {
 }
 
 async function checkSkills(area: Locator) {
+  // The page folds the groups away. Terminal prints them.
+  const more = area.getByText('See everything I’ve used');
+  const folded = await more.isVisible();
+  if (folded) await more.click();
   await expect(
     area.getByRole('heading', { name: 'Sample languages' }),
   ).toBeVisible();
+  await expect(area).toContainText('Mostly fictional tools, listed for a');
+  if (!folded)
+    await expect(area).toContainText(
+      'Spoke both of these <i>fluently</i> to an',
+    );
   await expect(
     area
-      .getByRole('list')
-      .filter({ hasText: 'Sampletongue' })
+      .locator('section')
+      .filter({ hasText: 'Sample languages' })
       .getByRole('listitem'),
   ).toHaveText(['Sampletongue', 'Mockscript & <b>Fakup</b>']);
 }
@@ -94,6 +104,12 @@ for (const width of [320, 390])
           route,
         ).toBe(width);
         await checkFacts(page, page.locator('body'));
+        // The font of a device can be wide. Long names still wrap.
+        const widest = await page.locator('html').evaluate((html) => {
+          document.body.style.letterSpacing = '0.12em';
+          return html.scrollWidth;
+        });
+        expect(widest, route + ' in a wide font').toBe(width);
       }
     });
 
@@ -131,6 +147,30 @@ for (const width of [320, 390])
       await expect(main).not.toContainText('Try in Terminal');
     });
   });
+
+test('an article brings its card, page and menu link', async ({ page }) => {
+  await page.goto('/projects/');
+  const menu = page.getByRole('navigation', { name: 'Portfolio' });
+  await menu.getByRole('link', { name: 'Case studies' }).click();
+  await expect(page).toHaveURL('/about/#case-studies');
+  await expect(
+    page.getByRole('heading', { name: 'Case studies' }),
+  ).toBeInViewport();
+  await page
+    .getByRole('link', { name: 'The harbour that was not there' })
+    .click();
+  await expect(page).toHaveURL('/case-studies/missing-harbour/');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Every fictional map was upside down.');
+  await expect(
+    main.getByRole('list', { name: 'Built with' }).getByRole('listitem'),
+  ).toHaveText(['Sampletongue', 'React']);
+  await expect(
+    menu.getByRole('link', { name: 'Case studies' }),
+  ).toHaveAttribute('aria-current', 'location');
+  await main.getByRole('link', { name: 'All case studies' }).click();
+  await expect(page).toHaveURL('/about/#case-studies');
+});
 
 test('a long job entry reads well on a phone and on paper', async ({
   page,
@@ -170,7 +210,10 @@ test('the desktop windows show the same facts', async ({ page }) => {
   await icons.getByRole('button').nth(0).click();
   const profile = page.locator('.portfolio');
   await expect(
-    profile.getByRole('heading', { name: 'Sample Person', level: 2 }),
+    profile.getByRole('heading', {
+      name: 'Hey, I’m Sample Person!',
+      level: 2,
+    }),
   ).toBeVisible();
   await checkSkills(profile);
   await checkJobs(profile);

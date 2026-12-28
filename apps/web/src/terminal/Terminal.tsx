@@ -38,6 +38,7 @@ import {
   type Game,
   type Reply,
 } from './chat';
+import { aboutSkills } from './skills';
 import {
   completePath,
   completeWord,
@@ -500,6 +501,8 @@ export default function Terminal({
     if (wantsGame(q)) return offerGames(id);
     const local = habit(submitted);
     if (local) return { command: 'note', ...local };
+    const skill = aboutSkills(submitted, portfolio.Skills, enabled);
+    if (skill) return answer(skill);
     const personal = unpublished(submitted, enabled);
     if (personal) return answer(personal);
 
@@ -653,7 +656,7 @@ export default function Terminal({
     // Leaving a game takes priority over leaving the session.
     const leaving = game.current && /^(quit|exit)[.!]*$/i.test(line.trim());
     const typed = leaving ? null : parse(line);
-    const call = typed ?? (leaving ? null : phrase(line));
+    const call = typed ?? (leaving ? null : phrase(line, portfolio.Skills));
     const submitted =
       typed && isFileCommand(typed.command) ? line : line.trimEnd();
     companion.begin(submitted, call !== null);
@@ -894,9 +897,11 @@ export default function Terminal({
             <a className="profile-link" href="/projects/">
               Projects
             </a>
-            <a className="profile-link" href="/resume/">
-              CV
-            </a>
+            {typeof portfolio.CV !== 'string' && (
+              <a className="profile-link" href="/resume/">
+                CV
+              </a>
+            )}
             <a className="profile-link" href="/desktop.html">
               Desktop
             </a>

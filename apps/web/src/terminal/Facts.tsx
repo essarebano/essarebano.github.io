@@ -4,7 +4,13 @@ import { projectRoute } from '../portfolio/demo';
 import { CvLink, Jobs, Skills } from '../portfolio/Entries';
 import './facts.css';
 
-const { Skills: skills, Experience: experience, CV: cv } = portfolio;
+const {
+  skillsIntro,
+  mainSkills,
+  Skills: skills,
+  Experience: experience,
+  CV: cv,
+} = portfolio;
 
 /** What the portfolio commands print, from the same text as the pages. */
 export function Facts({
@@ -30,7 +36,13 @@ export function Facts({
       typeof skills === 'string' ? (
         skills
       ) : (
-        <Skills groups={skills} level={3} />
+        <>
+          {skillsIntro && <p>{skillsIntro}</p>}
+          {mainSkills.length > 0 && (
+            <p className="intro">{mainSkills.join(' · ')}</p>
+          )}
+          <Skills groups={skills} level={3} plain />
+        </>
       ),
       '/about/',
     ] as const,

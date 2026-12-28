@@ -4,12 +4,27 @@
 
 Make-believe toymaker
 
+## Intro
+
+A make-believe toymaker who builds small worlds, and one web page with React.
+
 ## Skills
+
+On the workbench:
+
+- React
+- TypeScript
+- Tiny hammers
 
 ### Workshop tools
 
+Built every sample toy with these, and one real web page.
+
 - Tiny hammers
 - Very patient glue
+- React
+- TypeScript
+- Playwright
 
 ### Workshop habits
 
@@ -40,6 +55,21 @@ End: 2021-02
 
 Pat has not written one yet.
 
+## Case studies
+
+### The bear that would not sit
+
+Slug: standing-bear
+Summary: A made-up story about a toy with opinions.
+Tools: Tiny hammers, React
+
+A bear left the workshop standing up, and stayed that way.
+
+#### What helped
+
+- Asked the bear.
+- Gave it a chair of its own.
+
 ## Projects
 
 ### Portfolio OS
@@ -55,6 +85,7 @@ The real notes are on the site.
 Slug: paper-lighthouse
 Summary: A folding lighthouse for ships in a bottle.
 Demo: https://example.com/paper-lighthouse
+Tools: React, TypeScript, Playwright
 
 #### The puzzle
 

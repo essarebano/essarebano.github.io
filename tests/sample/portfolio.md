@@ -4,9 +4,20 @@
 
 Fictional sample engineer
 
+## Intro
+
+A fictional engineer who mostly writes Mockscript & <b>Fakup</b> for fun.
+
 ## Skills
 
+Mostly fictional tools, listed for a sample.
+
+- Mockscript & <b>Fakup</b>
+- Reviewing imaginary changes with an unusually long and entirely fictional skill description that has to wrap
+
 ### Sample languages
+
+Spoke both of these <i>fluently</i> to an invented robot.
 
 - Sampletongue
 - Mockscript & <b>Fakup</b>
@@ -61,6 +72,7 @@ These sample notes stand in for the real ones.
 Slug: imaginary-atlas
 Summary: A fictional map of places that were never built.
 Demo: https://example.com/imaginary-atlas
+Tools: Sampletongue, TypeScript
 
 #### Pretend problem
 
@@ -70,3 +82,17 @@ Nobody in the sample could find the invented harbour.
 
 - Drew every fictional road twice.
 - Left the imaginary sea empty.
+
+## Case studies
+
+### The harbour that was not there
+
+Slug: missing-harbour
+Summary: How a sample team looked for an invented harbour.
+Tools: Sampletongue, React
+
+Nobody asked for this imaginary article.
+
+#### Where the pretend search began
+
+- Every fictional map was upside down.

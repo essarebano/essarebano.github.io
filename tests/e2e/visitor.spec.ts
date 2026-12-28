@@ -506,7 +506,7 @@ test('desktop links open a window or say where they lead', async ({ page }) => {
           // It starts an email and opens no tab.
           !(
             element.getAttribute('href')!.startsWith('mailto:') &&
-            element.textContent === 'Get in touch'
+            element.textContent === 'Send me an email'
           ) &&
           !(
             element.getAttribute('target') === '_blank' &&

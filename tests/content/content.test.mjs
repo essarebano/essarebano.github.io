@@ -44,9 +44,11 @@ const parseSample = (from = '', to = '') => {
 
 test('pages stay out of the sitemap only while their text is on the way', () => {
   const content = parsePortfolio(source, readHome);
-  const pending = /in preparation|not available yet/;
-  assert.match(content.Experience, pending);
-  assert.match(content.CV, pending);
+  // Neither is published. Visitors ask for the CV by email.
+  assert.match(content.Experience, /Send me an email/);
+  assert.match(content.CV, /Send me an email/);
+  assert.equal(typeof content.caseStudies, 'string');
+  assert.doesNotMatch(sitemap(content), /case-studies/);
   assert.deepEqual(placeholderRoutes(content), ['/experience/', '/resume/']);
   for (const route of placeholderRoutes(content))
     assert.ok(!sitemap(content).includes(route));
@@ -58,17 +60,29 @@ test('pages stay out of the sitemap only while their text is on the way', () => 
     '/resume/',
     '/projects/portfolio-os/',
     '/projects/imaginary-atlas/',
+    '/case-studies/missing-harbour/',
   ])
     assert.ok(sitemap(sample).includes(route), route);
 });
 
 test('entries become jobs, skill groups, a CV file and projects', () => {
-  const { Skills, Experience, CV, Projects } = parseSample();
+  const { skillsIntro, mainSkills, Skills, Experience, CV, Projects } =
+    parseSample();
+  assert.deepEqual(mainSkills, [Skills[0].skills[1], Skills[1].skills[0]]);
+  assert.equal(skillsIntro, 'Mostly fictional tools, listed for a sample.');
+  assert.equal(
+    parseSample('Mostly fictional tools, listed for a sample.\n').skillsIntro,
+    undefined,
+  );
   assert.deepEqual(
-    Skills.map(({ title, skills }) => [title, skills.length]),
+    Skills.map(({ title, note, skills }) => [title, note, skills.length]),
     [
-      ['Sample languages', 2],
-      ['Sample practices', 1],
+      [
+        'Sample languages',
+        'Spoke both of these <i>fluently</i> to an invented robot.',
+        2,
+      ],
+      ['Sample practices', undefined, 1],
     ],
   );
   const [senior, junior] = Experience;
@@ -92,11 +106,48 @@ test('entries become jobs, skill groups, a CV file and projects', () => {
     bytes: readFile('sample-person-cv.pdf').length,
   });
   assert.deepEqual(
-    Projects.map(({ slug, notes }) => [slug, notes.map(({ kind }) => kind)]),
+    Projects.map(({ slug, tools, notes }) => [
+      slug,
+      tools,
+      notes.map(({ kind }) => kind),
+    ]),
     [
-      ['portfolio-os', ['text']],
-      ['imaginary-atlas', ['heading', 'text', 'heading', 'list']],
+      ['portfolio-os', [], ['text']],
+      [
+        'imaginary-atlas',
+        ['Sampletongue', 'TypeScript'],
+        ['heading', 'text', 'heading', 'list'],
+      ],
     ],
+  );
+});
+
+test('case studies are one sentence, articles or nothing at all', () => {
+  const section = /## Case studies\n[^]*$/;
+  const read = (text) =>
+    parsePortfolio(
+      sampleSource.replace(section, () => text),
+      readFile,
+    ).caseStudies;
+  assert.equal(read(''), undefined);
+  assert.equal(read('## Case studies\n\nSoon.\n\n'), 'Soon.');
+  const [article] = parseSample().caseStudies;
+  assert.deepEqual(
+    [article.slug, article.tools, article.body.map(({ kind }) => kind)],
+    ['missing-harbour', ['Sampletongue', 'React'], ['text', 'heading', 'list']],
+  );
+  for (const [from, to, problem] of [
+    ['Slug: missing-harbour', 'Slug: Missing', /Slug › Use lowercase/],
+    ['Nobody asked for this imaginary article.', '', undefined],
+    ['### The harbour that was not there', '### Imaginary atlas', /Another/],
+    ['### The harbour that was not there', '### Case studies', /Another/],
+    ['Tools: Sampletongue, React', 'Tools: Sampletongue,, React', /comma/],
+  ])
+    if (problem) assert.throws(() => parseSample(from, to), problem);
+    else assert.equal(parseSample(from, to).caseStudies[0].body.length, 2);
+  assert.throws(
+    () => read('## Case studies\n\n### A\n\nSlug: a\nSummary: B\n\n'),
+    /Add the article after a blank line/,
   );
 });
 
@@ -259,6 +310,26 @@ test('a mistake names its section, entry and field', () => {
       '### Sample languages',
       'Skills › Sample languages › Rep',
     ],
+    [
+      '- Sampletongue\n- Mock',
+      'More.\n\n- Sampletongue\n- Mock',
+      'Skills › Sample languages › Expected one list',
+    ],
+    [
+      '- Mockscript & <b>Fakup</b>\n\n###',
+      '- Mockscript\n\nAfter.\n\n###',
+      'Skills › Sample languages › Expected one list',
+    ],
+    [
+      'Mostly fictional tools',
+      'One.\n\nMostly fictional tools',
+      'Skills › Expected at most one paragraph and one list above',
+    ],
+    [
+      '- Mockscript & <b>Fakup</b>\n- Rev',
+      '- Mockscript\n- Rev',
+      'Skills › Mockscript › Add it to a group below too',
+    ],
     ['## CV', '## Private', 'Private › Unknown section'],
   ])
     assert.throws(
@@ -289,7 +360,8 @@ test('a mistake names its section, entry and field', () => {
     'Rated 5* by 4* hotels',
   ])
     assert.ok(
-      parseSample('Sampletongue', plain).Skills[0].skills[0] === plain,
+      parseSample('- Sampletongue\n- Mock', '- ' + plain + '\n- Mock').Skills[0]
+        .skills[0] === plain,
       plain,
     );
 });

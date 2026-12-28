@@ -2,10 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
-import { Article, pageTitles } from '../src/portfolio/Article.tsx';
-import { projectRoute } from '../src/portfolio/demo.ts';
+import { Article, articles, pageTitles } from '../src/portfolio/Article.tsx';
+import { caseStudyRoute, projectRoute } from '../src/portfolio/demo.ts';
 import { parsePortfolio } from './content.ts';
 import {
+  hammy,
   icons,
   lettering,
   pageMeta,
@@ -36,12 +37,23 @@ export function portfolioPages(file: string): Plugin {
     ...Object.fromEntries(
       content.Projects.map((project) => [projectRoute(project), '/projects/']),
     ),
+    ...Object.fromEntries(
+      articles(content).map((item) => [
+        caseStudyRoute(item),
+        '/about/#case-studies',
+      ]),
+    ),
   };
+  // The menu names only what is there to see.
   const menu = [
-    ...['/about/', '/projects/', '/resume/'].map((href) => [
-      href,
-      titles[href],
-    ]),
+    ['/about/', titles['/about/']],
+    ['/projects/', titles['/projects/']],
+    ...(articles(content).length
+      ? [['/about/#case-studies', 'Case studies']]
+      : []),
+    ...(typeof content.CV === 'string'
+      ? []
+      : [['/resume/', titles['/resume/']]]),
     ['/desktop.html', 'Desktop'],
   ];
   const pages = new Map<string, string>();
@@ -154,6 +166,7 @@ export function portfolioPages(file: string): Plugin {
         ['sitemap.xml', sitemap(content)],
         ['robots.txt', robots],
         ['tokens.css', readFileSync(tokens)],
+        ['hammy.png', readFileSync(hammy)],
         ['404-tokens.css', plainTokens()],
         ...[...new Set(files)].map(
           (name) => [name, readFileSync(beside(name))] as const,
@@ -176,6 +189,11 @@ export function portfolioPages(file: string): Plugin {
             name.endsWith('.pdf') ? 'application/pdf' : 'image/webp',
           );
           res.end(readFileSync(beside(name)));
+          return;
+        }
+        if (path === '/hammy.png') {
+          res.setHeader('Content-Type', 'image/png');
+          res.end(readFileSync(hammy));
           return;
         }
         if (path === '/tokens.css') {

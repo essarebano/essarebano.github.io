@@ -95,8 +95,11 @@ test('every picture file is in the catalog', () => {
     /\.(svg|png|jpg|webp)$/.test(file),
   );
   assert.ok(pictures.length >= 6);
+  // One story draws the whole list. tests/content/logos.test.mjs matches the
+  // list to the files.
+  assert.ok(shown.includes('Object.keys(logos)'));
   for (const file of pictures)
-    if (!file.endsWith('apple-touch-icon.png'))
+    if (!/\/logos\/|apple-touch-icon\.png$/.test(file))
       assert.ok(shown.includes('/' + basename(file)), file);
 });
 

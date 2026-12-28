@@ -37,7 +37,9 @@ test('every page describes itself to search results and shared links', async ({
   }
   expect(descriptions.size).toBe(routes.length);
   // The profile promises skills and experience only once it holds them.
-  expect(descriptions).toContain('Profile of Essa Rebano, software engineer.');
+  expect(descriptions).toContain(
+    'Profile and skills of Essa Rebano, software engineer.',
+  );
 });
 
 test('the homepage stays light, including its images and fonts', async ({

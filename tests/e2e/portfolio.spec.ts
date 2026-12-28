@@ -14,7 +14,7 @@ test.describe('direct Pages entry points', () => {
     page,
   }) => {
     for (const [route, heading] of [
-      ['/about/', 'Essa Rebano'],
+      ['/about/', 'Hey, I’m Essa Rebano!'],
       ['/experience/', 'Experience'],
       ['/projects/', 'Projects'],
       ['/projects/portfolio-os/', 'Portfolio OS'],
@@ -24,7 +24,7 @@ test.describe('direct Pages entry points', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(
         page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link'),
-      ).toHaveText(['Profile', 'Projects', 'CV', 'Desktop']);
+      ).toHaveText(['Profile', 'Projects', 'Desktop']);
       // Structured data is inert; no page script runs here.
       await expect(
         page.locator('script:not([type="application/ld+json"]),[download]'),
@@ -59,18 +59,124 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
-test('Get in touch starts an email with only the address filled in', async ({
+test('the profile greets, shows the stack and tags the project', async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const main = page.getByRole('main');
+  for (const width of [320, 390, 700, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/about/');
+    await expect(main).toContainText('A software engineer based in the Phil');
+    await expect(main.locator('.tools').first()).toContainText('ReactTypeScr');
+    // The full stop stays on the line of the last word.
+    const line = await main.locator('.role').evaluate((role) => {
+      const bottom = (node: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].at(-1)!.bottom;
+      };
+      return bottom(role.lastChild!) - bottom(role.querySelector('strong')!);
+    });
+    expect(Math.abs(line), `${width}px`).toBeLessThan(8);
+    const more = main.getByText('See everything I’ve used');
+    await expect(main.locator('.skill-group').first()).toBeHidden();
+    await more.click();
+    await expect(main.locator('.skill-group')).toHaveCount(10);
+    for (const image of await main.locator('img').all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).not.toHaveJSProperty('naturalWidth', 0);
+    }
+    expect(
+      await page.locator('html').evaluate((el) => el.scrollWidth),
+      `${width}px`,
+    ).toBe(width);
+  }
+  await expect(
+    main
+      .getByRole('listitem')
+      .filter({ hasText: 'A small desktop that runs in your browser.' })
+      .getByRole('list', { name: 'Built with' })
+      .getByRole('listitem'),
+  ).toHaveText([
+    'React',
+    'TypeScript',
+    'Three.js',
+    'Tailwind CSS',
+    'Vite',
+    'Storybook',
+    'Playwright',
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test('sections without content promise little and link nowhere', async ({
+  page,
+}) => {
+  await page.goto('/about/');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Case studiesMy first one is on its way.');
+  await expect(main).toContainText('Want my CV? Just ask.');
+  await expect(main.getByText('LinkedIn, soon')).toBeVisible();
+  await expect(page.getByRole('link', { name: /LinkedIn|CV/ })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Experience' })).toHaveCount(
+    0,
+  );
+  await expect(main.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/essarebano',
+  );
+  // No role is senior, and no employer is named.
+  await expect(main).not.toContainText(/senior/i);
+  await main.getByRole('link', { name: 'Ask in the Terminal' }).click();
+  await expect(page).toHaveURL('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.fill('Does Essa know React?');
+  await input.press('Enter');
+  await expect(page.getByRole('log')).toContainText('React is Essa’s main');
+  await page.getByRole('button', { name: 'Ask about TypeScript' }).click();
+  await expect(page.getByRole('log')).toContainText('the team moved to both');
+});
+
+test('the full tool list opens with the keyboard and prints', async ({
+  page,
+}) => {
+  await page.goto('/about/');
+  const last = page.locator('.skill-group').last();
+  await page.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(last).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(last).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('summary')).toBeHidden();
+  expect((await last.boundingBox())!.height).toBeGreaterThan(20);
+});
+
+test('logos stay on a light tile in a dark contrast theme', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await page.goto('/about/');
+  await expect(page.locator('.tools .logo').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 253, 244)',
+  );
+});
+
+test('the email link has only the address filled in', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ['/about/', '/experience/', '/resume/']) {
     await page.goto(route);
     const main = page.getByRole('main');
-    const contact = main.getByRole('link', { name: 'Get in touch' });
-    await expect(contact).toHaveAttribute('href', 'mailto:' + email);
-    await expect(contact).toBeInViewport({ ratio: 1 });
+    const contact = main.getByRole('link', { name: 'Send me an email' });
+    for (const link of await contact.all()) {
+      await expect(link).toHaveAttribute('href', 'mailto:' + email);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(contact.first()).toBeInViewport({ ratio: 1 });
     await expect(main).not.toContainText(email!);
-    expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -86,18 +192,25 @@ test('opens both portfolio apps with usable profile and source links', async ({
   await expect(
     page.getByRole('heading', { name: 'Essa Rebano' }),
   ).toBeVisible();
-  await expect(
-    page.getByText('A downloadable CV is not available yet.'),
-  ).toBeVisible();
+  await expect(page.getByText('Want my CV? Just ask.')).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Profile web page (new tab)' }),
   ).toHaveAttribute('href', '/about/');
   await expect(
-    page.locator('#window-profile').getByRole('link', { name: 'Get in touch' }),
+    page
+      .locator('#window-profile')
+      .getByRole('link', { name: 'Send me an email' })
+      .first(),
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    page.getByRole('link', { name: 'github.com/essarebano (new tab)' }),
+    page.locator('#window-profile').getByRole('link', {
+      name: 'GitHub (new tab)',
+    }),
   ).toHaveAttribute('target', '_blank');
+  await page.getByRole('button', { name: 'Ask in the Terminal' }).click();
+  await expect(page.locator('#window-terminal')).toBeVisible();
+  await (await closeControl(page, 'Terminal')).click();
+  await page.locator('#launch-profile').dispatchEvent('click');
   await (await closeControl(page, 'Profile')).click();
   await page
     .getByRole('navigation', { name: 'Applications' })

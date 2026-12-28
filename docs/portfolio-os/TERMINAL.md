@@ -58,7 +58,8 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 | Say | Standard prompt | With Hammy open |
 | --- | --- | --- |
 | “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
-| “expected salary”, “where are you based”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
+| “Does Essa know React?”, “how does Essa test”, “what are your skills”, “where are you based” | A short answer and two next steps. A tool that isn’t in `content/portfolio.md` gets an honest no. `skills` alone prints the list. | The same facts in his own words |
+| “expected salary”, “notice period”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | His own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |
@@ -66,6 +67,8 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
 Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode, during a game and whatever else it mentions.
+
+Answers about skills live in `apps/web/src/terminal/skills.ts`. They are the only written replies with career facts, so a change needs Essa’s approval. They name no employer. A question without “Essa” about testing or AI is about this site. Asking Hammy on the profile page itself waits in [#103](https://github.com/essarebano/essarebano.github.io/issues/103).
 
 Work, contact and CV questions run a command in both modes. `contact` links to an email to the address from `content/portfolio.md`, to GitHub and to the profile page. Without an address it says that none is published. A line that starts like another shell’s command, such as `rm` or `npm`, gets that shell reply even if it mentions a CV.
 
@@ -105,7 +108,7 @@ See the current [desktop](evidence/readme/terminal.webp), [emulated phone](evide
 
 `echo` uses the [parser](SHELL.md#s01-parser) for quotes and variables. Pipes, redirects and chained commands are refused with an explanation until [#13](https://github.com/essarebano/essarebano.github.io/issues/13) adds an interpreter.
 
-Approved content for `projects`, `skills` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8). A contact method is tracked in [#68](https://github.com/essarebano/essarebano.github.io/issues/68).
+Approved content for `projects` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8). A contact method is tracked in [#68](https://github.com/essarebano/essarebano.github.io/issues/68).
 
 ## State and boundaries
 
