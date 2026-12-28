@@ -8,6 +8,8 @@ Fictional sample engineer
 
 ### Sample languages
 
+Spoke both of these <i>fluently</i> to an invented robot.
+
 - Sampletongue
 - Mockscript & <b>Fakup</b>
 

@@ -12,6 +12,7 @@ import {
   Period,
   Skills,
 } from '../portfolio/Entries';
+import { logos } from '../portfolio/logos';
 import './workshop.css';
 
 /** A page about a made-up person, in the styles of the real pages */
@@ -43,6 +44,26 @@ type Story = StoryObj<typeof meta>;
 export const Profile: Story = {};
 export const Projects: Story = { args: { route: '/projects/' } };
 export const Project: Story = { args: { route: projectRoute(lighthouse) } };
+export const ToolLogos: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="portfolio-page">
+      <link rel="stylesheet" href="/portfolio.css" precedence="default" />
+      <main>
+        <article className="portfolio">
+          <Heading level={2}>Tool logos</Heading>
+          <Skills
+            groups={[
+              { title: 'With a logo', skills: Object.keys(logos) },
+              { title: 'Without one', skills: ['Something else'] },
+            ]}
+            level={3}
+          />
+        </article>
+      </main>
+    </div>
+  ),
+};
 export const Entries: Story = {
   parameters: { controls: { disable: true } },
   render: () => (

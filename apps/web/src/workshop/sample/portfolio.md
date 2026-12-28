@@ -8,8 +8,13 @@ Make-believe toymaker
 
 ### Workshop tools
 
+Built every sample toy with these, and one real web page.
+
 - Tiny hammers
 - Very patient glue
+- React
+- TypeScript
+- Playwright
 
 ### Workshop habits
 

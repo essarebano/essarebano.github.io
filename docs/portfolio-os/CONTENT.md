@@ -1,6 +1,6 @@
 # Portfolio content review
 
-[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The case study, skills, work history and CV still need Essa’s approval. All of this text is reserved and sits outside the [MIT License](../../NOTICE.md#what-stays-reserved).
+[Issue #8](https://github.com/essarebano/essarebano.github.io/issues/8) stays open with the `needs-content` label. The current name, role and GitHub link come from the existing Terminal. Portfolio OS is a working example from this repository. The skills come from Essa’s two CVs and answers given on 28 December 2026, and describe products instead of naming employers. The case study, work history and CV still need Essa’s approval. All of this text is reserved and sits outside the [MIT License](../../NOTICE.md#what-stays-reserved).
 
 ## Editing
 
@@ -12,6 +12,8 @@ Skills, Experience and CV can each hold one plain sentence while the real conten
 ## Skills
 
 ### <group>
+
+<optional: one paragraph on how you used them>
 
 - <skill>
 - <skill>
@@ -46,6 +48,7 @@ Demo: <optional https address>
 ```
 
 - Jobs and projects appear in the order of the file, so put the newest first.
+- A skill shows its logo when its exact name is in `apps/web/src/portfolio/logos.ts`, and its first letter otherwise. Put a new logo in `apps/web/public/logos/` and record its source in the [notices](../../NOTICE.md). Terminal prints the names only.
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
 - The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
@@ -83,7 +86,7 @@ node apps/web/node_modules/vite/bin/vite.js apps/web --config tests/sample/vite.
 
 ## Owner checklist
 
-- Supply public skills examples, roles and dates. Confirm wording, links, asset rights and what can be attributed to Essa.
+- Supply public roles and dates. Confirm wording, links, asset rights and what can be attributed to Essa.
 - Approve a case study covering the problem, contribution, decision and a reproducible demo.
 - Review a redacted PDF including its metadata. Only after approval add the file to `content/` and fill in the CV fields.
 - Update the tests that expect the temporary sentences in `tests/content/content.test.mjs`, `portfolio.spec.ts`, `meta.spec.ts` and `terminal.spec.ts`.

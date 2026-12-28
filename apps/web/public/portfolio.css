@@ -101,6 +101,70 @@
 .portfolio li + li {
   margin-top: 0.35rem;
 }
+/* Skills. The group names line up in a left column to scan down, or sit above
+   their tools where the page or window is narrow. */
+.portfolio .skill-group {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+.portfolio .skill-group + .skill-group {
+  border-top: var(--hairline);
+}
+.portfolio .skill-group.entry > .entry-title {
+  flex: 1 1 9rem;
+  margin: 0 0 var(--space-1);
+}
+.portfolio .skill-group > div {
+  flex: 999 1 20rem;
+  min-width: 0;
+}
+.portfolio .skill-group p {
+  margin: 0 0 var(--space-3);
+}
+.portfolio .skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7.75rem, 100%), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio .skills li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-s);
+  line-height: 1.25;
+}
+.portfolio .skills li > :last-child {
+  min-width: 0;
+}
+.portfolio .logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--hairline);
+  color: var(--ink);
+  background: var(--paper);
+}
+.portfolio .logo img {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+.portfolio .logo::before {
+  content: attr(data-letter);
+  font: var(--lettering-s);
+}
+.portfolio .logo:not([data-letter])::before {
+  content: none;
+}
 .portfolio .projects {
   margin: 1.25rem 0 0;
   padding: 0;
@@ -192,6 +256,14 @@
   .portfolio > :first-child {
     font: var(--lettering-m);
   }
+  /* Room for the longest word in a name beside its logo. */
+  .portfolio .skills li {
+    gap: 0.375rem;
+  }
+  .portfolio .logo {
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
 @media (forced-colors: active) {
@@ -231,7 +303,7 @@
   .portfolio .entry-detail {
     break-after: avoid;
   }
-  .portfolio li {
+  .portfolio :is(li, .skill-group) {
     break-inside: avoid;
   }
   .portfolio .projects > li {

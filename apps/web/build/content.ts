@@ -5,6 +5,8 @@ import { demoSlug } from '../src/portfolio/demo.ts';
 
 export interface SkillGroup {
   title: string;
+  /** How the tools below it were used */
+  note?: string;
   skills: string[];
 }
 export interface Job {
@@ -161,6 +163,19 @@ function readBullets(where: Where, lines: string[]) {
   if (list?.kind !== 'list' || others.length)
     fail(where, 'Expected one list of “- ” bullets');
   return list.items;
+}
+
+/** One optional paragraph about the group, then its tools. */
+function readSkills(where: Where, lines: string[]) {
+  const blocks = readBlocks(where, lines);
+  const note = blocks[0]?.kind === 'text' ? blocks[0].text : undefined;
+  const [list, ...others] = note ? blocks.slice(1) : blocks;
+  if (list?.kind !== 'list' || others.length)
+    fail(
+      where,
+      'Expected one list of “- ” bullets, with at most one paragraph above it',
+    );
+  return { note, skills: list.items };
 }
 
 function readPlain(where: Where, lines: string[]) {
@@ -339,7 +354,7 @@ export function parsePortfolio(
       readEntries(['Skills'], sections.Skills)?.map(
         ({ title, where, body, repeated }) => {
           if (repeated) fail(where, 'Repeated skill group');
-          return { title, skills: readBullets(where, body) };
+          return { title, ...readSkills(where, body) };
         },
       ) ?? readPlain(['Skills'], sections.Skills),
     Experience:

@@ -56,6 +56,7 @@ async function checkSkills(area: Locator) {
   await expect(
     area.getByRole('heading', { name: 'Sample languages' }),
   ).toBeVisible();
+  await expect(area).toContainText('Spoke both of these <i>fluently</i> to an');
   await expect(
     area
       .getByRole('list')

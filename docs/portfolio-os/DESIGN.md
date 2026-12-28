@@ -1,6 +1,6 @@
 # Design
 
-One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel landscape, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original. Avoid decorative controls that do nothing.
+One site with four settings. The office is a warm pixel-art room. Login and the desktop share a pixel landscape, with paper windows and dark ink borders. The professional pages are single paper sheets on dotted wallpaper. Terminal keeps its own dark palette and code font. The classic Macintosh System 6 and 7 inspired the window chrome. All artwork, icons and branding are original, except the [logos of tools](#tool-logos) in Skills. Avoid decorative controls that do nothing.
 
 ## Foundation
 
@@ -43,6 +43,10 @@ A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divi
 ### One logo
 
 The yellow monitor from the office is the only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
+
+### Tool logos
+
+Skills shows each tool with its real logo in its own colors, so visitors can find a name at a glance. The owner chose real logos on 28 December 2026 and will review the look later. A logo is 24px in a 36px tile, or 32px on the narrowest phones. The tile stays light in the dark theme, because many logos are nearly black. The name always stands beside it, so the logo is decoration for screen readers. A tool without a free logo shows its first letter. Group names form a left column to scan down, and move above their tools where the page or window is narrow.
 
 ## Principles
 

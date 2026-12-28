@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CvFile, Job, SkillGroup } from '../../build/content';
+import { logos } from './logos.ts';
 
 // Shared by the static pages, the desktop windows and Terminal.
 
@@ -56,19 +57,58 @@ export function Jobs({ jobs, level }: { jobs: Job[]; level: number }) {
   ));
 }
 
+/** Sits beside the name of a tool, so it says nothing itself. */
+function Logo({ name }: { name: string }) {
+  const file = Object.hasOwn(logos, name) ? logos[name] : undefined;
+  // Many logos are nearly black, so the tile stays light in the dark theme.
+  return (
+    <span
+      className="logo"
+      data-theme="light"
+      data-letter={file ? undefined : name[0]}
+      aria-hidden="true"
+    >
+      {file && (
+        <img
+          src={`/logos/${file}.svg`}
+          alt=""
+          width="24"
+          height="24"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+    </span>
+  );
+}
+
+/** Terminal leaves out the logos and runs the names together. */
 export function Skills({
   groups,
   level,
+  plain = false,
 }: {
   groups: SkillGroup[];
   level: number;
+  plain?: boolean;
 }) {
-  return groups.map(({ title, skills }) => (
-    <section className="entry" key={title}>
+  return groups.map(({ title, note, skills }) => (
+    <section className={plain ? 'entry' : 'entry skill-group'} key={title}>
       <Heading level={level} className="entry-title">
         {title}
       </Heading>
-      <Bullets items={skills} />
+      <div>
+        {note && <p>{note}</p>}
+        {/* Safari drops the list role when the bullets are hidden. */}
+        <ul className="skills" role="list">
+          {skills.map((skill, i) => (
+            <li key={i}>
+              {!plain && <Logo name={skill} />}
+              {plain ? skill : <span>{skill}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   ));
 }

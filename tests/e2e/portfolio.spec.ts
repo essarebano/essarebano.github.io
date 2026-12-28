@@ -52,6 +52,46 @@ test.describe('direct Pages entry points', () => {
   });
 });
 
+test('skills show how each group was used, with every logo drawn', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/about/');
+    const groups = page.locator('.skill-group');
+    await expect(groups).toHaveCount(12);
+    for (const group of await groups.all()) {
+      await expect(group.getByRole('heading', { level: 3 })).toBeVisible();
+      await expect(group.getByRole('paragraph')).toHaveCount(1);
+      await group.scrollIntoViewIfNeeded();
+      for (const logo of await group.locator('img').all()) {
+        await logo.scrollIntoViewIfNeeded();
+        await expect(logo).not.toHaveJSProperty('naturalWidth', 0);
+      }
+    }
+    // Names sit beside their logo and stay inside their own column.
+    expect(
+      await page
+        .locator('.skills li')
+        .evaluateAll((all) =>
+          all
+            .filter((li) => li.scrollWidth > li.clientWidth)
+            .map((li) => li.textContent),
+        ),
+    ).toEqual([]);
+    // Wide: the group name is a column of its own. Narrow: it is on top.
+    const [name, note] = await Promise.all([
+      groups.first().getByRole('heading').boundingBox(),
+      groups.first().getByRole('paragraph').boundingBox(),
+    ]);
+    if (width === 320) expect(note!.y).toBeGreaterThan(name!.y);
+    else expect(note!.x).toBeGreaterThan(name!.x + 100);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('opens both portfolio apps with usable profile and source links', async ({
   page,
 }) => {

@@ -60,9 +60,17 @@ for (const entry of ['standalone', 'desktop']) {
       await run(page, 'projects');
       await run(page, 'skills');
       await run(page, 'experience');
+      const skills = log.locator('.output').nth(1);
+      await expect(
+        skills.getByRole('heading', { name: 'Languages' }),
+      ).toBeVisible();
+      await expect(
+        skills.getByText('Playwright', { exact: true }),
+      ).toBeVisible();
+      await expect(skills.locator('img')).toHaveCount(0);
       await expect(log.locator('.output')).toHaveText([
         'Portfolio OS · A browser desktop that started as an interactive terminal. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
-        'Skills examples are in preparation. /about/ (new tab)',
+        /^Languages.*\/about\/ \(new tab\)$/,
         'Work history is in preparation. /experience/ (new tab)',
       ]);
     });

@@ -62,10 +62,14 @@ test('pages stay out of the sitemap only while their text is on the way', () => 
 test('entries become jobs, skill groups, a CV file and projects', () => {
   const { Skills, Experience, CV, Projects } = parseSample();
   assert.deepEqual(
-    Skills.map(({ title, skills }) => [title, skills.length]),
+    Skills.map(({ title, note, skills }) => [title, note, skills.length]),
     [
-      ['Sample languages', 2],
-      ['Sample practices', 1],
+      [
+        'Sample languages',
+        'Spoke both of these <i>fluently</i> to an invented robot.',
+        2,
+      ],
+      ['Sample practices', undefined, 1],
     ],
   );
   const [senior, junior] = Experience;
@@ -227,6 +231,16 @@ test('a mistake names its section, entry and field', () => {
       '### Sample practices',
       '### Sample languages',
       'Skills › Sample languages › Rep',
+    ],
+    [
+      '- Sampletongue',
+      'More.\n\n- Sampletongue',
+      'Skills › Sample languages › Expected one list',
+    ],
+    [
+      '- Mockscript & <b>Fakup</b>',
+      '- Mockscript\n\nAfter.',
+      'Skills › Sample languages › Expected one list',
     ],
     ['## CV', '## Private', 'Private › Unknown section'],
   ])

@@ -30,7 +30,7 @@ export function Facts({
       typeof skills === 'string' ? (
         skills
       ) : (
-        <Skills groups={skills} level={3} />
+        <Skills groups={skills} level={3} plain />
       ),
       '/about/',
     ] as const,

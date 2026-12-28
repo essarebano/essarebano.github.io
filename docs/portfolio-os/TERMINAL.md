@@ -105,7 +105,7 @@ See the current [desktop](evidence/readme/terminal.webp), [emulated phone](evide
 
 `echo` uses the [parser](SHELL.md#s01-parser) for quotes and variables. Pipes, redirects and chained commands are refused with an explanation until [#13](https://github.com/essarebano/essarebano.github.io/issues/13) adds an interpreter.
 
-Approved content for `projects`, `skills` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8). A contact method is tracked in [#68](https://github.com/essarebano/essarebano.github.io/issues/68).
+Approved content for `projects` and `experience` is tracked in [#8](https://github.com/essarebano/essarebano.github.io/issues/8). A contact method is tracked in [#68](https://github.com/essarebano/essarebano.github.io/issues/68).
 
 ## State and boundaries
 
