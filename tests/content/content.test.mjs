@@ -250,7 +250,12 @@ test('a mistake names its section, entry and field', () => {
     [
       'Mostly fictional tools',
       'One.\n\nMostly fictional tools',
-      'Skills › Expected one plain sentence',
+      'Skills › Expected at most one paragraph above',
+    ],
+    [
+      'Mostly fictional tools, listed',
+      '- Mostly fictional tools, listed',
+      'Skills › Expected at most one paragraph above',
     ],
     ['## CV', '## Private', 'Private › Unknown section'],
   ])

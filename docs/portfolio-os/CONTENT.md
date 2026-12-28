@@ -50,6 +50,7 @@ Demo: <optional https address>
 ```
 
 - Jobs and projects appear in the order of the file, so put the newest first.
+- The first two skill groups are drawn larger, so keep the main stack there.
 - A skill shows its logo when its exact name is in `apps/web/src/portfolio/logos.ts`, and its first letter otherwise. Put a new logo in `apps/web/public/logos/` and record its source in the [notices](../../NOTICE.md). Terminal prints the names only.
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.

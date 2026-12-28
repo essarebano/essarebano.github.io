@@ -112,6 +112,7 @@
   column-gap: var(--space-4);
   padding-block: var(--space-3);
   font-size: var(--type-s);
+  container-type: inline-size;
 }
 .portfolio .skill-group:nth-child(-n + 2 of .skill-group) {
   --tile: 2.25rem;
@@ -132,6 +133,13 @@
 .portfolio .skill-group > div {
   flex: 999 1 20rem;
   min-width: 0;
+}
+/* From the width where both fit side by side: 9rem, the gap and 20rem. The
+   group name then lines up with the first logo. */
+@container (width >= 30rem) {
+  .portfolio .skill-group.entry > .entry-title {
+    margin-top: calc((var(--tile) - 1.35em) / 2);
+  }
 }
 .portfolio .skill-group p {
   margin: var(--space-2) 0 0;
@@ -242,13 +250,6 @@
   margin: 0;
 }
 
-/* Beside the tools, a group name lines up with the first logo. */
-@media (min-width: 600px) {
-  .portfolio .skill-group.entry > .entry-title {
-    margin-top: calc((var(--tile) - 1.35em) / 2);
-  }
-}
-
 /* Links on their own line get a full-height tap target. */
 .portfolio .standalone {
   display: inline-flex;
@@ -324,6 +325,11 @@
   }
   .portfolio :is(li, .skill-group) {
     break-inside: avoid;
+  }
+  /* The group already stays whole. Beside its tools, a name that avoids a break
+     would push every group to the next page. */
+  .portfolio .skill-group > .entry-title {
+    break-after: auto;
   }
   .portfolio .projects > li {
     break-inside: auto;

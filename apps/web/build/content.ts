@@ -169,9 +169,15 @@ function readBullets(where: Where, lines: string[]) {
 
 /** Skills can open with a paragraph. Its groups follow. */
 function takeIntro(lines: string[]) {
-  const first = lines.findIndex((line) => /^###\s/.test(line));
-  if (!lines.slice(0, Math.max(first, 0)).some((line) => line.trim())) return;
-  return readPlain(['Skills'], lines.splice(0, first));
+  const first = lines.findIndex((line) => /^###(\s|$)/.test(line));
+  if (first < 0) return;
+  const [intro, ...others] = readBlocks(['Skills'], lines.splice(0, first));
+  if (others.length || (intro && intro.kind !== 'text'))
+    fail(
+      ['Skills'],
+      'Expected at most one paragraph above the first “### ” entry',
+    );
+  return intro?.text;
 }
 
 /** One optional paragraph about the group, then its tools. */

@@ -42,7 +42,7 @@ A frame is paper with a 2px ink border and a hard 4px shadow. Thinner rules divi
 
 ### One logo
 
-The yellow monitor from the office is the only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
+The yellow monitor from the office is the site’s only logo. It stands beside the name at the top of every surface and leads back or explains where you are. The file is [`favicon.svg`](../../apps/web/public/favicon.svg), drawn on 16 pixels, so show it at 16, 32, 48 or 64px. The office draws the same picture from `icons.js`, and the missing page carries a copy.
 
 ### Tool logos
 

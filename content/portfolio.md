@@ -87,7 +87,7 @@ Maintained GitHub Actions releases to EC2 and Elastic Beanstalk for an online st
 
 ### Monitoring
 
-Used both to investigate bugs and check releases, and wrote the code that sends them data.
+Used both to investigate bugs and check releases, and added code that sends them data.
 
 - Datadog
 - Axiom
@@ -119,7 +119,7 @@ Helped set up the structure, coding standards and release process of a new React
 
 ### Earlier tools
 
-Rebuilt an online store’s Ember back office in React. Before that, built recruitment pages with JSP and jQuery and tuned MySQL queries.
+Rebuilt Ember back-office features of an online store in React. Before that, built recruitment pages with JSP and jQuery and tuned MySQL queries.
 
 - Ember.js
 - jQuery

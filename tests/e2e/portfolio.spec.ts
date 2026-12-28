@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { closeControl } from './close-app';
 
 test.describe('direct Pages entry points', () => {
@@ -91,15 +91,76 @@ test('skills show how each group was used, with every logo drawn', async ({
         }),
       ),
     ).toEqual([]);
-    // Wide: the group name is a column of its own. Narrow: it is on top.
-    const [name, note] = await Promise.all([
-      groups.first().getByRole('heading').boundingBox(),
-      groups.first().getByRole('paragraph').boundingBox(),
-    ]);
-    if (width < 400) expect(note!.y).toBeGreaterThan(name!.y);
-    else expect(note!.x).toBeGreaterThan(name!.x + 100);
   }
   expect(errors).toEqual([]);
+});
+
+test('the main stack leads the skills and is larger', async ({ page }) => {
+  await page.goto('/about/');
+  const groups = page.locator('.skill-group');
+  // The size follows the position, so a new order would shrink the main stack.
+  await expect(groups.nth(0).getByRole('listitem').first()).toHaveText('React');
+  await expect(groups.nth(1).getByRole('listitem').first()).toHaveText(
+    'TypeScript',
+  );
+  const sizes = await groups.evaluateAll((all) =>
+    all.map((group) => [
+      group.querySelector('.logo')!.getBoundingClientRect().width,
+      parseFloat(getComputedStyle(group.querySelector('.skills')!).fontSize),
+    ]),
+  );
+  const [first, second, ...others] = sizes;
+  expect(second).toEqual(first);
+  for (const [tile, text] of others) {
+    expect(tile).toBeLessThan(first[0]);
+    expect(text).toBeLessThan(first[1]);
+  }
+});
+
+test('a group name sits beside the first logo, or above it without a gap', async ({
+  page,
+}) => {
+  const layout = (area: Locator) =>
+    area.locator('.skill-group').evaluateAll((all) =>
+      all.map((group) => {
+        const name = group.querySelector('.entry-title')!;
+        const [title, tools, logo] = [
+          name,
+          group.querySelector('.skills')!,
+          group.querySelector('.logo')!,
+        ].map((element) => element.getBoundingClientRect());
+        const line = parseFloat(getComputedStyle(name).lineHeight);
+        const top =
+          group.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(group).paddingTop);
+        const beside = tools.left > title.right;
+        // Beside: its first line is level with the logo. Above: no space on top.
+        const off = beside
+          ? title.top + line / 2 - (logo.top + logo.height / 2)
+          : title.top - top;
+        return { beside, level: Math.abs(off) <= 2 };
+      }),
+    );
+  const all = (beside: boolean) =>
+    Array.from({ length: 12 }, () => ({ beside, level: true }));
+  // At 600px the page is just too narrow for both.
+  for (const [width, beside] of [
+    [390, false],
+    [600, false],
+    [1280, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/about/');
+    expect(await layout(page.locator('main')), `${width}px`).toEqual(
+      all(beside),
+    );
+  }
+  // Larger text needs more room, on the same screen.
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  expect(await layout(page.locator('main')), '200% text').toEqual(all(false));
 });
 
 test('logo tiles stay light in a dark contrast theme', async ({ page }) => {
