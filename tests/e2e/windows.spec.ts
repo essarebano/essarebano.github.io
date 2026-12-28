@@ -613,7 +613,14 @@ test('scroll keys work in a window opened by keyboard', async ({ page }) => {
     await expect(page.locator(pane)).toBeVisible();
     await expect.poll(top).toBe(0);
     await page.keyboard.press('PageDown');
-    await expect.poll(top).toBeGreaterThan(0.1);
+    // Most of what was visible, however long the text is.
+    await expect
+      .poll(() =>
+        page
+          .locator(pane)
+          .evaluate((element) => element.scrollTop / element.clientHeight),
+      )
+      .toBeGreaterThan(0.5);
     await page.keyboard.press('Home');
     await expect.poll(top).toBe(0);
     await page.keyboard.press('ArrowDown');
