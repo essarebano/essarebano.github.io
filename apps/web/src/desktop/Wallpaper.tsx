@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react';
 import { Gradient } from './Gradient';
+import { isDarkPeriod, timeOfDay, type Period } from '../daytime';
 import type { WallpaperView } from './storage';
 import {
   dayOf,
@@ -17,7 +18,7 @@ import {
 } from './wallpaper/calendar';
 import { createFlat, height, width } from './wallpaper/flat';
 import { isHeld, optionKeys, type WallpaperOptions } from './wallpaper/options';
-import { parts, starts } from './wallpaper/palette';
+import { arrivals, parts, starts } from './wallpaper/palette';
 import type { Solid } from './wallpaper/solid';
 import { createWorld } from './wallpaper/world';
 
@@ -72,6 +73,32 @@ function fit(canvas: HTMLCanvasElement) {
   ] as const;
 }
 
+/**
+ * The period that the day starts in: the one in the office a moment ago, or
+ * the visitor's own. A theme that disagrees brings its own hour.
+ */
+function arrive(theme: 'light' | 'dark', office?: Period) {
+  if (office) return office;
+  const period = timeOfDay(new Date());
+  if (isDarkPeriod(period) === (theme === 'dark')) return period;
+  return theme === 'dark' ? 'night' : 'morning';
+}
+/** The still picture closest to the first live one */
+function stillFor(
+  period: Period,
+  theme: 'light' | 'dark',
+  { time }: WallpaperOptions,
+  reduced: boolean,
+): Period {
+  if (time === 'clock') return timeOfDay(new Date());
+  if (time === 'sunrise' || time === 'morning') return 'morning';
+  if (time === 'afternoon') return 'day';
+  if (time === 'sunset') return 'sunset';
+  if (time === 'evening') return 'night';
+  if (reduced) return theme === 'dark' ? 'night' : 'morning';
+  return period;
+}
+
 /** The picture behind the desktop. Its time of day survives a new style. */
 export function Wallpaper({
   view,
@@ -94,6 +121,7 @@ function Makati({
   options,
   reduced,
   covered,
+  arrived,
   last,
 }: {
   theme: 'light' | 'dark';
@@ -102,6 +130,8 @@ function Makati({
   reduced: boolean;
   /** A full-size window hides the picture, so it can wait. */
   covered: boolean;
+  /** The time of day in the office, for a visitor who comes from there */
+  arrived?: Period;
   /** The time of day that the other wallpaper continues from */
   last: RefObject<number | undefined>;
 }) {
@@ -133,11 +163,13 @@ function Makati({
     old?: HTMLCanvasElement;
     fade: number;
   }>({ progress: 0, ahead: 0, seconds: 40, held: 0, fade: 0 });
+  const [period] = useState(() => arrive(theme, arrived));
+  const [still] = useState(() => stillFor(period, theme, options, reduced));
   // The visitor's own clock counts days from here.
   const [arrival] = useState(() => dayOf(new Date()));
 
-  // The desktop does not wait for 3D. Until it is ready, the plain background
-  // shows. If it cannot run, the 2D picture takes its place.
+  // The desktop does not wait for 3D. Until it is ready, a still picture of
+  // about the same hour shows. If it cannot run, the 2D picture takes its place.
   useEffect(() => {
     const context = view === '3d' && graphics();
     if (!context) {
@@ -267,7 +299,8 @@ function Makati({
         jump(
           reduced
             ? starts[theme]
-            : day + ((first && last.current) || starts[theme]),
+            : day +
+                (first ? (last.current ?? arrivals[period]) : starts[theme]),
           soft,
         );
       else if (
@@ -365,7 +398,7 @@ function Makati({
       if (frames === trial || behind) relax();
     });
     return () => cancelAnimationFrame(request);
-  }, [world, solid, theme, options, reduced, covered, arrival, last]);
+  }, [world, solid, theme, options, reduced, covered, arrival, last, period]);
 
   // This runs after the frames above have stopped.
   useEffect(() => {
@@ -374,7 +407,12 @@ function Makati({
 
   return (
     <>
-      <div ref={stage} className="desk-scene" aria-hidden="true" />
+      <div
+        ref={stage}
+        className="desk-scene"
+        data-still={solid === undefined ? still : undefined}
+        aria-hidden="true"
+      />
       <canvas
         ref={canvas}
         className="desk-wallpaper"

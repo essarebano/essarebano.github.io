@@ -144,7 +144,7 @@ for (const [width, height] of [
     await open(page, 'terminal', width, height);
     const greeting = [
       page.getByText('Welcome to my terminal.'),
-      page.getByText('I’m Essa Rebano, a front-end engineer.'),
+      page.getByText('I’m Essa, a software engineer.'),
       page.getByText('to see commands, or ask a question.'),
     ];
     for (const part of [
@@ -510,9 +510,13 @@ for (const [width, text] of [
     expect(
       await page.evaluate(() => getComputedStyle(document.body).fontSize),
     ).toBe(text + 'px');
-    const controls = await page.locator('header .controls > button').all();
+    const controls = await page
+      .locator('header .controls > button')
+      .filter({ visible: true })
+      .all();
     const name = (await page.locator('header .brand').boundingBox())!;
-    expect(controls).toHaveLength(4);
+    // The narrowest phones leave out Full screen.
+    expect(controls).toHaveLength(width > 350 ? 4 : 3);
     for (const control of controls) {
       await expect(control).toBeInViewport({ ratio: 1 });
       const box = (await control.boundingBox())!;
@@ -520,11 +524,21 @@ for (const [width, text] of [
         box.x >= name.x + name.width || box.y >= name.y + name.height,
       ).toBe(true);
     }
-    await expect(page.locator('#enter')).toBeInViewport({ ratio: 1 });
+    const look = (await page.locator('#look').boundingBox())!;
+    for (const way of await page.locator('#ways > *').all()) {
+      await expect(way).toBeInViewport({ ratio: 1 });
+      expect((await way.boundingBox())!.y).toBeGreaterThan(
+        look.y + look.height,
+      );
+      // The drawn frame reaches 3 pixels past the button.
+      expect(
+        await way.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(3);
+    }
     await button(page, 'Room settings').tap();
     const settings = page.locator('#lighting');
     await expect(settings).toBeInViewport({ ratio: 1 });
-    const last = (await controls[3].boundingBox())!;
+    const last = (await controls.at(-1)!.boundingBox())!;
     expect((await settings.boundingBox())!.y).toBeGreaterThanOrEqual(
       last.y + last.height,
     );
@@ -539,7 +553,7 @@ for (const [width, lettering] of [320, 360, 375, 390, 405].flatMap((width) => [
   }) => {
     if (lettering === 'missing')
       await page.route('**/jersey-10-latin.woff2', (route) => route.abort());
-    // The widest time the clock can show.
+    // Twelve o’clock is the widest time the clock can show.
     await page.clock.setFixedTime(
       new Date(
         2026,
@@ -559,7 +573,8 @@ for (const [width, lettering] of [320, 360, 375, 390, 405].flatMap((width) => [
           .filter((el) => el.checkVisibility())
           .map((el) => el.getBoundingClientRect().toJSON()),
       );
-    expect(boxes).toHaveLength(5);
+    // The narrowest phones leave out Full screen.
+    expect(boxes).toHaveLength(width > 350 ? 5 : 4);
     for (const [index, box] of boxes.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(
         index ? boxes[index - 1].right : 0,
@@ -629,12 +644,13 @@ for (const width of [320, 393])
 test('the office hint keeps its distance from Start computer', async ({
   page,
 }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.guided.v1', 'true'),
+  );
   for (const width of [360, 393, 430]) {
     await page.setViewportSize({ width, height: 659 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'The Office',
-    );
+    await expect(page.locator('.hint')).toBeVisible();
     const hint = (await page.locator('.hint span').boundingBox())!;
     const start = (await page.locator('#enter').boundingBox())!;
     expect(start.x - hint.x - hint.width, String(width)).toBeGreaterThan(8);

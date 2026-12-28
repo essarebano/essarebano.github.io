@@ -25,7 +25,10 @@ export function portfolioPages(file: string): Plugin {
   const content = parsePortfolio(readFileSync(file, 'utf8'), (name) =>
     existsSync(beside(name)) ? readFileSync(beside(name)) : undefined,
   );
-  const cv = typeof content.CV === 'string' ? undefined : content.CV.file;
+  const files = [
+    ...(typeof content.CV === 'string' ? [] : [content.CV.file]),
+    ...content.Projects.flatMap(({ image }) => image?.file ?? []),
+  ];
   const titles = pageTitles(content);
   // Work history is one step below the profile, and a project below the list.
   const parents: Record<string, string> = {
@@ -152,20 +155,27 @@ export function portfolioPages(file: string): Plugin {
         ['robots.txt', robots],
         ['tokens.css', readFileSync(tokens)],
         ['404-tokens.css', plainTokens()],
-        ...(cv ? [[cv, readFileSync(beside(cv))] as const] : []),
+        ...[...new Set(files)].map(
+          (name) => [name, readFileSync(beside(name))] as const,
+        ),
       ] as const)
         this.emitFile({ type: 'asset', fileName, source });
     },
     configureServer(server) {
-      server.watcher.add(cv ? [file, beside(cv)] : file);
+      const watched = [file, ...files.map(beside)];
+      server.watcher.add(watched);
       server.watcher.on('change', (path) => {
-        if (path === file || (cv && path === beside(cv))) void server.restart();
+        if (watched.includes(path)) void server.restart();
       });
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0] ?? '';
-        if (cv && path === '/' + cv) {
-          res.setHeader('Content-Type', 'application/pdf');
-          res.end(readFileSync(beside(cv)));
+        const name = files.find((name) => path === '/' + name);
+        if (name) {
+          res.setHeader(
+            'Content-Type',
+            name.endsWith('.pdf') ? 'application/pdf' : 'image/webp',
+          );
+          res.end(readFileSync(beside(name)));
           return;
         }
         if (path === '/tokens.css') {

@@ -26,6 +26,8 @@
 }
 .portfolio-header a {
   display: inline-flex;
+  justify-content: center;
+  min-width: 44px;
   align-items: center;
   box-sizing: border-box;
   min-height: 48px;
@@ -112,6 +114,44 @@
 }
 .portfolio .projects > li + li {
   margin-top: 1.5rem;
+}
+.portfolio .picture {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  margin: var(--space-3) 0;
+  border: var(--border);
+}
+/* Work on the profile: a picture with its words beside it, or below it where
+   the page or window is narrow. */
+.portfolio .cards {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio .cards > li {
+  display: flex;
+  flex-wrap: wrap;
+  border: var(--border);
+}
+.portfolio .cards > li > * {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.portfolio .cards .picture {
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  border: 0;
+  object-fit: cover;
+}
+.portfolio .cards :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.portfolio .cards > li > div {
+  padding: var(--space-3) var(--space-4);
 }
 .portfolio .role {
   font-size: var(--type-l);

@@ -122,7 +122,7 @@ test('a reload keeps preferences, history and the app in front in a fresh sessio
   const input = command(page);
   await input.fill('WhoAmI');
   await input.press('Enter');
-  await expect(page.getByRole('log')).toContainText('Front-end engineer');
+  await expect(page.getByRole('log')).toContainText('Software Engineer');
   await input.fill('unsent draft');
   await page.reload();
   await expect(input).toHaveValue('');

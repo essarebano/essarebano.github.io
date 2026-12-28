@@ -41,12 +41,15 @@ Slug: <lowercase-words>
 Summary: <one or two sentences on one line>
 Source: <optional https address>
 Demo: <optional https address>
+Image: <optional name.webp>
+Alt: <what the image shows>
 
 <notes>
 ```
 
 - Jobs and projects appear in the order of the file, so put the newest first.
 - The CV file sits in `content/` beside the text. The build publishes it at the root of the site and reads its size from the file.
+- A project’s `Image` is a `.webp` file in `content/`, 16 by 9 and about 960 pixels wide. It needs an `Alt`. The build publishes it at the root of the site.
 - Project notes can hold paragraphs, `- ` bullets and `#### ` headings. The other entries hold only bullets. A bullet can continue on an indented line.
 - The Portfolio OS project also gets a **Look under the hood** row, with its `Source` link, Architecture, Decisions and Storybook. The words “Open Architecture” in its summary become a link.
 - Use an address for `Contact` that is meant to be public and can be replaced, such as an alias. It stays in the Git history after a change. Visitors see **Get in touch**, which starts an email with only that address filled in. The address isn’t shown, but anyone can read it in the link. Without the section, there is no button.

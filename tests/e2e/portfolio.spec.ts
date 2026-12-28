@@ -3,7 +3,10 @@ import { test, expect } from '@playwright/test';
 import { parsePortfolio } from '../../apps/web/build/content.ts';
 import { closeControl } from './close-app';
 
-const { email } = parsePortfolio(readFileSync('content/portfolio.md', 'utf8'));
+const { email } = parsePortfolio(
+  readFileSync('content/portfolio.md', 'utf8'),
+  (name) => readFileSync('content/' + name),
+);
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });

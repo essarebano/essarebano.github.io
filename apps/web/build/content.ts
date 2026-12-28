@@ -32,6 +32,8 @@ export interface Project {
   summary: string;
   source?: string;
   demo?: string;
+  /** A picture beside portfolio.md, 16 by 9 */
+  image?: { file: string; alt: string };
   notes: Block[];
 }
 /** A string is a plain note that the section is still on its way. */
@@ -236,23 +238,7 @@ function readJob({
   };
 }
 
-function readContact(lines: string[]) {
-  const { values, rest } = readFields(['Contact'], lines, ['Email']);
-  if (rest.some((line) => line.trim()))
-    fail(['Contact'], 'Remove the text after the fields');
-  if (
-    !/^[a-z0-9]+([._+-][a-z0-9]+)*@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(
-      values.Email,
-    )
-  )
-    fail(['Contact', 'Email'], `Use one address. Found “${values.Email}”`);
-  return values.Email;
-}
-
-function readCv(
-  lines: string[],
-  readFile: (name: string) => Uint8Array | undefined,
-): string | CvFile {
+function readCv(lines: string[], readFile: ReadFile): string | CvFile {
   if (!fieldLine.test(lines.find((line) => line.trim())?.trim() ?? ''))
     return readPlain(['CV'], lines);
   const { values, rest } = readFields(['CV'], lines, ['File', 'Updated']);
@@ -273,6 +259,19 @@ function readCv(
   };
 }
 
+function readContact(lines: string[]) {
+  const { values, rest } = readFields(['Contact'], lines, ['Email']);
+  if (rest.some((line) => line.trim()))
+    fail(['Contact'], 'Remove the text after the fields');
+  if (
+    !/^[a-z0-9]+([._+-][a-z0-9]+)*@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(
+      values.Email,
+    )
+  )
+    fail(['Contact', 'Email'], `Use one address. Found “${values.Email}”`);
+  return values.Email;
+}
+
 // These name other pages, so a project can’t use them.
 const taken = [
   'The Office',
@@ -285,7 +284,31 @@ const taken = [
   'Page not found',
 ];
 
-function readProjects(lines: string[], name: string) {
+type ReadFile = (name: string) => Uint8Array | undefined;
+
+function readImage(
+  where: Where,
+  { Image, Alt }: { Image?: string; Alt?: string },
+  readFile: ReadFile,
+) {
+  if (!Image && !Alt) return;
+  if (!Image) fail([...where, 'Image'], 'Alt needs an Image');
+  if (!Alt)
+    fail([...where, 'Alt'], 'Describe the image for people who can’t see it');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*\.webp$/.test(Image))
+    fail(
+      [...where, 'Image'],
+      `Use a name such as my-project.webp. Found “${Image}”`,
+    );
+  const data = readFile(Image);
+  if (!data)
+    fail([...where, 'Image'], `${Image} isn’t in the folder with portfolio.md`);
+  if (new TextDecoder('latin1').decode(data.subarray(8, 12)) !== 'WEBP')
+    fail([...where, 'Image'], `${Image} isn’t a WebP picture`);
+  return { file: Image, alt: Alt };
+}
+
+function readProjects(lines: string[], name: string, readFile: ReadFile) {
   const projects = (
     readEntries(['Projects'], lines) ??
     fail(['Projects'], 'Expected at least one “### ” entry')
@@ -296,7 +319,7 @@ function readProjects(lines: string[], name: string) {
       where,
       body,
       ['Slug', 'Summary'],
-      ['Source', 'Demo'],
+      ['Source', 'Demo', 'Image', 'Alt'],
     );
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.Slug))
       fail(
@@ -311,6 +334,7 @@ function readProjects(lines: string[], name: string) {
       summary: values.Summary,
       source: link([...where, 'Source'], values.Source),
       demo: link([...where, 'Demo'], values.Demo),
+      image: readImage(where, values, readFile),
       notes,
     };
   });
@@ -327,7 +351,7 @@ function readProjects(lines: string[], name: string) {
 
 export function parsePortfolio(
   markdown: string,
-  readFile: (name: string) => Uint8Array | undefined = () => undefined,
+  readFile: ReadFile = () => undefined,
 ): Content {
   const [heading, ...parts] = markdown
     .replaceAll('\r\n', '\n')
@@ -365,6 +389,6 @@ export function parsePortfolio(
       readEntries(['Experience'], sections.Experience)?.map(readJob) ??
       readPlain(['Experience'], sections.Experience),
     CV: readCv(sections.CV, readFile),
-    Projects: readProjects(sections.Projects, name),
+    Projects: readProjects(sections.Projects, name, readFile),
   };
 }

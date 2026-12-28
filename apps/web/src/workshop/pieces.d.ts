@@ -100,6 +100,11 @@ export const schemes: Record<
 export function icon(name: string): string;
 export const iconNames: string[];
 export function landscape(canvas: HTMLCanvasElement, night: boolean): void;
+/** What Hammy says about one step of a first visit */
+export function tipText(
+  step: 'touch' | 'look' | 'start',
+  input?: { finger?: boolean; still?: boolean },
+): string;
 export const collection: { shelf: string; title: string; text: string }[];
 export const cardSize: { width: number; height: number };
 export function drawCard(index: number, ctx: CanvasRenderingContext2D): void;

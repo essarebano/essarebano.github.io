@@ -11,7 +11,7 @@
 
 [![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and Hammy, a round tricolor hamster, sleeps on his back on the chair. A button reads Start computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
 
-Hi, I’m Essa, a front-end engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
+Hi, I’m Essa, a software engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
 **In a hurry?** [Profile](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. The case study, skills, work history and CV are still being prepared in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
 
@@ -63,6 +63,7 @@ Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop
 - **One source for content.** A Markdown file feeds the desktop apps, the Terminal and the static pages.
 - **Boundaries that hold.** Lint rules keep window logic, files and the shell free of React and of the web app.
 - **Accessibility from the start.** Windows, menus and games work with a keyboard, and reduced motion is respected throughout. The target is WCAG 2.2 AA. An automated scan checks every page, and a full audit is still to come.
+- **One site for every screen.** Layouts follow the size and input, from a small phone to a 4K TV, and the scenes measure their own speed instead of guessing it from the device. See [device support](docs/portfolio-os/DEVICES.md).
 - **Budgets in tests.** The desktop starts within 200 KiB of compressed JavaScript, and the 3D wallpaper loads later.
 - **Links that open one app.** For example, [this one](https://essarebano.github.io/desktop.html#app=architecture&doc=0004) opens a single decision record.
 - **Careful releases.** Every merge is tested and saved, then waits for approval. Any saved build can be restored.

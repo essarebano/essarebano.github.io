@@ -11,6 +11,7 @@ Start with the task. Read only the documents for the area you are changing.
 | Change the public text or the CV | [Content](portfolio-os/CONTENT.md) |
 | Change the office | [Office](portfolio-os/OFFICE.md) |
 | Change the desktop wallpaper | [Wallpaper](portfolio-os/WALLPAPER.md) |
+| Support another screen, input or slower device | [Devices](portfolio-os/DEVICES.md) |
 | Change the Terminal or its companion | [Terminal](portfolio-os/TERMINAL.md) |
 | Change controls, themes or window motion | [Design](portfolio-os/DESIGN.md) |
 | Reuse code or add an asset, font or library | [License](../LICENSE) and [notices](../NOTICE.md) |
