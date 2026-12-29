@@ -18,19 +18,19 @@ const height = 43;
 const { sin, cos, PI, sqrt, max, min, abs, floor, exp, hypot, atan2 } = Math;
 
 // Radius from the cushion to the crown. A big hamster has no neck: his cheeks
-// are as wide as his hips, with one soft fold between them.
+// spill over his hips, with one soft fold between them.
 const outline = [
-  [0, 14.5],
-  [3, 19.6],
-  [7, 22.8],
-  [11, 23.6],
-  [15, 22.9],
-  [18.5, 21.5],
-  [22, 22.1],
-  [26, 22.4],
-  [31, 20.6],
-  [36, 16.2],
-  [40, 10.2],
+  [0, 12.5],
+  [3, 18.4],
+  [7, 21.5],
+  [11, 22.7],
+  [15, 22.8],
+  [18.5, 22.4],
+  [22, 23.8],
+  [26, 23.6],
+  [31, 21.6],
+  [36, 17.8],
+  [40, 12.4],
   [height, 0],
 ];
 function radius(y) {
@@ -80,7 +80,8 @@ const coat = (name, [x, y, z]) =>
 
 const middle = 20.5;
 // Curl everything above the seat around the spine, keeping its length.
-function bend({ squash, roll, pitch, puff, recline, loll }) {
+function bend(pose) {
+  const { squash, roll, pitch, puff, recline, loll } = pose;
   const wide = 1 / sqrt(squash);
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
   const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
@@ -89,8 +90,18 @@ function bend({ squash, roll, pitch, puff, recline, loll }) {
       phi = roll * k,
       psi = pitch * k;
     // Full cheek pouches, then one side a little lower.
-    x *= wide * (1 + 0.15 * puff * exp(-(((y - 25) / 5) ** 2)));
+    x *= wide * (1 + 0.12 * puff * exp(-(((y - 25) / 5) ** 2)));
     x += 0.6 * sin(y * 0.2 - 0.8);
+    // A short muzzle and two rounded cheek pouches. Bend the markings and
+    // features with the fur, including when he lifts his chin on all fours.
+    if (z > 0) {
+      const face = y - pose.chin;
+      const muzzle = 3.4 * exp(-((x / 6) ** 2 + ((face - 27) / 4.5) ** 2));
+      const cheek =
+        (2 + 2 * puff) *
+        exp(-(((abs(x) - 13) / 7) ** 2 + ((face - 24) / 5) ** 2));
+      z += (muzzle + cheek) * min(1, z / 15);
+    }
     z *= wide;
     const up =
       squash *
@@ -136,7 +147,7 @@ export function hamster(pose) {
   const eyeline = 31.6 + pose.chin,
     lipline = 25.6 + pose.chin,
     noseline = 28.4 + pose.chin,
-    browline = 35.4 + pose.chin;
+    browline = 36.1 + pose.chin;
 
   // Where the face sits, so the sheet can redraw it on whole pixels.
   const features = {};
@@ -388,7 +399,7 @@ export function hamster(pose) {
   for (const s of [-1, 1]) {
     // Small round ears hinge at the crown and fold when he braces.
     const a = pose.ears + s * 0.05;
-    const hinge = [s * 15.4, 35, -1];
+    const hinge = [s * 15, 36.6, 2];
     const ear = ([x, y, z]) => {
       const u = s * x + z * 0.2,
         v = y + 3.2;
@@ -398,12 +409,12 @@ export function hamster(pose) {
         hinge[2] + z - v * pose.flat,
       ]);
     };
-    ellipsoid(s > 0 ? coal : brown, 'ear' + s, ear, [4.7, 4.9, 1.9], 14, 8);
+    ellipsoid(s > 0 ? coal : brown, 'ear' + s, ear, [6.2, 6, 2.6], 14, 8);
     ellipsoid(
       pink,
       'ear' + s,
-      ([x, y, z]) => ear([x, y - 0.3, z + 1.1]),
-      [2.9, 3.1, 1.4],
+      ([x, y, z]) => ear([x, y - 0.3, z + 1.5]),
+      [4, 3.9, 1.9],
       12,
       8,
     );
@@ -412,7 +423,7 @@ export function hamster(pose) {
       [0.16, 28 + pose.chin, 7],
       [-0.2, 25.4 + pose.chin, 6],
     ]) {
-      const root = [s * 18.2, y, 10],
+      const root = [s * 17, y, 16],
         lean = tilt + pose.whiskers;
       tube(
         ink,
@@ -423,8 +434,8 @@ export function hamster(pose) {
           root[1] + length * sin(lean),
           root[2] - length * 0.2,
         ],
-        0.62,
-        0.4,
+        0.8,
+        0.52,
         4,
       );
     }
@@ -440,7 +451,7 @@ export function hamster(pose) {
       pink,
       'arm' + s,
       ([x, y, z]) => body([hand[0] + x, hand[1] + y, hand[2] + z]),
-      [2.5, 2.1, 2.3],
+      [2.9, 2.6, 2.6],
       8,
       6,
     );
@@ -470,12 +481,12 @@ export function hamster(pose) {
           s * pose.stride * 6 -
           9 * pose.gait,
       ]);
-    ellipsoid(pink, 'foot' + s, sole, [3.4, 4, 2.6], 12, 8);
+    ellipsoid(pink, 'foot' + s, sole, [3.6, 3.5, 2.6], 12, 8);
     for (const toe of [-1, 0, 1])
       ellipsoid(
         pink,
         'foot' + s,
-        ([x, y, z]) => sole([x + toe * 2.4, y + 4.3 - abs(toe) * 0.9, z + 0.4]),
+        ([x, y, z]) => sole([x + toe * 2.4, y + 3.7 - abs(toe) * 0.9, z + 0.4]),
         [1.1, 1.5, 1.3],
         5,
         4,
@@ -494,9 +505,11 @@ export function hamster(pose) {
   );
 
   function face(s) {
-    const place = s * 6.3;
+    const place = s * 8.8;
     const eye = skin(place + pose.look, eyeline);
     const group = 'face';
+    spot(pink, group, skin(s * 13.5, 25.4 + pose.chin, 0.55), 3, 1.55);
+    spot(white, group, skin(s * 3.2, 26.3 + pose.chin, 0.4), 4, 2.8);
     const side = s < 0 ? 'right' : 'left';
     // Dark lines vanish on the black patch, so his left side uses brown.
     const line = s < 0 ? ink : brown;
@@ -555,14 +568,14 @@ export function hamster(pose) {
       );
     } else {
       const half = pose.eyes === 'half';
-      rim(2.8, half ? 2.1 : 3.1);
-      spot(ink, group, eye, 2, half ? 1.3 : 2.4);
+      rim(3.8, half ? 2.4 : 4);
+      spot(ink, group, eye, 3, half ? 1.65 : 3.3);
       spot(
         white,
         group,
-        skin(place + pose.look + 0.6, eyeline + (half ? 0.4 : 0.9), 0.6),
-        0.9,
-        half ? 0.6 : 0.95,
+        skin(place + pose.look - 0.9, eyeline + (half ? 0.4 : 1), 0.8),
+        1.25,
+        half ? 0.8 : 1.25,
         6,
         1,
       );
@@ -604,7 +617,7 @@ export function hamster(pose) {
         4,
       );
     }
-    const lips = skin(pose.look, lipline);
+    const lips = skin(pose.look, lipline, 0.95);
     feature = 'mouth';
     features.mouth = lips(0, 0);
     if (pose.mouth === 'shout') {
@@ -644,7 +657,20 @@ export function hamster(pose) {
     else if (pose.mouth === 'snore') {
       spot(mouth, group, lips, 2.4, 1.7);
       spot(white, group, skin(pose.look, lipline + 0.8, 0.7), 1.3, 0.8, 8, 1);
-    } else if (pose.mouth !== 'none')
+    } else if (pose.mouth === 'smile')
+      stroke(
+        ink,
+        group,
+        lips,
+        [
+          [-3, 0.8],
+          [-1.4, -0.8],
+          [1.4, -0.8],
+          [3, 0.8],
+        ],
+        1.25,
+      );
+    else if (pose.mouth !== 'none')
       stroke(
         ink,
         group,
@@ -658,8 +684,8 @@ export function hamster(pose) {
         1.2,
       );
     feature = 'nose';
-    features.nose = skin(pose.look, noseline)(0, 0);
-    spot(pink, group, skin(pose.look, noseline), 2.1, 1.4, 8, 1);
+    features.nose = skin(pose.look, noseline, 1)(0, 0);
+    spot(pink, group, skin(pose.look, noseline, 1), 2.45, 1.6, 10, 2);
     feature = undefined;
   }
   return { position, normal, parts, features };

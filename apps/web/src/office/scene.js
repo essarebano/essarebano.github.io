@@ -3,6 +3,8 @@ import * as T from 'three';
 import { createDiorama } from './solid/scene';
 import {
   P,
+  gradient,
+  poly,
   W,
   H,
   left,
@@ -44,7 +46,7 @@ import {
   restYaw,
   spriteCell,
 } from './hamster/mood';
-import { deskWork, hammyAt } from './hamster/routine';
+import { deskWork, hammyAt, seatAt } from './hamster/routine';
 import { effects, marks } from './effects';
 import {
   dragToLook,
@@ -60,6 +62,7 @@ import {
 import { traceSprite } from './trace';
 import * as lounge from './lounge';
 import { fanPose } from './cooling';
+import { shafts, sunSpot, sunColor, sunlight } from './sunlight';
 import { across, fluff, places, swing, wallOf } from './layout';
 
 // The drawing with a little air around it
@@ -217,6 +220,30 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const wallClock = layer('clock', 9, () => clockFace(state.now));
   layer(null, 10, carpet);
   layer(null, 11, () => sunbeams(state.time));
+  function sunshine(far) {
+    if (!sunlight(state.time)) return;
+    const project = ([x, y, z]) => {
+      const point = far ? across({ x, y, z }) : { x, y, z };
+      return P(point.x, point.y, point.z);
+    };
+    const color = sunColor(state.time);
+    for (const { beam, pool, alpha } of shafts) {
+      poly(pool.map(project), color + '52');
+      if (far) continue;
+      const points = beam.map(project);
+      const opacity = Math.round(255 * alpha).toString(16);
+      poly(
+        points,
+        gradient(...points[0], ...points[3], [
+          color + '50',
+          color + opacity,
+          color + '10',
+        ]),
+      );
+    }
+    glow(...project([sunSpot.x, sunSpot.y, sunSpot.z]), 62, color, 0.46, 0.55);
+  }
+  bright(null, 34, () => sunshine(false), true);
   layer(null, 20, desk);
   layer(null, 23, mount);
   const portraitLayer = bright('portrait', 24, (_, t) => sideScreen(state, t));
@@ -271,6 +298,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       ctx.restore();
     };
   layer(null, 10, shifted({ x: 142, z: 125 }, carpet));
+  layer(null, 10.5, () => sunshine(true), true);
   bright('lamp', 11, () => lounge.floorLamp(state, true));
   couchLayers.push(
     layer('couch', 12, () => lounge.couch(state, performance.now(), true)),
@@ -332,6 +360,9 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         glyph(rows, a + u, b - h, color);
     };
     const behind = layer(null, 44, drift(true), true);
+    // Separate the sprite for picking on the exposed cushion. During a
+    // swivel the chair draws him between its two moving armrests instead.
+    const separate = () => !far && (!state.motion || state.reduceMotion);
     const seated = layer(
       'chair',
       45,
@@ -346,7 +377,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
         chair(
           ctx,
           sheet,
-          moment.spot
+          moment.spot || separate()
             ? undefined
             : spriteCell(moment.mood, moment.age, restYaw + turn + pose.angle),
           state.reduceMotion ? 0 : hop,
@@ -359,12 +390,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       'hamster',
       47,
       (ctx) => {
-        const { mood, age, spot, hidden } = plush();
+        const { mood, age, spot: away, hidden, from } = plush();
+        const { turn, hop: lift } = plushPose(mood, age, from);
+        const spot = away ?? (separate() && { ...seatAt, yaw: restYaw + turn });
         if (!spot || !sheet.naturalWidth) return;
         const [u, v] = place(spot).map(Math.round);
-        const hop = state.reduceMotion
-          ? 0
-          : Math.round(plushPose(mood, age).hop);
+        const hop = state.reduceMotion ? 0 : Math.round(lift);
         if (!hidden) oval(u, v - 2, 18 - Math.round(hop / 2), 7, '#532239aa');
         const frame = spriteCell(mood, age, spot.yaw + (far ? turned : 0));
         ctx.drawImage(
@@ -381,12 +412,15 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       },
       true,
     );
-    const front = layer(null, 46, drift(false), true);
+    const front = layer(null, 53, drift(false), true);
     building = 0;
-    return { behind, seated, roaming, front };
+    return { behind, seated, roaming, front, separate };
   }
   const casts = [cast(false), cast(true)];
   function depth({ spot, desk, hidden }) {
+    if (!spot) return 45.5;
+    if (state.held) return 65;
+    if (state.visit && spot.y > 25) return 52;
     const nearer = spot.x + spot.z >= 256;
     // From the far side he is on the desk behind the screens, and passes in
     // front of the chair where he would otherwise pass behind it.
@@ -397,8 +431,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   }
   function arrange(doing) {
     const { plane } = casts[side].roaming;
-    plane.visible = Boolean(doing.spot);
-    if (!doing.spot) return;
+    plane.visible = Boolean(doing.spot || casts[side].separate());
+    if (!plane.visible) return;
     const z = depth(doing);
     if (plane.position.z === z) return;
     plane.position.z = z;
@@ -417,7 +451,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const { behind, seated, roaming, front } = casts[side];
     seated.paint();
     arrange(doing);
-    if (doing.spot) roaming.paint();
+    if (roaming.plane.visible) roaming.paint();
     retrace('hamster');
     if (state.work && !side) mouseLayer.paint();
     behind.plane.visible = !state.reduceMotion && doing.mood !== 'asleep';
@@ -684,7 +718,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     return [((v.x + 1) * width) / 2, ((1 - v.y) * viewport) / 2];
   }
   function project(name, x, y) {
-    const spot = name === 'hamster' && plush().spot;
+    const spot = name === 'hamster' && (plush().spot ?? seatAt);
     const place = spot
       ? { ...spot, y: spot.y + 20 }
       : name === 'chair'
@@ -698,17 +732,16 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     return projectLayer(x, y, z);
   }
   function bounds(name) {
-    const spot = name === 'hamster' && plush().spot;
+    const spot = name === 'hamster' && (plush().spot ?? seatAt);
     if (spot) {
       const { x, y, z } = side ? across(spot) : spot;
       const [u, v] = P(x, y, z);
       const depth = casts[side].roaming.plane.position.z;
-      const [l, t] = projectLayer(u - 20, v - 44, depth),
-        [r, b] = projectLayer(u + 20, v, depth);
+      const [l, t] = projectLayer(u - 26, v - 66, depth),
+        [r, b] = projectLayer(u + 26, v, depth);
       return { left: l, top: t, right: r, bottom: b };
     }
-    // Hammy counts as part of the chair while he sits in it.
-    const item = name === 'hamster' ? drawn('chair') : drawn(name);
+    const item = drawn(name);
     // Morning coffee has no artwork before its first morning, and an object of
     // the other side has none here.
     if (!item?.box) {
@@ -747,7 +780,24 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const scale = viewport / (camera.top * 2);
     return [(x - cx) / scale, (y - cy - (x - cx) / 2) / scale];
   }
-  function pick(x, y) {
+  // Invert the isometric projection at the floor or at his carried height.
+  function roomPoint(x, y, carry = false) {
+    const [u, v] = projectLayer(...P(0, 0, 0), carry ? 65 : 45);
+    const scale = viewport / (camera.top * 2);
+    // Keep him inside the sprite canvas, even over the margin of a wide screen.
+    const horizontal = (x - u) / scale;
+    const vertical = (y - v) / scale;
+    const half = carry
+      ? T.MathUtils.clamp(horizontal, 32 - left - 226, W - left - 226 - 32) / 2
+      : horizontal / 2;
+    const height = carry ? 85 : 0;
+    const middle = carry
+      ? T.MathUtils.clamp(vertical, 32 - 168, H - 168 - 32) + height + 20
+      : vertical;
+    const point = { x: middle + half, z: middle - half, y: height };
+    return side ? across(point) : point;
+  }
+  function pick(x, y, ignoreHammy = false) {
     // Raycaster assumes a straight view. Follow the slant of the parallax instead.
     const u = (x / width) * 2 - 1,
       v = 1 - (y / viewport) * 2;
@@ -758,7 +808,13 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       .sub(ray.ray.origin)
       .normalize();
     for (const { name, plane, ctx, side: on } of [...layers].reverse()) {
-      if (!name || !plane.visible || on !== side) continue;
+      if (
+        !name ||
+        !plane.visible ||
+        on !== side ||
+        (ignoreHammy && name === 'hamster')
+      )
+        continue;
       const uv = ray.intersectObject(plane)[0]?.uv;
       if (!uv) continue;
       plane.material.map.transformUv(uv);
@@ -921,6 +977,9 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     project,
     bounds,
     boardPoint,
+    roomPoint,
+    dropTarget: (x, y) => pick(x, y, true),
+    facingYaw: () => (side ? turned : 0),
     canvas,
     restChair,
     recenter,

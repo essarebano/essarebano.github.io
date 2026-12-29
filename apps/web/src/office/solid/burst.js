@@ -67,7 +67,7 @@ export function burst(root, state, [x, y, z]) {
     }
     mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }
-  return (doing) => {
+  return (doing, yaw) => {
     const now = performance.now();
     const still = state.reduceMotion;
     const { puffs, sparks } = effects(still ? null : state.push?.motion, now);
@@ -87,15 +87,13 @@ export function burst(root, state, [x, y, z]) {
         (rows.length * Math.SQRT1_2) / heightScale,
         1,
       );
-      if (spot) {
-        sprite.position.set(spot.x + u / 2, spot.y + h, spot.z - u / 2);
-        return;
-      }
-      const across = u + (pose ? pose.offset : 0);
+      // Keep hearts and stars spread across the screen at every camera angle.
+      const offset = pose ? pose.offset / 2 : 0;
+      const angle = Math.PI / 4 + yaw;
       sprite.position.set(
-        x + across / 2,
-        y + 45 + h + (pose ? pose.lift - pose.sink : 0),
-        z - across / 2,
+        (spot ? spot.x : x + offset) + u * Math.SQRT1_2 * Math.cos(angle),
+        (spot ? spot.y : y + 45 + (pose ? pose.lift - pose.sink : 0)) + h,
+        (spot ? spot.z : z - offset) - u * Math.SQRT1_2 * Math.sin(angle),
       );
     });
   };

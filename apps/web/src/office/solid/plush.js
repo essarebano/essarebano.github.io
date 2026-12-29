@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { hamster, palette } from '../hamster/model';
 import {
+  breath,
   gallop,
   nibble,
   settle,
@@ -16,6 +17,7 @@ const pixel = Math.SQRT1_2;
 export const capacity = 14000;
 // He repeats these moods for minutes on end, so keep a few shapes of each.
 const loops = {
+  sunbathe: [2 * breath, 24],
   run: [gallop, 8],
   type: [tap, 8],
   watch: [nibble, 14],

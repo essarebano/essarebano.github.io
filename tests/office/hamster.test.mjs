@@ -158,7 +158,7 @@ test('Hammy naps in the morning, watches TV in the afternoon and runs at night',
   assert.equal(hammyAt(room('morning'), 5000).spot, undefined);
   const seen = new Set();
   for (let t = 0; t < 60000; t += 50) seen.add(hammyAt(room('night'), t).mood);
-  assert.deepEqual([...seen].sort(), ['groom', 'run', 'sniff']);
+  assert.deepEqual([...seen].sort(), ['groom', 'run', 'sniff', 'stretch']);
 });
 
 test('he sleeps through a nudge but not a spin or a flight', () => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hammy has fuller cheeks, a short muzzle and six new poses. He sunbathes in the light through the window, makes rounds and gives you little jobs in both office views. Pet him, drag him to an object or bring him back with **Room settings → Call Hammy**. With Hammy focused, Enter pets him and ↑ or ↓ sends him to a job.
+
 - The profile is one simple page: a short hello, the tech stack with real logos, projects with tech tags, case studies and how to get in touch. The full list of tools folds open. It reads less like a CV, so it names no employers or dates, and visitors ask for the CV by email. See [ADR 0012](docs/decisions/0012-simple-profile.md).
 - Case studies are ready for articles. The section holds one sentence until the first one is written. Then each article gets a card and a page of its own, and the menu gets a link.
 - Terminal answers questions about skills, such as “Does Essa know React?” or “How does Essa test?”, instead of printing the whole list. Hammy has his own version of each answer. Neither claims a tool that isn’t on the list. `skills` still prints everything, with a line on how each group was used.

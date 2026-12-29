@@ -3,7 +3,7 @@ import { group, bake, heightScale } from './parts';
 import { wall, pegboard, interior } from './interior';
 import { desk, accessories, media } from './workstation';
 import { seat } from './seat';
-import { deskWork, hammyAt } from '../hamster/routine';
+import { deskWork, hammyAt, seatAt } from '../hamster/routine';
 import { lighting, particles } from './lighting';
 import { outlines } from './outline';
 import {
@@ -167,7 +167,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     return moves.map((move) => move(now)).includes(true);
   }
   function swivel() {
-    moveSeat();
+    moveSeat(yaw);
     const work = state.work && deskWork(state, performance.now());
     mouse.position.x = work?.mouse ?? 0;
   }
@@ -353,12 +353,10 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   });
   for (const [name, { x, y, z }] of Object.entries(places))
     anchors.set(name, new T.Vector3(x, y * heightScale, z));
-  // Hammy counts as part of the chair while he sits in it.
   const roamer = new T.Box3();
   function boxFor(name) {
     if (name !== 'hamster') return boxes.get(name);
-    const { spot } = hammyAt(state, performance.now());
-    if (!spot) return boxes.get('chair');
+    const spot = hammyAt(state, performance.now()).spot ?? seatAt;
     roamer.min.set(spot.x - 15, spot.y * heightScale, spot.z - 15);
     roamer.max.set(spot.x + 15, (spot.y + 40) * heightScale, spot.z + 15);
     return roamer;
@@ -375,6 +373,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   }
   function bounds(name) {
     const { min, max } = boxFor(name);
+    // Leave room for his hearts and punctuation without shifting the focus point.
+    if (name === 'hamster') max.y += 18 * heightScale;
     const box = {
       left: Infinity,
       top: Infinity,
@@ -408,7 +408,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     const point = ray.ray.intersectPlane(boardFace, new T.Vector3());
     return [point.x - cork.x, cork.y - point.y / heightScale];
   }
-  function pick(x, y) {
+  function roomPoint(x, y, carry = false) {
+    cast(x, y);
+    // Carry him on a plane parallel to the screen in front of the furniture.
+    // On release follow the same ray all the way to the rug.
+    const p = ray.ray;
+    const at = p.at(carry ? 365 : -p.origin.y / p.direction.y, new T.Vector3());
+    return { x: at.x, y: at.y / heightScale - (carry ? 20 : 0), z: at.z };
+  }
+  function pick(x, y, ignoreHammy = false) {
     cast(x, y);
     // The nearest visible solid takes the click, including furniture
     // blocking an interactive object behind it.
@@ -418,9 +426,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
         visible = true;
       for (let o = object; o !== root; o = o.parent) {
         visible = visible && o.visible;
-        if (o.name) name = o.name;
+        if (o.name && name !== 'hamster') name = o.name;
       }
-      if (visible) return name;
+      if (visible && !(ignoreHammy && name === 'hamster')) return name;
     }
   }
   const hit = (x, y, reach = 2) => nearby(x, y, reach, pick);
@@ -634,6 +642,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     project,
     bounds,
     boardPoint,
+    roomPoint,
+    dropTarget: (x, y) => pick(x, y, true),
+    facingYaw: () => yaw,
     onOrbit(callback) {
       onViewChange = callback;
     },

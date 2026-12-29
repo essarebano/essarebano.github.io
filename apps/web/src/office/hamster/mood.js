@@ -55,7 +55,12 @@ export const nibble = 1800,
   gallop = 260,
   tap = 280,
   shove = 1300,
-  whiff = 1040;
+  whiff = 1040,
+  nuzzle = 960,
+  swing = 840,
+  orders = 1200,
+  stretch = 2400,
+  bounce = 640;
 // The way he faces when he looks at the visitor, and at the TV from the chair.
 export const restYaw = 0.32,
   tvTurn = 1.05;
@@ -93,6 +98,110 @@ function moodPose(mood, t) {
       eyes: 'closed',
       brow: kick > 0.3 ? 'cross' : 'none',
       mouth: 'snore',
+    };
+  }
+  if (mood === 'sunbathe') {
+    // Seated and awake, chin lifted into the sun. His paws stay folded
+    // on his belly as he breathes out and lets his ears go floppy.
+    const a = (2 * PI * t) / (2 * breath);
+    const inhale = 0.5 - 0.5 * cos(2 * a);
+    return {
+      ...rest,
+      squash: 0.935 + 0.045 * inhale,
+      roll: 0.08 * sin(a),
+      pitch: -0.23 - 0.08 * inhale,
+      hands: [4, 16.5 + inhale, 23],
+      reach: 0.6,
+      ears: 0.78 - 0.2 * inhale + 0.09 * sin(3 * a),
+      flat: 0.15,
+      puff: 0.24 + 0.12 * inhale,
+      whiskers: 0.1 * sin(2 * a),
+      eyes: 'closed',
+      brow: 'none',
+      mouth: 'smile',
+    };
+  }
+  if (mood === 'happy') {
+    // Lean into the scratch, eyes shut, with both paws up against his cheeks.
+    const a = (2 * PI * t) / nuzzle;
+    return {
+      ...rest,
+      squash: 0.94 + 0.045 * cos(2 * a),
+      roll: 0.18 * sin(a),
+      pitch: -0.13,
+      hands: [13, 24 + cos(2 * a), 19],
+      reach: 1,
+      ears: 0.55 + 0.3 * sin(2 * a),
+      whiskers: 0.25,
+      puff: 0.5,
+      eyes: 'blink',
+      brow: 'none',
+      mouth: 'smile',
+    };
+  }
+  if (mood === 'carried') {
+    // His legs pedal even after his feet leave the ground.
+    const a = (2 * PI * t) / swing;
+    return {
+      ...rest,
+      roll: 0.16 * sin(a),
+      squash: 1.04,
+      hands: [22, 20, 14],
+      uneven: 5 * sin(2 * a),
+      kick: 2,
+      stomp: sin(2 * a),
+      ears: 0.85,
+      eyes: 'wide',
+      brow: 'up',
+      mouth: 'gasp',
+    };
+  }
+  if (mood === 'boss') {
+    // One paw calls for attention. The foot follows a moment later.
+    const a = (2 * PI * t) / orders;
+    const point = max(0, sin(a));
+    return {
+      ...rest,
+      squash: 1 + 0.04 * point,
+      hands: [19, 22, 16],
+      reach: 1,
+      uneven: 7 + 5 * point,
+      roll: -0.09 * point,
+      stomp: max(0, -sin(a)),
+      puff: 0.45,
+      eyes: point > 0.5 ? 'open' : 'half',
+      mouth: point > 0.4 ? 'shout' : 'frown',
+    };
+  }
+  if (mood === 'stretch') {
+    const up = 0.5 - 0.5 * cos((2 * PI * t) / stretch);
+    return {
+      ...rest,
+      squash: 0.91 + 0.19 * up,
+      pitch: 0.15 - 0.38 * up,
+      hands: [17 + 4 * up, 14 + 21 * up, 15],
+      reach: up,
+      ears: 0.8 - 0.55 * up,
+      eyes: 'closed',
+      brow: 'none',
+      mouth: up > 0.4 ? 'gasp' : 'none',
+    };
+  }
+  if (mood === 'dance') {
+    const a = (2 * PI * t) / bounce;
+    return {
+      ...rest,
+      squash: 1 - 0.09 * cos(2 * a),
+      roll: 0.23 * sin(a),
+      hands: [21, 24, 12],
+      reach: 1,
+      uneven: 8 * sin(a),
+      kick: 1.5,
+      stomp: sin(a),
+      hop: 6 * sin(a) ** 2,
+      eyes: 'blink',
+      brow: 'none',
+      mouth: 'smile',
     };
   }
   if (mood === 'watch') {
@@ -360,6 +469,12 @@ const lounging = -PI / 4;
 const spread = (count, length) =>
   Array.from({ length: count }, (_, i) => (i * length) / count);
 const loops = {
+  sunbathe: spread(16, 2 * breath),
+  happy: spread(8, nuzzle),
+  carried: spread(8, swing),
+  boss: spread(8, orders),
+  stretch: spread(8, stretch),
+  dance: spread(8, bounce),
   asleep: spread(4, breath),
   stir: [40, 90, 140, 190],
   dizzy: spread(12, dizzyLoop),
@@ -374,6 +489,12 @@ const loops = {
   shove: spread(4, shove),
 };
 const periods = {
+  sunbathe: 2 * breath,
+  happy: nuzzle,
+  carried: swing,
+  boss: orders,
+  stretch,
+  dance: bounce,
   asleep: breath,
   stir: 200,
   dizzy: dizzyLoop,

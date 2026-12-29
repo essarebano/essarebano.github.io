@@ -45,11 +45,12 @@ test('three tips follow what a first visitor does and then stay away', async ({
   await expect(guide(page)).toContainText('1 of 3');
   // They take no focus and leave the room in use.
   await expect(page.locator('body')).toBeFocused();
-  // A drag counts early, and the first tip still waits.
+  // Drag from the edge. At night Hammy can run across the centre and
+  // dragging him counts as touching an object instead of looking around.
   const { width, height } = page.viewportSize()!;
-  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.move(width - 60, height / 2);
   await page.mouse.down();
-  await page.mouse.move(width / 2 - 200, height / 2, { steps: 6 });
+  await page.mouse.move(width - 260, height / 2, { steps: 6 });
   await page.mouse.up();
   await expect(guide(page)).toContainText('1 of 3');
   await page.locator('[data-object=robot]').press('Enter');

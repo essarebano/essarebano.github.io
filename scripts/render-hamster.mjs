@@ -49,9 +49,10 @@ export const colors = [
 // side they fall back to the model's own artwork.
 const glyphs = {
   closed: ['#...#', '.###.'],
-  blink: ['#####'],
+  blink: ['.###.', '#...#'],
   half: ['####', '.#w#'],
-  open: ['.##.', '##w#', '####', '.##.'],
+  open: ['.####.', '#ww###', '#ww###', '######', '####w#', '.####.'],
+  smile: ['#....#', '.####.'],
   wide: ['.####.', '#wwww#', '#w##w#', '#w##w#', '#wwww#', '.####.'],
   squeezed: ['##..', '..##', '##..'],
   frown: ['.##.', '#..#'],
@@ -60,7 +61,7 @@ const glyphs = {
   sigh: ['.#.', '#r#', '.#.'],
   grit: ['#######', '#w#w#w#', '#######'],
   wavy: ['.##..##', '#..##..'],
-  nose: ['ppp', '.p.'],
+  nose: ['ppppp', '.ppp.', '..p..'],
   cross: ['##..', '..##'],
   up: ['.##.', '#..#'],
 };
@@ -297,10 +298,10 @@ export function encodePng({ width, height, pixels }) {
 /** The login portrait. Large square pixels stay crisp at any size. */
 export function renderPortrait() {
   const sprite = renderCell({ mood: 'cross', age: 0, yaw: 0.12 });
-  const size = 60,
+  const size = 66,
     scale = 8,
     left = anchor[0] - size / 2,
-    top = anchor[1] - 42;
+    top = anchor[1] - 46;
   const width = size * scale;
   const pixels = Uint8Array.from(
     { length: width * width },

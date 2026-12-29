@@ -46,7 +46,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 <p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and sitting on the chair with his back to us, facing the desk." /></p>
 
-Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Now and then he naps on the couch, or climbs on the desk and gets some work done.
+Hammy is the office’s grumpy tech manager. He sleeps through the morning, watches TV in the afternoon and runs laps in the evening. Tap him for a scratch or drag him to an object in 2D or 3D. Drop him on the keyboard to see him work, or take him to the robot for orders. In **Room settings**, choose **Call Hammy** to bring him back into reach or **Sunbathe** to watch him relax by the window.
 
 ### Things to try
 
