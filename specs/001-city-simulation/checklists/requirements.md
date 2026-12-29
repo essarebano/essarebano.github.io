@@ -1,4 +1,4 @@
-# Specification Quality Checklist: A living city to watch
+# Specification Quality Checklist: Project LM, a living city to watch
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-29
@@ -32,6 +32,6 @@
 ## Notes
 
 - Checked again by the author of the spec on 29 December 2026, after the owner’s answers. No independent reviewer has read it.
-- The owner answered the three large questions, which are in the [clarifications](../spec.md#clarifications). Two small ones, E1 and E2, have a recommended answer and block nothing yet.
+- The owner’s answers are in the [clarifications](../spec.md#clarifications). Two small questions, E1 and E2, block nothing yet.
 - “Feature meets measurable outcomes” means that each outcome has a way to be measured. Nothing is built, so none has been met.
-- SC-002 and SC-008 need real people and real devices.
+- SC-002, SC-008 and SC-013 need real people and real devices.

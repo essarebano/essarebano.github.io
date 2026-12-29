@@ -37,13 +37,25 @@ These are examples of the format, not approved text.
 3. **Panic is rare.** Write what people do, not “everyone panicked”. Screaming crowds are a movie habit.
 4. **Rallies have reasons on every side.** Marchers, vendors who sell them water, and the driver who is late for a shift all get a line. No party colors, real slogans or clashes.
 5. **Death is brief and plain.** No details, jokes or reward. The followed family has the last word.
-6. **The end of the world is a legend.** It may be funny and strange. It is never told like one of the real disasters, and nobody is counted as dead because of it.
-7. **Joy counts too.** At least a third of the pieces are about ordinary good days: a fiesta, a graduation, a first pay, a street game.
-8. **Plain English**, with Filipino words that the scene explains.
+6. **The apocalypse is fantastic, and so are its people.** It may be tense, strange and funny. The turned are still someone’s mother or neighbor, so nobody jokes about hurting them. It never borrows scenes, slogans or numbers from a real epidemic.
+7. **Nobody is to blame for being ill.** No sickness comes from a poor district, a foreign place, a market or a meal.
+8. **Joy counts too.** At least a third of the pieces are about ordinary good days: a fiesta, a graduation, a first pay, a street game.
+9. **Plain English**, with Filipino words that the scene explains.
+
+## The zombie outbreak
+
+| Show | Leave out |
+| --- | --- |
+| Quiet streets, barred doors, a lit window, a line at the bridge | Blood, wounds, bodies, attacks up close |
+| The turned: slow, gray-green, drawn to noise | Sudden faces, screams, flashing light |
+| People hold them back with doors, carts, nets and karaoke | Guns, hunting, a count of kills |
+| Fear, stubbornness, bad ideas, jokes under pressure, people who go back for others | Crowds that only scream |
+
+Every line passes this test: could someone who lost a relative in a real epidemic read it?
 
 ## The Bakunawa
 
-It belongs to living folklore, so its look must be original and its story must come from a proper source, not a retelling online. The text says that it is a legend and where it comes from.
+A possible second apocalypse, after the zombies. It belongs to living folklore, so its look must be original and its story must come from a proper source, not a retelling online. The text says that it is a legend and where it comes from.
 
 ## Assumptions
 

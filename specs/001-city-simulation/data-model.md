@@ -1,4 +1,4 @@
-# Data model: A living city to watch
+# Data model: Project LM, a living city to watch
 
 The state that `packages/city` keeps, for [spec.md](spec.md). Names are proposals. Numbers marked with † are first guesses to be tuned in Milestone 0.
 
@@ -55,6 +55,8 @@ A damaged building is repaired, or stays behind a fence as a ruin until someone 
 
 A whole number for each district, of three incomes and five ages: 0–14, 15–29, 30–44, 45–59 and 60 or older. That makes 150 groups.
 
+Within each group, `well`, `ill`, `turned` and `recovered` add up to its people. Outside an outbreak everyone is well.
+
 At the end of each shown day:
 
 `people after = people before + births − deaths + arrivals − departures ± moves between districts ± birthdays`
@@ -74,6 +76,7 @@ At the end of each shown day:
 | Air | By the city, clean, hazy, hazardous |
 | Crowds | By the hour, quiet, packed |
 | Unrest | By the city, calm, restless, angry |
+| Sickness | By the city, none, spreading, severe |
 | Residents | By the city, growing, shrinking |
 | Random events | Normal, often, rare, off |
 | Disasters among them | On, off |
@@ -96,10 +99,33 @@ A setting changes a condition and never a result. “Angry” makes rallies like
 | Small | Stalled bus, minor crash, lost dog, street game, filming, short power cut, burst pipe, argument over parking | About one a minute at normal speed, somewhere in the city |
 | Gatherings | Rally, transport strike, fiesta, concert, race, payday sale, Christmas season | About every second shown day |
 | Conditions | Rain, flood, haze, heat, gridlock | From the weather, the season and the streets |
-| Disasters | Typhoon, deep flood, earthquake, fire, ashfall, blackout, disease | About one in two years, then a rest of a year |
-| The end | The Bakunawa | Only when started or allowed |
+| Disasters | Typhoon, deep flood, earthquake, fire, ashfall, blackout, sickness | About one in two years, then a rest of a year |
+| The end | Zombie outbreak, and later the Bakunawa | Only when started or allowed |
 
-One event can cause another. Heavy rain can bring a flood, a flood can stop traffic and spread disease, an earthquake can start a fire, and high fares can lead to a strike. An event never waits for the visitor to look at it.
+One event can cause another. Heavy rain can bring a flood, a flood can stop traffic and spread sickness, an earthquake can start a fire, and high fares can lead to a strike. An event never waits for the visitor to look at it.
+
+## Outbreak
+
+An event that spreads. Sickness and the zombie outbreak use the same rules with different numbers.
+
+| Field | Meaning | Rule |
+| --- | --- | --- |
+| `kind` | `sickness` or `zombies` | |
+| `origin` | The first district | Chosen by chance alone, never by income |
+| `counts` | Well, ill, turned and recovered in each group | Whole people. Only zombies have `turned`. |
+| `links` | How freely people move between two districts | 0 to 1. Falls when people stay home or a bridge closes. |
+| `cure` | Progress toward one | 0 to 100. Grows while clinics and power work. |
+| `ending` | None yet, contained, cured or fallen | Set once |
+
+Each half hour, in each district:
+
+1. **Spread.** The well meet the ill and the turned. How many fall ill depends on crowding, on what people do and on how many are left to meet.
+2. **Travel.** A few of the ill move along the roads and trains before anyone notices. This is how it reaches a new district.
+3. **Turn or recover.** After some hours, the ill recover from a sickness. In a zombie outbreak they turn.
+4. **Hold back.** People who bar doors, close bridges or draw the turned away lower the chance to meet.
+5. **End.** It is contained when nobody is ill and the turned can reach no one, cured when `cure` is full, and the city has fallen when fewer than one in ten† residents are well.
+
+A cure brings back most of the turned, who return to their homes. Without one, the turned slowly fade over the following months. They are recorded as lost, with the outbreak as the cause. A zombie outbreak takes 2 to 6 shown days†. Meanwhile, time does not run faster than **Quick**, and births, moves and rents wait.
 
 ## Reaction
 
@@ -109,10 +135,10 @@ For each event, stage, distance and resident group, the share of people who do e
 | --- | --- |
 | Go on | Carry on, take another way, wait |
 | Look | Watch, film, ask around |
-| Protect | Take cover, wear a mask, go home, leave for a safer place, stay to guard the home, stock up |
-| Together | Help a stranger, look for family, direct traffic, bang pots, clean up |
+| Protect | Take cover, wear a mask, go home, run from danger, bar the door, leave for a safer place, stay to guard the home, stock up |
+| Together | Help a stranger, look for family, direct traffic, care for the ill, make noise to draw the turned away, clean up |
 | Speak | Join, support from the side, object |
-| Freeze | Stand still or run without a plan. Never more than 5 of 100†. |
+| Freeze | Stand still or run without a plan. Never more than 5 of 100†. Running from real danger is not panic. |
 
 What changes the shares:
 
@@ -141,7 +167,7 @@ A pressure from 0 to 100 in one district.
 | Commute | Jobs far away, full trains, gridlock | Long lines, people walking home | Transport strike |
 | Jobs and pay | Closed shops, short contracts | Shutters down, lines at an office | Rally, people leaving to work abroad |
 | Inequality | A gap in services between districts | Dark streets beside bright ones | Rally |
-| Health and air | Fumes, heat, crowding, few clinics | Masks, full clinics, empty courts | Disease, people staying home |
+| Health and air | Fumes, heat, crowding, few clinics | Masks, full clinics, empty courts | Sickness, people staying home |
 | Development and heritage | Demand for land in the Old Town | A fence around an old house | Neighbors around the house |
 
 ## Household
@@ -183,3 +209,4 @@ Small records older than a year† are folded into monthly totals, and those old
 4. The same `seed`, `changes` and `version` give the same state at every step.
 5. The picture, its speed, the zoom and the device never change the state.
 6. The apocalypse never starts while its setting is off, unless the visitor starts it.
+7. In every group, well, ill, turned and recovered add up to its people, and nobody turns without having met someone ill or turned. The first case is named as chance or “your setting”.

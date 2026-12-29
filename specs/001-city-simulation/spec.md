@@ -1,4 +1,4 @@
-# Feature Specification: A living city to watch
+# Feature Specification: Project LM, a living city to watch
 
 **Feature Branch**: `claude/amazing-hypatia-2u46jk`
 
@@ -8,11 +8,11 @@
 
 **Input**: User description: “Let’s separate the Makati city wallpaper and build it out as another portfolio. The idea is that it’s a city simulator: it has a life cycle, day and night, population growth or decline, weather, catastrophes, social issues, and story building.”
 
-**Working title**: Lungsod, Filipino for “city”
+**Working title**: Project LM, short for *Lungsod ng Maharlika*, the City of the Maharlika
 
 ## In short
 
-A desktop app holds a whole made-up city, modeled on Makati. It is already built and full of people. You are a spectator. You zoom from the skyline down to one street corner and see what is going on. Things happen at random, such as a stalled bus, a rally, a flood or a fire, and people react to them. You can also turn the dials yourself: rain, floods, traffic, dirty air, unrest, disasters and the end of the world. Over the years the city changes, and remembers.
+A desktop app holds a whole made-up city, modeled on Makati. It is already built and full of people. You are a spectator. You zoom from the skyline down to one street corner and see what is going on. Things happen at random, such as a stalled bus, a rally, a flood or a fire, and people react to them. You can also turn the dials yourself: rain, floods, traffic, dirty air, unrest, sickness, disasters and a zombie apocalypse. Over the years the city changes, and remembers.
 
 ## Clarifications
 
@@ -22,14 +22,17 @@ A desktop app holds a whole made-up city, modeled on Makati. It is already built
 - Q: Where does it live? → A: As an app on the desktop of this portfolio. It moves to its own repository later if the portfolio can’t handle it or performance suffers.
 - Q: Is it really Makati? → A: A made-up replica of Makati. It covers the other parts of the city too, not only the business district.
 
+- Q: What is the apocalypse? → A: A modern one: zombies and outbreaks. The Bakunawa, the serpent of legend that swallows the moon, can be added too.
+- Q: What is the project called? → A: Project LM, Lungsod ng Maharlika, for now.
+
 ## Still open
 
 Neither one blocks the first milestone.
 
-| # | Question | Recommended, and used here |
+| # | Question | Used until then |
 | --- | --- | --- |
-| E1 | What is the apocalypse? | The Bakunawa, the sea serpent of Philippine legend that swallows the moon. In the stories people drive it off by banging pots and pans, so the ending depends on how people react. Other endings, such as a meteor, can follow later. |
-| E2 | What are the city and its districts called? | “Lungsod” and the plain names in the [data model](data-model.md#district), until the owner picks others |
+| E1 | What are the ten districts called? | The plain names in the [data model](data-model.md#district) |
+| E2 | Does the name stay when the city is published? | Yes. The owner may want to weigh that “Maharlika” also has [political associations](research.md#the-name). |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -89,9 +92,9 @@ A visitor sets the rain to a storm and traffic to gridlock, and watches the even
 
 ---
 
-### User Story 4 - Live through disasters and the end of the world (Priority: P2)
+### User Story 4 - Live through disasters (Priority: P2)
 
-The sky darkens and a warning goes out. Some leave early, some stay to guard their homes, and neighbors carry an old man upstairs. The water rises, stays and goes. Weeks later the marks are still on the walls. On another night, something swallows the moon.
+The sky darkens and a warning goes out. Some leave early, some stay to guard their homes, and neighbors carry an old man upstairs. The water rises, stays and goes. Weeks later the marks are still on the walls.
 
 **Why this priority**: These are the strongest scenes, and they need the reactions of User Story 2 first.
 
@@ -103,8 +106,7 @@ The sky darkens and a warning goes out. Some leave early, some stay to guard the
 2. **Given** an earthquake, **When** it strikes, **Then** nobody was warned, people take cover, then gather outside and look for their families.
 3. **Given** a disaster is over, **When** weeks pass, **Then** damage, repairs and empty homes stay visible until someone has dealt with them.
 4. **Given** a district that flooded last year, **When** a new warning comes, **Then** more of its people leave early.
-5. **Given** the apocalypse was not started or allowed by the visitor, **When** random events happen, **Then** it is never one of them.
-6. **Given** the apocalypse, **When** it ends, **Then** the outcome depended on what the people did, and the visitor can live with it or go back to the day before.
+5. **Given** a sickness breaks out, **When** it spreads, **Then** the visitor can see where it goes and why, people stay home, wear masks or care for others, and it fades again.
 
 ---
 
@@ -158,6 +160,26 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 3. **Given** a saved city, **When** a shared link opens, **Then** the app asks before replacing it.
 4. **Given** a damaged save, **When** the app opens, **Then** it says so and offers a new city.
 
+---
+
+### User Story 8 - Watch the city face a zombie outbreak (Priority: P2)
+
+The visitor starts the apocalypse. Somewhere, one person feels ill, and nobody thinks much of it. By evening a street has gone quiet and phones are ringing everywhere. Some lock their doors, some run for the bridge, some go back for a grandmother. Karaoke machines draw the turned away from a school. The visitor zooms from the red spots on the map to one lit window. In the end the city holds, finds a cure, or falls silent.
+
+**Why this priority**: It is the ending the owner wants, and the strongest test of how people react. It builds on the sickness of User Story 4.
+
+**Independent Test**: Start it in three cities and compare the endings. Then start it in one city with and without an early warning.
+
+**Acceptance Scenarios**:
+
+1. **Given** the visitor neither started nor allowed the apocalypse, **When** random events happen, **Then** it is never one of them.
+2. **Given** it starts, **When** the first people fall ill, **Then** the city goes on as usual for a while, and the signs are there for those who look.
+3. **Given** it spreads, **When** the visitor views the whole city, **Then** it is clear which districts are safe, struggling or lost, and how it traveled between them.
+4. **Given** any person who is well, **When** the visitor selects them, **Then** their line says what they are trying to do and for whom.
+5. **Given** the same start, **When** people were warned early, **Then** fewer of them turn.
+6. **Given** it ends, **When** the visitor reads what happened, **Then** it says what decided the ending, and they can go on from there or go back to the day before.
+7. **Given** the city falls, **When** time goes on, **Then** it stays quiet and overgrown until survivors and newcomers return.
+
 ### Edge Cases
 
 - Several events meet, such as a rally during a storm. People deal with the more dangerous one first, and the rally breaks up.
@@ -166,6 +188,7 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 - The app is minimized, closed or in a hidden tab, or the device sleeps. Time stops, and nothing is caught up later.
 - The visitor uses the fastest speed. Day and night no longer alternate on screen, because quick changes of brightness are unpleasant and can be harmful. The picture keeps a steady light.
 - A large event starts at a faster speed. Time slows to normal so that it is not missed, unless the visitor turned that off.
+- Other events meet the zombie outbreak. A storm slows everyone, a fiesta spreads it, and a rally breaks up.
 - 3D is missing or stops working. A simple map of the districts shows the same events and reactions, and the city keeps its state.
 - Storage is full or blocked. The city runs, and a note says that it will not be kept.
 - A link holds something other than a valid city number. The app ignores it and never shows its text.
@@ -201,7 +224,7 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 
 **Settings**
 
-- **FR-017**: Visitors MUST be able to set the weather, flooding, traffic, air pollution, crowds, unrest, and whether the city grows or shrinks. Each MUST have a step that leaves it to the city.
+- **FR-017**: Visitors MUST be able to set the weather, flooding, traffic, air pollution, crowds, unrest, sickness, and whether the city grows or shrinks. Each MUST have a step that leaves it to the city.
 - **FR-018**: Visitors MUST be able to start any event at once, and to set how often random ones come, including never.
 - **FR-019**: Visitors MUST be able to pause, choose between three speeds, set the length of a day, and hold one hour of the day.
 - **FR-020**: One action MUST return everything to the city’s own course.
@@ -217,9 +240,9 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 
 **Disasters and the apocalypse**
 
-- **FR-027**: The city MUST be able to have a typhoon, flood, earthquake, fire, ashfall, extreme heat, a blackout and an outbreak of disease.
+- **FR-027**: The city MUST be able to have a typhoon, flood, earthquake, fire, ashfall, extreme heat, a blackout and an outbreak of sickness.
 - **FR-028**: Damage MUST depend on the strength, on what is exposed and on how prepared it was, and MUST stay until it is repaired.
-- **FR-029**: The apocalypse MUST be clearly fantastic, and MUST only come when the visitor starts it or allows it.
+- **FR-029**: The apocalypse MUST be clearly fantastic, and MUST only come when the visitor starts it or allows it. The first one is a zombie outbreak. The Bakunawa can follow as a second.
 
 **Stories**
 
@@ -245,6 +268,15 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 - **FR-040**: The city MUST be saved in the browser only, and visitors MUST be able to delete it or start a new one.
 - **FR-041**: The same city number and the same settings at the same moments MUST give the same history in every supported browser.
 
+**Outbreaks**
+
+- **FR-042**: Sickness and the zombie outbreak MUST spread from person to person: within a district through crowds and homes, and between districts along the roads and trains that people use.
+- **FR-043**: What people do MUST change how it spreads, such as staying home, closing a bridge, caring for the ill or gathering anyway.
+- **FR-044**: The zombie outbreak MUST have more than one ending: contained, cured, or the city falls. The city MUST be able to recover from each.
+- **FR-045**: Everyone who turns MUST stay a resident, with a home and family, until they are cured or lost. Losses MUST appear in the population with their cause.
+- **FR-046**: The outbreak MUST NOT show blood, wounds, bodies, weapons used on people or sudden shocks. The turned are slow, gray-green and strange, and tension comes from what people do.
+- **FR-047**: Every sickness MUST be made up. It MUST NOT come from a kind of people, their income, their origin or their food, or copy a real epidemic.
+
 ### Key Entities
 
 - **City**: its number, date, settings, districts and history.
@@ -254,6 +286,7 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 - **Setting**: something the visitor can hold at a step or leave to the city.
 - **Event**: something that happens in a place, with stages, a strength and causes.
 - **Reaction**: what share of the people touched by an event does what, and why.
+- **Outbreak**: something that spreads, with who is well, ill, turned or recovered in each district.
 - **Memory**: what a district has been through, which changes how it reacts next time.
 - **Problem**: a lasting pressure in a district, such as high rent.
 - **Household**: a small named family that can be followed. It stands for people who are already counted.
@@ -274,6 +307,8 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 - **SC-009**: The desktop’s and the wallpaper’s own tests pass without changing what they expect, except for the count of apps.
 - **SC-010**: The accessibility scan finds no violation, and one person can go through all user stories with only a keyboard.
 - **SC-011**: Over 20 years, no story text repeats within one city, and three random cities share fewer than half of their chapters.
+- **SC-012**: Of 100 zombie outbreaks that nobody interferes with, each of the three endings comes at least 15 times. With a day’s warning, the city falls at most half as often.
+- **SC-013**: Someone who sees the whole city for ten seconds can point out the lost and the safe districts.
 
 ## Assumptions
 
@@ -291,5 +326,6 @@ A visitor returns the next day to the same city. They send a link, and a friend 
 - Elections, political parties and real movements
 - Playing together, accounts and a server
 - Real maps, live weather and live news
-- Violent crime, and epidemics modeled after a real one
+- Violent crime, gore, and epidemics modeled after a real one
+- Steering survivors or the turned
 - Replacing the wallpaper

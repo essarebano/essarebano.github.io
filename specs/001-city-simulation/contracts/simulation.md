@@ -42,7 +42,7 @@ Milestone 0 builds `createCity`, `next`, `set`, `release`, `start`, `now`, `reac
 - **Pure.** No `Date`, `Math.random`, storage, network, timers or page. Lint rejects them.
 - **Exact.** No `Math.sin`, `cos`, `tan`, `exp`, `log`, `pow` or `**`. Lint rejects them.
 - **Read-only.** A view can’t change the city. Only `next`, `set`, `release`, `start` and `goBack` do. An unknown name or step changes nothing and returns false.
-- **Steps.** `next` runs in this order: settings, weather, water and air, traffic, events, reactions, damage, records. After the last step of a shown day: people, rent and buildings, problems, stories.
+- **Steps.** `next` runs in this order: settings, weather, water and air, traffic, events, outbreaks, reactions, damage, records. After the last step of a shown day: people, rent and buildings, problems, stories.
 - **Random numbers.** Each system has its own stream from the seed and its name, so a new kind of event does not change the weather.
 - **Speed.** A step takes less than 0.5 ms on the CI machine. A save after 100 years stays under 500 KB.
 

@@ -1,4 +1,4 @@
-# Research: A living city to watch
+# Research: Project LM, a living city to watch
 
 Done on 29 December 2026 for [spec.md](spec.md), and extended the same day after the owner chose a city to watch, as a desktop app, covering all of a made-up Makati.
 
@@ -84,7 +84,13 @@ This matters most, because it is what the visitor watches.
 
 **Rallies and strikes are part of city life.** Jeepney drivers held [transport strikes in several recent years](https://en.wikipedia.org/wiki/2023%E2%80%932024_transport_strikes_in_the_Philippines), over plans to phase out old jeepneys and [over fuel prices](https://www.khaleejtimes.com/world/asia/philippines-nationwide-transport-strike-against-soaring-fuel-costs). The city borrows the shape, such as empty stops, free rides and people walking, and not the real groups.
 
-**The end of the world already has a story here.** The [Bakunawa](https://en.wikipedia.org/wiki/Bakunawa) is a serpent from Visayan and Bicolano legend that swallows the moon. People are said to have made noise to make it let go. It is a rare apocalypse whose ending depends on ordinary people reacting together. Folklorist Damiana Eugenio’s collections are named as a source and have to be read before writing.
+**A game has already shown it.** In 2005 a mistake in World of Warcraft let a [contagious curse](https://www.euronews.com/2026/11/18/world-of-warcrafts-virtual-corrupted-blood-pandemic-became-a-model-for-real-epidemics) escape into its cities. Researchers studied it afterward for what it says about real epidemics. Some players [carried it into crowded places on purpose](https://www.wikiwand.com/en/articles/Corrupted_Blood). A model with only sensible people would miss that, so a few of ours deny it, gather anyway or hide that they are ill.
+
+**Zombies have been calculated.** A 2009 paper, [When Zombies Attack!](https://www.math.upenn.edu/~ted/210S20/CourseNotes/Zombies.pdf), changes a standard model of epidemics. Quarantine or a cure only delayed the end, and only fast, repeated action saved people. A [later study](https://arxiv.org/pdf/2207.12195) found programming errors in it and calls the outcome disastrous but not inevitable. We take the shape of the model and tune it so that the ending is open. Our people also don’t win by force.
+
+**Zombies can teach a little.** The American health agency CDC used them in 2011 to [talk about being prepared](https://stacks.cdc.gov/view/cdc/48559). It drew millions of readers, but in one [small study](https://www.natcom.org/publications-library/zombies-attract-viewers-do-they-prompt-behavior-change-emergency-preparedness/) those who read the funny version planned to prepare less. So the city makes no claim to teach anything.
+
+**Another end of the world already has a story here.** The [Bakunawa](https://en.wikipedia.org/wiki/Bakunawa) is a serpent from Visayan and Bicolano legend that swallows the moon. People are said to have made noise to make it let go. It would be a second apocalypse whose ending depends on ordinary people reacting together. Folklorist Damiana Eugenio’s collections are named as a source and have to be read before writing.
 
 ## 6. Local facts
 
@@ -104,6 +110,12 @@ These inspire the model and are never shown as facts about this made-up city.
 | Air | The official [index for fine dust](https://enviliance.com/regions/southeast-asia/ph/report_4059) calls up to 25 good and up to 35 fair. On New Year’s Day 2024, Makati reached [“acutely unhealthy”](https://newsinfo.inquirer.net/1882588/post-revelry-air-quality-unhealthy-in-metro-manila-areas-denr/amp) after the fireworks. The higher limits still have to be looked up. | The steps of the Air setting, and one night a year |
 | Relocation | Studies find that families moved far away gain [shelter but lose income and access](https://opinion.inquirer.net/123065/why-in-city-resettlement-is-best). In Bulacan, many [still looked for work in Manila](https://newsinfo.inquirer.net/876700/little-comfort-for-settlers-in-farmlands-converted-into-relocation-sites). | What happens to families who are moved |
 | Traffic | A 2018 study put its cost at [₱3.5 billion a day](https://newsinfo.inquirer.net/970553/jica-traffic-congestion-now-costs-p3-5-billion-a-day-metro-manila-traffic-jica-cost-of-traffic) in Metro Manila. | Travel time as a cost to families |
+
+### The name
+
+*Lungsod* means city. The *maharlika* were a [class of free warriors](https://en.wikipedia.org/wiki/Maharlika) among the Tagalog before Spanish rule, and the word is now often understood as nobility.
+
+It is also a political word. President Ferdinand Marcos Sr. claimed to have led a wartime guerrilla unit of that name, which is disputed. The [state investment fund](https://asiatimes.com/2022/12/investment-fund-controversy-roils-marcos-jr-regime/) that his son signed into law in 2023 bears it too. Some Filipino visitors may read the title as a statement, in an app that promises to take no side. “Project LM” avoids this, which is one reason to use it as the title. The search found no other product called exactly that.
 
 ## 7. Decisions
 
@@ -188,11 +200,15 @@ These inspire the model and are never shown as facts about this made-up city.
 
 **Why.** Two live 3D pictures would compete for one graphics card. Browsers also allow only [about 8 to 16 of them](https://threejs.org/manual/en/multiple-scenes.html) on a page, so the app must release its own when it closes.
 
-### Decision 12: The apocalypse is a legend
+### Decision 12: A zombie outbreak as the apocalypse
 
-**Recommended, for the owner to confirm.** The Bakunawa comes only when invited.
+**Chosen by the owner.** The city faces a modern zombie outbreak, and ordinary outbreaks of sickness. The Bakunawa may follow as a second apocalypse.
 
-**Why.** It can be spectacular without looking like a real tragedy, it belongs to the Philippines, and people decide how it ends. A nuclear war, a plague or a meteor could come later, but each needs more care or says less about the city.
+**How.** One set of rules spreads both, district by district, in whole people. The ordinary sickness is built first, as one of the disasters. The zombies then add the turned, noise, the cure and the endings.
+
+**Why.** It fits a city about reactions better than any other disaster, because what people do decides how it spreads. One shared model also costs less than two.
+
+**Also considered.** Letting each figure on screen infect the next looks more direct. But only the part in view has figures, so the outcome would depend on where the visitor looks.
 
 ## 8. Risks
 
@@ -203,6 +219,8 @@ These inspire the model and are never shown as facts about this made-up city.
 | The city is too heavy for the desktop | Test with the full number of shapes in Milestone 1, before the details. Rest the wallpaper. Know [when to move out](plan.md#when-to-move-out). |
 | People’s reactions look random | One clear action and pose for each, shown first in small scenes in the catalog. Test with a silent recording (SC-002). |
 | Rallies, evictions or disasters hurt or take sides | Rules in the [content contract](contracts/content.md). The owner reads every text, and ideally someone who knows housing issues first-hand does too. |
+| The outbreak reminds people of a real epidemic, or frightens someone | It never comes uninvited, shows no gore, and follows its own [rules](contracts/content.md#the-zombie-outbreak). The owner reads every line. |
+| The outbreak always ends the same way | Tune it over a hundred runs until each ending is common enough (SC-012), before drawing it |
 | The numbers are correct and dull | A hundred runs before the years get a picture |
 | The project never ends | Every milestone from the second on can be published alone, and the last ones can be dropped. |
 

@@ -46,21 +46,37 @@ pnpm start
 6. Choose **Let the city decide**. The dials return, and what happened stays.
 7. Show five people a silent recording of a flood, a rally and a stalled bus (SC-002).
 
-## Milestone 3: disasters and the apocalypse
+## Milestone 3: disasters
 
 1. Run the same flood with and without a warning in two windows of the test page. Compare who left and what was lost.
 2. Ten shown days later, damage is still visible, and some is under repair.
-3. Run 500 cities for 60 years with the apocalypse off. It never comes.
-4. Start it. End it once with loud streets and once with empty ones. Go back to the day before.
-5. Record lightning, sirens and explosions of light at every speed, and check for more than three flashes a second.
+3. Start a sickness. It spreads along the roads and trains, people change what they do, and it fades.
+4. Record lightning, sirens and explosions of light at every speed, and check for more than three flashes a second.
 
-## Milestone 4: years
+## Milestone 4: the zombie outbreak
+
+```sh
+pnpm city --seed 7 --days 6 --start zombies
+pnpm city --runs 100 --days 8 --start zombies
+pnpm city --runs 100 --days 8 --start zombies --warned
+```
+
+1. The first reads like a story with a slow start. Everyone who turns met someone who was ill or turned.
+2. The second shows each ending at least 15 times. In the third, the city falls at most half as often (SC-012).
+3. Run 500 cities for 60 years with the apocalypse off. It never comes.
+4. In the app, start it and zoom out. Five people can point to the lost and the safe districts within ten seconds (SC-013).
+5. Select ten people who are well. Each line fits what they are doing.
+6. Turn on a loud event nearby. The turned move toward it.
+7. Reach each ending once. Go on after one, and go back to the day before after another.
+8. Compare every picture and line with the [rules](contracts/content.md#the-zombie-outbreak).
+
+## Milestone 5: years
 
 1. Watch ten years at **Years**. The light stays steady. One district fills, and another empties.
 2. Select the population. The causes add up.
 3. Set **Residents** to shrinking, and check that “your setting” is among the causes.
 
-## Milestone 5: stories, saves and links
+## Milestone 6: stories, saves and links
 
 1. Follow a household for 20 years. Its story mentions what happened to the city, in the right order.
 2. Read the chronicles of three cities side by side. They tell different histories.

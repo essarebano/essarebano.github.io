@@ -1,4 +1,4 @@
-# Tasks: A living city to watch, Milestone 0
+# Tasks: Project LM, a living city to watch, Milestone 0
 
 **Input**: Design documents from `specs/001-city-simulation/`
 
@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the owner’s three answers as an accepted decision in `docs/decisions/0013-city-app.md`, list it in `apps/web/src/desktop/documents.ts`, and update E02 and the simulation rows in `docs/portfolio-os/ROADMAP.md` and `docs/portfolio-os/SPEC.md`
+- [ ] T001 Record the owner’s answers as an accepted decision in `docs/decisions/0013-city-app.md`, list it in `apps/web/src/desktop/documents.ts`, and update E02 and the simulation rows in `docs/portfolio-os/ROADMAP.md` and `docs/portfolio-os/SPEC.md`
 - [ ] T002 Create the package `@portfolio/city` with `packages/city/package.json`, `packages/city/tsconfig.json` without DOM types, and an empty `packages/city/src/index.ts`. Add its type check and a `city` script to `package.json`, and update `pnpm-lock.yaml`.
 - [ ] T003 Add failing cases to `tests/lint/import-boundaries.test.mjs`, then rules to `eslint.config.mjs`: `packages/city` can’t import React, three.js or another workspace, or use `Date`, timers, storage, the network, `Math.random`, `**` or the inexact `Math` functions named in `contracts/simulation.md`
 
@@ -48,7 +48,7 @@ These block every story.
 
 **Independent Test**: The same seed with a storm, with gridlock and with a rally gives three clearly different days.
 
-- [ ] T014 [US3] Test and write the dials for weather, flood water, traffic, air, crowds, unrest, residents, random events and disasters in `tests/city/settings.test.mjs` and `packages/city/src/settings.ts`, with the steps in [data-model.md](data-model.md#setting). Unknown names and steps change nothing. `release` returns all of them and keeps what happened. Leave out the apocalypse until there is one.
+- [ ] T014 [US3] Test and write the dials for weather, flood water, traffic, air, crowds, unrest, residents, random events and disasters in `tests/city/settings.test.mjs` and `packages/city/src/settings.ts`, with the steps in [data-model.md](data-model.md#setting). Unknown names and steps change nothing. `release` returns all of them and keeps what happened. Leave out sickness and the apocalypse until they exist.
 - [ ] T015 [US3] Add `start` to `packages/city/src/events.ts` with its place and warning, and cover an impossible place in `tests/city/events.test.mjs`
 - [ ] T016 [US3] Add `--set`, `--start` and `--warned` to `scripts/run-city.mjs`, and show “your setting” as a cause
 
@@ -72,7 +72,7 @@ These block every story.
 **Independent Test**: `pnpm city --runs 100 --years 60` meets SC-006, and no month has an unexplained change.
 
 - [ ] T019 [P] [US5] Write failing tests in `tests/city/people.test.mjs` for the sum in [data-model.md](data-model.md#resident-group), for whole numbers that never fall below 0, and for causes that add up (SC-007)
-- [ ] T020 [US5] Write births, deaths, moves and birthdays for the 150 groups in `packages/city/src/people.ts` until T019 passes
+- [ ] T020 [US5] Write births, deaths, moves and birthdays for the 150 groups in `packages/city/src/people.ts` until T019 passes. Keep each group in one place, so that an outbreak can later divide it into well, ill, turned and recovered.
 - [ ] T021 [US5] Add rent, jobs, vacancy and wear to `packages/city/src/places.ts` (`District.rent`, `Building.condition`), with the four loops of [decision 7](research.md#decision-7-loops-that-can-grow-and-shrink-a-city), and test each loop alone in `tests/city/places.test.mjs`
 - [ ] T022 [US5] Test and write the six problems from [data-model.md](data-model.md#problem) in `tests/city/problems.test.mjs` and `packages/city/src/problems.ts`. A lasting one raises the chance of a rally in `packages/city/src/events.ts`, and the rally names it.
 - [ ] T023 [US5] Write `why` for the population, rent and problems in `packages/city/src/records.ts`, and check in `tests/city/records.test.mjs` that the causes add up to the number
@@ -83,7 +83,7 @@ These block every story.
 
 ## Phase 7: Finish the milestone
 
-- [ ] T026 [P] Test all six [checks that always hold](data-model.md#checks-that-always-hold) that apply, with 200 seeds and random changes, in `tests/city/always.test.mjs`. Compare one history with a stored one, so that it stays the same on every machine.
+- [ ] T026 [P] Test all [checks that always hold](data-model.md#checks-that-always-hold) that apply, with 200 seeds and random changes, in `tests/city/always.test.mjs`. Compare one history with a stored one, so that it stays the same on every machine.
 - [ ] T027 [P] Measure a step against the limit in `contracts/simulation.md`, and write the result and the machine into `specs/001-city-simulation/research.md`
 - [ ] T028 [P] Add the package and command to `AGENTS.md`, `docs/README.md` and `docs/portfolio-os/ARCHITECTURE.md`, and one line to `CHANGELOG.md`
 - [ ] T029 Run `pnpm verify`, then an independent review of the diff, and fix what it finds
@@ -115,4 +115,4 @@ Phases 1 to 4 and phases 5 to 7 make two pull requests of a readable size. Nothi
 
 ## Not covered here
 
-User Stories 1, 6 and 7, the picture, the other disasters, the apocalypse, saves and links belong to [later milestones](plan.md#milestones).
+User Stories 1, 6, 7 and 8, the picture, the other disasters, outbreaks, saves and links belong to [later milestones](plan.md#milestones).

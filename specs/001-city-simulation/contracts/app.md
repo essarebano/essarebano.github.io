@@ -5,7 +5,7 @@
 | What | Value |
 | --- | --- |
 | ID, which is also its link | `city`, so `/desktop.html#app=city` |
-| Title | City, until the owner picks a name |
+| Title | Project LM. The app’s own heading spells out Lungsod ng Maharlika. The ID stays `city`, so that links survive a new name. |
 | First size and smallest size | 900 × 600 and 330 × 300 |
 | On a phone | The whole screen, like the other apps |
 
@@ -48,7 +48,9 @@ Panels: **Conditions** for the dials, **Start something** for events, **Resident
 
 ## Text beside the picture
 
-The canvas is hidden from assistive technology. The same facts are in the window: date and hour, conditions, population, events with their stage and place, and what people do about them, such as “Flood in the Riverbank. Half are leaving for the school, a third stay with their homes.” Large events are announced once. Small ones are not announced.
+The canvas is hidden from assistive technology. The same facts are in the window: date and hour, conditions, population, events with their stage and place, and what people do about them, such as “Flood in the Riverbank. Half are leaving for the school, a third stay with their homes.” Large events are announced once. Small ones are not announced. During an outbreak, each district is listed as safe, struggling or lost, with its numbers.
+
+Color never carries this alone. On the map, lost districts also go dark and struggling ones have a pattern.
 
 ## Records in the browser
 

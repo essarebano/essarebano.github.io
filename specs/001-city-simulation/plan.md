@@ -1,4 +1,4 @@
-# Implementation Plan: A living city to watch
+# Implementation Plan: Project LM, a living city to watch
 
 **Branch**: `claude/amazing-hypatia-2u46jk` | **Date**: 2026-12-29 | **Spec**: [spec.md](./spec.md)
 
@@ -6,7 +6,7 @@
 
 ## Summary
 
-A desktop app shows a finished, made-up city modeled on all of Makati. Visitors zoom, watch random events and people’s reactions, and turn dials such as rain, traffic, dirty air, rallies, disasters and the apocalypse. Over the years the city changes and keeps its history.
+A desktop app shows a finished, made-up city modeled on all of Makati. Visitors zoom, watch random events and people’s reactions, and turn dials such as rain, traffic, dirty air, rallies, disasters and a zombie apocalypse. Over the years the city changes and keeps its history.
 
 A small model decides what happens and what share of people does what. The app acts it out with the wallpaper’s shapes on a new and larger map. The model comes first, as text in the command line, because that is the cheapest way to learn whether the events and reactions are worth watching. The large map is tested on real devices right after, because that is where performance is decided. See [research](research.md).
 
@@ -28,7 +28,7 @@ A small model decides what happens and what share of people does what. The app a
 
 **Constraints**: No backend, no tracking and no looser content policy. The desktop’s own download does not grow. The app adds at most 300 KiB up to its first picture, to be confirmed in Milestone 1.
 
-**Scale/Scope**: Ten districts, 150 resident groups, about 25 kinds of events, 7 conditions, 40 named households and about 80 story pieces in the full version
+**Scale/Scope**: Ten districts, 150 resident groups, about 25 kinds of events, 8 conditions, 40 named households and about 80 story pieces in the full version
 
 ## Constitution Check
 
@@ -37,7 +37,7 @@ Checked against the [constitution](../../.specify/memory/constitution.md) before
 | Principle | Result | How |
 | --- | --- | --- |
 | I. Nothing made up about real people | Pass | A made-up city with made-up names. Rallies and disasters follow the [content contract](contracts/content.md). |
-| II. The owner decides scope | Pass | The three large questions are answered in the [spec](spec.md#clarifications). Two small ones stay visible. A decision record is the first task. |
+| II. The owner decides scope | Pass | The large questions are answered in the [spec](spec.md#clarifications). Two small ones stay visible. A decision record is the first task. |
 | III. Evidence before merge | Pass | Each user story has a check in the [quickstart](quickstart.md), and the wallpaper’s tests stay as they are. |
 | IV. Small parts with clear borders | Pass | The model has no page or picture. Its first consumer is the command line in the same milestone. |
 | V. It works for every visitor | Pass | Text beside the picture, a simple map without 3D, reduced motion, and all controls by keyboard |
@@ -77,6 +77,7 @@ packages/city/src/           The model. No React, three.js, page or clock.
 ├── events.ts                What can happen, where, and its stages
 ├── reactions.ts             Who does what, and why
 ├── people.ts, places.ts     Residents, rent and buildings
+├── outbreak.ts              Later: what spreads, for sickness and zombies
 ├── problems.ts, records.ts
 └── stories/                 Later: matching, chronicle and the written pieces
 
@@ -116,11 +117,14 @@ Each one is a separate pull request or a few. The size compares them with each o
 | 0 | **City in text** | The model with ten districts, dials, a handful of events, reactions and residents, and `pnpm city` | Medium | The owner enjoys reading a few days, SC-004, SC-006 and SC-007 hold, and events don’t feel alike |
 | 1 | **The map, and a test of its weight** | The app window, moving and zooming across all ten districts, day and night, people and traffic. Three districts are finished, and the others are simple but have the full number of shapes. User Story 1. | Large | SC-008 holds on the owner’s laptop, tablet and phone. This is the first point to decide between staying and [moving out](#when-to-move-out). |
 | 2 | **Events, reactions and dials** | Small events, rallies, strikes, traffic, rain, floods and dirty air, with visible reactions and lines from people. User Stories 2 and 3. **The first version worth publishing.** | Large | People recognize the reactions (SC-002) |
-| 3 | **Disasters and the apocalypse** | Typhoon, deep flood, earthquake, fire, ashfall, heat, blackout, disease and the Bakunawa, with damage and repair. The other seven districts are finished. User Story 4. | Large | The same flood ends differently with a warning (SC-004), and the owner has read every text |
-| 4 | **Years** | Faster speeds, districts that fill and empty, social problems on the street, and reasons for every number. User Story 5. | Medium | The years are worth watching in the picture, not only in text |
-| 5 | **Stories, saves and links** | Following a household, the chronicle, saving and sharing. User Stories 6 and 7. Closes E02 in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). | Medium | Five people have tried it |
+| 3 | **Disasters** | Typhoon, deep flood, earthquake, fire, ashfall, heat, blackout and an outbreak of sickness, with damage and repair. The other seven districts are finished. User Story 4. | Large | The same flood ends differently with a warning (SC-004), and the owner has read every text |
+| 4 | **The zombie outbreak** | First in text with `pnpm city --start zombies`, then on the map: the turned, barred doors, closed bridges, noise, the cure, three endings and the way back. User Story 8. | Medium | Each ending is common enough (SC-012), the map reads at a glance (SC-013), and nobody who tries it finds it cruel |
+| 5 | **Years** | Faster speeds, districts that fill and empty, social problems on the street, and reasons for every number. User Story 5. | Medium | The years are worth watching in the picture, not only in text |
+| 6 | **Stories, saves and links** | Following a household, the chronicle, saving and sharing. User Stories 6 and 7. Closes E02 in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). | Medium | Five people have tried it |
 
-Saving the city between visits arrives with Milestone 5. Until then it starts new each time, as the wallpaper does.
+Saving the city between visits arrives with Milestone 6. Until then it starts new each time, as the wallpaper does.
+
+**Possible additions after that**: the Bakunawa as a second apocalypse. The model needs one more event and no new rules, but the serpent needs its own art, text and a proper source.
 
 ## When to move out
 
@@ -146,12 +150,12 @@ To keep this cheap: the model stays a package, the list of shared files stays sh
 | Tests that expect seven apps, the accessibility scan, device sizes and budgets | One more app each | 1 |
 | Storybook and its completeness test | Entries for the districts and reactions | 1 and 2 |
 | `NOTICE.md`, the architecture page and a guide to the city | New designs, texts and parts | 1 and later |
-| `apps/web/src/desktop/links.ts` | A city number in the link | 5 |
+| `apps/web/src/desktop/links.ts` | A city number in the link | 6 |
 
 ## Before Milestone 1
 
 1. The owner has read a few cities in text and says whether they are worth drawing.
-2. The owner picks the ending (E1) before Milestone 3, and the names (E2) before Milestone 2.
+2. The owner names the districts (E1) and confirms the title (E2) before Milestone 2 is published.
 3. Someone opens the sources in the [local facts](research.md#6-local-facts) and [reactions](research.md#5-how-people-really-react).
 4. The owner reviews the [constitution](../../.specify/memory/constitution.md).
 5. `/speckit-tasks` writes the tasks for Milestone 1.
