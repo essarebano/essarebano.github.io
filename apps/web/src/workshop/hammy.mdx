@@ -1,5 +1,6 @@
 import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
 import * as Stories from './hammy.stories';
+import { sheet } from './pieces';
 
 <Meta of={Stories} />
 
@@ -9,12 +10,14 @@ Hammy is a round, grumpy hamster and the tech manager of the office. He sleeps t
 
 Why a hamster? Essa always liked rodents when younger, had hamsters as pets, and finds them cute whenever they show up in reels. Hammy himself is an original character, with his own look and temper.
 
+Turn the model to see his four paws from the side. Choose `sniff` to watch him stand up on his hind feet.
+
 <Canvas of={Stories.InBothRooms} sourceState="none" />
 <Controls of={Stories.InBothRooms} />
 
 ## His looks
 
-His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, pink ears and tiny feet keep his round silhouette easy to read at office size. One eye patch is brown and the other is black. A badge on a teal lanyard makes his job official.
+His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, small cupped ears and tiny feet keep his round silhouette easy to read at office size. One eye patch is brown and the other is black. A badge on a teal lanyard makes his job official.
 
 <Canvas of={Stories.FurColors} sourceState="none" />
 
@@ -37,7 +40,7 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, pink 
 - `scrub` wets his paws and wipes each ear in turn.
 - `scratch` kicks one hind foot against his cheek.
 - `dig` scoops backwards with alternating paws.
-- `walk` waddles forward with his weight shifting from side to side.
+- `walk` steps on all fours, with each paw taking its own turn.
 - `sprint` bounds with both hind feet together.
 - `sunbathe`: sits in the window light with his eyes closed, paws folded and chin up.
 - `happy`: leans into a scratch with his eyes shut.
@@ -56,7 +59,7 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, pink 
 - `watch`: glued to the TV with a seed.
 - `wow`: something happened on the TV.
 - `glare`: tapping one foot, waiting for an explanation.
-- `sniff`: up on his hind legs, testing the air.
+- `sniff`: up on his hind feet, forepaws tucked in, testing the air.
 - `shove`: pushing the computer mouse with his whole weight.
 - `run`: laps around the rug.
 - `type`: both paws on the keys.
@@ -71,7 +74,7 @@ There is only one Hammy. The 3D room draws his model directly. A script takes pi
 <Canvas of={Stories.PlainBlocks} sourceState="none" />
 <Canvas of={Stories.Sheet} sourceState="none" />
 
-The sheet holds 418 drawings, each 80 pixels wide. He can face 24 ways when he is startled or braced and 12 ways when he walks, runs or sprints. Other moods are drawn from one or two sides, so the 2D picture above does not always follow the 3D one when you turn it. **time** changes the light in 3D only.
+The sheet holds {sheet.count} drawings, each {sheet.cell} pixels wide. He can face 24 ways when he is startled or braced and 12 ways when he walks, runs, sprints or stands to sniff. Other moods are drawn from one or two sides, so the 2D picture above does not always follow the 3D one when you turn it. **time** changes the light in 3D only.
 
 ## Use it
 

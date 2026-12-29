@@ -44,8 +44,8 @@ export function plush() {
   // Picking only needs a loose bound around every pose.
   geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 24, 0), 60);
   geometry.boundingBox = new T.Box3(
-    new T.Vector3(-36, -2, -28),
-    new T.Vector3(36, 56, 28),
+    new T.Vector3(-38, -6, -40),
+    new T.Vector3(38, 60, 40),
   );
   const mesh = new T.Mesh(
     geometry,

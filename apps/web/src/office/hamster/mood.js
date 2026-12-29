@@ -26,7 +26,14 @@ const rest = {
   twitch: 0,
   sweep: 0,
   scratch: 0,
-  bound: 0,
+  // How far he has lowered onto all fours or risen onto his hind feet.
+  low: 0,
+  upright: 0,
+  // Each paw has its own forward reach and height off the floor.
+  frontLeft: [0, 0],
+  frontRight: [0, 0],
+  hindLeft: [0, 0],
+  hindRight: [0, 0],
   puff: 0,
   ears: 0.42,
   flat: 0,
@@ -125,6 +132,65 @@ function pocket(t) {
   };
 }
 
+// While planted, each paw travels backwards at a steady speed. It then
+// lifts clear of the rug and swings forward for the next footfall.
+function step(phase, reach, lift, stance) {
+  const t = phase % 1;
+  if (t < stance) return [reach * (1 - (2 * t) / stance), 0];
+  const swing = (t - stance) / (1 - stance);
+  return [reach * (2 * smooth(swing) - 1), lift * sin(PI * swing)];
+}
+
+function moving(mood, t) {
+  const walking = mood === 'walk';
+  const phase = t / travel[mood];
+  const a = 2 * PI * phase;
+  const flight = (1 - cos(a)) / 2;
+  const base = {
+    ...rest,
+    low: 1,
+    brow: 'none',
+    mouth: 'none',
+    tail: 0.55 * sin(a),
+  };
+  if (mood === 'sprint') {
+    // Push off with both hind feet, then reach for the landing.
+    const fore = [10 * flight - 4, 2 * flight];
+    const hind = [5 - 12 * flight, 2.5 * flight];
+    return {
+      ...base,
+      frontLeft: fore,
+      frontRight: fore,
+      hindLeft: hind,
+      hindRight: hind,
+      pitch: 0.1 * sin(a),
+      squash: 0.92 + 0.1 * flight,
+      ears: 0.89,
+      flat: 0.58,
+      hop: 4.5 * flight,
+    };
+  }
+  // Walk in four beats. At a trot the diagonal pairs land together.
+  const paw = (offset) =>
+    walking
+      ? step(phase + offset, 6.6, 4, 0.6)
+      : step(phase + offset, 6, 4.5, 0.5);
+  const hind = walking ? 0.25 : 0.5;
+  return {
+    ...base,
+    frontLeft: paw(0),
+    frontRight: paw(0.5),
+    hindLeft: paw(hind),
+    hindRight: paw(hind + 0.5),
+    pitch: 0.045 * cos(2 * a),
+    roll: (walking ? 0.09 : 0.05) * sin(a),
+    squash: 1 + 0.025 * sin(2 * a),
+    ears: 0.52 + 0.1 * sin(a),
+    flat: walking ? 0 : 0.2,
+    hop: walking ? 0 : 2.4 * abs(sin(a)),
+  };
+}
+
 function moodPose(mood, t) {
   if (mood === 'pouch') return pocket(t);
   if (mood === 'stare') {
@@ -216,45 +282,7 @@ function moodPose(mood, t) {
       mouth: 'none',
     };
   }
-  if (mood === 'walk') {
-    // The opposite forepaw and hind paw advance together, without a hop.
-    const a = (2 * PI * t) / amble;
-    return {
-      ...rest,
-      gait: 1,
-      chin: 3.5,
-      pitch: 0.36 + 0.045 * cos(2 * a),
-      roll: 0.11 * sin(a),
-      stride: 0.76 * sin(a),
-      stomp: 0.52 * cos(a),
-      hands: [11, 10, 22],
-      uneven: -2.6 * cos(a),
-      ears: 0.52 + 0.1 * sin(a),
-      tail: 0.48 * sin(a),
-      brow: 'none',
-      mouth: 'none',
-    };
-  }
-  if (mood === 'sprint') {
-    // Bound with both hind feet together. Reach out, then tuck to land.
-    const a = (2 * PI * t) / dash;
-    const flight = (1 - cos(a)) / 2;
-    return {
-      ...rest,
-      gait: 1,
-      chin: 5,
-      pitch: 0.56 + 0.09 * sin(a),
-      squash: 0.89 + 0.16 * flight,
-      bound: flight,
-      hands: [10, 10 + 3 * flight, 19 + 9 * flight],
-      ears: 0.89,
-      flat: 0.58,
-      hop: 4.5 * flight,
-      tail: sin(a),
-      brow: 'none',
-      mouth: 'none',
-    };
-  }
+  if (travelling(mood)) return moving(mood, t);
   // Flat on his back with his tummy up and all four paws in the air
   if (mood === 'asleep' || mood === 'stir') {
     const kick = mood === 'stir' ? exp(-t / 900) : 0;
@@ -428,31 +456,13 @@ function moodPose(mood, t) {
       eyes: 'half',
     };
   }
-  if (mood === 'run') {
-    const a = (2 * PI * t) / gallop;
-    return {
-      ...rest,
-      squash: 0.97 + 0.05 * sin(2 * a),
-      pitch: 0.55,
-      roll: 0.04 * sin(a),
-      gait: 1,
-      stride: sin(a),
-      chin: 5,
-      ears: 0.6,
-      flat: 0.2,
-      hands: [12, 11, 23],
-      hop: 2.4 * abs(sin(a)),
-      tail: 0.6 * sin(a),
-      brow: 'none',
-      mouth: 'none',
-    };
-  }
   if (mood === 'sniff') {
     // Up on his hind legs with one paw lifted, testing the air
     const a = (2 * PI * t) / whiff;
     return {
       ...rest,
-      squash: 1.1 + 0.012 * sin(4 * a),
+      upright: 1,
+      squash: 1.06 + 0.012 * sin(4 * a),
       pitch: -0.08,
       ears: 0.15,
       whiskers: 0.22 * sin(4 * a),
@@ -641,6 +651,7 @@ export const cell = 80,
   anchor = [40, 62];
 const paces = 12,
   strides = 4;
+const strideFrames = (mood) => (mood === 'walk' ? 8 : strides);
 /** The way he faces at each end of the keyboard, and behind the mouse. */
 export const typing = [-PI / 4, (3 * PI) / 4],
   shoving = PI / 4;
@@ -672,7 +683,6 @@ const loops = {
   watch: spread(6, nibble),
   wow: [60, 900],
   glare: spread(4, 520),
-  sniff: spread(4, whiff),
   shove: spread(4, shove),
 };
 const periods = {
@@ -694,10 +704,11 @@ const periods = {
   groom: stroke,
   watch: nibble,
   glare: 520,
-  sniff: whiff,
   shove,
 };
 const travel = { run: gallop, walk: amble, sprint: dash };
+// When he stops and rises to sniff the air we can still turn around him.
+const directional = { ...travel, sniff: whiff };
 export const travelling = (mood) => Object.hasOwn(travel, mood);
 const facing = {
   stare: 0,
@@ -717,8 +728,8 @@ export const cells = [
   ...Object.entries(loops).flatMap(([mood, ages]) =>
     ages.map((age) => ({ mood, age, yaw: facing[mood] ?? restYaw })),
   ),
-  ...Object.entries(travel).flatMap(([mood, period]) =>
-    spread(strides, period).flatMap((age) =>
+  ...Object.entries(directional).flatMap(([mood, period]) =>
+    spread(strideFrames(mood), period).flatMap((age) =>
       Array.from({ length: paces }, (_, i) => ({
         mood,
         age,
@@ -746,9 +757,11 @@ export function spriteCell(mood, age, yaw = restYaw) {
     wrap(Math.round(((yaw - restYaw) * count) / (2 * PI)), count);
   if (mood === 'startled' || mood === 'braced')
     return first(mood) + turned(headings);
-  if (travelling(mood))
+  if (Object.hasOwn(directional, mood))
     return (
-      first(mood) + paces * frame(age, travel[mood], strides) + turned(paces)
+      first(mood) +
+      paces * frame(age, directional[mood], strideFrames(mood)) +
+      turned(paces)
     );
   if (mood === 'type')
     return (

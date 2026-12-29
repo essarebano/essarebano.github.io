@@ -14,6 +14,9 @@ import { beginMotion, chairPose } from '../../apps/web/src/office/chair.js';
 import { effects, marks } from '../../apps/web/src/office/effects.js';
 import { hamster } from '../../apps/web/src/office/hamster/model.js';
 import {
+  amble,
+  gallop,
+  dash,
   cell,
   cells,
   headings,
@@ -305,6 +308,7 @@ test('the sprite sheet has a cell for every mood and direction', () => {
     ['braced', headings],
     ['run', headings / 2],
     ['walk', headings / 2],
+    ['sniff', headings / 2],
     ['sprint', headings / 2],
   ]) {
     const seen = new Set();
@@ -402,4 +406,50 @@ test('naps alternate and steps get faster from a walk to a sprint', () => {
   assert.ok(speed(9000) < speed(1000) && speed(1000) < speed(15000));
   assert.equal(plushPose('walk', 170).hop, 0);
   assert.ok(plushPose('sprint', 100).hop > plushPose('run', 65).hop);
+});
+
+test('four paws alternate on the rug and the forepaws lift clear when he stands', () => {
+  // Measure the mesh itself, including the toes. The floor is y=0 and
+  // the nose points along +z, regardless of how the room is turned.
+  function paws(mood, age) {
+    const { position, parts } = hamster(plushPose(mood, age));
+    for (let i = 1; i < position.length; i += 3)
+      assert.ok(position[i] >= -0.1, mood + ' sinks into the rug');
+    return ['arm1', 'arm-1', 'foot1', 'foot-1'].map((group) => {
+      let floor = Infinity,
+        near = -Infinity,
+        far = Infinity;
+      for (const part of parts) {
+        if (part.group !== group) continue;
+        for (let i = part.first; i < part.first + part.count; i++) {
+          floor = Math.min(floor, position[3 * i + 1]);
+          far = Math.min(far, position[3 * i + 2]);
+          near = Math.max(near, position[3 * i + 2]);
+        }
+      }
+      return { floor, near, far };
+    });
+  }
+  const frames = new Set();
+  const lifted = [];
+  for (let i = 0; i < 8; i++) {
+    const age = (i * amble) / 8;
+    frames.add(spriteCell('walk', age));
+    const feet = paws('walk', age);
+    assert.ok(feet.every((paw) => paw.floor >= -0.1));
+    assert.ok(feet.filter((paw) => paw.floor < 0.2).length >= 2);
+    assert.ok(feet.slice(0, 2).every((paw) => paw.far > 0));
+    assert.ok(feet.slice(2).every((paw) => paw.near < 0));
+    if (i % 2 === 0) lifted.push(feet.findIndex((paw) => paw.floor > 3));
+  }
+  assert.equal(frames.size, 8);
+  assert.deepEqual(lifted, [3, 1, 2, 0]);
+  const standing = paws('sniff', 0);
+  assert.ok(standing.slice(0, 2).every((paw) => paw.floor > 12));
+  assert.ok(standing.slice(2).every((paw) => Math.abs(paw.floor) < 0.2));
+  assert.deepEqual(
+    paws('run', gallop / 4).map((paw) => paw.floor > 2),
+    [false, true, true, false],
+  );
+  assert.ok(paws('sprint', dash / 2).every((paw) => paw.floor > 1));
 });

@@ -19,20 +19,21 @@ const height = 43;
 const { sin, cos, PI, sqrt, max, min, abs, floor, exp, hypot, atan2 } = Math;
 
 // Radius from the cushion to the crown. A big hamster has no neck: his cheeks
-// spill over his hips, with one soft fold between them.
+// flow into a broad belly and rounded haunches.
 const outline = [
-  [0, 10.5],
-  [3, 16.2],
-  [7, 19.5],
-  [11, 20.6],
-  [15, 20.2],
-  [18, 21.4],
-  [21, 24],
-  [24, 24.6],
-  [28, 23.6],
-  [33, 21.1],
-  [37, 17.9],
-  [40.5, 12.5],
+  [0, 0],
+  [1, 11.5],
+  [3, 15.6],
+  [7, 19.8],
+  [11, 22.1],
+  [15, 22.4],
+  [18, 22.9],
+  [21, 24.4],
+  [24, 24.8],
+  [28, 23.9],
+  [33, 21.5],
+  [37, 18.2],
+  [40.5, 12.4],
   [height, 0],
 ];
 function radius(y) {
@@ -80,6 +81,10 @@ const coat = (name, [x, y, z]) =>
     }),
   );
 
+const mix = (a, b, t) => a + (b - a) * t;
+const blend = (a, b, t) =>
+  t === 0 ? a : t === 1 ? b : a.map((n, i) => mix(n, b[i], t));
+const world = (point) => point;
 const middle = 20.5;
 // Curl everything above the seat around the spine, keeping its length.
 function bend(pose) {
@@ -87,7 +92,7 @@ function bend(pose) {
   const wide = 1 / sqrt(squash);
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
   const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
-  return ([x, y, z]) => {
+  return ([x, y, z], ear = false) => {
     const k = max(0, y / height),
       phi = roll * k,
       psi = pitch * k;
@@ -112,14 +117,29 @@ function bend(pose) {
       z * sin(psi);
     const across = arc(roll, k) + x * cos(phi),
       out = arc(pitch, k) + z * cos(psi);
-    if (!recline && !loll) return [across, up, out];
+    // Lower the spine and stretch the back away from the face. The
+    // markings, muzzle and ears stay on the same continuous surface.
+    let [u, v, w] = [across, up + 4 * pose.upright, out];
+    if (pose.low) {
+      const t = ear ? 0 : min(1, max(0, (7 - z) / 24));
+      const rear = t * t * (3 - 2 * t);
+      [u, v, w] = blend(
+        [u, v, w],
+        [
+          across * (0.85 + 0.04 * rear - 0.08 * sin(PI * rear)),
+          6.3 + 0.77 * up - 1.5 * rear - 3 * sin(PI * rear) * k,
+          9.6 + 0.76 * out - 20 * rear,
+        ],
+        pose.low,
+      );
+    }
+    if (!recline && !loll) return [u, v, w];
     // Tip him over around the middle of his belly, sideways and then back.
-    const u = across * cos(loll) + (up - middle) * sin(loll),
-      v = (up - middle) * cos(loll) - across * sin(loll);
+    const tipped = (v - middle) * cos(loll) - u * sin(loll);
     return [
-      u,
-      middle + v * cos(recline) + out * sin(recline),
-      out * cos(recline) - v * sin(recline),
+      u * cos(loll) + (v - middle) * sin(loll),
+      middle + tipped * cos(recline) + w * sin(recline),
+      w * cos(recline) - tipped * sin(recline),
     ];
   };
 }
@@ -226,7 +246,7 @@ export function hamster(pose) {
       }),
     );
   }
-  function tube(color, group, a, b, r, s = r, sides = 6) {
+  function tube(color, group, a, b, r, s = r, sides = 6, place = body) {
     const along = unit(minus(b, a));
     const side = unit(
       cross(along, abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
@@ -244,7 +264,7 @@ export function hamster(pose) {
           const thick = (r + (s - r) * w) * sqrt(max(0, 1 - cap * cap));
           const reach = length * w + (v < 0.5 ? -cap * r : cap * s);
           const t = u * 2 * PI;
-          return body(
+          return place(
             a.map(
               (n, i) =>
                 n +
@@ -411,17 +431,22 @@ export function hamster(pose) {
     const a = pose.ears + s * 0.05;
     const ear = (x, y, z) => {
       const u = s * x + z * 0.2,
-        v = y + 4.7;
-      return body([
-        s * (14.8 + u * cos(a) + v * sin(a)),
-        37.8 + v * cos(a) - u * sin(a) + 0.28 * z,
-        2.8 + z - 0.27 * y - v * pose.flat,
-      ]);
+        v = y + 3.6;
+      return body(
+        [
+          s * (14.1 + u * cos(a) + v * sin(a)),
+          39.3 + v * cos(a) - u * sin(a) + 0.28 * z,
+          4 + z - 0.27 * y - v * pose.flat,
+        ],
+        true,
+      );
     };
     const shell = (color, rings) =>
       part(color, 'ear' + s, false, () =>
         sheet(16, rings.length - 1, (u, v) => {
-          const [r, z] = rings[Math.round(v * (rings.length - 1))];
+          const [r, z] = rings[Math.round(v * (rings.length - 1))].map(
+            (n) => n * 0.78,
+          );
           return ear(-r * sin(2 * PI * u), r * cos(2 * PI * u), z);
         }),
       );
@@ -463,26 +488,43 @@ export function hamster(pose) {
     const hand = [
       s * px + pose.sweep,
       py + s * (pose.tremble + pose.uneven),
-      pz + 0.8 - s * pose.stride * 5,
+      pz + 1.9 - s * pose.stride * 5,
     ];
-    tube(milk, 'arm' + s, [s * 16, 16, 10.2], hand, 4, 3);
-    ellipsoid(
-      pink,
-      'arm' + s,
-      ([x, y, z]) => body([hand[0] + x, hand[1] + y, hand[2] + z]),
-      [3.35, 2.9, 3.15],
-      8,
-      6,
+    // Plant the forepaws independently of the rolling shoulders. The
+    // same paws reach up to his face when he sits back on his haunches.
+    const [reach, raise] = s > 0 ? pose.frontLeft : pose.frontRight;
+    const fore = [s * 12, 2.6 + raise, 16 + reach];
+    const palm = ([x, y, z]) =>
+      blend(
+        body([hand[0] + x, hand[1] + y, hand[2] + z]),
+        [fore[0] + x, fore[1] + 0.88 * y, fore[2] + z],
+        pose.low,
+      );
+    const shoulder = blend(
+      body([s * 16, 16, 10.2]),
+      [s * 13, 14, 13],
+      pose.low,
     );
+    tube(
+      milk,
+      'arm' + s,
+      shoulder,
+      palm([0, 1.25 * pose.low, 0]),
+      4.8,
+      2.9,
+      8,
+      world,
+    );
+    ellipsoid(pink, 'arm' + s, palm, [3.35, 2.9, 3.15], 8, 6);
     for (const finger of [-1, 0, 1])
       ellipsoid(
         pink,
         'arm' + s,
         ([x, y, z]) =>
-          body([
-            hand[0] + x + finger * 2,
-            hand[1] + y + (pose.reach - 0.5) * 4.4,
-            hand[2] + z + 0.8,
+          palm([
+            x + finger * 2,
+            y + mix((pose.reach - 0.5) * 4.4, -1.35, pose.low),
+            z + mix(0.8, 2.6, pose.low),
           ]),
         [1.05, 1.5, 1.25],
         5,
@@ -500,19 +542,42 @@ export function hamster(pose) {
         3.5,
       );
     const lift = scratch * 19 + pose.kick + max(0, s * pose.stomp) * 5;
+    // Rotate the soles under the body when standing. On all fours the
+    // hind legs push off behind the belly, well clear of the forepaws.
+    const planted = pose.low + pose.upright;
+    const [push, rise] = s > 0 ? pose.hindLeft : pose.hindRight;
+    const heel = [
+      s * (12 + 2 * pose.low),
+      2.8 + rise,
+      mix(3, -14 + push, pose.low),
+    ];
+    if (planted)
+      tube(
+        milk,
+        'foot' + s,
+        [s * 13, 14, mix(0, -13, pose.low)],
+        [heel[0], heel[1] + 1.4, heel[2]],
+        6.4 * planted,
+        3.5 * planted,
+        8,
+        world,
+      );
     const sole = ([x, y, z]) =>
-      body([
-        s * (11.8 - 2 * pose.gait + scratch * 8) +
-          x +
-          s * y * 0.28 * (1 - pose.gait),
-        3.7 + lift + (pose.gait ? y * (1 - pose.gait) + z * 0.4 : y),
-        16.9 +
-          z +
-          y * (1.3 * pose.gait - 0.3) +
-          s * pose.stride * 6 -
-          9 * pose.gait -
-          8 * pose.bound,
-      ]);
+      blend(
+        body([
+          s * (11.8 - 2 * pose.gait + scratch * 8) +
+            x +
+            s * y * 0.28 * (1 - pose.gait),
+          3.7 + lift + (pose.gait ? y * (1 - pose.gait) + z * 0.4 : y),
+          16.9 +
+            z +
+            y * (1.3 * pose.gait - 0.3) +
+            s * pose.stride * 6 -
+            9 * pose.gait,
+        ]),
+        [heel[0] + 0.85 * x, heel[1] - 0.68 * z, heel[2] + 1.35 * y],
+        planted,
+      );
     ellipsoid(milk, 'foot' + s, sole, [4.6, 4, 3.5], 12, 7);
     ellipsoid(
       pink,
@@ -537,8 +602,8 @@ export function hamster(pose) {
   ellipsoid(
     coal,
     'tail',
-    ([x, y, z]) => body([x - 11, 7 + y + 3 * pose.tail, z - 15.5]),
-    [4.2, 3.7, 4.5],
+    ([x, y, z]) => body([x - 1.5, 14 + y + 2 * pose.tail, z - 22]),
+    [4.6, 4.1, 5.3],
     10,
     6,
   );

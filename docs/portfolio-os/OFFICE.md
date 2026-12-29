@@ -143,7 +143,7 @@ Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a rou
 
 In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
-In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game. His last stop on a lap is a stretch.
+In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game. He walks on all fours, trots in diagonal pairs and bounds with his hind feet together. He rises onto his hind feet to sniff. His last stop on a lap is a stretch.
 
 **Room settings → Give seeds** brings Hammy into view. He takes a seed in both paws, packs it into one cheek and repeats on the other side. He pauses with a blank stare before washing each ear. **Call Hammy** starts with the stare and a double twitch of his nose. Put him on the floor to watch him groom, dig and scratch his cheek with a hind foot.
 
