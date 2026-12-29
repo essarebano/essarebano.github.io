@@ -5,16 +5,21 @@ How to prove each part once it is built. Nothing here exists yet. Set up the rep
 ## Milestone 0: the city in text
 
 ```sh
-pnpm city --seed 7 --years 60
+pnpm city --seed 7 --days 3
+pnpm city --seed 7 --days 1 --set weather=storm --set water=deep
+pnpm city --seed 7 --days 1 --start rally@avenue
 pnpm city --runs 100 --years 60
 node --test tests/city/*.test.mjs
 ```
 
-- The first prints a readable history. Someone who did not write the code can say why the population changed.
-- The second meets SC-002: at least 30 of 100 cities grow by a quarter and later lose a tenth of their peak, and no more than 5 nearly empty.
-- The tests check the [rules that always hold](data-model.md#checks-that-always-hold), and compare a fixed history in Chromium, Firefox and WebKit.
+- The first reads like a diary. Each event says where, why and what people do, and the shares of each reaction add up to 100.
+- The second and third differ clearly from the first, and name “your setting” as a cause.
+- The fourth meets SC-006: at least 30 of 100 cities grow by a quarter and later lose a tenth of their peak, and no more than 5 nearly empty.
+- The tests check the [rules that always hold](data-model.md#checks-that-always-hold), and SC-004 for a flood with and without a warning.
 
-## Milestone 1: the city in the picture
+Then the owner reads three cities and answers one question: would you want to see this?
+
+## Milestone 1: the map
 
 ```sh
 node --test tests/desktop/*.test.mjs
@@ -23,39 +28,42 @@ pnpm start
 ```
 
 1. The wallpaper tests pass without changed expectations.
-2. Open `/city/`. The city moves, and the date and population are visible.
-3. Press 3 and wait ten years. At least one tower rose, and one building looks worn or empty.
-4. Press Space. Everything stops. Look around with the arrow keys.
-5. Turn on reduced motion and reload. A still picture shows, and every number is there.
-6. Turn off WebGL. The 2D view shows the same city at the same date.
+2. Open the desktop. Nothing of the city is downloaded yet. Open **City**. It is complete and moving.
+3. Zoom from the whole city to a street in three districts. Detail appears without jumps.
+4. Drag another window over it. Both stay smooth, and the wallpaper rests.
+5. Minimize, wait, and open it again. It goes on from the same moment.
+6. Close it. No timer, listener or graphics context is left, also after ten times.
+7. Turn off WebGL. The simple map shows the same city at the same hour.
+8. Repeat 3 and 4 on the owner’s laptop, tablet and phone, and record the images a second. Compare with a bare test page, then [decide](plan.md#when-to-move-out).
 
-## Milestone 2: weather, catastrophes and reasons
+## Milestone 2: events, reactions and dials
 
-1. Open city A, whose drains are kept, and city B, whose drains are not. Both are test cities with the same storm.
-2. B loses at least twice as many homes, and its low streets stay under water longer.
-3. Select the population after the storm. The causes add up to the change.
-4. Ten months later, damaged lots are still visible.
+1. Open the app and touch nothing. Within a minute, something starts in view.
+2. Follow three notes to their events. At each, name four different things that people do.
+3. Select five people. Their lines fit what they are doing.
+4. Move each dial from its lowest to its highest step. Something changes within ten seconds.
+5. Start a rally in a storm. It breaks up.
+6. Choose **Let the city decide**. The dials return, and what happened stays.
+7. Show five people a silent recording of a flood, a rally and a stalled bus (SC-002).
 
-## Milestone 3: issues and choices
+## Milestone 3: disasters and the apocalypse
 
-1. Open the test city with the housing choice.
-2. Take each answer in turn, then wait instead. Compare all four after ten years with `pnpm city --compare`.
-3. All four differ, and no answer wins on every measure.
-4. Finish one choice with only a keyboard, and once with a screen reader.
+1. Run the same flood with and without a warning in two windows of the test page. Compare who left and what was lost.
+2. Ten shown days later, damage is still visible, and some is under repair.
+3. Run 500 cities for 60 years with the apocalypse off. It never comes.
+4. Start it. End it once with loud streets and once with empty ones. Go back to the day before.
+5. Record lightning, sirens and explosions of light at every speed, and check for more than three flashes a second.
 
-## Milestone 4: stories
+## Milestone 4: years
 
-1. Follow a household for 20 years at Years.
-2. Its story mentions what happened to the city, in the right order.
-3. Read the chronicles of three cities side by side. They tell different histories.
-4. `node --test tests/city/stories.test.mjs` counts repeats over 500 cities.
+1. Watch ten years at **Years**. The light stays steady. One district fills, and another empties.
+2. Select the population. The causes add up.
+3. Set **Residents** to shrinking, and check that “your setting” is among the causes.
 
-## Milestone 5: come back and share
+## Milestone 5: stories, saves and links
 
-1. Reload. The date, population and chronicle are the same.
-2. Open the link in another browser. The first year is the same.
-3. Damage the save in the browser’s storage and reload. The page says so and offers a new city.
-
-## By hand, on real devices
-
-Use the owner’s laptop, tablet and phone. Record the device, browser and result. Watch five people for ten minutes each (SC-006), and write down where they got lost.
+1. Follow a household for 20 years. Its story mentions what happened to the city, in the right order.
+2. Read the chronicles of three cities side by side. They tell different histories.
+3. Reload. The date, population and chronicle are the same.
+4. Open the link in another browser and make the same changes. The first year is the same.
+5. Damage the save in the browser’s storage and reload. The app says so and offers a new city.

@@ -1,4 +1,4 @@
-# Data model: A living city simulation
+# Data model: A living city to watch
 
 The state that `packages/city` keeps, for [spec.md](spec.md). Names are proposals. Numbers marked with † are first guesses to be tuned in Milestone 0.
 
@@ -7,72 +7,55 @@ The state that `packages/city` keeps, for [spec.md](spec.md). Names are proposal
 | Field | Meaning | Rule |
 | --- | --- | --- |
 | `seed` | The city number | A whole number from 1 to 999,999 |
-| `month` | Months since the start | Only grows |
-| `stage` | Growing, booming, strained, declining, renewing or steady | Worked out from the last five years, never stored |
-| `budget` | What the city can spend this year, in made-up units | From jobs and residents. Never below 0. |
-| `care` | Share of the budget for drains, housing, health, transport and heritage | Adds up to 1. Changed by choices. |
-| `districts`, `lots`, `groups`, `households` | See below | Fixed number of districts |
-| `hazards`, `issues`, `choice` | What is going on now | At most one open choice |
+| `step` | Half hours since the start | Only grows. 48 steps make a shown day, and a shown day is a month. |
+| `settings` | See [Setting](#setting) | |
+| `changes` | Every change by the visitor, with its step | Only added to |
+| `districts`, `buildings`, `groups`, `households` | See below | Fixed number of districts and buildings |
+| `events`, `problems` | What is going on now | At most one large event, unless one causes another or the visitor starts it |
 | `records`, `chapters` | What happened | Only added to |
 
 ## District
 
-There are six. Four exist in the wallpaper.
+Ten, laid out like Makati in miniature with north at the top. The names are placeholders.
 
-| District | Place | Character |
-| --- | --- | --- |
-| Avenue | The towers and the park | Many jobs, few homes, high rent |
-| Village | The gated homes | High income, few people, high ground |
-| Settlement | The dense homes across the avenue | Low rent, close to work, floods easily, unsure land rights |
-| Station | The mall, trains and buses | Shops and travelers |
-| Old Town | New. Behind the station. | Old houses, small shops, an aging population |
-| Riverside | New. At the right edge. | Workshops and low homes on the lowest ground |
+| District | Where | Modeled on the kind of place | Character |
+| --- | --- | --- | --- |
+| Avenue | Center | The business district | Towers, a park, many jobs and few homes |
+| Crossing | East of the center | The malls and the station on the highway | Shoppers, buses, trains and the worst traffic |
+| Villages | South and southeast | The gated villages | Large homes, trees and guards, on high ground |
+| Old Town | North | The old center near the river | A church, the city hall, old houses, small bars and heritage |
+| Riverbank | Far north | The river’s edge | Workshops, low homes and a ferry, on the lowest ground |
+| Market | Northeast | The market by the bridge | Stalls, jeepneys, students and crowds from early morning |
+| Rows | East | Row houses first built for soldiers | Narrow streets, basketball courts and strong neighbors |
+| Westside | West | The dense western neighborhoods | Apartments, repair and surplus shops, and a creek that floods |
+| Railside | Southwest | The railway and the elevated highway | A settlement by the tracks with unsure land rights |
+| Interchange | South | The large road junction | Flyovers, offices, fumes and noise |
 
 | Field | Meaning | Rule |
 | --- | --- | --- |
-| `homes`, `jobs` | Places to live and work | The sum of its lots |
-| `rent` | Cost of a home against the average | From crowding, jobs and safety |
-| `drains`, `health`, `transport` | Quality of services | 0 to 1. Wears down each month and rises with care. |
+| `homes`, `jobs`, `rent` | Places to live and work, and their cost | From its buildings, crowding and demand |
+| `drains`, `clinics`, `transport` | Quality of services | 0 to 1 |
 | `height` | Above the river | Fixed |
-| `safety` | How safe people feel to stay | 0 to 1. Drops with damage and recovers slowly. |
+| `water`, `air`, `traffic`, `power` | Conditions right now | Follow events, settings and the hour |
+| `memory` | How well people remember each kind of event | 0 to 1. Rises when it strikes and fades over years. |
 
-## Lot
+## Building
 
-About 60, each tied to a place in the picture.
+Every building exists from the start.
 
 | Field | Meaning |
 | --- | --- |
-| `use` | Homes, offices, shops, services or green |
-| `size` | Small, medium or tall |
-| `built` | Month it was finished, for its age |
-| `condition` | 0 to 1 |
-| `stage` | See below |
+| `use` | Homes, offices, shops, services or a landmark |
+| `age`, `condition` | In years, and from 0 to 1 |
+| `state` | In use, worn, empty, damaged, or under repair |
 
-```mermaid
-stateDiagram-v2
-  [*] --> Empty
-  Empty --> Building: demand and budget
-  Building --> Used: finished
-  Used --> Worn: age without care
-  Worn --> Used: repaired
-  Used --> Vacant: people or jobs left
-  Worn --> Vacant: people or jobs left
-  Vacant --> Used: low rent draws someone
-  Used --> Damaged: hazard
-  Worn --> Damaged: hazard
-  Vacant --> Damaged: hazard
-  Damaged --> Used: repaired
-  Damaged --> Cleared: too costly to repair
-  Vacant --> Cleared: sold
-  Cleared --> Empty
-  Building --> Empty: money ran out
-```
+A damaged building is repaired, or stays behind a fence as a ruin until someone uses the place again. Nothing new is added to the map.
 
 ## Resident group
 
-A whole number for each district, of three incomes and five ages: 0–14, 15–29, 30–44, 45–59 and 60 or older. That makes 90 groups.
+A whole number for each district, of three incomes and five ages: 0–14, 15–29, 30–44, 45–59 and 60 or older. That makes 150 groups.
 
-Each month:
+At the end of each shown day:
 
 `people after = people before + births − deaths + arrivals − departures ± moves between districts ± birthdays`
 
@@ -81,7 +64,85 @@ Each month:
 - Birthdays and moves between districts add up to 0 for the city.
 - Each part is a record with causes, and those add up to it.
 
-People decide to move by comparing jobs, rent, safety, travel time and health here with a typical elsewhere. Leaving home has a cost, so small differences move nobody.
+## Setting
+
+| Setting | Steps, with the default first |
+| --- | --- |
+| Weather | By season, clear, rain, storm, extreme heat |
+| Flood water | By weather, dry, streets under water, deep |
+| Traffic | By the hour, light, heavy, gridlock |
+| Air | By the city, clean, hazy, hazardous |
+| Crowds | By the hour, quiet, packed |
+| Unrest | By the city, calm, restless, angry |
+| Residents | By the city, growing, shrinking |
+| Random events | Normal, often, rare, off |
+| Disasters among them | On, off |
+| Apocalypse among them | Off, on |
+
+A setting changes a condition and never a result. “Angry” makes rallies likely, and people still decide whether to join. Speed, length of a day, held hour, view and motion only change the picture, so they are not part of the city.
+
+## Event
+
+| Field | Meaning | Rule |
+| --- | --- | --- |
+| `kind` | See below | |
+| `place` | A district, and a street or building in it | One where this kind can happen |
+| `stage` | Building up, starting, at its height, ending, aftermath, over | Only moves forward |
+| `strength` | 1 to 5 | |
+| `causes` | A condition, a problem, another event, chance or “your setting” | At least one |
+
+| Group | Kinds | How often † |
+| --- | --- | --- |
+| Small | Stalled bus, minor crash, lost dog, street game, filming, short power cut, burst pipe, argument over parking | About one a minute at normal speed, somewhere in the city |
+| Gatherings | Rally, transport strike, fiesta, concert, race, payday sale, Christmas season | About every second shown day |
+| Conditions | Rain, flood, haze, heat, gridlock | From the weather, the season and the streets |
+| Disasters | Typhoon, deep flood, earthquake, fire, ashfall, blackout, disease | About one in two years, then a rest of a year |
+| The end | The Bakunawa | Only when started or allowed |
+
+One event can cause another. Heavy rain can bring a flood, a flood can stop traffic and spread disease, an earthquake can start a fire, and high fares can lead to a strike. An event never waits for the visitor to look at it.
+
+## Reaction
+
+For each event, stage, distance and resident group, the share of people who do each thing. The shares are whole percentages and add up to 100.
+
+| Kind | Examples |
+| --- | --- |
+| Go on | Carry on, take another way, wait |
+| Look | Watch, film, ask around |
+| Protect | Take cover, wear a mask, go home, leave for a safer place, stay to guard the home, stock up |
+| Together | Help a stranger, look for family, direct traffic, bang pots, clean up |
+| Speak | Join, support from the side, object |
+| Freeze | Stand still or run without a plan. Never more than 5 of 100†. |
+
+What changes the shares:
+
+| Factor | Example |
+| --- | --- |
+| Warning | More people leave early and stock up |
+| Memory | A district that flooded before leaves sooner, and one with many false alarms leaves later |
+| Means | Without a car, savings or land rights, people leave later and guard their homes |
+| Age | Children and older people need someone, so others help them |
+| Work | Vendors save their goods first, and nurses and enforcers move toward trouble |
+| Distance and hour | People nearby notice first. At night they are at home and asleep. |
+
+News spreads from the place of the event to nearby streets, then by phone to the whole city. A sudden event starts with a moment of looking around, before people act.
+
+## Person on the street
+
+The picture shows a sample. A person has a role, a home, a temper and one action, taken from the shares above. Selecting them shows a line such as “Vendor, 52. She is moving her cart uphill because this street flooded last year.” People on the street are not saved, and nothing they do changes the city’s numbers.
+
+## Problem
+
+A pressure from 0 to 100 in one district.
+
+| Problem | Grows with | On the street | Can cause |
+| --- | --- | --- | --- |
+| Housing and eviction | Rising rent, unsure land rights | Notices on doors, families with bundles | Rally, families leaving |
+| Commute | Jobs far away, full trains, gridlock | Long lines, people walking home | Transport strike |
+| Jobs and pay | Closed shops, short contracts | Shutters down, lines at an office | Rally, people leaving to work abroad |
+| Inequality | A gap in services between districts | Dark streets beside bright ones | Rally |
+| Health and air | Fumes, heat, crowding, few clinics | Masks, full clinics, empty courts | Disease, people staying home |
+| Development and heritage | Demand for land in the Old Town | A fence around an old house | Neighbors around the house |
 
 ## Household
 
@@ -90,83 +151,35 @@ About 40 have names. They are drawn from the groups and add nobody.
 | Field | Meaning |
 | --- | --- |
 | `name`, `members` | A made-up family, with ages and work |
-| `home`, `income` | Its lot and group |
+| `home`, `income` | Its building and group |
 | `qualities` | What has happened to it, such as “owns a stall” or “lost a home” |
 | `followed` | Whether the visitor follows it |
-
-When people of its group leave, die or move, it can be one of them. Its story then has the same cause.
-
-## Weather and hazard
-
-| Month | Season | Can bring |
-| --- | --- | --- |
-| December to February | Cool and dry | Fire |
-| March to May | Hot and dry | Heat, water shortage, fire |
-| June to November | Wet | Rain, flood, typhoon, disease after a flood |
-
-An earthquake can come in any month.
-
-| Hazard | Warning | Hits hardest | Can lead to |
-| --- | --- | --- | --- |
-| Typhoon | Up to a shown day before | Weak roofs, exposed lots | Flood, no power |
-| Flood | Rain colors | Low districts with poor drains | Disease, moving away |
-| Fire | None | Dense, dry homes | Lost homes, a dispute over the land |
-| Earthquake | None | Old or worn buildings | Fire, no water |
-| Heat | Heat index | Older people, crowded homes | Water shortage |
-| Disease | Cases rise first | Crowded homes with poor health care | Closed shops |
-
-`damage = strength × what is exposed × how unprepared it is`
-
-Stages: possible, warned, striking, urgent help, repair, over. Each large hazard has at least two years† of rest after it, unless another one caused it.
-
-## Issue
-
-A pressure from 0 to 100 in one district.
-
-| Issue | Grows with | Eases with |
-| --- | --- | --- |
-| Housing and eviction | Rising rent, demand for land, unsure land rights | Homes on the same land, land rights, more homes |
-| Commute | Jobs far from homes, poor transport | Transport, homes near work |
-| Jobs and pay | Fewer jobs, short contracts, closed shops | Support for small shops, training |
-| Inequality | A gap between districts in services and safety | Care where it is lowest |
-| Health | Crowding, heat, floods, few clinics | Clinics, trees and shade, water |
-| Development and heritage | High demand in the Old Town | Protection, reuse of old buildings |
-
-Working abroad is part of jobs: it brings money home, and takes a parent away. An issue opens a choice when it stays above 70† for a year.
-
-## Choice
-
-| Field | Meaning |
-| --- | --- |
-| `from` | The issue or hazard behind it |
-| `voices` | Two to four people it touches, with one line each |
-| `answers` | Two or three, plus waiting. Each names who gains, who pays and what is unsure. |
-| `effects` | What changes, and when. At least one arrives a year or more later. |
-| `until` | The month in which waiting becomes the answer |
 
 ## Record, story and chapter
 
 | Type | Fields |
 | --- | --- |
-| Record | `id`, `month`, `kind`, `place`, `size`, `causes` (earlier records or conditions), `households` |
-| Story piece | `id`, conditions, text with slots, effects, how often it may be used |
+| Record | `id`, `step`, `kind`, `place`, `size`, `causes`, `households` |
+| Story piece | `id`, conditions, text with slots, changed qualities, how often it may be used |
 | Chapter | `title`, first and last month, its records in order, text |
 
-Small records older than ten years† are folded into yearly totals, so a save stays small.
+Small records older than a year† are folded into monthly totals, and those older than ten years† into yearly ones, so a save stays small.
 
 ## Save
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Raised when the model changes. An old city stays readable but cannot continue, and the page says so. |
-| `seed`, `answers` | Enough to run the whole history again |
+| `version` | Raised when the model changes. An old city stays readable but cannot continue, and the app says so. |
+| `seed`, `changes` | Enough to run the whole history again |
 | `state` | The present, so that opening is instant |
+| `before` | The day before an apocalypse, while one is under way or just over |
 | `check` | Finds a damaged save |
 
 ## Checks that always hold
 
 1. Residents only change through the parts listed above, and the causes add up.
-2. Residents live in homes. More people than homes shows as crowding, never as a missing person.
-3. Every record has at least one cause, except the start and pure chance, which is named as such.
-4. The same `seed`, `answers` and `version` give the same state in every month.
-5. The picture, its speed and the visitor’s device never change the state.
+2. The shares of a reaction add up to 100, and “freeze” stays at 5 or less.
+3. Every event and record has at least one cause. Pure chance is named as such.
+4. The same `seed`, `changes` and `version` give the same state at every step.
+5. The picture, its speed, the zoom and the device never change the state.
+6. The apocalypse never starts while its setting is off, unless the visitor starts it.

@@ -15,7 +15,7 @@ Start with the task. Read only the documents for the area you are changing.
 | Change the Terminal or its companion | [Terminal](portfolio-os/TERMINAL.md) |
 | Change controls, themes or window motion | [Design](portfolio-os/DESIGN.md) |
 | Reuse code or add an asset, font or library | [License](../LICENSE) and [notices](../NOTICE.md) |
-| Plan a larger feature with Spec Kit | [Constitution](../.specify/memory/constitution.md), then the feature’s folder in [specs/](../specs/). The first is a [living city simulation](../specs/001-city-simulation/plan.md), which is not built yet. |
+| Plan a larger feature with Spec Kit | [Constitution](../.specify/memory/constitution.md), then the feature’s folder in [specs/](../specs/). The first is a [living city to watch](../specs/001-city-simulation/plan.md), which is not built yet. |
 | See what is planned and why | [Specification](portfolio-os/SPEC.md), [roadmap](portfolio-os/ROADMAP.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues) |
 
 ## Contracts

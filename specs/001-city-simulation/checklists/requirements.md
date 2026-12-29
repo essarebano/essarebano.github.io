@@ -1,4 +1,4 @@
-# Specification Quality Checklist: A living city simulation
+# Specification Quality Checklist: A living city to watch
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-29
@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Checked by the author of the spec on 29 December 2026. No independent reviewer has read it.
-- Three questions have a recommended answer instead of a marker: D1, D2 and D3 in the [open decisions](../spec.md#open-decisions). They wait for the owner. Run the checklist again if an answer changes.
+- Checked again by the author of the spec on 29 December 2026, after the owner’s answers. No independent reviewer has read it.
+- The owner answered the three large questions, which are in the [clarifications](../spec.md#clarifications). Two small ones, E1 and E2, have a recommended answer and block nothing yet.
 - “Feature meets measurable outcomes” means that each outcome has a way to be measured. Nothing is built, so none has been met.
-- SC-006 and SC-009 need real people and real devices.
+- SC-002 and SC-008 need real people and real devices.

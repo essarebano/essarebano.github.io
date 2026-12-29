@@ -1,48 +1,48 @@
-# Implementation Plan: A living city simulation
+# Implementation Plan: A living city to watch
 
 **Branch**: `claude/amazing-hypatia-2u46jk` | **Date**: 2026-12-29 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft for the owner’s review. Nothing is built yet. The answers to [D1, D2 and D3](spec.md#open-decisions) come before the tasks.
+**Status**: Scope chosen by the owner. Nothing is built yet. The [tasks](tasks.md) cover Milestone 0 only.
 
 ## Summary
 
-Give the look of the Makati wallpaper to a made-up city that remembers. A small model counts residents in months. It produces weather, damage, issues and records of what happened and why. The page shows it with the art we already have. Stories are written pieces that match those records.
+A desktop app shows a finished, made-up city modeled on all of Makati. Visitors zoom, watch random events and people’s reactions, and turn dials such as rain, traffic, dirty air, rallies, disasters and the apocalypse. Over the years the city changes and keeps its history.
 
-The model comes first, as text in the command line. A trial for this plan showed that the numbers cost almost nothing, about 1 ms for a century, but that a simple version is dull. Its cities only wandered around their first size. So the first milestone has to prove that cities rise and fall in interesting ways before any time goes into the picture. See [research](research.md).
+A small model decides what happens and what share of people does what. The app acts it out with the wallpaper’s shapes on a new and larger map. The model comes first, as text in the command line, because that is the cheapest way to learn whether the events and reactions are worth watching. The large map is tested on real devices right after, because that is where performance is decided. See [research](research.md).
 
 ## Technical Context
 
 **Language/Version**: TypeScript 6 on Node 26, as in the rest of the workspace
 
-**Primary Dependencies**: React 19 and `@portfolio/ui` for the page, three.js for 3D. No new library.
+**Primary Dependencies**: React 19 and `@portfolio/ui` for the window, three.js for 3D. No new library.
 
-**Storage**: localStorage, two records. See [the page contract](contracts/page.md#records-in-the-browser).
+**Storage**: localStorage, two records. See [the app contract](contracts/app.md#records-in-the-browser).
 
-**Testing**: Node’s test runner for the model, Playwright and axe for the page, and automatic runs of hundreds of cities
+**Testing**: Node’s test runner for the model, Playwright and axe for the app, and automatic runs of a hundred cities
 
 **Target Platform**: The browsers of the current site, on GitHub Pages
 
-**Project Type**: A static web app in the pnpm workspace
+**Project Type**: An app in the desktop of an existing static site, with one new headless package
 
-**Performance Goals**: 30 pictures a second, stepping down as the wallpaper does. A month of the model in less than 1 ms.
+**Performance Goals**: 30 images a second at every zoom step on the owner’s laptop, and 20 on the phone and tablet. A step of the model in less than 0.5 ms.
 
-**Constraints**: No backend, no tracking and no looser content policy. First moving picture within 350 KiB, to be confirmed in Milestone 1.
+**Constraints**: No backend, no tracking and no looser content policy. The desktop’s own download does not grow. The app adds at most 300 KiB up to its first picture, to be confirmed in Milestone 1.
 
-**Scale/Scope**: Six districts, about 60 lots, 90 resident groups, 40 named households, six hazards, six issues and about 80 story pieces in the first full version
+**Scale/Scope**: Ten districts, 150 resident groups, about 25 kinds of events, 7 conditions, 40 named households and about 80 story pieces in the full version
 
 ## Constitution Check
 
-Checked against the [constitution](../../.specify/memory/constitution.md) before the research and again after the design.
+Checked against the [constitution](../../.specify/memory/constitution.md) before the research and again after the owner’s answers.
 
 | Principle | Result | How |
 | --- | --- | --- |
-| I. Nothing made up about real people | Pass | A made-up city. Rules and a test in the [content contract](contracts/content.md). Depends on D3. |
-| II. The owner decides scope | Open | Waits for D1 to D3. A decision record follows the approval. |
+| I. Nothing made up about real people | Pass | A made-up city with made-up names. Rallies and disasters follow the [content contract](contracts/content.md). |
+| II. The owner decides scope | Pass | The three large questions are answered in the [spec](spec.md#clarifications). Two small ones stay visible. A decision record is the first task. |
 | III. Evidence before merge | Pass | Each user story has a check in the [quickstart](quickstart.md), and the wallpaper’s tests stay as they are. |
-| IV. Small parts with clear borders | Pass | The model has no page or picture. Two new packages, each with a consumer from its first day. |
-| V. It works for every visitor | Pass | Text beside the picture, a 2D view, reduced motion, and all controls by keyboard |
-| VI. Light, local and private | Pass | Static files and local records only. Its own size budget. |
-| VII. Simple first | Pass | No worker, no engine and no new library. The new packages are explained [below](#complexity-tracking). |
+| IV. Small parts with clear borders | Pass | The model has no page or picture. Its first consumer is the command line in the same milestone. |
+| V. It works for every visitor | Pass | Text beside the picture, a simple map without 3D, reduced motion, and all controls by keyboard |
+| VI. Light, local and private | Pass | Loaded on demand with its own size budget. Local records only. |
+| VII. Simple first | Pass | One new package instead of two, no separate app, no worker and no new library |
 
 ## Project Structure
 
@@ -56,105 +56,109 @@ specs/001-city-simulation/
 ├── data-model.md          The state and its rules
 ├── contracts/
 │   ├── simulation.md      The model’s functions and the command line
-│   ├── page.md            Address, controls, saves and limits
-│   └── content.md         Rules for stories and choices
+│   ├── app.md             Window, zoom, controls, saves and limits
+│   └── content.md         Rules for stories and lines
 ├── quickstart.md          How to check each milestone
 ├── checklists/
 │   └── requirements.md    Quality check of the spec
-└── tasks.md               Not written yet. Comes from /speckit-tasks.
+└── tasks.md               Tasks for Milestone 0
 ```
 
 ### Source Code (repository root)
 
 ```text
 packages/city/src/           The model. No React, three.js, page or clock.
+├── index.ts                 What others may use
 ├── random.ts                Whole-number random streams
-├── city.ts                  Start, step, save and open
-├── people.ts                Groups, births, deaths and moves
-├── lots.ts                  Homes, jobs, rent and buildings
-├── weather.ts, hazards.ts
-├── issues.ts, choices.ts
-├── records.ts               What happened, and why
-└── stories/                 Matching, chronicle and the written pieces
+├── map.ts                   Ten districts and how they connect
+├── city.ts                  Start and step
+├── settings.ts              The dials
+├── weather.ts, streets.ts   Rain, water, air and traffic
+├── events.ts                What can happen, where, and its stages
+├── reactions.ts             Who does what, and why
+├── people.ts, places.ts     Residents, rent and buildings
+├── problems.ts, records.ts
+└── stories/                 Later: matching, chronicle and the written pieces
 
-packages/city-art/src/       Moved from apps/web/src/desktop/wallpaper/
-├── list.ts, palette.ts, sky.ts, props.ts
-├── people.ts, vehicles.ts, homes.ts, water.ts
-├── solid.ts, flat.ts        The 3D and 2D pictures
-└── buildings.ts             New. A building for each lot, size and condition.
+apps/web/src/city/           The app, loaded when it opens
+├── City.tsx                 The window: clock, speeds, panels and text
+├── stage.ts                 The picture, camera, zoom and detail
+├── map/                     One file for each district, from shared parts
+├── people.ts                Who is on the street, and how each reaction looks
+├── traffic.ts               Vehicles on the roads in view
+└── SimpleMap.tsx            The map without 3D
 
-apps/city/                   The page. Builds into apps/web/dist/city/.
-├── index.html, vite.config.ts
-└── src/
-    ├── main.tsx             Clock, speeds and saves
-    ├── Stage.tsx            The picture
-    ├── street.ts            The sample of residents on the street
-    └── panels/              Why, choices, chronicle and assumptions
-
-apps/web/src/desktop/wallpaper/   Keeps its calendar, events, crowd and world
 scripts/run-city.mjs         The command line
 tests/city/, tests/e2e/city.spec.ts
 ```
 
-**Structure Decision**: Three parts with one direction. `apps/city` reads `packages/city` and `packages/city-art`. `apps/web` reads only `packages/city-art`. Neither package reads the other. ESLint gets a rule for each, so the wallpaper can’t load the model by accident (FR-002).
-
-How the parts work together:
+**Structure Decision**: The model is a package, as the runtime and the shell are. The app lives in `apps/web` beside the other apps. It may import these files from `desktop/wallpaper/`, and no others: `list`, `palette`, `sky`, `people`, `vehicles`, `props`, and the materials in `solid`. A lint rule holds that list, because it is what has to move if the city moves out. The wallpaper never imports the city.
 
 ```mermaid
 flowchart LR
-  Seed[City number and answers] --> Model[packages/city]
-  Model --> View[State of the month]
+  Dials[Dials and events started by hand] --> Model[packages/city]
+  Seed[City number] --> Model
+  Model --> View[State of the half hour]
+  Model --> Shares[Who does what]
   Model --> Records[Records with causes]
-  Records --> Stories[Stories and chronicle]
-  Records --> Why[Why panel]
-  View --> Stage[Stage in apps/city]
-  Art[packages/city-art] --> Stage
-  Art --> Wallpaper[Desktop wallpaper]
+  View --> Stage[Picture in the City app]
+  Shares --> Stage
+  Art[Shapes shared with the wallpaper] --> Stage
+  Records --> Text[Text, reasons and chronicle]
 ```
 
 ## Milestones
 
-Each one is a separate pull request or a few, and can be published without the next. The size compares them with each other.
+Each one is a separate pull request or a few. The size compares them with each other.
 
 | # | Milestone | Delivers | Size | Go on only if |
 | --- | --- | --- | --- | --- |
-| 0 | **City in text** | `packages/city` with people, homes, jobs, rent and records, and `pnpm city` | Medium | 100 cities meet SC-002 and SC-003, and the owner enjoys reading a few histories. If not, change the loops or stop here. |
-| 1 | **City in the picture** | First, the art moves to its package with nothing else changed. Then `/city/` with the clock, three speeds, changing lots, the street and the text beside it. **User Story 1. The first version worth publishing.** | Large | The wallpaper’s tests pass unchanged, the size budget holds, and it runs well on the owner’s devices |
-| 2 | **Weather, catastrophes and reasons** | Seasons, six hazards, damage and recovery, and the why panel. User Stories 2 and 3. | Large | The same storm ends differently in two cities (SC-004) |
-| 3 | **Issues and choices** | Six issues, about 12 choices, and “How this city thinks”. User Story 4. | Medium | The owner has read every text, and no answer always wins (SC-005) |
-| 4 | **Stories** | 40 households, about 80 pieces, following, and the chronicle. User Story 5. | Medium | Repeats stay within SC-007 |
-| 5 | **Keep and share** | Saves, links, a page in Projects and Storybook entries. User Story 6. Closes E02 in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). | Small | Five people have tried it (SC-006) |
+| 0 | **City in text** | The model with ten districts, dials, a handful of events, reactions and residents, and `pnpm city` | Medium | The owner enjoys reading a few days, SC-004, SC-006 and SC-007 hold, and events don’t feel alike |
+| 1 | **The map, and a test of its weight** | The app window, moving and zooming across all ten districts, day and night, people and traffic. Three districts are finished, and the others are simple but have the full number of shapes. User Story 1. | Large | SC-008 holds on the owner’s laptop, tablet and phone. This is the first point to decide between staying and [moving out](#when-to-move-out). |
+| 2 | **Events, reactions and dials** | Small events, rallies, strikes, traffic, rain, floods and dirty air, with visible reactions and lines from people. User Stories 2 and 3. **The first version worth publishing.** | Large | People recognize the reactions (SC-002) |
+| 3 | **Disasters and the apocalypse** | Typhoon, deep flood, earthquake, fire, ashfall, heat, blackout, disease and the Bakunawa, with damage and repair. The other seven districts are finished. User Story 4. | Large | The same flood ends differently with a warning (SC-004), and the owner has read every text |
+| 4 | **Years** | Faster speeds, districts that fill and empty, social problems on the street, and reasons for every number. User Story 5. | Medium | The years are worth watching in the picture, not only in text |
+| 5 | **Stories, saves and links** | Following a household, the chronicle, saving and sharing. User Stories 6 and 7. Closes E02 in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). | Medium | Five people have tried it |
 
-Milestone 1 starts with the riskiest move for the existing site, so that pull request changes no behavior. It moves files, fixes imports and runs every wallpaper test. Within it, ten lots are tried before all 60 are drawn.
+Saving the city between visits arrives with Milestone 5. Until then it starts new each time, as the wallpaper does.
 
-The first minute is designed, not left to chance. A new city opens shortly before a building is finished, in the afternoon, so something changes early (SC-001).
+## When to move out
+
+The owner wants to move the city to its own repository if the portfolio can’t handle it. The trigger decides the remedy, because the two problems differ.
+
+| Sign | Measured by | Remedy |
+| --- | --- | --- |
+| The city is too slow beside the desktop, but holds SC-008 when it runs alone | The owner’s devices, at the end of each milestone. Compare the app with a bare test page. | A page of its own on this site, opened from the app’s icon |
+| It is too slow alone as well | The same | Fewer shapes and people. Moving does not help. |
+| It needs more than 500 KiB up to its first picture | The size test | Split it further. If that fails, a page of its own. |
+| It adds more than five minutes to the GitHub checks, or its releases often hold up the portfolio’s | The check’s run time | Its own repository. The model moves as it is, and the shared drawing files become a package. |
+
+To keep this cheap: the model stays a package, the list of shared files stays short, and the app talks to the desktop only through its window, theme, motion setting and storage.
 
 ## Changes to existing parts
 
-| Part | Change |
-| --- | --- |
-| `apps/web/src/desktop/wallpaper/`, `workshop/`, `scripts/render-makati.mjs` | Import the shared drawing from the package |
-| `eslint.config.mjs` | Borders for the new packages. No `Math.random`, `Date` or `Math.sin` in the model. |
-| `package.json` | `pnpm build` also builds the city, before Storybook. `pnpm city` runs the model. |
-| Desktop reset | Keeps `portfolio.city.` records, as it keeps the office’s |
-| `NOTICE.md` | The new paths of the wallpaper’s designs, and the city’s own designs and texts |
-| Documentation | A guide to the city, a decision record, the architecture page, the roadmap and the changelog |
-| Sitemap, accessibility scan, device sizes and budgets | One more page each |
+| Part | Change | When |
+| --- | --- | --- |
+| `package.json`, `eslint.config.mjs` | `pnpm city`, a type check of the new package, and lint rules for the model | 0 |
+| Decision record, [roadmap](../../docs/portfolio-os/ROADMAP.md) and [specification](../../docs/portfolio-os/SPEC.md) | The simulation concept is chosen | 0 |
+| `apps/web/src/desktop/apps.ts` and `main.tsx`, `packages/ui/src/Icon.tsx` | The eighth app and its icon | 1 |
+| `apps/web/src/desktop/main.tsx` | The wallpaper also rests while the city is visible. It already has this state for full-size windows. | 1 |
+| Tests that expect seven apps, the accessibility scan, device sizes and budgets | One more app each | 1 |
+| Storybook and its completeness test | Entries for the districts and reactions | 1 and 2 |
+| `NOTICE.md`, the architecture page and a guide to the city | New designs, texts and parts | 1 and later |
+| `apps/web/src/desktop/links.ts` | A city number in the link | 5 |
 
-The release archive and the approval step stay as they are, because the city becomes part of the same build.
+## Before Milestone 1
 
-## Before the tasks
-
-1. The owner answers D1, D2 and D3, and picks a name.
-2. The owner reviews the [constitution](../../.specify/memory/constitution.md).
-3. The answers go into the spec, and ADR 0013 records the ones that are costly to reverse.
-4. Someone opens the sources in the [local facts](research.md#5-local-facts).
-5. `/speckit-tasks` writes the tasks for Milestone 0 only. Later milestones get theirs once the one before has passed.
+1. The owner has read a few cities in text and says whether they are worth drawing.
+2. The owner picks the ending (E1) before Milestone 3, and the names (E2) before Milestone 2.
+3. Someone opens the sources in the [local facts](research.md#6-local-facts) and [reactions](research.md#5-how-people-really-react).
+4. The owner reviews the [constitution](../../.specify/memory/constitution.md).
+5. `/speckit-tasks` writes the tasks for Milestone 1.
 
 ## Complexity Tracking
 
 | Addition | Why needed | Simpler alternative rejected because |
 | --- | --- | --- |
-| `packages/city` | The model has to run in Node for hundreds of test cities, and must not touch the page | Inside the app, nothing would stop it from reading the clock or the screen |
-| `packages/city-art` | Two apps draw with the same shapes, and apps can’t import each other | Copies would drift apart. One shared app would make the desktop carry the city. |
-| `apps/city` | A separate piece with its own page and budget, as requested | A page inside `apps/web` is possible and slightly smaller, but harder to move out later |
+| `packages/city` | The model has to run in Node for a hundred test cities, must not touch the page, and may have to move out | Inside the app, nothing would stop it from reading the clock or the screen |
+| A second 3D picture on the desktop | Zooming across ten districts can’t be done in the wallpaper’s fixed view | Turning the wallpaper itself into the city would put icons and windows in front of it, and slow down every visit |
