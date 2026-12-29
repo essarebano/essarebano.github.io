@@ -87,6 +87,8 @@ The Storybook build bundles further libraries of its own. Many carry their notic
 
 Terminal’s globe uses [Natural Earth](https://www.naturalearthdata.com) 1:110m land data, which is in the public domain.
 
+The planning templates, scripts and skills in [.specify/](.specify/) and [.claude/skills/](.claude/skills/) come from GitHub’s [Spec Kit](https://github.com/github/spec-kit), under its own [MIT License](.specify/LICENSE). They don’t ship in the site. The [constitution](.specify/memory/constitution.md) was written for this project.
+
 Tools used only to build and test the project are listed in the [lockfile](pnpm-lock.yaml) and keep their own licenses.
 
 ## Keeping this page current

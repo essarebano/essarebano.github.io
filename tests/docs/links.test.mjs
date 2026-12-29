@@ -42,7 +42,12 @@ function problem(target, from) {
 }
 
 test('Markdown links point to files and headings in the repository', () => {
-  const problems = list('*.md').flatMap((from) =>
+  // Spec Kit's templates link to files that exist only in a feature's folder.
+  const problems = list(
+    '*.md',
+    ':!.claude/skills/speckit-*',
+    ':!.specify/templates',
+  ).flatMap((from) =>
     [...read(from).matchAll(/\]\(([^)\s]+)\)/g)]
       .map(([, target]) =>
         target.startsWith(repository)

@@ -4,5 +4,8 @@ pnpm-lock.yaml
 playwright-report/
 test-results/
 
+# Installed by Spec Kit, which checks its files for changes.
+.specify/
+
 # Markdown stays under editorial review.
 **/*.md

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added GitHub’s Spec Kit for planning larger features, and a [plan for a living city simulation](specs/001-city-simulation/plan.md) based on the wallpaper. Nothing on the site has changed.
 - The profile is one simple page: a short hello, the tech stack with real logos, projects with tech tags, case studies and how to get in touch. The full list of tools folds open. It reads less like a CV, so it names no employers or dates, and visitors ask for the CV by email. See [ADR 0012](docs/decisions/0012-simple-profile.md).
 - Case studies are ready for articles. The section holds one sentence until the first one is written. Then each article gets a card and a page of its own, and the menu gets a link.
 - Terminal answers questions about skills, such as “Does Essa know React?” or “How does Essa test?”, instead of printing the whole list. Hammy has his own version of each answer. Neither claims a tool that isn’t on the list. `skills` still prints everything, with a line on how each group was used.
