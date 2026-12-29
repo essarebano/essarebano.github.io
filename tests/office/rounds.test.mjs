@@ -15,7 +15,11 @@ import {
   landing,
   stations,
 } from '../../apps/web/src/office/hamster/rounds.js';
-import { sunSpot } from '../../apps/web/src/office/sunlight.js';
+import {
+  shafts,
+  sunlightAt,
+  sunSpot,
+} from '../../apps/web/src/office/sunlight.js';
 import {
   cells,
   spriteCell,
@@ -139,4 +143,19 @@ test('the sunny patch and the window share a sit, stretch and return routine', (
   assert.notEqual(landing(sunSpot, 'night'), 'window');
   startVisit(night, 'window', 0, 0, true);
   assert.equal(hammyAt(night, 1200).mood, 'boss');
+});
+
+test('the upper pane casts light past the monitor and desk onto Hammy', () => {
+  for (const { beam, pool } of shafts) {
+    for (const [x, y, z] of beam.slice(0, 2)) {
+      assert.equal(x, 1);
+      assert.ok(y > 91 && y < 137);
+      assert.ok(z > 151 && z < 178);
+    }
+    assert.deepEqual(beam.slice(2), pool.slice(2));
+    assert.ok(pool.every(([, y]) => y === sunSpot.y));
+  }
+  assert.ok(sunlightAt(57)[0] > 75);
+  const [x, , z] = sunlightAt(sunSpot.y + 21);
+  assert.deepEqual([x, z], [sunSpot.x, sunSpot.z]);
 });

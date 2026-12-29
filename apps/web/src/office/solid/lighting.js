@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { channelColor } from '../gaming';
-import { shafts, sunSpot, sunColor, sunlight } from '../sunlight';
+import { shafts, sunColor, sunlight, sunlightAt } from '../sunlight';
 import { glow } from './parts';
 
 export const schemes = {
@@ -87,8 +87,8 @@ export function lighting(scene, root, state) {
   const tv = point(192, 62, 39, 95, '#77d7ff');
   const monitor = point(38, 88, 110, 90, '#95d8ff');
   const rays = windowRays(root);
-  const warmth = point(sunSpot.x - 24, 62, sunSpot.z - 5, 98, '#ffda88');
-  const sun = glow(root, 6, 109, 119, 142, '#ffce63', 0.28);
+  const warmth = point(...sunlightAt(62), 98, '#ffda88');
+  const sun = glow(root, ...sunlightAt(127), 142, '#ffce63', 0.28);
   const screen = glow(root, 192, 67, 23, 100, '#a84aff', 0.17);
   let turned = 0,
     window = 1,
@@ -175,9 +175,7 @@ export function particles(root, state) {
       for (let i = 0; i < 16; i++) {
         const age = (i * 0.619 + t * 0.08) % 1;
         pixel(
-          8 + age * (sunSpot.x - 8),
-          133 - age * 117 + Math.cos(i * 9) * 8,
-          119 + ((i * 17) % 52) + age * 34,
+          ...sunlightAt(134 - age * 125, (i * 0.382) % 1),
           0.85 * Math.sin(age * Math.PI),
         );
       }

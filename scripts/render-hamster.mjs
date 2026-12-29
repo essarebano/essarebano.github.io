@@ -48,10 +48,18 @@ export const colors = [
 // Facial features seen from the front, drawn on whole pixels. Seen from the
 // side they fall back to the model's own artwork.
 const glyphs = {
-  closed: ['#...#', '.###.'],
-  blink: ['.###.', '#...#'],
+  closed: ['#....#', '.####.'],
+  blink: ['.####.', '#....#'],
   half: ['####', '.#w#'],
-  open: ['.####.', '#ww###', '#ww###', '######', '####w#', '.####.'],
+  open: [
+    '..###..',
+    '.ww###.',
+    '#ww####',
+    '#######',
+    '#####w#',
+    '.#####.',
+    '..###..',
+  ],
   smile: ['#....#', '.####.'],
   wide: ['.####.', '#wwww#', '#w##w#', '#w##w#', '#wwww#', '.####.'],
   squeezed: ['##..', '..##', '##..'],
@@ -61,7 +69,7 @@ const glyphs = {
   sigh: ['.#.', '#r#', '.#.'],
   grit: ['#######', '#w#w#w#', '#######'],
   wavy: ['.##..##', '#..##..'],
-  nose: ['ppppp', '.ppp.', '..p..'],
+  nose: ['pwwpp', '.sss.', '..s..'],
   cross: ['##..', '..##'],
   up: ['.##.', '#..#'],
 };
@@ -193,6 +201,7 @@ export function renderCell({ mood, age, yaw }) {
     r: 'mouth',
     t: 'tongue',
     p: 'pink',
+    s: 'rose',
   };
   const plain = (name) => 2 + names.indexOf(name) * 3;
   const black = [-1, 0, 1].map((tone) => plain('coal') + tone);
@@ -208,8 +217,7 @@ export function renderCell({ mood, age, yaw }) {
         return [[at, mark]];
       }),
     );
-    // Ink vanishes on the black patch, so lines there are brown and an open
-    // eye gets a brown rim.
+    // Keep thin marks visible against his black patch.
     const patch = /^left/.test(name);
     if (patch && !thin.includes(kind))
       for (const [at] of marks)
@@ -218,7 +226,7 @@ export function renderCell({ mood, age, yaw }) {
     for (const [at, mark] of marks) {
       out[at] =
         patch && thin.includes(kind) && black.includes(out[at])
-          ? plain('brown') + 1
+          ? plain('milk')
           : plain(inks[mark]);
       group[at] = 'body';
     }

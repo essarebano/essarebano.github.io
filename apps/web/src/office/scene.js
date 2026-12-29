@@ -16,7 +16,7 @@ import {
   oval,
   glyph,
 } from './pixel';
-import { shell, windowView, windowFrame, carpet, sunbeams } from './room';
+import { shell, windowView, windowFrame, carpet } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
 import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
@@ -62,7 +62,7 @@ import {
 import { traceSprite } from './trace';
 import * as lounge from './lounge';
 import { fanPose } from './cooling';
-import { shafts, sunSpot, sunColor, sunlight } from './sunlight';
+import { shafts, sunSpot, sunColor, sunlight, sunlightAt } from './sunlight';
 import { across, fluff, places, swing, wallOf } from './layout';
 
 // The drawing with a little air around it
@@ -219,7 +219,6 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   layer('pegboard', 8, pegboard);
   const wallClock = layer('clock', 9, () => clockFace(state.now));
   layer(null, 10, carpet);
-  layer(null, 11, () => sunbeams(state.time));
   function sunshine(far) {
     if (!sunlight(state.time)) return;
     const project = ([x, y, z]) => {
@@ -227,23 +226,33 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       return P(point.x, point.y, point.z);
     };
     const color = sunColor(state.time);
-    for (const { beam, pool, alpha } of shafts) {
-      poly(pool.map(project), color + '52');
-      if (far) continue;
-      const points = beam.map(project);
-      const opacity = Math.round(255 * alpha).toString(16);
-      poly(
-        points,
-        gradient(...points[0], ...points[3], [
-          color + '50',
-          color + opacity,
-          color + '10',
-        ]),
-      );
-    }
-    glow(...project([sunSpot.x, sunSpot.y, sunSpot.z]), 62, color, 0.46, 0.55);
+    for (const { pool } of shafts) poly(pool.map(project), color + '60');
+    glow(...project([sunSpot.x, sunSpot.y, sunSpot.z]), 50, color, 0.46, 0.55);
   }
-  bright(null, 34, () => sunshine(false), true);
+  bright(null, 11, () => sunshine(false), true);
+  // Paint over the desktop, but keep the source pinned to the glass as
+  // the other layers shift with the pointer.
+  const rays = bright(
+    null,
+    34,
+    () => {
+      if (!sunlight(state.time)) return;
+      const color = sunColor(state.time);
+      for (const { beam, alpha } of shafts) {
+        const points = beam.map((p) => P(...p));
+        const opacity = Math.round(255 * alpha).toString(16);
+        poly(
+          points,
+          gradient(...points[0], ...points[3], [
+            color + '58',
+            color + opacity,
+            color + '14',
+          ]),
+        );
+      }
+    },
+    true,
+  );
   layer(null, 20, desk);
   layer(null, 23, mount);
   const portraitLayer = bright('portrait', 24, (_, t) => sideScreen(state, t));
@@ -298,7 +307,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       ctx.restore();
     };
   layer(null, 10, shifted({ x: 142, z: 125 }, carpet));
-  layer(null, 10.5, () => sunshine(true), true);
+  bright(null, 10.5, () => sunshine(true), true);
   bright('lamp', 11, () => lounge.floorLamp(state, true));
   couchLayers.push(
     layer('couch', 12, () => lounge.couch(state, performance.now(), true)),
@@ -478,12 +487,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const lightLayer = layer(null, 60, () =>
     clip(lounge.silhouette, () => {
       if (state.time === 'morning') {
-        glow(84, 110, 76, '#ffdd69', 0.41);
-        glow(148, 215, 122, '#ffb13e', 0.3, 0.62);
+        glow(...P(...sunlightAt(127)), 76, '#ffdd69', 0.41);
+        glow(...P(...sunlightAt(70)), 100, '#ffb13e', 0.3, 0.62);
       } else if (state.time === 'day') {
-        glow(85, 133, 81, '#b6e4d4', 0.18);
+        glow(...P(...sunlightAt(127)), 81, '#b6e4d4', 0.18);
       } else if (state.time === 'sunset') {
-        glow(92, 138, 92, '#ff7d38', 0.46);
+        glow(...P(...sunlightAt(127)), 92, '#ff7d38', 0.46);
       } else glow(95, 132, 90, '#525ad9', 0.26);
       if (state.lights) {
         glow(176, 178, 88, '#ff9d3a', 0.3, 0.7);
@@ -869,7 +878,9 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     fallback.drawImage(art, 0, 0, canvas.width, canvas.height);
   }
   function placeLayer(ctx, { plane }) {
-    const [x, y] = projectLayer(0, 0, plane.position.z);
+    const depth =
+      plane === rays.plane ? windowLayer.plane.position.z : plane.position.z;
+    const [x, y] = projectLayer(0, 0, depth);
     const scale = art.height / (camera.top * 2);
     ctx.setTransform(
       scale,

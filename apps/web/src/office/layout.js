@@ -2,6 +2,10 @@
 // x runs along the TV wall, z along the window wall and y points up.
 export const floor = { w: 300, d: 340 };
 
+// Centres of the uprights along the window wall and heights of its crossbars.
+export const windowPosts = [73, 135, 197];
+export const windowRails = [43, 89, 139];
+
 /** The same point seen from the opposite corner of the room. */
 export const across = ({ x, y, z }) => ({ x: floor.w - x, y, z: floor.d - z });
 
