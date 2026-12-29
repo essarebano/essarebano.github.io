@@ -961,6 +961,7 @@ for (const view of ['3d', '2d'] as const) {
     if (view === '3d') await page.locator('#lookRight').press('Enter');
     await page.locator('#time').press('Enter');
     await page.locator('#callHammy').press('Enter');
+    await expect(body).toHaveAttribute('data-hamster', 'stare');
     await page.clock.fastForward(100);
     const [a, b] = await hotspot(page, 'hamster');
     const [c, d] = await hotspot(page, 'cabinet');
@@ -970,6 +971,13 @@ for (const view of ['3d', '2d'] as const) {
     await expect(page.locator('#toast')).toContainText('Pick a book');
     await page.locator('[data-object=hamster]').press('ArrowUp');
     await expect(body).not.toHaveAttribute('data-hammy-place', 'cabinet');
+    await page.locator('#time').press('Enter');
+    await page.locator('#feedHammy').press('Enter');
+    await expect(body).toHaveAttribute('data-hamster', 'pouch');
+    await page.clock.fastForward(5000);
+    await expect(body).toHaveAttribute('data-hamster', 'stare');
+    await page.clock.fastForward(3500);
+    await expect(body).toHaveAttribute('data-hamster', 'scrub');
     await page.locator('#time').press('Enter');
     await page.locator('#sunbathe').press('Enter');
     await expect(body).toHaveAttribute('data-hamster', 'sunbathe');

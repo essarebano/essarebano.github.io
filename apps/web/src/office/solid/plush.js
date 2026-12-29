@@ -3,6 +3,8 @@ import { hamster, palette } from '../hamster/model';
 import {
   breath,
   gallop,
+  amble,
+  dash,
   nibble,
   settle,
   plushPose,
@@ -19,6 +21,8 @@ export const capacity = 14000;
 const loops = {
   sunbathe: [2 * breath, 24],
   run: [gallop, 8],
+  walk: [amble, 12],
+  sprint: [dash, 6],
   type: [tap, 8],
   watch: [nibble, 14],
   sniff: [whiff, 12],
@@ -64,7 +68,7 @@ export function plush() {
       color,
     };
   }
-  let asleep, shown, last;
+  let asleep, still, shown, last;
   const kept = new Map();
   function looped(mood, age) {
     const [period, count] = loops[mood];
@@ -85,9 +89,11 @@ export function plush() {
     const dozing = mood === 'asleep' && age > settle;
     const next = dozing
       ? (asleep ??= { squash: pose.squash, ...shape(pose) })
-      : loops[mood] && age > settle
-        ? looped(mood, age)
-        : shape(pose);
+      : mood === 'stare' && !pose.twitch && age > settle
+        ? (still ??= shape(pose))
+        : loops[mood] && age > settle
+          ? looped(mood, age)
+          : shape(pose);
     const swell = dozing ? pose.squash / asleep.squash : 1;
     // Undo the room's flattened height, or a turning plush looks squashed.
     const wide = pixel / Math.sqrt(swell);

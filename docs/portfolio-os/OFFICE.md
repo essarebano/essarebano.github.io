@@ -136,14 +136,16 @@ Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a rou
 
 | Time | Hammy | Nudge | Spin | Flight |
 | --- | --- | --- | --- | --- |
-| 5 am to noon | Sleeps on his back, tummy up | Twitches and sleeps on | Wakes up dizzy, complains, flops back | Holds on, lands dizzy, complains, washes, flops back |
+| 5 am to noon | Sleeps on his back, curls up or rests on his paws | Twitches and sleeps on | Wakes up dizzy, complains, flops back | Holds on, lands dizzy, complains, washes, flops back |
 | Noon to 5 pm | Watches TV with a seed | Jumps, then complains | Dizzy, then complains | Holds on, lands dizzy, complains, washes |
-| 5 pm to 5 am | Runs around the rug, stops to sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides under the desk, peeks out, complains |
+| 5 pm to 5 am | Walks, runs and sprints around the rug, stopping to dig, sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides under the desk, peeks out, complains |
 | At work | Types and pushes the mouse on the desk | Glares, types on | Stamps on the keys | Hides behind the monitor, peeks out, complains |
 
 In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
 In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game. His last stop on a lap is a stretch.
+
+**Room settings → Give seeds** brings Hammy into view. He takes a seed in both paws, packs it into one cheek and repeats on the other side. He pauses with a blank stare before washing each ear. **Call Hammy** starts with the stare and a double twitch of his nose. Put him on the floor to watch him groom, dig and scratch his cheek with a hind foot.
 
 **Tap or click Hammy** for a scratch, even on the chair. He leans into it with little hearts and goes back to what he was doing. **Drag him** to the floor or an object. The label shows where he will land. Escape cancels a drag. **Room settings → Call Hammy** brings him back into reach. With keyboard focus on Hammy, Enter pets him and ↑ or ↓ sends him to another object in view.
 

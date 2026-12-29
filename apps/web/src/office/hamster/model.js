@@ -83,7 +83,7 @@ const coat = (name, [x, y, z]) =>
 const middle = 20.5;
 // Curl everything above the seat around the spine, keeping its length.
 function bend(pose) {
-  const { squash, roll, pitch, puff, recline, loll } = pose;
+  const { squash, roll, pitch, recline, loll } = pose;
   const wide = 1 / sqrt(squash);
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
   const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
@@ -93,6 +93,7 @@ function bend(pose) {
       psi = pitch * k;
     // The pouches sit forward of his ears. They swell out and towards
     // the nose as he stuffs them, taking the blush and whiskers with them.
+    const puff = pose.puff + pose.cheek * Math.sign(x);
     const face = y - pose.chin;
     const cheeks = exp(-(((face - 23.5) / 5.8) ** 2));
     if (z > 0) {
@@ -460,7 +461,7 @@ export function hamster(pose) {
     // Stubby arms end in small pink paws that dangle from the wrist.
     const [px, py, pz] = pose.hands;
     const hand = [
-      s * px,
+      s * px + pose.sweep,
       py + s * (pose.tremble + pose.uneven),
       pz + 0.8 - s * pose.stride * 5,
     ];
@@ -488,16 +489,29 @@ export function hamster(pose) {
         4,
       );
     // He sits back with both soles towards you, and stamps one at a time.
-    const lift = pose.kick + max(0, s * pose.stomp) * 5;
+    const scratch = s < 0 ? pose.scratch : 0;
+    if (scratch)
+      tube(
+        milk,
+        'foot' + s,
+        [-14, 7, 10],
+        [-12 - 8 * scratch, 4 + 19 * scratch, 16],
+        4.4,
+        3.5,
+      );
+    const lift = scratch * 19 + pose.kick + max(0, s * pose.stomp) * 5;
     const sole = ([x, y, z]) =>
       body([
-        s * (11.8 - 2 * pose.gait) + x + s * y * 0.28 * (1 - pose.gait),
+        s * (11.8 - 2 * pose.gait + scratch * 8) +
+          x +
+          s * y * 0.28 * (1 - pose.gait),
         3.7 + lift + (pose.gait ? y * (1 - pose.gait) + z * 0.4 : y),
         16.9 +
           z +
           y * (1.3 * pose.gait - 0.3) +
           s * pose.stride * 6 -
-          9 * pose.gait,
+          9 * pose.gait -
+          8 * pose.bound,
       ]);
     ellipsoid(milk, 'foot' + s, sole, [4.6, 4, 3.5], 12, 7);
     ellipsoid(
@@ -646,14 +660,20 @@ export function hamster(pose) {
     }
     feature = undefined;
     if (s < 0) return;
-    // A sunflower seed, held up to his teeth
-    if (pose.seed) {
+    // The striped seed rides between the paws and vanishes into the cheek.
+    if (pose.seed > 0.01) {
+      const seed = ([x, y, z]) =>
+        body([
+          x * pose.seed,
+          lipline - 1.6 - 9 * (1 - pose.seedLift) + y * pose.seed,
+          front(0, lipline) + 2.6 + pose.seedReach + z * pose.seed,
+        ]);
+      ellipsoid(ink, 'seed', seed, [2.8, 4.6, 2.2], 8, 5);
       ellipsoid(
-        ink,
+        milk,
         'seed',
-        ([x, y, z]) =>
-          body([x, lipline - 1.6 + y, front(0, lipline) + 2.6 + z]),
-        [1.5, 3, 1.4],
+        ([x, y, z]) => seed([x, y, z + 1.93]),
+        [0.85, 3.8, 0.5],
         6,
         4,
       );
@@ -739,21 +759,15 @@ export function hamster(pose) {
         1.2,
       );
     feature = 'nose';
-    features.nose = skin(pose.look, noseline, 1)(0, 0);
+    const nose = ([x, y, z]) =>
+      body([
+        pose.look + x * (1 + y * 0.21),
+        noseline + y + 1.8 * pose.twitch,
+        front(0, noseline) + 1 + z + 0.45 * pose.twitch,
+      ]);
+    features.nose = nose([0, 0, 0]);
     // A rounded triangle with a soft point below the nostrils.
-    ellipsoid(
-      rose,
-      group,
-      ([x, y, z]) =>
-        body([
-          pose.look + x * (1 + y * 0.21),
-          noseline + y,
-          front(0, noseline) + 1 + z,
-        ]),
-      [2.45, 1.75, 1.45],
-      10,
-      6,
-    );
+    ellipsoid(rose, group, nose, [2.45, 1.75, 1.45], 10, 6);
     feature = undefined;
   }
   return { position, normal, parts, features };

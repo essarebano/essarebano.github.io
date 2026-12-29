@@ -1,3 +1,4 @@
+import { sleeping } from '../hamster/mood';
 import * as T from 'three';
 import { group, bake, heightScale } from './parts';
 import { wall, pegboard, interior } from './interior';
@@ -586,7 +587,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     if (!state.reduceMotion) {
       // Follow every frame of a push, then ease off as the hamster settles.
       const waking = wakingDue(t);
-      const dozing = hammyAt(state, performance.now()).mood === 'asleep';
+      const dozing = sleeping(hammyAt(state, performance.now()).mood);
       if (state.motion) restChair();
       else if (waking && !dozing) {
         swivel();

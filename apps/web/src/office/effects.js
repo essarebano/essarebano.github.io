@@ -1,5 +1,5 @@
 import { chairPose, launch } from './chair.js';
-import { breath, dizzyLoop, touchdown } from './hamster/mood.js';
+import { breath, dizzyLoop, sleeping, touchdown } from './hamster/mood.js';
 
 // Particles are a pure function of time, so both rooms show the same burst
 // and a paused or late frame never loses count. Positions are room pixels
@@ -157,7 +157,7 @@ export function marks({ mood, age }) {
         add(heart, (i - 1) * 15 + sin(p * 6) * 3, 40 + p * 25, '#ff6387');
     }
   if (mood === 'boss') add(order, 18, 48 + 3 * sin(age / 180), '#ffdf68');
-  if (mood === 'asleep')
+  if (sleeping(mood))
     for (const [rows, start] of [
       [smallZ, 0.1],
       [z, 0.42],

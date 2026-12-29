@@ -31,7 +31,7 @@ const stops = {
   aircon: [breeze, 'sniff', 'Try the aircon. This coat is very warm.'],
   fan: [breeze, 'stretch', 'Turn on the fan. Cool my whiskers.'],
   switcher: [breeze, 'boss', 'Set the timer. Give the fan a shift.'],
-  couch: [[162, 29, 294], 'asleep', 'Fluff the couch. My nap starts now.'],
+  couch: [[162, 29, 294], 'loaf', 'Fluff the couch. My nap starts now.'],
   lamp: [[239, 1, 272], 'stretch', 'Try the standing lamp. I’m reading.'],
   door: [[241, 1, 245], 'sniff', 'Open the door. Check for deliveries.'],
   cabinet: [[239, 1, 128], 'sniff', 'Open the hobby cabinet. Pick a book.'],

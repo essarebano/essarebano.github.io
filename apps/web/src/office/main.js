@@ -12,7 +12,7 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { touchdown } from './hamster/mood';
+import { touchdown, travelling } from './hamster/mood';
 import {
   habitAt,
   hammyAt,
@@ -637,7 +637,7 @@ function followMood() {
   // Keep his control beside him while he runs. Round up, or a sliver of a
   // millisecond could call this again and again.
   const wait =
-    mood === 'run' && !state.reduceMotion ? Math.min(next, 100) : next;
+    travelling(mood) && !state.reduceMotion ? Math.min(next, 100) : next;
   moodTimer = setTimeout(followMood, Math.max(1, Math.ceil(wait)));
 }
 /** Drop whatever he was doing and go back to his habit for this time of day. */
@@ -887,6 +887,7 @@ for (const [key, [x, y]] of Object.entries(targets)) {
     mark();
     // Bring an object on the far side round, or slide to it on a phone.
     if (phase === 'room') scene.reveal(key);
+    if (key === 'hamster') frameHammy(btn);
     messages.label(key, label(key));
   };
   btn.onblur = () => {
@@ -909,6 +910,12 @@ window.addEventListener('focus', syncClock);
 window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
 let markers;
+// Keep the keyboard focus ring outside his ears and full cheek pouches.
+function frameHammy(btn) {
+  const { top, bottom } = scene.bounds('hamster');
+  const size = Math.max(30, Math.ceil(bottom - top));
+  btn.style.width = btn.style.height = size + 'px';
+}
 function placeHammy() {
   const btn = $('[data-object=hamster]');
   const [x, y] = scene.project('hamster');
@@ -922,6 +929,7 @@ function place() {
   messages.place();
   detail.place();
   markers?.place();
+  if (focused === 'hamster') frameHammy($('[data-object=hamster]'));
   for (const [button, x, y] of buttons) {
     const [u, v] = scene.project(button.dataset.object, x, y);
     button.style.left = u + 'px';
@@ -1444,7 +1452,8 @@ $('#motion').onclick = () => {
   audio.chirp();
 };
 // Bring him into reach even when the chair back or a wall hides him.
-function callHammy(sunbath) {
+function callHammy(activity) {
+  const sunbath = activity === 'sunbathe';
   setMenu(false);
   timeControl.focus({ focusVisible: false });
   if (state.motion || state.held) return toast('Hammy · Give me a second!');
@@ -1458,15 +1467,21 @@ function callHammy(sunbath) {
     sendHammy('window', { yaw: 0 });
   } else {
     sendHammy(
-      { x: 188, y: 0, z: 206 },
-      { line: 'Reporting for duty. Pet me or drag me to a job.' },
+      { spot: { x: 188, y: 0, z: 206 }, mood: activity },
+      {
+        line:
+          activity === 'pouch'
+            ? 'One for now. One for later.'
+            : 'Reporting for duty. Pet me or drag me to a job.',
+      },
     );
   }
   scene.reveal('hamster');
   if (!byPointer && !sunbath) $('[data-object=hamster]').focus();
 }
-$('#sunbathe').onclick = () => callHammy(true);
-$('#callHammy').onclick = () => callHammy(false);
+$('#sunbathe').onclick = () => callHammy('sunbathe');
+$('#feedHammy').onclick = () => callHammy('pouch');
+$('#callHammy').onclick = () => callHammy('stare');
 $('#tips').onclick = () => {
   setMenu(false);
   guide.open(!byPointer);

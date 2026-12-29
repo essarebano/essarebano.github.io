@@ -5,6 +5,7 @@ import { inflateSync } from 'node:zlib';
 import {
   colors,
   portraitPath,
+  renderCell,
   renderPortrait,
   renderSheet,
   sheetPath,
@@ -158,7 +159,19 @@ test('Hammy naps in the morning, watches TV in the afternoon and runs at night',
   assert.equal(hammyAt(room('morning'), 5000).spot, undefined);
   const seen = new Set();
   for (let t = 0; t < 60000; t += 50) seen.add(hammyAt(room('night'), t).mood);
-  assert.deepEqual([...seen].sort(), ['groom', 'run', 'sniff', 'stretch']);
+  assert.deepEqual([...seen].sort(), [
+    'dig',
+    'groom',
+    'pouch',
+    'run',
+    'scratch',
+    'scrub',
+    'sniff',
+    'sprint',
+    'stare',
+    'stretch',
+    'walk',
+  ]);
 });
 
 test('he sleeps through a nudge but not a spin or a flight', () => {
@@ -291,6 +304,8 @@ test('the sprite sheet has a cell for every mood and direction', () => {
     ['startled', headings],
     ['braced', headings],
     ['run', headings / 2],
+    ['walk', headings / 2],
+    ['sprint', headings / 2],
   ]) {
     const seen = new Set();
     for (let i = -headings; i < 2 * headings; i++)
@@ -337,4 +352,54 @@ test('every pose fits the 3D buffers and stays finite', () => {
       assert.ok(position.length / 3 <= capacity, `${mood} at ${age}`);
       assert.ok([...position, ...normal].every(Number.isFinite));
     }
+});
+
+test('only the nose moves during the blank stare, in both renderers', () => {
+  const still = plushPose('stare', 0);
+  const sniff = plushPose('stare', 200);
+  assert.deepEqual({ ...sniff, twitch: 0 }, still);
+  assert.equal(still.eyes, 'open');
+  assert.deepEqual(hamster(still).features.left, hamster(sniff).features.left);
+  assert.notDeepEqual(
+    hamster(still).features.nose,
+    hamster(sniff).features.nose,
+  );
+  const picture = (t) => renderCell(cells[spriteCell('stare', t)]);
+  assert.notDeepEqual(picture(0), picture(200));
+  assert.deepEqual(picture(200), picture(500));
+  assert.deepEqual(picture(0), picture(800));
+});
+
+test('each seed disappears into a different pouch before he washes', () => {
+  const first = plushPose('pouch', 500);
+  const left = plushPose('pouch', 1250);
+  const second = plushPose('pouch', 2100);
+  const full = plushPose('pouch', 3500);
+  assert.equal(first.seed, 1);
+  assert.equal(left.seed, 0);
+  assert.ok(left.cheek < 0 && left.puff > first.puff);
+  assert.equal(second.seed, 1);
+  assert.equal(full.seed, 0);
+  assert.equal(full.cheek, 0);
+  assert.ok(full.puff > left.puff);
+  assert.ok(hamster(first).parts.some((part) => part.group === 'seed'));
+  assert.ok(!hamster(full).parts.some((part) => part.group === 'seed'));
+  assert.ok(plushPose('scrub', 700).sweep * plushPose('scrub', 1900).sweep < 0);
+});
+
+test('naps alternate and steps get faster from a walk to a sprint', () => {
+  const morning = room('morning');
+  assert.deepEqual(
+    [5000, 22000, 62000].map((t) => hammyAt(morning, t).mood),
+    ['asleep', 'curl', 'loaf'],
+  );
+  const night = room('night');
+  const speed = (t) => {
+    const a = hammyAt(night, t),
+      b = hammyAt(night, t + 100);
+    return Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z);
+  };
+  assert.ok(speed(9000) < speed(1000) && speed(1000) < speed(15000));
+  assert.equal(plushPose('walk', 170).hop, 0);
+  assert.ok(plushPose('sprint', 100).hop > plushPose('run', 65).hop);
 });

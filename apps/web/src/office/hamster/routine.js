@@ -2,7 +2,14 @@
 // time, so the 2D and 3D rooms always agree on what he is doing and where.
 import { sunlight, sunSpot } from '../sunlight.js';
 import { station } from './rounds.js';
-import { plushPose, restYaw, shoving, touchdown, typing } from './mood.js';
+import {
+  plushPose,
+  restYaw,
+  snack,
+  shoving,
+  touchdown,
+  typing,
+} from './mood.js';
 
 const { sin, cos, PI, hypot, atan2, min, max, abs, round } = Math;
 const turn = 2 * PI;
@@ -15,7 +22,7 @@ export function habitAt(time) {
 // Places are in room units: x and z run along the two walls and y points up.
 export const seatAt = { x: 145, y: 45, z: 118 };
 const rug = { x: 142, z: 125, r: 51 };
-const pace = 0.066;
+const speeds = { walk: 0.023, run: 0.066, sprint: 0.11 };
 // Under the desk beside its drawers, and behind the main monitor
 const hideouts = {
   run: { cover: { x: 44, y: 0, z: 138 }, peek: { x: 62, y: 0, z: 108 } },
@@ -43,29 +50,36 @@ const onRug = (angle, r = rug.r) => ({
 const towards = (a, b) =>
   atan2(b.x - a.x - (b.z - a.z), b.x - a.x + (b.z - a.z));
 
-// Two laps and a bit around the chair. He only stops where visitors see him.
-const stops = [-0.2, 1.75, 0.8];
-const laps = [
-  [stops[0], stops[1] + turn, 'sniff', 2080],
-  [stops[1], stops[2] - turn, 'groom', 2400],
-  [stops[2], stops[0] + turn, 'stretch', 2400],
-].map(([from, to, pause, rest]) => ({
+// Charge around the rug, then investigate the near edge in short
+// excursions. Each leg begins exactly where the previous one ended.
+const start = -0.2;
+const route = [
+  [start, 1.75 + turn, 'run', 'sniff', 2080],
+  [1.75, 0.8, 'walk', 'stare', 3200],
+  [0.8, start - turn, 'sprint', 'dig', 1920],
+  [start, 1.4, 'walk', 'pouch', snack],
+  [1.4, 0.45 - turn, 'run', 'scrub', 2400],
+  [0.45, 1.9, 'sprint', 'scratch', 2400],
+  [1.9, 0.75, 'walk', 'groom', 2400],
+  [0.75, start + turn, 'sprint', 'stretch', 2400],
+].map(([from, to, mood, pause, rest]) => ({
   from,
   to,
+  mood,
   pause,
   rest,
-  ms: (abs(to - from) * rug.r) / pace,
+  ms: (abs(to - from) * rug.r) / speeds[mood],
 }));
-const round3 = laps.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
+const circuit = route.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
 
 function running(clock) {
-  let t = clock % round3;
-  for (const { from, to, pause, rest, ms } of laps) {
+  let t = clock % circuit;
+  for (const { from, to, mood, pause, rest, ms } of route) {
     if (t < ms) {
       const at = (p) => onRug(mix(from, to, p));
       const p = t / ms;
       return {
-        mood: 'run',
+        mood,
         age: t,
         next: ms - t,
         spot: { ...at(p), yaw: towards(at(p), at(p + 0.002)) },
@@ -77,7 +91,7 @@ function running(clock) {
         mood: pause,
         age: t,
         next: rest - t,
-        spot: { ...onRug(to), yaw: restYaw },
+        spot: { ...onRug(to), yaw: pause === 'stare' ? 0 : restYaw },
       };
     t -= rest;
   }
@@ -163,7 +177,9 @@ export function startVisit(state, target, now, yaw = restYaw, dropped = false) {
     ? { spot: sunSpot, mood: 'sunbathe' }
     : key
       ? station(key)
-      : { spot: target, mood: 'groom' };
+      : target.spot
+        ? target
+        : { spot: target, mood: 'groom' };
   const stay = bask ? 24000 : 10800;
   const from = dropped ? spot : (hammyAt(state, now).spot ?? seatAt);
   const arrive = dropped || state.reduceMotion ? 0 : hopOver;
@@ -182,7 +198,10 @@ export function startVisit(state, target, now, yaw = restYaw, dropped = false) {
 }
 function visiting(state, clock) {
   const { key, spot, mood, yaw, from, arrive, done, stay } = state.visit;
-  if (clock < arrive) return hopping(from, spot, max(0, clock), 68);
+  // Heading smoothing samples the recent past. An instant drop has no
+  // approach to sample, so hold the first pose even for those samples.
+  clock = max(0, clock);
+  if (clock < arrive) return hopping(from, spot, clock, 68);
   const t = clock - arrive;
   if (t >= stay) return hopping(spot, home(state), t - stay, 68);
   const waiting = key && !done;
@@ -200,8 +219,20 @@ function visiting(state, clock) {
       ? inspect('sunbathe', 0, end, yaw - 0.28)
       : inspect('stretch', end, stay, yaw - 0.28);
   }
+  if (!key) {
+    // A treat is followed by a stunned pause and a thorough wash.
+    if (mood === 'pouch') {
+      if (t < snack) return inspect('pouch', 0, snack);
+      if (t < 8400) return inspect('stare', snack, 8400);
+      return inspect('scrub', 8400, stay);
+    }
+    if (t < 3600) return inspect(mood, 0, 3600);
+    if (t < 6000) return inspect('dig', 3600, 6000);
+    if (t < 8400) return inspect('scratch', 6000, 8400);
+    return inspect('scrub', 8400, stay);
+  }
   if (waiting && t < 3600) return inspect('boss', 0, 3600);
-  if (t >= 8400) return inspect(waiting ? 'glare' : 'stretch', 8400, 10800);
+  if (t >= 8400) return inspect(waiting ? 'glare' : 'stretch', 8400, stay);
 
   // He watches what the visitor did, without toggling their controls.
   let action = mood;
@@ -470,15 +501,25 @@ function idle(state, now) {
 /** Asleep or watching TV, on the chair or the couch */
 function resting(state, rested, now) {
   const nap = habitAt(state.time) === 'nap';
-  const period = nap ? 32800 : 27200;
+  const period = nap ? 40800 : 35200;
   const t = state.reduceMotion ? 0 : rested % period;
   if (state.reduceMotion && nap) return { mood: 'asleep', age: 0 };
   if (nap) {
     if (t < 17800) return { mood: 'asleep', age: t, next: 17800 - t };
     if (t < 19000) return { mood: 'stir', age: t - 17800, next: 19000 - t };
-    if (t < 28000) return { mood: 'asleep', age: t - 19000, next: 28000 - t };
+    if (t < 28000) {
+      const alternate =
+        (Math.floor(rested / period) + Number(Boolean(state.lounge))) % 2;
+      return {
+        mood: alternate ? 'loaf' : 'curl',
+        age: t - 19000,
+        next: 28000 - t,
+      };
+    }
     if (t < 30400) return { mood: 'stretch', age: t - 28000, next: 30400 - t };
-    return { mood: 'groom', age: t - 30400, next: period - t };
+    if (t < 32800) return { mood: 'groom', age: t - 30400, next: 32800 - t };
+    if (t < 36000) return { mood: 'stare', age: t - 32800, next: 36000 - t };
+    return { mood: 'pouch', age: t - 36000, next: period - t };
   }
   // He notices every change of channel, and minds when the TV goes off.
   const changed = now - (state.channelSince ?? -Infinity);
@@ -495,14 +536,24 @@ function resting(state, rested, now) {
       age: t - 15200,
       next: 17600 - t,
     };
-  if (t < 24800) return { mood: 'watch', age: t - 17600, next: 24800 - t };
-  return { mood: 'stretch', age: t - 24800, next: period - t };
+  if (t < 20800) return { mood: 'stare', age: t - 17600, next: 20800 - t };
+  if (t < 25600) return { mood: 'pouch', age: t - 20800, next: 25600 - t };
+  if (t < 28000) return { mood: 'scrub', age: t - 25600, next: 28000 - t };
+  if (t < 30400) return { mood: 'scratch', age: t - 28000, next: 30400 - t };
+  if (t < 32800) return { mood: 'watch', age: t - 30400, next: 32800 - t };
+  return { mood: 'stretch', age: t - 32800, next: period - t };
 }
 const current = (state, now) =>
   (state.push && reacting(state, now)) || idle(state, now);
 
 // One telling moment of each mood for a room without animation.
 export const portrait = {
+  pouch: 2350,
+  scrub: 700,
+  scratch: 540,
+  dig: 120,
+  walk: 170,
+  sprint: 100,
   sunbathe: 1800,
   happy: 240,
   carried: 180,

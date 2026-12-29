@@ -20,6 +20,13 @@ const rest = {
   // Turns him on the seat.
   turn: 0,
   seed: 0,
+  seedLift: 1,
+  seedReach: 0,
+  cheek: 0,
+  twitch: 0,
+  sweep: 0,
+  scratch: 0,
+  bound: 0,
   puff: 0,
   ears: 0.42,
   flat: 0,
@@ -53,6 +60,13 @@ export const breath = 3600;
 // Lengths of the moods that repeat, in milliseconds.
 export const nibble = 1800,
   gallop = 260,
+  amble = 680,
+  dash = 200,
+  twitch = 1600,
+  snack = 4800,
+  scrub = 2400,
+  itch = 1200,
+  scoop = 480,
   tap = 280,
   shove = 1300,
   whiff = 1040,
@@ -76,7 +90,171 @@ function washing(t) {
 const stamp = 440,
   huff = 2640;
 
+// Two seeds, one for each pouch. Lift the seed, draw it between the
+// paws and push it to one side. Hold both cheeks full before chewing.
+function pocket(t) {
+  const time = (t % snack) / snack;
+  const cycle = time * 3;
+  const side = cycle < 1 ? -1 : 1;
+  const p = min(1, cycle - (cycle < 1 ? 0 : 1));
+  const lift = smooth(p / 0.4);
+  const bite = smooth((p - 0.4) / 0.22);
+  const press = sin(PI * smooth((p - 0.56) / 0.44));
+  const chew = abs(sin(PI * cycle * 6));
+  const empty = smooth((cycle - 2.6) / 0.4);
+  const left = smooth((cycle - 0.42) / 0.3) - empty;
+  const right = smooth((cycle - 1.42) / 0.3) - empty;
+  const up = lift * (1 - smooth((p - 0.75) / 0.25));
+  return {
+    ...rest,
+    seed: smooth(p / 0.1) * (1 - bite),
+    seedLift: lift,
+    seedReach: 4.4 * (1 - bite),
+    hands: [5.4 + 8 * press, 14 + 9 * up + chew, 23.5 + 3 * up - 5 * press],
+    reach: 1,
+    cheek: (right - left) * 0.8,
+    puff: (left + right) * 0.8 + 0.1 * chew,
+    roll: side * press * 0.13,
+    pitch: 0.15 * (1 - lift) - 0.12 * press,
+    squash: 0.96 + 0.035 * chew,
+    whiskers: 0.18 * chew,
+    ears: 0.45 + 0.18 * press,
+    eyes: press > 0.8 ? 'squeezed' : 'open',
+    brow: 'none',
+    mouth: p > 0.33 && p < 0.62 ? 'gasp' : 'none',
+  };
+}
+
 function moodPose(mood, t) {
+  if (mood === 'pouch') return pocket(t);
+  if (mood === 'stare') {
+    // Two quick sniffs and a long pause. Even the whiskers stay still.
+    const p = t % twitch;
+    const sniff = (start) =>
+      p > start && p < start + 200 ? sin((PI * (p - start)) / 200) : 0;
+    return {
+      ...rest,
+      hands: [5, 17, 22],
+      pitch: -0.13,
+      brow: 'none',
+      mouth: 'none',
+      twitch: sniff(100) + 0.85 * sniff(400),
+    };
+  }
+  if (mood === 'curl' || mood === 'loaf') {
+    const a = (2 * PI * t) / breath;
+    const curled = mood === 'curl';
+    return {
+      ...rest,
+      squash: (curled ? 0.93 : 0.82) + 0.028 * sin(a),
+      loll: curled ? -1.18 : 0,
+      recline: curled ? 0.25 : 0,
+      roll: curled ? 0.29 : -0.1,
+      pitch: (curled ? 0.38 : 0.22) + 0.035 * cos(a),
+      ears: 0.94 + 0.18 * max(0, sin(a)) ** 12,
+      flat: 0.52,
+      hands: curled ? [6, 22, 25] : [5, 13, 24],
+      kick: curled ? 7 : 0,
+      reach: 1,
+      eyes: 'closed',
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'scrub') {
+    // Lick both paws, then wipe one ear at a time.
+    const phase = ((t % scrub) / scrub) * 2;
+    const side = phase < 1 ? -1 : 1;
+    const p = phase % 1;
+    const wipe = sin(PI * smooth((p - 0.22) / 0.78));
+    return {
+      ...rest,
+      pitch: 0.18,
+      roll: -side * wipe * 0.22,
+      sweep: side * wipe * 7,
+      hands: [4.5 + 6 * wipe, 22 + 5 * wipe, 25 - 6 * wipe],
+      uneven: side * wipe * 9,
+      reach: 1,
+      ears: 0.42 + wipe * 0.48,
+      brow: 'none',
+      eyes: wipe > 0.1 ? 'closed' : 'half',
+      mouth: p < 0.22 ? 'gasp' : 'none',
+    };
+  }
+  if (mood === 'scratch') {
+    // Sit back on one haunch and scratch the cheek in a flurry of kicks.
+    const p = (t % itch) / itch;
+    const lift = smooth(p / 0.2) * smooth((1 - p) / 0.2);
+    const beat = sin(10 * PI * p);
+    return {
+      ...rest,
+      scratch: lift * (0.86 + beat * 0.14),
+      roll: -0.28 * lift,
+      ears: 0.58 + 0.25 * beat * lift,
+      hands: [6, 15, 22],
+      whiskers: 0.28 * beat,
+      brow: 'none',
+      eyes: lift > 0.5 ? 'squeezed' : 'open',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'dig') {
+    const a = (2 * PI * t) / scoop;
+    return {
+      ...rest,
+      gait: 1,
+      pitch: 0.46 + 0.08 * cos(2 * a),
+      roll: 0.08 * sin(a),
+      chin: 2,
+      ears: 0.85,
+      flat: 0.4,
+      hands: [8, 10, 23],
+      stride: sin(a),
+      uneven: 5 * cos(a),
+      tail: cos(2 * a),
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'walk') {
+    // The opposite forepaw and hind paw advance together, without a hop.
+    const a = (2 * PI * t) / amble;
+    return {
+      ...rest,
+      gait: 1,
+      chin: 3.5,
+      pitch: 0.36 + 0.045 * cos(2 * a),
+      roll: 0.11 * sin(a),
+      stride: 0.76 * sin(a),
+      stomp: 0.52 * cos(a),
+      hands: [11, 10, 22],
+      uneven: -2.6 * cos(a),
+      ears: 0.52 + 0.1 * sin(a),
+      tail: 0.48 * sin(a),
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
+  if (mood === 'sprint') {
+    // Bound with both hind feet together. Reach out, then tuck to land.
+    const a = (2 * PI * t) / dash;
+    const flight = (1 - cos(a)) / 2;
+    return {
+      ...rest,
+      gait: 1,
+      chin: 5,
+      pitch: 0.56 + 0.09 * sin(a),
+      squash: 0.89 + 0.16 * flight,
+      bound: flight,
+      hands: [10, 10 + 3 * flight, 19 + 9 * flight],
+      ears: 0.89,
+      flat: 0.58,
+      hop: 4.5 * flight,
+      tail: sin(a),
+      brow: 'none',
+      mouth: 'none',
+    };
+  }
   // Flat on his back with his tummy up and all four paws in the air
   if (mood === 'asleep' || mood === 'stir') {
     const kick = mood === 'stir' ? exp(-t / 900) : 0;
@@ -436,12 +614,14 @@ function moodPose(mood, t) {
 }
 export const dizzyLoop = 1200;
 export const settle = 420;
+export const sleeping = (mood) =>
+  mood === 'asleep' || mood === 'curl' || mood === 'loaf';
 
 /** Blend out of the previous mood so limbs travel instead of jumping. */
 export function plushPose(mood, age, from) {
   const pose = moodPose(mood, age);
   // Flopping over takes longer than a change of expression.
-  const k = smooth(age / (mood === 'asleep' ? settle : 160));
+  const k = smooth(age / (sleeping(mood) ? settle : 160));
   if (!from || k === 1) return pose;
   for (const key in pose) {
     const a = from[key],
@@ -469,6 +649,13 @@ const lounging = -PI / 4;
 const spread = (count, length) =>
   Array.from({ length: count }, (_, i) => (i * length) / count);
 const loops = {
+  curl: spread(8, breath),
+  loaf: spread(8, breath),
+  stare: [0, 200],
+  pouch: spread(36, snack),
+  scrub: spread(16, scrub),
+  scratch: spread(20, itch),
+  dig: spread(8, scoop),
   sunbathe: spread(16, 2 * breath),
   happy: spread(8, nuzzle),
   carried: spread(8, swing),
@@ -489,6 +676,12 @@ const loops = {
   shove: spread(4, shove),
 };
 const periods = {
+  curl: breath,
+  loaf: breath,
+  pouch: snack,
+  scrub,
+  scratch: itch,
+  dig: scoop,
   sunbathe: 2 * breath,
   happy: nuzzle,
   carried: swing,
@@ -504,7 +697,11 @@ const periods = {
   sniff: whiff,
   shove,
 };
+const travel = { run: gallop, walk: amble, sprint: dash };
+export const travelling = (mood) => Object.hasOwn(travel, mood);
 const facing = {
+  stare: 0,
+  pouch: 0.12,
   watch: restYaw + tvTurn,
   wow: restYaw + tvTurn,
   shove: shoving,
@@ -520,12 +717,14 @@ export const cells = [
   ...Object.entries(loops).flatMap(([mood, ages]) =>
     ages.map((age) => ({ mood, age, yaw: facing[mood] ?? restYaw })),
   ),
-  ...spread(strides, gallop).flatMap((age) =>
-    Array.from({ length: paces }, (_, i) => ({
-      mood: 'run',
-      age,
-      yaw: restYaw + (i * 2 * PI) / paces,
-    })),
+  ...Object.entries(travel).flatMap(([mood, period]) =>
+    spread(strides, period).flatMap((age) =>
+      Array.from({ length: paces }, (_, i) => ({
+        mood,
+        age,
+        yaw: restYaw + (i * 2 * PI) / paces,
+      })),
+    ),
   ),
   ...typing.flatMap((yaw) =>
     spread(strides, tap).map((age) => ({ mood: 'type', age, yaw })),
@@ -547,21 +746,30 @@ export function spriteCell(mood, age, yaw = restYaw) {
     wrap(Math.round(((yaw - restYaw) * count) / (2 * PI)), count);
   if (mood === 'startled' || mood === 'braced')
     return first(mood) + turned(headings);
-  if (mood === 'run')
-    return first(mood) + paces * frame(age, gallop, strides) + turned(paces);
+  if (travelling(mood))
+    return (
+      first(mood) + paces * frame(age, travel[mood], strides) + turned(paces)
+    );
   if (mood === 'type')
     return (
       first(mood) +
       (cos(yaw - typing[0]) > 0 ? 0 : strides) +
       frame(age, tap, strides)
     );
+  if (mood === 'stare') {
+    const t = age % twitch;
+    return first(mood) + Number((t >= 150 && t < 250) || (t >= 450 && t < 550));
+  }
   if (mood === 'cross') {
     const beat = sin((2 * PI * age) / stamp);
     return (
       first(mood) + (age >= huff ? 3 : beat > 0.5 ? 1 : beat < -0.5 ? 2 : 0)
     );
   }
-  const side = facing[mood] && cos(yaw - lounging) > 0.9 ? lounging : undefined;
+  const side =
+    (mood === 'watch' || mood === 'wow') && cos(yaw - lounging) > 0.9
+      ? lounging
+      : undefined;
   if (mood === 'wow') return first(mood, side) + Number(age > 300);
   const ages = loops[mood];
   if (mood === 'sigh') {

@@ -45,6 +45,7 @@ import {
   plushPose,
   restYaw,
   spriteCell,
+  sleeping,
 } from './hamster/mood';
 import { deskWork, hammyAt, seatAt } from './hamster/routine';
 import { effects, marks } from './effects';
@@ -463,7 +464,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     if (roaming.plane.visible) roaming.paint();
     retrace('hamster');
     if (state.work && !side) mouseLayer.paint();
-    behind.plane.visible = !state.reduceMotion && doing.mood !== 'asleep';
+    behind.plane.visible = !state.reduceMotion && !sleeping(doing.mood);
     front.plane.visible = !state.reduceMotion;
     for (const smoke of [behind, front]) if (smoke.plane.visible) smoke.paint();
     dirty = true;
@@ -914,7 +915,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   function animate(t) {
     seconds = t / 1000;
     // Follow every frame of a push, then ease off as the hamster settles.
-    const dozing = plush().mood === 'asleep';
+    const dozing = sleeping(plush().mood);
     const waking = wakingDue(t),
       breathing = dozingDue(t);
     if (state.motion || (dozing ? breathing : waking)) paintChair();

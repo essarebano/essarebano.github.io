@@ -27,25 +27,15 @@ const ageAt = (mood: string, now: number, still: boolean) =>
   still ? (tellingAge[mood] ?? 0) : now % (once[mood] ?? Infinity);
 
 /** His sprite for a mood, from the side that he shows */
-function useSprite(mood: string, yaw: number, still: boolean, trim = 0) {
+function useSprite(mood: string, yaw: number, still: boolean) {
   const sheet = useImage(sheetUrl);
   return useCallback(
     (context: CanvasRenderingContext2D, now: number) => {
       if (!sheet) return;
       const [left, top] = spriteAt(mood, ageAt(mood, now, still), yaw);
-      context.drawImage(
-        sheet,
-        left,
-        top,
-        cell,
-        cell,
-        -trim,
-        -trim * 1.4,
-        cell,
-        cell,
-      );
+      context.drawImage(sheet, left, top, cell, cell, 0, 0, cell, cell);
     },
-    [sheet, mood, yaw, still, trim],
+    [sheet, mood, yaw, still],
   );
 }
 
@@ -94,16 +84,15 @@ export function HammyPair({ mood, time, step }: HammyArgs) {
 }
 
 /** He fills only the middle of a cell, which leaves room for his hops. */
-const margin = Math.round(cell * 0.18);
 function Mood({ mood }: { mood: string }) {
   const still = useStill();
-  const draw = useSprite(mood, 0, still, margin);
+  const draw = useSprite(mood, 0, still);
   return (
     <li>
       <Art
         label={'Hammy, mood: ' + mood}
-        width={cell - 2 * margin}
-        height={cell - 2 * margin}
+        width={cell}
+        height={cell}
         draw={draw}
         playing={!still}
         fill={1}

@@ -159,3 +159,17 @@ test('the upper pane casts light past the monitor and desk onto Hammy', () => {
   const [x, , z] = sunlightAt(sunSpot.y + 21);
   assert.deepEqual([x, z], [sunSpot.x, sunSpot.z]);
 });
+
+test('calling Hammy from behind starts facing the visitor without a phantom hop', () => {
+  for (const mood of ['pouch', 'stare']) {
+    const state = room();
+    const spot = { x: 188, y: 0, z: 206 };
+    startVisit(state, { spot, mood }, 1000, Math.PI, true);
+    for (const t of [1000, 1045, 1090, 1180]) {
+      const pose = hammyAt(state, t);
+      assert.equal(pose.mood, mood);
+      assert.equal(pose.from, undefined);
+      assert.equal(Math.abs(pose.spot.yaw), Math.PI);
+    }
+  }
+});
