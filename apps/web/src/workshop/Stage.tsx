@@ -66,6 +66,7 @@ export function Turn({
   make,
   step = 'pixels',
   playing,
+  frameTime,
   onYaw,
 }: {
   /** Describes the picture for people who cannot see it */
@@ -74,6 +75,7 @@ export function Turn({
   make: Make;
   step?: Step;
   playing: boolean;
+  frameTime?: number;
   onYaw?: (yaw: number) => void;
 }) {
   const { place, seen } = useSeen<HTMLDivElement>();
@@ -82,15 +84,15 @@ export function Turn({
   const [turning, setTurning] = useState(false);
   const [failed, setFailed] = useState(false);
   const spin = turning && playing;
-  const look = useRef({ step, playing, turning: spin });
+  const look = useRef({ step, playing, turning: spin, frameTime });
   const tell = useRef(onYaw);
   useEffect(() => {
     tell.current = onYaw;
   }, [onYaw]);
   useEffect(() => {
-    look.current = { step, playing, turning: spin };
+    look.current = { step, playing, turning: spin, frameTime };
     table.current?.set(look.current);
-  }, [step, playing, spin]);
+  }, [step, playing, spin, frameTime]);
   useEffect(() => {
     if (!seen) return;
     const made = createTurntable(

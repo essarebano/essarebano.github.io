@@ -17,6 +17,7 @@ import {
   pieces,
   raceSize,
   roomSize,
+  sunbath,
   type OfficeState,
   type PieceId,
   type Time,
@@ -180,11 +181,12 @@ export interface RoomArgs {
   view: '2d' | '3d';
   time: Time;
   lamps: boolean;
+  sunbathe?: boolean;
   /** What moves the air */
   air: (typeof airs)[number];
 }
 /** The whole office, as visitors see it */
-export function OfficeRoom({ view, time, lamps, air }: RoomArgs) {
+export function OfficeRoom({ view, time, lamps, air, sunbathe }: RoomArgs) {
   const still = useStill();
   const { place, seen } = useSeen<HTMLDivElement>();
   const room = useRef<ReturnType<typeof createRoom>>(undefined);
@@ -196,6 +198,7 @@ export function OfficeRoom({ view, time, lamps, air }: RoomArgs) {
     state.channel =
       { morning: 'news', day: 'series' }[time as string] ?? 'game';
     if (air !== 'still') blow(state, air);
+    if (sunbathe) sunbath(state);
     office.current = state;
     const made = createRoom(place.current!, state, view);
     room.current = made;
@@ -203,7 +206,7 @@ export function OfficeRoom({ view, time, lamps, air }: RoomArgs) {
       made.dispose();
       setFlying(false);
     };
-  }, [place, seen, view, time, lamps, air, still]);
+  }, [place, seen, view, time, lamps, air, still, sunbathe]);
   useEffect(() => {
     if (!flying) return;
     const state = office.current!;
@@ -226,9 +229,21 @@ export function OfficeRoom({ view, time, lamps, air }: RoomArgs) {
         <Button onClick={() => room.current?.rotate(-1)}>Turn left</Button>
         <Button onClick={() => room.current?.rotate(1)}>Turn right</Button>
         <Button onClick={() => room.current?.recenter()}>Reset view</Button>
-        <Button disabled={still || flying} onClick={() => setFlying(true)}>
-          Launch the chair
-        </Button>
+        {sunbathe ? (
+          <Button
+            onClick={() => {
+              if (!office.current) return;
+              sunbath(office.current);
+              room.current?.refresh();
+            }}
+          >
+            Replay sunbath
+          </Button>
+        ) : (
+          <Button disabled={still || flying} onClick={() => setFlying(true)}>
+            Launch the chair
+          </Button>
+        )}
       </div>
     </>
   );

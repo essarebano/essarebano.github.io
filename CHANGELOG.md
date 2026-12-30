@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Storybook now plays Hammy’s four gaits at quarter speed. Pause on a paw landing and turn the 3D model while the sprite follows. The room also has a replayable sunbath.
+
 - Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.
 
 - Hammy turns in short steps, follows the bend of the rug and catches his breath after a sprint. He makes a paper nest, returns to his seed stash and remembers recent pets, treats and interruptions during a visit.

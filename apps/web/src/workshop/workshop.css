@@ -55,6 +55,28 @@
 .shop-bar + .shop-bar {
   margin-top: var(--space-3);
 }
+.shop-stride {
+  display: grid;
+  gap: var(--space-3);
+}
+.shop-stride > .shop-bar {
+  margin: 0;
+}
+.shop-stride-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.shop-stride-slider span {
+  min-width: 11rem;
+}
+.shop-stride-slider input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  accent-color: var(--plum);
+}
 .shop-caption {
   margin: var(--space-3) 0 0;
   max-width: 44rem;
@@ -108,6 +130,7 @@
   background: var(--wallpaper);
 }
 .shop-sheet {
+  max-height: 70vh;
   overflow: auto;
   border: var(--border);
   background: var(--plum);

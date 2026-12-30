@@ -7,6 +7,7 @@ const meta = {
   component: OfficeRoom,
   args: { view: '3d', time: 'day', lamps: true, air: 'still' },
   argTypes: {
+    sunbathe: { table: { disable: true } },
     view: { control: 'inline-radio', options: ['3d', '2d'] },
     air: { control: 'inline-radio', options: airs },
     time: { control: 'inline-radio', options: times },
@@ -20,6 +21,12 @@ export const In2D: Story = { name: 'In 2D', args: { view: '2d' } };
 export const AtNight: Story = {
   name: 'At night',
   args: { view: '2d', time: 'night' },
+};
+export const Sunbath: Story = {
+  args: { time: 'morning', sunbathe: true },
+  argTypes: {
+    time: { control: 'inline-radio', options: ['morning', 'day', 'sunset'] },
+  },
 };
 export const MovingAir: Story = { name: 'Moving air', args: { air: 'fan' } };
 export const Icons: Story = {

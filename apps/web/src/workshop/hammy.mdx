@@ -10,10 +10,23 @@ Hammy is a round, grumpy hamster and the tech manager of the office. He sleeps t
 
 Why a hamster? Essa always liked rodents when younger, had hamsters as pets, and finds them cute whenever they show up in reels. Hammy himself is an original character, with his own look and temper.
 
-Turn the model to see his four paws from the side. Choose `sniff` to watch him stand up on his hind feet.
+Drag the model to see his four paws from the side. Choose `sniff` to watch him stand up on his hind feet. The turntable shows individual poses. To pet him, drag him to a job or give him seeds, open the office on the site.
 
 <Canvas of={Stories.InBothRooms} sourceState="none" />
 <Controls of={Stories.InBothRooms} />
+
+## Stride by stride
+
+Watch both views at quarter speed. Pause and move the slider, or use **Previous frame** and **Next frame** to follow a paw from lift-off to landing. Turn the model while paused to see the same moment from behind. With reduced motion, playback starts paused.
+
+<Canvas of={Stories.StrideByStride} sourceState="none" />
+
+- **Walk** keeps the nose steady. The shoulder reaches with the front paw, the elbow folds back and the rear knee comes forward under the coat.
+- **Trot** moves diagonal pairs together.
+- **Sprint** gathers both hind legs for a push, with a moment when all four paws leave the ground.
+- **Full cheeks** shortens the steps on the way to the seed stash.
+
+The walk and loaded walk each have twelve frames per stride. The trot and sprint have eight. The counter uses the same paw heights that shape the fur and legs in the office.
 
 ## His looks
 
@@ -71,12 +84,15 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, small
 - `glare`: tapping one foot, waiting for an explanation.
 - `sniff`: up on his hind feet, forepaws tucked in, testing the air.
 - `shove`: pushing the computer mouse with his whole weight.
-- `run`: laps around the rug.
+- `run` trots around the rug in diagonal pairs.
 - `type`: both paws on the keys.
 
 ## Moving around the rug
 
+At normal speed, he switches from a trot to a bound. A few short steps let him turn before he stands to sniff.
+
 <Canvas of={Stories.Running} sourceState="none" />
+<Canvas of={Stories.Sprinting} sourceState="none" />
 <Canvas of={Stories.Turning} sourceState="none" />
 <Canvas of={Stories.Standing} sourceState="none" />
 
@@ -84,10 +100,23 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, small
 
 <Canvas of={Stories.AskingForSeeds} sourceState="none" />
 <Canvas of={Stories.Foraging} sourceState="none" />
+<Canvas of={Stories.PackingCheeks} sourceState="none" />
 <Canvas of={Stories.CarryingSeeds} sourceState="none" />
 <Canvas of={Stories.HidingSeeds} sourceState="none" />
 
+## On office duty
+
+When he gives an order, one foot taps until you do the job. A scratch buys a moment of peace. Choose `carried` under **mood** to see his paws pedal during a drag.
+
+<Canvas of={Stories.GivingOrders} sourceState="none" />
+<Canvas of={Stories.Petting} sourceState="none" />
+
 ## Settling down
+
+Watch him wash each ear and fold his paws in the sun. Open **Office → The room → Sunbath** to see where the light lands.
+
+<Canvas of={Stories.Washing} sourceState="none" />
+<Canvas of={Stories.Sunbathing} sourceState="none" />
 
 <Canvas of={Stories.Nesting} sourceState="none" />
 <Canvas of={Stories.Resting} sourceState="none" />
@@ -107,7 +136,10 @@ The sheet holds {sheet.count} drawings, each {sheet.cell} pixels wide. He can fa
 - `apps/web/src/office/hamster/model.js` defines his body and colors.
 - `hamster/mood.js` holds one pose for each mood, as a function of time.
 - `hamster/routine.js` decides what he is doing, and where. Both rooms read the same answer.
-- `solid/plush.js` shows the model in 3D.
+- `hamster/rounds.js` lists the jobs and what he says at each stop.
+- `hamster/drag.js` handles petting and dragging.
+- `sunlight.js` projects the window light onto his spot on the rug.
+- `solid/plush.js` blends 3D poses between paw contacts.
 
 To change him or add a mood, edit the model or the pose, then run `pnpm sprites` to draw the sheet and his portrait again. A test fails if they are out of date.
 

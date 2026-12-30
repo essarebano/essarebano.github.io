@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Fur, HammyPair, MoodBoard, SpriteSheet } from './hammy';
+import { Fur, HammyPair, MoodBoard, SpriteSheet, StrideStudy } from './hammy';
 import { times } from './office';
 import { moods } from './pieces';
 import { steps } from './turntable';
@@ -19,6 +19,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InBothRooms: Story = { name: 'In both rooms' };
+export const StrideByStride: Story = {
+  parameters: { controls: { include: ['time', 'step'] } },
+  render: ({ time, step }) => <StrideStudy time={time} step={step} />,
+};
+export const Sprinting: Story = { args: { mood: 'sprint' } };
+export const PackingCheeks: Story = { args: { mood: 'pouch' } };
+export const Washing: Story = { args: { mood: 'scrub' } };
+export const Petting: Story = { args: { mood: 'happy' } };
+export const GivingOrders: Story = { args: { mood: 'boss' } };
+export const Sunbathing: Story = {
+  args: { mood: 'sunbathe', time: 'morning' },
+};
 export const Turning: Story = { args: { mood: 'pivot' } };
 export const Nesting: Story = { args: { mood: 'nest' } };
 export const Resting: Story = { args: { mood: 'pancake' } };
