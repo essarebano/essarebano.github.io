@@ -46,7 +46,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 <p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and sitting on the chair with his back to us, facing the desk." /></p>
 
-Hammy is the round, rosy-cheeked hamster who runs the office. He sleeps through the morning, watches TV in the afternoon and does laps on all fours in the evening. Watch him follow a scent across the rug, pack both cheeks and carry the seeds to his hiding spot. Tap him for a scratch or drag him to an object in 2D or 3D. Drop him on the keyboard to see him work, or take him to the robot for orders. In **Room settings**, choose **Call Hammy** to see his nose twitch, **Give seeds** to watch him fill both cheeks, or **Sunbathe** to watch him relax by the window.
+Hammy is the round, rosy-cheeked hamster who runs the office. He sleeps through the morning, watches TV in the afternoon and does laps on all fours in the evening. Watch him follow a scent across the rug, pack both cheeks and carry the seeds to his hiding spot. He returns to dig them up on his next lap. After a scratch in the afternoon he stretches out flat for a break. Tap him for a scratch or drag him to an object in 2D or 3D. Drop him on the keyboard to see him work, or take him to the robot for orders. In **Room settings**, choose **Call Hammy** to see his nose twitch, **Give seeds** to watch him fill both cheeks, or **Sunbathe** to watch him relax by the window.
 
 ### Things to try
 

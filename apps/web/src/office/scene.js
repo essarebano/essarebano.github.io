@@ -400,14 +400,19 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       'hamster',
       47,
       (ctx) => {
-        const { mood, age, spot: away, hidden, from } = plush();
+        const { mood, age, spot: away, hidden, from, curve } = plush();
         const { turn, hop: lift } = plushPose(mood, age, from);
         const spot = away ?? (separate() && { ...seatAt, yaw: restYaw + turn });
         if (!spot || !sheet.naturalWidth) return;
         const [u, v] = place(spot).map(Math.round);
         const hop = state.reduceMotion ? 0 : Math.round(lift);
         if (!hidden) oval(u, v - 2, 18 - Math.round(hop / 2), 7, '#532239aa');
-        const frame = spriteCell(mood, age, spot.yaw + (far ? turned : 0));
+        const frame = spriteCell(
+          mood,
+          age,
+          far ? (spot.farYaw ?? spot.yaw + turned) : spot.yaw,
+          curve,
+        );
         ctx.drawImage(
           sheet,
           (frame % columns) * cell,

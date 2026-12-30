@@ -2,6 +2,8 @@
 // scripts/render-hamster.mjs rasterises the same ones into the 2D sprite sheet.
 // Units are sprite pixels: x runs to the hamster's left, y up and z out of its
 // face. The origin rests on the cushion.
+import { rugRadius } from './mood.js';
+
 export const palette = {
   ink: '#241a29',
   brown: '#cc7b3c',
@@ -95,22 +97,28 @@ function bend(pose) {
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
   const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
   return ([x, y, z], ear = false) => {
-    const k = max(0, y / height),
-      phi = roll * k,
-      psi = pitch * k;
-    // The pouches sit forward of his ears. They swell out and towards
-    // the nose as he stuffs them, taking the blush and whiskers with them.
-    const puff = pose.puff + pose.cheek * Math.sign(x);
+    // A full pouch spreads back under the ear. A scratch presses one side in.
+    const puff =
+      pose.puff +
+      pose.cheek * Math.sign(x) -
+      1.25 * max(0, pose.compression * Math.sign(x));
     const face = y - pose.chin;
     const cheeks = exp(-(((face - 23.5) / 5.8) ** 2));
     if (z > 0) {
       const cheek =
         (4.8 + 2 * puff) * cheeks * exp(-(((abs(x) - 15) / 7.8) ** 2));
-      const muzzle = 3.9 * exp(-((x / 6.7) ** 2 + ((face - 27.5) / 4.3) ** 2));
+      const muzzle =
+        (3.9 + 0.35 * pose.low) *
+        exp(-((x / 6.7) ** 2 + ((face - 27.5) / 4.3) ** 2));
       z += (cheek + muzzle) * min(1, z / 12);
     }
-    x *= wide * (1 + (0.065 + 0.1 * puff) * cheeks);
+    const pouch = exp(-(((face - 21) / 8.4) ** 2 + ((z - 6) / 13) ** 2));
+    x *= wide * (1 + (0.065 + 0.085 * puff) * cheeks + 0.068 * puff * pouch);
+    y -= 1.8 * puff * pouch;
     z *= wide;
+    const k = max(0, y / height),
+      phi = roll * k,
+      psi = pitch * k;
     const up =
       squash *
         height *
@@ -128,21 +136,35 @@ function bend(pose) {
       const ahead = ear ? 1 : min(1, max(0, (z + 12) / 24));
       const head = ahead * ahead * (3 - 2 * ahead);
       const rear = 1 - head;
-      const hip = rear * exp(-(((y - 15) / 11) ** 2));
+      const hip = rear * exp(-(((y - 17) / 13) ** 2));
+      const waist = sin(PI * head);
+      // Leading shoulder and opposite hip rise just before paw recovery.
+      const weight = (x / 23) * (pose.sway * rear - 0.68 * pose.sway * head);
+      const stride = pose.flex * (head - 0.5);
+      const cheek = puff * head * cheeks * min(1, abs(x) / 14);
       const sway = pose.sway * (rear - 0.38);
       // Let the forehead rise on the far side of the shoulder blades.
-      const dome = exp(-(((z - 10) / 9) ** 2));
+      const dome = exp(-(((z - 13) / 10) ** 2));
       const chin = max(0, z - 12) / 15;
       [u, v, w] = blend(
         [u, v, w],
         [
-          across * (0.91 + 0.12 * hip - 0.09 * sin(PI * head)) + sway,
-          4 +
-            0.74 * up +
-            (4 * rear + 5.1 * dome) * k -
+          across * (0.91 + 0.19 * hip - 0.115 * waist) + sway,
+          5.5 -
+            3.6 * pose.sprawl +
+            0.64 * up +
+            weight * (0.4 + 0.25 * hip) +
+            (6.6 * rear + 8.3 * dome - 1.3 * waist - pose.flex * 0.65) * k -
+            1.25 * cheek -
             1.2 * chin -
             (3.1 + pose.dip) * head * max(0, z / 23),
-          0.82 * out + 13 * head - 9 + 2 * k + 0.6 * chin,
+          0.89 * out +
+            17.2 * head -
+            11.1 +
+            2 * k +
+            0.6 * chin +
+            stride +
+            2.3 * head * exp(-(((y - 36) / 6) ** 2)),
         ],
         pose.low,
       );
@@ -156,6 +178,17 @@ function bend(pose) {
       w * cos(recline) - tipped * sin(recline),
     ];
   };
+}
+
+// Each sole aims at its mid-stance footprint. Rotate every toe about
+// the rug centre so even a wide hind paw stays fixed as the body turns.
+function pawTrack(curve, reach) {
+  if (!curve) return (x, y, z) => [x, y, z + reach];
+  const r = (rugRadius * Math.SQRT2) / curve;
+  const a = reach / r,
+    c = cos(a),
+    s = sin(a);
+  return (x, y, z) => [r + (x - r) * c + z * s, y, z * c - (x - r) * s];
 }
 
 const minus = (a, b) => a.map((n, i) => n - b[i]);
@@ -262,9 +295,10 @@ export function hamster(pose) {
   }
   function tube(color, group, a, b, r, s = r, sides = 6, place = body) {
     const along = unit(minus(b, a));
-    const side = unit(
-      cross(along, abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
-    );
+    // Limb rings need the same seam throughout a step. Switching axes
+    // mid-stride would twist the triangles when the 3D poses interpolate.
+    const lateral = (place === world && pose.low) || abs(along[1]) > 0.9;
+    const side = unit(cross(along, lateral ? [1, 0, 0] : [0, 1, 0]));
     const up = cross(side, along);
     const length = hypot(...minus(b, a));
     part(color, group, false, () =>
@@ -442,7 +476,7 @@ export function hamster(pose) {
   for (const s of [-1, 1]) {
     // Cup the ear like a little shell. Its rim rolls over a recessed
     // pink centre, and the whole ear hinges backwards as he braces.
-    const a = pose.ears + s * 0.05;
+    const a = pose.ears + s * (0.05 + pose.flick);
     const ear = (x, y, z) => {
       const u = s * x + z * 0.2,
         v = y + 3.6;
@@ -505,7 +539,7 @@ export function hamster(pose) {
         [
           root[0] + s * length * cos(lean),
           root[1] + length * sin(lean),
-          root[2] - length * 0.2,
+          root[2] + length * (pose.whiskers - 0.2),
         ],
         0.7,
         0.36,
@@ -522,16 +556,22 @@ export function hamster(pose) {
     // Plant the forepaws independently of the rolling shoulders. The
     // same paws reach up to his face when he sits back on his haunches.
     const [reach, raise] = s > 0 ? pose.frontLeft : pose.frontRight;
-    const fore = [s * (9 + 0.27 * raise), 2.6 + raise, 16.2 + reach];
+    const fore = pawTrack(pose.curve, reach);
+    const wrist = (x, y, z) =>
+      fore(
+        s * (9 + 0.27 * raise + 5 * pose.sprawl) + x,
+        2.6 + raise + 0.88 * y + 0.12 * raise * z,
+        18.5 + z * 1.15,
+      );
     const palm = ([x, y, z]) =>
       blend(
         body([hand[0] + x, hand[1] + y, hand[2] + z]),
-        [fore[0] + x, fore[1] + 0.88 * y, fore[2] + z * 1.15],
+        wrist(x, y, z),
         pose.low,
       );
     const shoulder = blend(
       body([s * 16, 16, 10.2]),
-      [s * 11 - pose.sway * 0.4, 11, 11 + reach * 0.25],
+      [s * 11 - pose.sway * 0.4, 12 + 0.55 * raise, 12.5 + reach * 0.38],
       pose.low,
     );
     tube(
@@ -575,17 +615,18 @@ export function hamster(pose) {
     // hind legs push off behind the belly, well clear of the forepaws.
     const planted = pose.low + pose.upright;
     const [push, rise] = s > 0 ? pose.hindLeft : pose.hindRight;
+    const hind = pawTrack(pose.curve, push);
     const heel = [
-      s * (11.5 + 2.8 * pose.low + 0.3 * rise),
+      s * (11.5 + 2.8 * pose.low + 0.3 * rise + 4 * pose.sprawl),
       2.8 + rise,
-      mix(3, -13.5 + push, pose.low),
+      mix(3, -16.5, pose.low),
     ];
     if (planted)
       tube(
         milk,
         'foot' + s,
         [s * 13.8 + pose.sway * 0.6, 12, mix(0, -12 + 0.4 * push, pose.low)],
-        [heel[0], heel[1] + 1.4, heel[2]],
+        hind(heel[0], heel[1] + 1.4, heel[2]),
         7.5 * planted,
         3.5 * planted,
         8,
@@ -604,7 +645,11 @@ export function hamster(pose) {
             s * pose.stride * 6 -
             9 * pose.gait,
         ]),
-        [heel[0] + 0.85 * x, heel[1] - 0.68 * z, heel[2] + 1.35 * y],
+        hind(
+          heel[0] + 0.85 * x,
+          heel[1] - 0.68 * z - 0.045 * rise * y,
+          heel[2] + 1.35 * y,
+        ),
         planted,
       );
     ellipsoid(milk, 'foot' + s, sole, [4.6, 4, 3.5], 12, 7);
@@ -626,6 +671,23 @@ export function hamster(pose) {
         4,
       );
     face(s);
+  }
+  // Two folded paper scraps follow his paws as he pulls the nest in.
+  if (pose.bedding) {
+    for (const s of [-1, 1]) {
+      ellipsoid(
+        white,
+        'paper',
+        ([x, y, z]) => [
+          x + s * (12 - 3 * pose.bedding),
+          4 + y + 0.19 * s * x,
+          z + 32 - 4 * pose.bedding + 0.4 * s * x,
+        ],
+        [8.5 * min(1, pose.bedding), 2, 4],
+        6,
+        4,
+      );
+    }
   }
   // A hamster's tail is a small button tucked against his rump.
   ellipsoid(

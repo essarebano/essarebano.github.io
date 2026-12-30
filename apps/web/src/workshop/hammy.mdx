@@ -33,6 +33,13 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, small
 
 <Canvas of={Stories.EveryMood} sourceState="none" />
 
+- `pivot` and `pivotFull` take short steps to turn, with empty or full cheeks.
+- `recover` catches his breath after a sprint.
+- `dream` twitches an ear and a hind paw during a nap.
+- `nest` pulls paper scraps under his belly.
+- `pancake` stretches out flat on the floor.
+- `beg` reaches up to ask for a seed.
+- `preen` washes his belly and a hind foot.
 - `forage` follows a scent with his whiskers forward and nose down.
 - `carrySeeds` walks with both cheeks full.
 - `stash` presses each cheek in turn and lowers the seeds into hiding.
@@ -67,7 +74,23 @@ His cheek pouches bulge past his hips. The short cream muzzle, shiny eyes, small
 - `run`: laps around the rug.
 - `type`: both paws on the keys.
 
+## Moving around the rug
+
 <Canvas of={Stories.Running} sourceState="none" />
+<Canvas of={Stories.Turning} sourceState="none" />
+<Canvas of={Stories.Standing} sourceState="none" />
+
+## Finding and hiding food
+
+<Canvas of={Stories.AskingForSeeds} sourceState="none" />
+<Canvas of={Stories.Foraging} sourceState="none" />
+<Canvas of={Stories.CarryingSeeds} sourceState="none" />
+<Canvas of={Stories.HidingSeeds} sourceState="none" />
+
+## Settling down
+
+<Canvas of={Stories.Nesting} sourceState="none" />
+<Canvas of={Stories.Resting} sourceState="none" />
 <Canvas of={Stories.Asleep} sourceState="none" />
 
 ## One hamster, two rooms
@@ -77,7 +100,7 @@ There is only one Hammy. The 3D room draws his model directly. A script takes pi
 <Canvas of={Stories.PlainBlocks} sourceState="none" />
 <Canvas of={Stories.Sheet} sourceState="none" />
 
-The sheet holds {sheet.count} drawings, each {sheet.cell} pixels wide. He can face 24 ways when he is startled or braced and 12 ways when he walks, carries seeds, runs, sprints or stands to sniff. Other moods are drawn from one or two sides, so the 2D picture above does not always follow the 3D one when you turn it. **time** changes the light in 3D only.
+The sheet holds {sheet.count} drawings, each {sheet.cell} pixels wide. He can face 24 ways when he is startled or braced and 12 ways when he walks, turns, carries seeds, runs, sprints, leans into a scratch or stands to sniff. Other moods are drawn from one or two sides, so the 2D picture above does not always follow the 3D one when you turn it. **time** changes the light in 3D only.
 
 ## Use it
 

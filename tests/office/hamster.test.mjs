@@ -168,7 +168,10 @@ test('Hammy naps in the morning, watches TV in the afternoon and runs at night',
     'dig',
     'forage',
     'groom',
+    'pivot',
+    'pivotFull',
     'pouch',
+    'recover',
     'run',
     'scratch',
     'scrub',
@@ -512,11 +515,17 @@ test('Hammy finishes a scent trail and empties both pouches before his next shif
   }
   assert.deepEqual(sequence, [
     'walk',
+    'pivot',
     'forage',
+    'pivot',
     'walk',
+    'pivot',
     'pouch',
+    'pivotFull',
     'carrySeeds',
+    'pivotFull',
     'stash',
+    'pivot',
   ]);
   assert.ok(isFree(state, 35000));
   assert.ok(plushPose('forage', 480).sway * plushPose('forage', 1440).sway < 0);
@@ -537,5 +546,101 @@ test('Hammy finishes a scent trail and empties both pouches before his next shif
       ),
     );
     assert.ok(bottom >= 0 && bottom < 0.5);
+  }
+});
+
+test('two laps turn gradually in 3D and at most one sheet heading at a time in 2D', () => {
+  const state = room('night');
+  let last;
+  const distance = (a, b) =>
+    Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  for (let t = 0; t < 112000; t += 10) {
+    const { mood, age, spot, curve, next } = hammyAt(state, t);
+    const yaw = spot.yaw;
+    const sprite = cells[spriteCell(mood, age, yaw, curve)].yaw;
+    const reverse =
+      cells[spriteCell(mood, age, spot.farYaw ?? yaw + Math.PI, curve)].yaw;
+    assert.ok(next > 0 && age >= 0, 'invalid time at ' + t);
+    if (last) {
+      assert.ok(distance(yaw, last.yaw) < 0.11, '3D snap at ' + t);
+      assert.ok(
+        distance(sprite, last.sprite) <= Math.PI / 6 + 1e-6,
+        '2D snap at ' + t,
+      );
+    }
+    if (last)
+      assert.ok(
+        distance(reverse, last.reverse) <= Math.PI / 6 + 1e-6,
+        'reverse snap at ' + t,
+      );
+    last = { yaw, sprite, reverse };
+  }
+});
+
+test('a planted toe holds its world position on both bends of the rug', () => {
+  const state = room('night');
+  for (const t of [9213, 20180, 30180]) {
+    const { age, curve, mood } = hammyAt(state, t);
+    assert.ok(mood === 'walk' || mood === 'carrySeeds');
+    assert.equal(curve, t === 20180 ? -1 : 1);
+    const start = t - (age % amble);
+    let origin;
+    for (const offset of [1, 120, 240, 361]) {
+      const moment = hammyAt(state, start + offset);
+      const pose = plushPose(mood, moment.age, moment.from, moment.curve);
+      assert.equal(pose.frontLeft[1], 0);
+      const { position, parts } = hamster(pose);
+      const toe = parts.findLast(
+        (p) => p.group === 'arm1' && p.color === palette.pink,
+      );
+      const x = position[toe.first * 3],
+        z = position[toe.first * 3 + 2];
+      const { spot } = moment;
+      const a = spot.yaw + Math.PI / 4;
+      const u = spot.x * Math.SQRT2 + x * Math.cos(a) + z * Math.sin(a);
+      const v = spot.z * Math.SQRT2 - x * Math.sin(a) + z * Math.cos(a);
+      origin ??= [u, v];
+      assert.ok(
+        Math.hypot(u - origin[0], v - origin[1]) < 0.001,
+        'slip at ' + (start + offset),
+      );
+    }
+  }
+});
+
+test('petting or nudging a running hamster eases him back to his old heading', () => {
+  for (const kind of ['pet', 'poke', 'spin']) {
+    const state = room('night');
+    let last = hammyAt(state, 2099).spot.yaw;
+    state.push = pushed(state, kind, 2100);
+    for (let t = 2100; t < 6000; t += 10) {
+      const yaw = hammyAt(state, t).spot.yaw;
+      assert.ok(
+        Math.abs(Math.atan2(Math.sin(yaw - last), Math.cos(yaw - last))) < 0.2,
+        kind + ' at ' + t,
+      );
+      last = yaw;
+    }
+  }
+});
+
+test('the hind leg keeps its width between cached walking poses', () => {
+  // Opposite vertices on the hip ring should remain opposite when blended.
+  const diameter = (step) => {
+    const { position, parts } = hamster(
+      plushPose('walk', (step * amble) / 16, undefined, 1),
+    );
+    const hip = parts.find((p) => p.group === 'foot-1');
+    return [0, 1, 2].map(
+      (i) =>
+        position[3 * (hip.first + 1) + i] - position[3 * (hip.first + 13) + i],
+    );
+  };
+  let previous = diameter(0);
+  for (let i = 1; i <= 16; i++) {
+    const next = diameter(i);
+    const mid = next.map((v, axis) => (v + previous[axis]) / 2);
+    assert.ok(Math.hypot(...mid) > 12, 'twisted hip at step ' + i);
+    previous = next;
   }
 });

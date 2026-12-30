@@ -14,6 +14,7 @@ import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
 import { touchdown, travelling } from './hamster/mood';
 import {
+  disposition,
   habitAt,
   hammyAt,
   isFree,
@@ -643,6 +644,7 @@ function followMood() {
 /** Drop whatever he was doing and go back to his habit for this time of day. */
 function newHabit() {
   const away = state.work || state.lounge || state.visit;
+  if (state.work) state.workedAt = performance.now();
   state.push = state.work = state.lounge = state.visit = undefined;
   state.since = performance.now();
   if (!away) return;
@@ -659,7 +661,9 @@ function planWork(soonest, spread, chance) {
       const roll = Math.random();
       if (!idle || roll >= chance || !isFree(state, performance.now()))
         return planWork(60, 60, 0.7);
-      if (roll >= chance * 0.24 && roll < chance * 0.64) {
+      const feeling = disposition(state, performance.now());
+      if (feeling.irritated) return planWork(20, 15, chance);
+      if (feeling.curious && roll >= chance * 0.24 && roll < chance * 0.64) {
         const stops = availableStops().filter((key) => key !== previousStop);
         if (stops.length) {
           previousStop =
@@ -673,7 +677,11 @@ function planWork(soonest, spread, chance) {
           return;
         }
       }
-      if (habitAt(state.time) === 'run' || roll < chance / 2) goToWork();
+      if (
+        habitAt(state.time) === 'run' ||
+        roll < chance * (feeling.tired ? 0.12 : 0.5)
+      )
+        goToWork();
       else {
         startLounging(state, performance.now());
         followMood();
@@ -694,7 +702,10 @@ function goToWork(atKeys = false) {
 }
 /** Record how he takes a push of the chair or a poke. */
 function disturb(kind) {
-  state.push = pushed(state, kind, performance.now());
+  const now = performance.now();
+  state.push = pushed(state, kind, now);
+  if (kind === 'pet' || kind === 'thanks') state.pettedAt = now;
+  else state.botheredAt = now;
 }
 let previousStop;
 function availableStops() {

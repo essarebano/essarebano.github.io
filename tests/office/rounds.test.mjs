@@ -173,3 +173,32 @@ test('calling Hammy from behind starts facing the visitor without a phantom hop'
     }
   }
 });
+
+test('recent care shapes the next break, and the effects wear off', () => {
+  const state = { ...room(), time: 'day', since: 10000, pettedAt: 9000 };
+  assert.equal(hammyAt(state, 11000).mood, 'pancake');
+  state.botheredAt = 9500;
+  assert.equal(hammyAt(state, 11000).mood, 'stare');
+  startVisit(
+    state,
+    { mood: 'pouch', spot: { x: 188, y: 0, z: 206 } },
+    12000,
+    0,
+    true,
+  );
+  assert.equal(hammyAt(state, 46000).mood, 'preen');
+  assert.equal(hammyAt(state, 151500).mood, 'pouch');
+});
+
+test('he builds a nest, twitches in his sleep and returns to the seed cache', () => {
+  const state = room();
+  assert.equal(hammyAt(state, 15400).mood, 'dream');
+  assert.equal(hammyAt(state, 33700).mood, 'nest');
+  state.time = 'night';
+  const drop = hammyAt(state, 33500);
+  const revisit = hammyAt(state, 89200);
+  assert.equal(drop.mood, 'stash');
+  assert.equal(revisit.mood, 'dig');
+  assert.equal(drop.spot.x, revisit.spot.x);
+  assert.equal(drop.spot.z, revisit.spot.z);
+});

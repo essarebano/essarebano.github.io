@@ -19,6 +19,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InBothRooms: Story = { name: 'In both rooms' };
+export const Turning: Story = { args: { mood: 'pivot' } };
+export const Nesting: Story = { args: { mood: 'nest' } };
+export const Resting: Story = { args: { mood: 'pancake' } };
+export const AskingForSeeds: Story = { args: { mood: 'beg' } };
 export const Foraging: Story = { args: { mood: 'forage' } };
 export const CarryingSeeds: Story = { args: { mood: 'carrySeeds' } };
 export const HidingSeeds: Story = { args: { mood: 'stash' } };

@@ -71,17 +71,44 @@ export function plush() {
   }
   let asleep, still, shown, last;
   const kept = new Map();
-  function looped(mood, age) {
+  function sample(mood, step, curve) {
     const [period, count] = loops[mood];
-    const step = Math.floor(((age % period) / period) * count);
-    const key = mood + step;
+    const key = mood + step + '/' + curve;
     if (!kept.has(key))
-      kept.set(key, shape(plushPose(mood, (step * period) / count)));
+      kept.set(
+        key,
+        shape(plushPose(mood, (step * period) / count, undefined, curve)),
+      );
     return kept.get(key);
   }
-  function pose({ mood, age, from }, y) {
-    const pose = plushPose(mood, age, from);
+  function pose({ mood, age, from, curve = 0 }, y) {
+    const pose = plushPose(mood, age, from, curve);
     mesh.position.y = y + pose.hop;
+    // On a curve the root moves every frame. Interpolate between neighbouring
+    // poses of the same gait so his feet don't wait for the next cached mesh.
+    if (curve && age > settle) {
+      const [period, count] = loops[mood];
+      const phase = ((age % period) / period) * count;
+      const step = Math.floor(phase);
+      const a = sample(mood, step, curve);
+      const b = sample(mood, (step + 1) % count, curve);
+      const f = phase - step;
+      mesh.scale.set(pixel, pixel / heightScale, pixel);
+      const { position, normal, color } = geometry.attributes;
+      for (let i = 0; i < a.position.length; i++) {
+        position.array[i] = a.position[i] + (b.position[i] - a.position[i]) * f;
+        normal.array[i] = a.normal[i] + (b.normal[i] - a.normal[i]) * f;
+      }
+      position.needsUpdate = normal.needsUpdate = true;
+      if (shown !== a) {
+        color.array.set(a.color);
+        color.needsUpdate = true;
+        geometry.setDrawRange(0, a.position.length / 3);
+      }
+      shown = a;
+      last = undefined;
+      return;
+    }
     // The chair turns at full speed, but limbs need only 30 shapes a second.
     if (last?.mood === mood && age >= last.age && age < last.age + 30) return;
     last = { mood, age };
@@ -93,7 +120,13 @@ export function plush() {
       : mood === 'stare' && !pose.twitch && age > settle
         ? (still ??= shape(pose))
         : loops[mood] && age > settle
-          ? looped(mood, age)
+          ? sample(
+              mood,
+              Math.floor(
+                ((age % loops[mood][0]) / loops[mood][0]) * loops[mood][1],
+              ),
+              curve,
+            )
           : shape(pose);
     const swell = dozing ? pose.squash / asleep.squash : 1;
     // Undo the room's flattened height, or a turning plush looks squashed.

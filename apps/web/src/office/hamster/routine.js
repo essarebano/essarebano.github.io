@@ -7,6 +7,7 @@ import {
   forage,
   plushPose,
   restYaw,
+  rugRadius,
   snack,
   speeds,
   stash,
@@ -25,7 +26,7 @@ export function habitAt(time) {
 
 // Places are in room units: x and z run along the two walls and y points up.
 export const seatAt = { x: 145, y: 45, z: 118 };
-const rug = { x: 142, z: 125, r: 51 };
+const rug = { x: 142, z: 125, r: rugRadius };
 // Under the desk beside its drawers, and behind the main monitor
 const hideouts = {
   run: { cover: { x: 44, y: 0, z: 138 }, peek: { x: 62, y: 0, z: 108 } },
@@ -84,35 +85,125 @@ const route = [
   pause,
   rest,
   gathering: ['forage', 'pouch', 'stash'].includes(pause),
+  speed: speeds[mood],
   ms: ramp + (abs(to - from) * rug.r) / speeds[mood],
 }));
 const circuit = route.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
 
+// A tangent is exact even while braking. The signed radius also tells the
+// paws how far the inside and outside tracks travel during each stance.
+const heading = (angle, direction) =>
+  -angle - PI / 4 + (direction < 0 ? PI : 0);
+
+const delta = (a, b) => atan2(sin(b - a), cos(b - a));
+function pivot(a, b) {
+  const angle = delta(a, b);
+  return { angle, ms: max(220, 130 + abs(angle) * 125) };
+}
+
+// Turn on all fours at each end of the pause. Reserve the middle for the
+// complete action (especially the last seed) without lengthening the lap.
+function stopped(leg, following, t) {
+  const { from, to, pause, rest, gathering } = leg;
+  const yaw = facing[pause] ?? restYaw;
+  const arrive = heading(to, to - from);
+  const enter = pivot(arrive, yaw);
+  const exit = pivot(yaw, heading(to, following.to - following.from));
+  const spot = onRug(to);
+  const leaving = t >= rest - exit.ms;
+  if (t < enter.ms || leaving) {
+    const { angle, ms } = leaving ? exit : enter;
+    const age = leaving ? t - (rest - ms) : t;
+    const full = (leaving ? following : leg).mood === 'carrySeeds';
+    // The opposite 2D view still shows the front of fixed-pose sprites.
+    // Turn towards that view as well. Sniff has its own directional frames.
+    const far = pause === 'sniff' ? yaw + PI : yaw;
+    const start = leaving ? far : arrive + PI;
+    const end = leaving ? heading(to, following.to - following.from) + PI : far;
+    const progress = smooth(age / ms);
+    return {
+      mood: full ? 'pivotFull' : 'pivot',
+      age,
+      gathering,
+      next: ms - age,
+      spot: {
+        ...spot,
+        yaw: (leaving ? yaw : arrive) + angle * progress,
+        farYaw: start + delta(start, end) * progress,
+      },
+    };
+  }
+  const elapsed = t - enter.ms;
+  const span = rest - enter.ms - exit.ms;
+  const catchBreath = leg.mood === 'sprint' ? 540 : 0;
+  if (elapsed < catchBreath)
+    return {
+      mood: 'recover',
+      gathering,
+      elapsed,
+      age: (elapsed * 2400) / catchBreath,
+      next: catchBreath - elapsed,
+      spot: { ...spot, yaw },
+    };
+  return {
+    mood: pause,
+    gathering,
+    elapsed: elapsed - catchBreath,
+    age: ((elapsed - catchBreath) * rest) / (span - catchBreath),
+    next: span - elapsed,
+    spot: { ...spot, yaw },
+  };
+}
+
+// The next lap brings him back to the same cache to dig it up. Swap
+// actions at existing stops so neither the path nor its clock jumps.
+const revisit = route.map((leg) => {
+  switch (leg.pause) {
+    case 'pouch':
+      return { ...leg, pause: 'forage' };
+    case 'stash':
+      return { ...leg, mood: 'walk', pause: 'dig' };
+    case 'scrub':
+      return { ...leg, pause: 'preen' };
+    case 'groom':
+      return { ...leg, pause: 'beg' };
+    case 'stare':
+      return { ...leg, pause: 'pancake' };
+    default:
+      return leg;
+  }
+});
+
 function running(clock) {
-  let t = clock % circuit;
-  for (const { from, to, mood, pause, rest, ms, gathering } of route) {
+  let t = ((clock % circuit) + circuit) % circuit;
+  const lap = Math.floor(clock / circuit);
+  const legs = lap % 2 ? revisit : route;
+  for (const [i, leg] of legs.entries()) {
+    const { from, to, mood, rest, ms, gathering } = leg;
     if (t < ms) {
-      const at = (p) => onRug(mix(from, to, p));
-      const age = travelTime(t, ms);
-      const p = age / (ms - ramp);
+      // One long dash on the first lap, two short bursts on the next.
+      const split = lap % 2 && mood === 'sprint' && ms > 2000;
+      const distanceTime = split
+        ? ((t < ms / 2
+            ? travelTime(t, ms / 2)
+            : ms / 2 - ramp + travelTime(t - ms / 2, ms / 2)) *
+            (ms - ramp)) /
+          (ms - 2 * ramp)
+        : travelTime(t, ms);
+      const age = distanceTime * (leg.speed / speeds[mood]);
+      const angle = mix(from, to, distanceTime / (ms - ramp));
       return {
         mood,
         age,
         elapsed: t,
         gathering,
         next: ms - t,
-        spot: { ...at(p), yaw: towards(at(p), at(p + 0.002)) },
+        curve: Math.sign(from - to),
+        spot: { ...onRug(angle), yaw: heading(angle, to - from) },
       };
     }
     t -= ms;
-    if (t < rest)
-      return {
-        mood: pause,
-        gathering,
-        age: t,
-        next: rest - t,
-        spot: { ...onRug(to), yaw: facing[pause] ?? restYaw },
-      };
+    if (t < rest) return stopped(leg, legs[(i + 1) % legs.length], t);
     t -= rest;
   }
   return running(0);
@@ -201,6 +292,8 @@ export function startVisit(state, target, now, yaw = restYaw, dropped = false) {
         ? target
         : { spot: target, mood: 'groom' };
   const stay = bask ? 24000 : 10800;
+  if (mood === 'pouch') state.fedAt = now;
+  if (key) state.exploredAt = now;
   const from = dropped ? spot : (hammyAt(state, now).spot ?? seatAt);
   const arrive = dropped || state.reduceMotion ? 0 : hopOver;
   state.push = state.work = state.lounge = undefined;
@@ -259,13 +352,21 @@ function visiting(state, clock) {
   if (key === 'tv' && state.channel === 'off') action = 'glare';
   if (key === 'music' && !state.playing) action = 'glare';
   if (key === 'fan' && state.cooling.running === 'fan') action = 'dance';
+  if (action === 'sniff' && t >= 5500 && t < 7400)
+    return inspect('forage', 5500, 7400, facing.forage);
   const direction =
     action === 'type'
       ? typing[0]
       : action === 'watch'
         ? towards(spot, { x: 193, z: 18 })
         : yaw;
-  return inspect(action, waiting ? 3600 : 0, 8400, direction);
+  const searching = action === 'sniff';
+  return inspect(
+    action,
+    searching && t >= 7400 ? 7400 : waiting ? 3600 : 0,
+    searching && t < 5500 ? 5500 : 8400,
+    direction,
+  );
 }
 
 /** Where the pushed mouse is and how much he has typed, for the desk. */
@@ -397,7 +498,7 @@ export function pushed(state, kind, now) {
     base,
     clock: doing.clock,
     spot,
-    from: plushPose(mood, age, from),
+    from: plushPose(mood, age, from, doing.curve),
   };
   const steps = [];
   let place = spot;
@@ -445,7 +546,7 @@ export function pushed(state, kind, now) {
   return { ...push, steps };
 }
 
-function reacting({ push }, now) {
+function reacting({ push, reduceMotion }, now) {
   let t = now - push.start;
   if (t < 0)
     return { mood: 'startled', age: 0, spot: push.spot, base: push.base };
@@ -460,6 +561,16 @@ function reacting({ push }, now) {
       const at = (p) => path(from, to, p);
       const p = t / ms;
       spot = { ...at(p), yaw: yaw ?? towards(at(p), at(p + 0.01)) };
+    } else if (
+      spot &&
+      !reduceMotion &&
+      push.base === 'run' &&
+      push.kind !== 'flight'
+    ) {
+      // A pet or nudge pauses the lap. Face the visitor, then turn back
+      // before the clock resumes, even when facing nearly away from them.
+      const progress = smooth(min(1, t / 260, (ms - t) / 260));
+      spot = { ...spot, yaw: spot.yaw + delta(spot.yaw, restYaw) * progress };
     } else if (spot)
       spot = {
         ...spot,
@@ -518,14 +629,32 @@ function idle(state, now) {
   }
   return { ...resting(state, rested, now), base, clock };
 }
+// Short memories belong to this room session. Sample them at the start
+// of a break so a timeout never cuts a gesture in half.
+export function disposition(state, now) {
+  const kindness = state.pettedAt ?? -Infinity;
+  const upset = state.botheredAt ?? -Infinity;
+  const work = state.workedAt ?? -Infinity;
+  return {
+    hungry: now - (state.fedAt ?? -Infinity) > 90000,
+    relaxed: kindness > max(upset, work) && now - kindness < 60000,
+    irritated: upset > kindness && now - upset < 30000,
+    curious: now - (state.exploredAt ?? -Infinity) > 75000,
+    tired: habitAt(state.time) === 'nap' || now - work < 85000,
+  };
+}
+
 /** Asleep or watching TV, on the chair or the couch */
 function resting(state, rested, now) {
   const nap = habitAt(state.time) === 'nap';
   const period = nap ? 40800 : 35200;
   const t = state.reduceMotion ? 0 : rested % period;
   if (state.reduceMotion && nap) return { mood: 'asleep', age: 0 };
+  const feeling = disposition(state, now - t);
   if (nap) {
-    if (t < 17800) return { mood: 'asleep', age: t, next: 17800 - t };
+    if (t < 14800) return { mood: 'asleep', age: t, next: 14800 - t };
+    if (t < 16000) return { mood: 'dream', age: t - 14800, next: 16000 - t };
+    if (t < 17800) return { mood: 'asleep', age: t - 16000, next: 17800 - t };
     if (t < 19000) return { mood: 'stir', age: t - 17800, next: 19000 - t };
     if (t < 28000) {
       const alternate =
@@ -538,8 +667,12 @@ function resting(state, rested, now) {
     }
     if (t < 30400) return { mood: 'stretch', age: t - 28000, next: 30400 - t };
     if (t < 32800) return { mood: 'groom', age: t - 30400, next: 32800 - t };
-    if (t < 36000) return { mood: 'stare', age: t - 32800, next: 36000 - t };
-    return { mood: 'pouch', age: t - 36000, next: period - t };
+    if (t < 36000) return { mood: 'nest', age: t - 32800, next: 36000 - t };
+    return {
+      mood: feeling.hungry ? 'pouch' : 'pancake',
+      age: t - 36000,
+      next: period - t,
+    };
   }
   // He notices every change of channel, and minds when the TV goes off.
   const changed = now - (state.channelSince ?? -Infinity);
@@ -548,6 +681,10 @@ function resting(state, rested, now) {
   if (changed < 1300 && changed < rested)
     return { mood: 'wow', age: changed, next: 1300 - changed };
   if (state.reduceMotion) return { mood: 'watch', age: 0 };
+  if (feeling.relaxed && t < 7200)
+    return { mood: 'pancake', age: t, next: 7200 - t };
+  if (feeling.irritated && t < 3200)
+    return { mood: 'stare', age: t, next: 3200 - t };
   if (t < 15200)
     return { mood: 'watch', age: min(t, changed - 1300), next: 15200 - t };
   if (t < 17600)
@@ -556,11 +693,21 @@ function resting(state, rested, now) {
       age: t - 15200,
       next: 17600 - t,
     };
-  if (t < 20800) return { mood: 'stare', age: t - 17600, next: 20800 - t };
-  if (t < 25600) return { mood: 'pouch', age: t - 20800, next: 25600 - t };
+  if (t < 20800)
+    return {
+      mood: feeling.hungry ? 'beg' : 'stare',
+      age: t - 17600,
+      next: 20800 - t,
+    };
+  if (t < 25600)
+    return {
+      mood: feeling.hungry ? 'pouch' : 'preen',
+      age: t - 20800,
+      next: 25600 - t,
+    };
   if (t < 28000) return { mood: 'scrub', age: t - 25600, next: 28000 - t };
   if (t < 30400) return { mood: 'scratch', age: t - 28000, next: 30400 - t };
-  if (t < 32800) return { mood: 'watch', age: t - 30400, next: 32800 - t };
+  if (t < 32800) return { mood: 'preen', age: t - 30400, next: 32800 - t };
   return { mood: 'stretch', age: t - 32800, next: period - t };
 }
 const current = (state, now) =>
@@ -568,6 +715,14 @@ const current = (state, now) =>
 
 // One telling moment of each mood for a room without animation.
 export const portrait = {
+  dream: 510,
+  nest: 1200,
+  preen: 1800,
+  recover: 360,
+  beg: 600,
+  pancake: 920,
+  pivot: 70,
+  pivotFull: 70,
   pouch: 2350,
   carrySeeds: 140,
   stash: 740,
@@ -616,10 +771,19 @@ export function hammyAt(state, now) {
       doing.from = state.push.from;
     else if (then > 0) {
       const before = current(state, then);
-      if (before.mood !== mood) doing.from = plushPose(before.mood, before.age);
+      if (before.mood !== mood)
+        doing.from = plushPose(
+          before.mood,
+          before.age,
+          undefined,
+          before.curve,
+        );
     }
   }
-  if (spot) {
+  const flight =
+    state.push?.kind === 'flight' &&
+    now < state.push.start + lasts(state.push.steps) + 180;
+  if (spot && (doing.base !== 'run' || flight)) {
     // Average the last moments, so he turns around instead of snapping.
     let u = 0,
       d = 0;

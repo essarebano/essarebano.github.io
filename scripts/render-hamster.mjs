@@ -77,12 +77,16 @@ const outline = colors.length - 2,
   crease = colors.length - 1;
 
 /** Rasterise one pose to palette indices. */
-export function renderCell({ mood, age, yaw }) {
+export function renderCell({ mood, age, yaw, curve }) {
   const size = cell * samples;
   const depth = new Float32Array(size * size).fill(-Infinity);
   const owner = new Int16Array(size * size).fill(-1);
   const lit = new Float32Array(size * size);
-  const pose = { ...plushPose(mood, age), hop: 0, tremble: 0 };
+  const pose = {
+    ...plushPose(mood, age, undefined, curve),
+    hop: 0,
+    tremble: 0,
+  };
   const { position, normal, parts, features } = hamster(pose);
   const c = Math.cos(yaw),
     s = Math.sin(yaw);

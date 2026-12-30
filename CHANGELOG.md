@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hammy turns in short steps, follows the bend of the rug and catches his breath after a sprint. He makes a paper nest, returns to his seed stash and remembers recent pets, treats and interruptions during a visit.
+
 - Hammy pads closer to the ground with short steps, a rounded back and tufts of fur on his cheeks. In the evening he follows a scent, fills both cheek pouches and hides the seeds across the rug.
 
 - Hammy has a rounder belly and smaller cupped ears. He walks on four paws, trots in diagonal pairs, bounds at a sprint and stands on his hind feet to sniff the air. Turn him around in Storybook to see his footwork from either side.
