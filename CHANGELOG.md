@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.
+
 - Hammy turns in short steps, follows the bend of the rug and catches his breath after a sprint. He makes a paper nest, returns to his seed stash and remembers recent pets, treats and interruptions during a visit.
 
 - Hammy pads closer to the ground with short steps, a rounded back and tufts of fur on his cheeks. In the evening he follows a scent, fills both cheek pouches and hides the seeds across the rug.

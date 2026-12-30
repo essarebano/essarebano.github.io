@@ -16,6 +16,8 @@ import { hamster, palette } from '../../apps/web/src/office/hamster/model.js';
 import {
   amble,
   gallop,
+  gaitPhases,
+  travel,
   dash,
   cell,
   cells,
@@ -439,11 +441,9 @@ test('four paws alternate on the rug and the forepaws lift clear when he stands'
       return { floor, near, far };
     });
   }
-  const frames = new Set();
   const lifted = [];
   for (let i = 0; i < 8; i++) {
     const age = (i * amble) / 8;
-    frames.add(spriteCell('walk', age));
     const feet = paws('walk', age);
     assert.ok(feet.every((paw) => paw.floor >= -0.1));
     assert.ok(feet.filter((paw) => paw.floor < 0.2).length >= 2);
@@ -451,7 +451,6 @@ test('four paws alternate on the rug and the forepaws lift clear when he stands'
     assert.ok(feet.slice(2).every((paw) => paw.near < 0));
     if (i % 2 === 1) lifted.push(feet.findIndex((paw) => paw.floor > 3));
   }
-  assert.equal(frames.size, 8);
   assert.deepEqual(lifted, [3, 1, 2, 0]);
   const standing = paws('sniff', 0);
   assert.ok(standing.slice(0, 2).every((paw) => paw.floor > 12));
@@ -626,9 +625,9 @@ test('petting or nudging a running hamster eases him back to his old heading', (
 
 test('the hind leg keeps its width between cached walking poses', () => {
   // Opposite vertices on the hip ring should remain opposite when blended.
-  const diameter = (step) => {
+  const diameter = (phase) => {
     const { position, parts } = hamster(
-      plushPose('walk', (step * amble) / 16, undefined, 1),
+      plushPose('walk', phase * amble, undefined, 1),
     );
     const hip = parts.find((p) => p.group === 'foot-1');
     return [0, 1, 2].map(
@@ -637,10 +636,87 @@ test('the hind leg keeps its width between cached walking poses', () => {
     );
   };
   let previous = diameter(0);
-  for (let i = 1; i <= 16; i++) {
-    const next = diameter(i);
+  for (const phase of [...gaitPhases.walk.slice(1), 1]) {
+    const next = diameter(phase);
     const mid = next.map((v, axis) => (v + previous[axis]) / 2);
-    assert.ok(Math.hypot(...mid) > 12, 'twisted hip at step ' + i);
+    assert.ok(Math.hypot(...mid) > 12, 'twisted hip at phase ' + phase);
     previous = next;
+  }
+});
+
+test('each paw pulls its own shoulder or haunch through the coat', () => {
+  for (const mood of ['walk', 'run', 'carrySeeds', 'sprint']) {
+    const pose = plushPose(mood, 0);
+    const { position, parts } = hamster(pose);
+    const coat = parts.filter((p) => p.group === 'body');
+    for (const [key, side, end] of [
+      ['frontLeft', 1, 1],
+      ['frontRight', -1, 1],
+      ['hindLeft', 1, -1],
+      ['hindRight', -1, -1],
+    ]) {
+      // Isolate a single recovering leg. Its movement must reach the actual
+      // fur above the joint, without dragging the opposite side along.
+      const moved = hamster({ ...pose, [key]: [pose[key][0] + 5, 3] });
+      let advance = 0,
+        lift = 0,
+        opposite = 0;
+      for (const part of coat) {
+        for (let i = part.first; i < part.first + part.count; i++) {
+          const [x, y, z] = position.slice(3 * i, 3 * i + 3);
+          if (y < 9 || y > 19 || end * z < 7 || end * z > 21) continue;
+          const dz = moved.position[3 * i + 2] - z;
+          if (x * side < -8) opposite = Math.max(opposite, Math.abs(dz));
+          if (x * side < 8) continue;
+          advance = Math.max(advance, dz);
+          lift = Math.max(lift, moved.position[3 * i + 1] - y);
+        }
+      }
+      assert.ok(advance > 1 && lift > 0.5 && opposite < 0.1, mood + ' ' + key);
+    }
+  }
+});
+
+test('the walk keeps a steady midline through the recovery steps', () => {
+  for (let i = 0; i < 12; i++) {
+    const pose = plushPose('walk', (i * amble) / 12);
+    const { features } = hamster(pose);
+    assert.ok(Math.abs(features.nose[0]) < 0.5);
+  }
+});
+
+test('the walk and loaded walk have twelve steps per direction on the sheet', () => {
+  for (const mood of ['walk', 'carrySeeds']) {
+    for (const curve of mood === 'walk' ? [-1, 0, 1] : [0, 1]) {
+      const frames = new Set();
+      for (let i = 0; i < 12; i++) {
+        const index = spriteCell(mood, (i * amble) / 12, restYaw, curve);
+        assert.equal(cells[index].curve ?? 0, curve);
+        frames.add(index);
+      }
+      assert.equal(frames.size, 12);
+    }
+  }
+});
+
+test('3D interpolation keeps a planted paw on the floor right up to toe-off', () => {
+  for (const [mood, phases] of Object.entries(gaitPhases)) {
+    const at = (phase) => plushPose(mood, phase * travel[mood]);
+    for (const [i, start] of phases.entries()) {
+      const end = phases[i + 1] ?? 1;
+      const a = at(start),
+        b = at(end);
+      for (const key of ['frontLeft', 'frontRight', 'hindLeft', 'hindRight']) {
+        for (const f of [0.1, 0.5, 0.9]) {
+          const exact = at(start + (end - start) * f)[key][1];
+          const blended = a[key][1] * (1 - f) + b[key][1] * f;
+          assert.equal(
+            blended < 1e-6,
+            exact < 1e-6,
+            mood + ' ' + key + ' at ' + start,
+          );
+        }
+      }
+    }
   }
 });

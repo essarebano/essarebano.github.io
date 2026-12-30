@@ -29,6 +29,7 @@ const rest = {
   scratch: 0,
   // How far he has lowered onto all fours or risen onto his hind feet.
   low: 0,
+  striding: 0,
   dip: 0,
   curve: 0,
   flex: 0,
@@ -154,8 +155,39 @@ export const speeds = {
   sprint: 0.11,
   carrySeeds: 0.019,
 };
-const travel = { walk: amble, run: gallop, sprint: dash, carrySeeds: amble };
+export const travel = {
+  walk: amble,
+  run: gallop,
+  sprint: dash,
+  carrySeeds: amble,
+};
 export const travelling = (mood) => Object.hasOwn(travel, mood);
+
+const foreStance = 0.73,
+  hindStance = 0.72,
+  hindLead = 0.25;
+const boundLead = 0.21,
+  boundFore = 0.34,
+  boundHind = 0.31;
+// A cached pose on either side of toe-off would start lifting a planted
+// paw early. Include every change of contact in the interpolation grid.
+function samples(count, extra = []) {
+  return [...Array.from({ length: count }, (_, i) => i / count), ...extra].sort(
+    (a, b) => a - b,
+  );
+}
+const walking = samples(16, [
+  foreStance - 0.5,
+  foreStance,
+  hindStance - hindLead,
+  hindStance - hindLead + 0.5,
+]);
+export const gaitPhases = {
+  walk: walking,
+  carrySeeds: walking,
+  run: samples(8),
+  sprint: samples(8, [1 - boundLead, boundFore - boundLead, boundHind]),
+};
 
 function step(phase, stride, lift, stance) {
   const t = phase % 1;
@@ -175,10 +207,11 @@ function moving(mood, t) {
     // Hind feet leave together. The forepaws land first, then the
     // belly gathers over the hind feet for the next push.
     const flight = max(0, -cos(a));
-    const fore = step(phase + 0.21, stride, 5, 0.34);
-    const hind = step(phase, stride, 4, 0.31);
+    const fore = step(phase + boundLead, stride, 5, boundFore);
+    const hind = step(phase, stride, 4, boundHind);
     return {
       ...low,
+      striding: 1,
       frontLeft: fore,
       frontRight: fore,
       hindLeft: hind,
@@ -197,23 +230,33 @@ function moving(mood, t) {
   // A slow hamster keeps each paw down for about three quarters of
   // a cycle. Its hind paw touches down before the forepaw on that side.
   const front = (offset) =>
-    step(phase + offset, stride, 3.4, trot ? 0.5 : 0.73);
+    step(phase + offset, stride, 3.4, trot ? 0.5 : foreStance);
   const hind = (offset) =>
-    step(phase + offset + (trot ? 0.5 : 0.25), stride, 3.8, trot ? 0.5 : 0.72);
+    step(
+      phase + offset + (trot ? 0.5 : hindLead),
+      stride,
+      3.8,
+      trot ? 0.5 : hindStance,
+    );
+  const frontLeft = front(0),
+    frontRight = front(0.5);
+  const hindLeft = hind(0),
+    hindRight = hind(0.5);
+  // The chest sinks as the forepaws take weight. The spine lengthens
+  // with the reach between front and back, keeping the nose on track.
+  const chest = frontLeft[1] + frontRight[1];
+  const rump = hindLeft[1] + hindRight[1];
   return {
     ...low,
-    frontLeft: front(0),
-    frontRight: front(0.5),
-    hindLeft: hind(0),
-    hindRight: hind(0.5),
-    // The hips follow the pushing foot. The nose leads the shoulders.
-    sway: (trot ? 1.9 : 3) * sin(a + 0.5),
-    flex: (trot ? 1.35 : 0.8) * sin(2 * a - 0.6),
+    striding: 1,
+    frontLeft,
+    frontRight,
+    hindLeft,
+    hindRight,
+    flex: 0.12 * (frontLeft[0] + frontRight[0] - hindLeft[0] - hindRight[0]),
     flick: 0.14 * max(0, sin(a - 1)) ** 8,
-    pitch: 0.027 * sin(2 * a),
-    roll: -0.032 * sin(a),
-    squash: 1 - (trot ? 0.035 : 0.018) * cos(2 * a),
-    dip: trot ? 0 : 0.85 * cos(2 * a - 0.7),
+    squash: 0.985 + 0.005 * (chest + rump),
+    dip: 0.52 - 0.19 * chest,
     puff: carrying ? 1.55 + 0.06 * sin(2 * a) : 0,
     twitch: max(0, sin(3 * a)) * 0.5,
     ears: (trot ? 0.65 : 0.4) + 0.095 * sin(2 * a - 0.8),
@@ -868,7 +911,11 @@ export const cell = 80,
 const paces = 12,
   strides = 4;
 const strideFrames = (mood) =>
-  mood === 'pivot' || mood === 'pivotFull' ? strides : 8;
+  mood === 'pivot' || mood === 'pivotFull'
+    ? strides
+    : travel[mood] === amble
+      ? 12
+      : 8;
 /** The way he faces at each end of the keyboard, and behind the mouse. */
 export const typing = [-PI / 4, (3 * PI) / 4],
   shoving = PI / 4;

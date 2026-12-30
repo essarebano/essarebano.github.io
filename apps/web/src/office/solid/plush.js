@@ -2,9 +2,8 @@ import * as T from 'three';
 import { hamster, palette } from '../hamster/model';
 import {
   breath,
-  gallop,
-  amble,
-  dash,
+  gaitPhases,
+  travel,
   nibble,
   settle,
   plushPose,
@@ -20,10 +19,6 @@ export const capacity = 14000;
 // He repeats these moods for minutes on end, so keep a few shapes of each.
 const loops = {
   sunbathe: [2 * breath, 24],
-  run: [gallop, 8],
-  walk: [amble, 16],
-  carrySeeds: [amble, 16],
-  sprint: [dash, 8],
   type: [tap, 8],
   watch: [nibble, 14],
   sniff: [whiff, 12],
@@ -72,27 +67,28 @@ export function plush() {
   let asleep, still, shown, last;
   const kept = new Map();
   function sample(mood, step, curve) {
-    const [period, count] = loops[mood];
     const key = mood + step + '/' + curve;
-    if (!kept.has(key))
-      kept.set(
-        key,
-        shape(plushPose(mood, (step * period) / count, undefined, curve)),
-      );
+    if (!kept.has(key)) {
+      const age = gaitPhases[mood]
+        ? gaitPhases[mood][step] * travel[mood]
+        : (step * loops[mood][0]) / loops[mood][1];
+      kept.set(key, shape(plushPose(mood, age, undefined, curve)));
+    }
     return kept.get(key);
   }
   function pose({ mood, age, from, curve = 0 }, y) {
     const pose = plushPose(mood, age, from, curve);
     mesh.position.y = y + pose.hop;
-    // On a curve the root moves every frame. Interpolate between neighbouring
-    // poses of the same gait so his feet don't wait for the next cached mesh.
-    if (curve && age > settle) {
-      const [period, count] = loops[mood];
-      const phase = ((age % period) / period) * count;
-      const step = Math.floor(phase);
+    // Interpolate the whole animal on straight paths and bends alike.
+    const phases = gaitPhases[mood];
+    if (phases && age > settle) {
+      const period = travel[mood];
+      const phase = (age % period) / period;
+      const step = phases.findLastIndex((p) => p <= phase);
       const a = sample(mood, step, curve);
-      const b = sample(mood, (step + 1) % count, curve);
-      const f = phase - step;
+      const b = sample(mood, (step + 1) % phases.length, curve);
+      const f =
+        (phase - phases[step]) / ((phases[step + 1] ?? 1) - phases[step]);
       mesh.scale.set(pixel, pixel / heightScale, pixel);
       const { position, normal, color } = geometry.attributes;
       for (let i = 0; i < a.position.length; i++) {

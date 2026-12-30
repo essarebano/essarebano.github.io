@@ -91,7 +91,7 @@ const blend = (a, b, t) =>
 const world = (point) => point;
 const middle = 20.5;
 // Curl everything above the seat around the spine, keeping its length.
-function bend(pose) {
+function bend(pose, legs) {
   const { squash, roll, pitch, recline, loll } = pose;
   const wide = 1 / sqrt(squash);
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
@@ -138,7 +138,7 @@ function bend(pose) {
       const rear = 1 - head;
       const hip = rear * exp(-(((y - 17) / 13) ** 2));
       const waist = sin(PI * head);
-      // Leading shoulder and opposite hip rise just before paw recovery.
+      // Deliberate weight shifts while turning or following a scent.
       const weight = (x / 23) * (pose.sway * rear - 0.68 * pose.sway * head);
       const stride = pose.flex * (head - 0.5);
       const cheek = puff * head * cheeks * min(1, abs(x) / 14);
@@ -168,6 +168,19 @@ function bend(pose) {
         ],
         pose.low,
       );
+    }
+    if (legs && !ear) {
+      // Carry the motion through the coat and its markings, fading to
+      // the spine, the face and the far side of the body.
+      const { fore, hind } = legs[u > 0 ? 1 : -1];
+      const side = min(1, abs(u) / 12) * pose.striding;
+      const patch = (joint) =>
+        side * exp(-(((w - joint.z) / 11) ** 2 + ((v - joint.y) / 12) ** 2));
+      const chest = patch(fore),
+        rump = patch(hind);
+      u += Math.sign(u) * (1.6 * chest + 1.9 * rump);
+      v += (fore.lift - 2.6) * chest + (hind.lift - 2.8) * rump;
+      w += fore.slide * chest + hind.slide * rump;
     }
     if (!recline && !loll) return [u, v, w];
     // Tip him over around the middle of his belly, sideways and then back.
@@ -210,7 +223,17 @@ export function hamster(pose) {
   const position = [],
     normal = [],
     parts = [];
-  const body = bend(pose);
+  // Shoulders glide farther than hips. Use the same displacement for
+  // the upper leg and the surrounding fur.
+  const joints = (front, back) => ({
+    fore: { z: 13, y: 14, slide: 0.52 * front[0], lift: 0.48 * front[1] },
+    hind: { z: -13, y: 14, slide: 0.43 * back[0], lift: 0.4 * back[1] },
+  });
+  const legs = pose.striding && {
+    1: joints(pose.frontLeft, pose.hindLeft),
+    [-1]: joints(pose.frontRight, pose.hindRight),
+  };
+  const body = bend(pose, legs);
   // On all fours his face sits higher, so he still looks ahead.
   const eyeline = 32 + pose.chin,
     lipline = 25.3 + pose.chin,
@@ -290,6 +313,41 @@ export function hamster(pose) {
           -ry * cos(b),
           rz * sin(b) * cos(a),
         ]);
+      }),
+    );
+  }
+  // A broad root inside the fur tapers through a folded joint into the
+  // paw. The elbow points back and the knee comes forward during recovery.
+  function leg(side, front, [x, y, z]) {
+    const joint = front ? legs[side].fore : legs[side].hind;
+    const rootX = side * (front ? 12 : 14);
+    const rootY = joint.y + joint.lift,
+      rootZ = joint.z + joint.slide;
+    const fold = (front ? -1 : 1) * (2.4 + joint.lift);
+    const rings = [
+      [rootX, rootY + 5, rootZ, 0, 0],
+      [rootX, rootY, rootZ, front ? 6.8 : 8, front ? 7 : 9],
+      [
+        mix(rootX, x, 0.38),
+        mix(rootY, y, 0.51),
+        mix(rootZ, z, 0.38) + fold,
+        front ? 5.6 : 6.8,
+        front ? 5.7 : 7.4,
+      ],
+      [
+        mix(rootX, x, 0.8),
+        mix(rootY, y, 0.83),
+        mix(rootZ, z, 0.8) + fold * 0.32,
+        front ? 4 : 4.7,
+        front ? 4.4 : 5.5,
+      ],
+      [x, y, z, front ? 3.2 : 3.7, front ? 3 : 4.4],
+      [x, y - 1.5, z, 0, 0],
+    ];
+    part(milk, (front ? 'arm' : 'foot') + side, false, () =>
+      sheet(8, rings.length - 1, (u, v) => {
+        const [a, b, c, rx, rz] = rings[Math.round(v * (rings.length - 1))];
+        return [a + rx * cos(2 * PI * u), b, c + rz * sin(2 * PI * u)];
       }),
     );
   }
@@ -553,14 +611,15 @@ export function hamster(pose) {
       py + s * (pose.tremble + pose.uneven),
       pz + 1.9 - s * pose.stride * 5,
     ];
-    // Plant the forepaws independently of the rolling shoulders. The
-    // same paws reach up to his face when he sits back on his haunches.
+    // Keep the toes planted as the shoulder glides above them.
     const [reach, raise] = s > 0 ? pose.frontLeft : pose.frontRight;
     const fore = pawTrack(pose.curve, reach);
+    // Fold the toes under at lift-off, then open them for landing.
+    const curl = mix(0.12, reach * 0.012, pose.striding);
     const wrist = (x, y, z) =>
       fore(
-        s * (9 + 0.27 * raise + 5 * pose.sprawl) + x,
-        2.6 + raise + 0.88 * y + 0.12 * raise * z,
+        s * (9 + (0.27 - 0.42 * pose.striding) * raise + 5 * pose.sprawl) + x,
+        2.6 + raise + 0.88 * y + curl * raise * z,
         18.5 + z * 1.15,
       );
     const palm = ([x, y, z]) =>
@@ -569,21 +628,24 @@ export function hamster(pose) {
         wrist(x, y, z),
         pose.low,
       );
-    const shoulder = blend(
-      body([s * 16, 16, 10.2]),
-      [s * 11 - pose.sway * 0.4, 12 + 0.55 * raise, 12.5 + reach * 0.38],
-      pose.low,
-    );
-    tube(
-      milk,
-      'arm' + s,
-      shoulder,
-      palm([0, 1.25 * pose.low, 0]),
-      4.8,
-      2.9,
-      8,
-      world,
-    );
+    if (legs && pose.low === 1) leg(s, true, wrist(0, 0.6, -0.8));
+    else {
+      const shoulder = blend(
+        body([s * 16, 16, 10.2]),
+        [s * 11 - pose.sway * 0.4, 12 + 0.55 * raise, 12.5 + reach * 0.38],
+        pose.low,
+      );
+      tube(
+        milk,
+        'arm' + s,
+        shoulder,
+        palm([0, 1.25 * pose.low, 0]),
+        4.8,
+        2.9,
+        8,
+        world,
+      );
+    }
     ellipsoid(pink, 'arm' + s, palm, [3.35, 2.9, 3.15], 8, 6);
     for (const finger of [-1, 0, 1])
       ellipsoid(
@@ -617,11 +679,17 @@ export function hamster(pose) {
     const [push, rise] = s > 0 ? pose.hindLeft : pose.hindRight;
     const hind = pawTrack(pose.curve, push);
     const heel = [
-      s * (11.5 + 2.8 * pose.low + 0.3 * rise + 4 * pose.sprawl),
+      s *
+        (11.5 +
+          2.8 * pose.low +
+          (0.3 - 0.48 * pose.striding) * rise +
+          4 * pose.sprawl),
       2.8 + rise,
       mix(3, -16.5, pose.low),
     ];
-    if (planted)
+    if (legs && pose.low === 1)
+      leg(s, false, hind(heel[0], heel[1] + 0.6, heel[2] - 0.7));
+    else if (planted)
       tube(
         milk,
         'foot' + s,

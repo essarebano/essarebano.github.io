@@ -196,7 +196,13 @@ export function renderCell({ mood, age, yaw, curve }) {
         part.group === 'face' || name === 'ink' || part.group === 'strap';
       const tone = plain ? 1 : l < 0.12 ? 0 : l > 0.8 ? 2 : 1;
       out[i] = 1 + names.indexOf(name) * 3 + tone;
-      group[i] = part.flat ? 'body' : part.group;
+      // The upper legs are continuous with the coat. Only draw the
+      // boundary at the pink pads, keeping the paw silhouettes intact.
+      const fur =
+        pose.striding &&
+        part.color === palette.milk &&
+        /^(arm|foot)/.test(part.group);
+      group[i] = part.flat || fur ? 'body' : part.group;
       deep[i] = best.z / best.n;
     }
   const inks = {
