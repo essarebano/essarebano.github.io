@@ -21,8 +21,9 @@ export const capacity = 14000;
 const loops = {
   sunbathe: [2 * breath, 24],
   run: [gallop, 8],
-  walk: [amble, 12],
-  sprint: [dash, 6],
+  walk: [amble, 16],
+  carrySeeds: [amble, 16],
+  sprint: [dash, 8],
   type: [tap, 8],
   watch: [nibble, 14],
   sniff: [whiff, 12],
@@ -44,8 +45,8 @@ export function plush() {
   // Picking only needs a loose bound around every pose.
   geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 24, 0), 60);
   geometry.boundingBox = new T.Box3(
-    new T.Vector3(-38, -6, -40),
-    new T.Vector3(38, 60, 40),
+    new T.Vector3(-40, -10, -40),
+    new T.Vector3(40, 60, 40),
   );
   const mesh = new T.Mesh(
     geometry,

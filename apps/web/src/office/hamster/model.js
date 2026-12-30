@@ -22,18 +22,18 @@ const { sin, cos, PI, sqrt, max, min, abs, floor, exp, hypot, atan2 } = Math;
 // flow into a broad belly and rounded haunches.
 const outline = [
   [0, 0],
-  [1, 11.5],
-  [3, 15.6],
-  [7, 19.8],
-  [11, 22.1],
-  [15, 22.4],
-  [18, 22.9],
-  [21, 24.4],
-  [24, 24.8],
-  [28, 23.9],
-  [33, 21.5],
-  [37, 18.2],
-  [40.5, 12.4],
+  [1, 10],
+  [3, 15.8],
+  [7, 20.7],
+  [11, 23.1],
+  [15, 23.8],
+  [18, 23.6],
+  [21, 24.1],
+  [24, 24.5],
+  [28, 23.4],
+  [33, 21.6],
+  [37, 18.8],
+  [40.5, 13.9],
   [height, 0],
 ];
 function radius(y) {
@@ -63,20 +63,22 @@ const front = (x, y) => 0.92 * sqrt(max(0, radius(y) ** 2 - x * x));
 const patches = {
   coal: [
     [12.6, 35, 10.8, 11.4, 1],
-    [15, 26, -11, 13, 2.2],
+    [14, 27, -12, 13.8, 2.2],
     [-8, 4, -18, 8, 0.4],
   ],
   brown: [
     [-13, 35.2, 10.5, 11.9, 3.6],
-    [-16, 18, -14, 13, 0.9],
-    [18, 7, -10, 10, 5],
+    [-14, 22, -14, 14.7, 0.9],
+    [18, 8, -10, 9.6, 5],
   ],
 };
 const coat = (name, [x, y, z]) =>
   min(
     ...patches[name].map(([a, b, c, size, turn]) => {
       const [u, v, w] = [x - a, y - b, z - c];
-      const edge = 1 + 0.09 * sin(3 * atan2(v, u + w * 0.6) + turn);
+      const angle = atan2(v, u + w * 0.6);
+      const edge =
+        1 + 0.09 * sin(3 * angle + turn) + 0.04 * sin(9 * angle - turn);
       return hypot(u, v, w) - size * edge;
     }),
   );
@@ -103,11 +105,11 @@ function bend(pose) {
     const cheeks = exp(-(((face - 23.5) / 5.8) ** 2));
     if (z > 0) {
       const cheek =
-        (4.3 + 2 * puff) * cheeks * exp(-(((abs(x) - 15) / 7.8) ** 2));
-      const muzzle = 3.1 * exp(-((x / 6.7) ** 2 + ((face - 27.5) / 4.3) ** 2));
+        (4.8 + 2 * puff) * cheeks * exp(-(((abs(x) - 15) / 7.8) ** 2));
+      const muzzle = 3.9 * exp(-((x / 6.7) ** 2 + ((face - 27.5) / 4.3) ** 2));
       z += (cheek + muzzle) * min(1, z / 12);
     }
-    x *= wide * (1 + (0.04 + 0.11 * puff) * cheeks);
+    x *= wide * (1 + (0.065 + 0.1 * puff) * cheeks);
     z *= wide;
     const up =
       squash *
@@ -119,16 +121,28 @@ function bend(pose) {
       out = arc(pitch, k) + z * cos(psi);
     // Lower the spine and stretch the back away from the face. The
     // markings, muzzle and ears stay on the same continuous surface.
-    let [u, v, w] = [across, up + 4 * pose.upright, out];
+    let [u, v, w] = [across, up + 3 * pose.upright, out];
     if (pose.low) {
-      const t = ear ? 0 : min(1, max(0, (7 - z) / 24));
-      const rear = t * t * (3 - 2 * t);
+      // The rump is high and broad. Tuck the chin and drop the nose
+      // ahead of the shoulders, keeping the ears on the crown.
+      const ahead = ear ? 1 : min(1, max(0, (z + 12) / 24));
+      const head = ahead * ahead * (3 - 2 * ahead);
+      const rear = 1 - head;
+      const hip = rear * exp(-(((y - 15) / 11) ** 2));
+      const sway = pose.sway * (rear - 0.38);
+      // Let the forehead rise on the far side of the shoulder blades.
+      const dome = exp(-(((z - 10) / 9) ** 2));
+      const chin = max(0, z - 12) / 15;
       [u, v, w] = blend(
         [u, v, w],
         [
-          across * (0.85 + 0.04 * rear - 0.08 * sin(PI * rear)),
-          6.3 + 0.77 * up - 1.5 * rear - 3 * sin(PI * rear) * k,
-          9.6 + 0.76 * out - 20 * rear,
+          across * (0.91 + 0.12 * hip - 0.09 * sin(PI * head)) + sway,
+          4 +
+            0.74 * up +
+            (4 * rear + 5.1 * dome) * k -
+            1.2 * chin -
+            (3.1 + pose.dip) * head * max(0, z / 23),
+          0.82 * out + 13 * head - 9 + 2 * k + 0.6 * chin,
         ],
         pose.low,
       );
@@ -377,8 +391,8 @@ export function hamster(pose) {
     palette;
   fur();
   // A pair of swept tufts breaks up the white blaze at the crown.
-  tube(milk, 'body', [-2, 40, 4], [-6, 45, 2], 3.7, 1.1, 8);
-  tube(milk, 'body', [2, 41, 4], [1, 45.8, 3], 3.2, 0.85, 8);
+  tube(milk, 'body', [-2, 40, 4], [-6.5, 46, -0.5], 3.7, 0.45, 8);
+  tube(milk, 'body', [2, 41, 4], [0, 46.5, 2], 3.2, 0.4, 8);
   // A manager's badge hangs on its lanyard.
   const chest = skin(0, 0, 0.5);
   stroke(
@@ -435,8 +449,8 @@ export function hamster(pose) {
       return body(
         [
           s * (14.1 + u * cos(a) + v * sin(a)),
-          39.3 + v * cos(a) - u * sin(a) + 0.28 * z,
-          4 + z - 0.27 * y - v * pose.flat,
+          39.9 + v * cos(a) - u * sin(a) + 0.28 * z,
+          3.8 + z - 0.27 * y - v * pose.flat,
         ],
         true,
       );
@@ -462,10 +476,25 @@ export function hamster(pose) {
       [3.8, 1.6],
       [0, 1.2],
     ]);
+    // Locks of cream fur break the edge of each cheek. Their roots
+    // follow the pouches, including when only one side is full.
+    tube(milk, 'body', [s * 21, 24, 6], [s * 26.8, 23.8, 3], 4.2, 0.35);
+    tube(milk, 'body', [s * 21, 21, 6], [s * 26, 18.5, 3], 4.1, 0.4);
+    tube(milk, 'body', [s * 19, 18, 6], [s * 23, 15, 1], 3.6, 0.4);
+    // The shorter guard hairs sweep back over his flanks.
+    tube(
+      s > 0 ? coal : brown,
+      'body',
+      [s * 17, 26, -12],
+      [s * 17, 24, -18],
+      3.9,
+      0.4,
+    );
+    tube(milk, 'body', [s * 19, 12, -5], [s * 21.8, 9, -10.5], 3.5, 0.45);
     // Two plain whiskers on each side of the muzzle.
     for (const [tilt, y, length] of [
-      [0.14, 26.8 + pose.chin, 9.6],
-      [-0.25, 24.2 + pose.chin, 8.4],
+      [0.14, 26.8 + pose.chin, 11.5],
+      [-0.25, 24.2 + pose.chin, 10.1],
     ]) {
       const root = [s * 18.5, y, 15.5],
         lean = tilt + pose.whiskers;
@@ -493,16 +522,16 @@ export function hamster(pose) {
     // Plant the forepaws independently of the rolling shoulders. The
     // same paws reach up to his face when he sits back on his haunches.
     const [reach, raise] = s > 0 ? pose.frontLeft : pose.frontRight;
-    const fore = [s * 12, 2.6 + raise, 16 + reach];
+    const fore = [s * (9 + 0.27 * raise), 2.6 + raise, 16.2 + reach];
     const palm = ([x, y, z]) =>
       blend(
         body([hand[0] + x, hand[1] + y, hand[2] + z]),
-        [fore[0] + x, fore[1] + 0.88 * y, fore[2] + z],
+        [fore[0] + x, fore[1] + 0.88 * y, fore[2] + z * 1.15],
         pose.low,
       );
     const shoulder = blend(
       body([s * 16, 16, 10.2]),
-      [s * 13, 14, 13],
+      [s * 11 - pose.sway * 0.4, 11, 11 + reach * 0.25],
       pose.low,
     );
     tube(
@@ -547,17 +576,17 @@ export function hamster(pose) {
     const planted = pose.low + pose.upright;
     const [push, rise] = s > 0 ? pose.hindLeft : pose.hindRight;
     const heel = [
-      s * (12 + 2 * pose.low),
+      s * (11.5 + 2.8 * pose.low + 0.3 * rise),
       2.8 + rise,
-      mix(3, -14 + push, pose.low),
+      mix(3, -13.5 + push, pose.low),
     ];
     if (planted)
       tube(
         milk,
         'foot' + s,
-        [s * 13, 14, mix(0, -13, pose.low)],
+        [s * 13.8 + pose.sway * 0.6, 12, mix(0, -12 + 0.4 * push, pose.low)],
         [heel[0], heel[1] + 1.4, heel[2]],
-        6.4 * planted,
+        7.5 * planted,
         3.5 * planted,
         8,
         world,
@@ -602,17 +631,17 @@ export function hamster(pose) {
   ellipsoid(
     coal,
     'tail',
-    ([x, y, z]) => body([x - 1.5, 14 + y + 2 * pose.tail, z - 22]),
-    [4.6, 4.1, 5.3],
+    ([x, y, z]) => body([x, 10 + y + pose.tail, z - 21.5]),
+    [3.9, 3.8, 4.1],
     10,
     6,
   );
 
   function face(s) {
-    const place = s * 9.4;
+    const place = s * (10.2 + 1.25 * pose.low);
     const eye = skin(place + pose.look, eyeline, 0.7);
     const group = 'face';
-    spot(pink, group, skin(s * 14.6, 25.5 + pose.chin, 0.65), 3.4, 1.85);
+    spot(pink, group, skin(s * 14.6, 25.5 + pose.chin, 0.65), 3.9, 2.1);
     spot(white, group, skin(s * 3.2, 26.5 + pose.chin, 0.55), 4.6, 3.2);
     const side = s < 0 ? 'right' : 'left';
     // Dark lines vanish on the black patch, so his left side uses brown.
@@ -725,14 +754,18 @@ export function hamster(pose) {
     }
     feature = undefined;
     if (s < 0) return;
-    // The striped seed rides between the paws and vanishes into the cheek.
+    // Lay the seed flat on the rug, stripe up, as he lets go.
     if (pose.seed > 0.01) {
       const seed = ([x, y, z]) =>
-        body([
-          x * pose.seed,
-          lipline - 1.6 - 9 * (1 - pose.seedLift) + y * pose.seed,
-          front(0, lipline) + 2.6 + pose.seedReach + z * pose.seed,
-        ]);
+        blend(
+          body([
+            x * pose.seed,
+            lipline - 1.6 - 9 * (1 - pose.seedLift) + y * pose.seed,
+            front(0, lipline) + 2.6 + pose.seedReach + z * pose.seed,
+          ]),
+          [x * pose.seed, (2.4 + z) * pose.seed, 24 - y * pose.seed],
+          pose.seedDrop,
+        );
       ellipsoid(ink, 'seed', seed, [2.8, 4.6, 2.2], 8, 5);
       ellipsoid(
         milk,

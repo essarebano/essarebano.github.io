@@ -22,12 +22,15 @@ const rest = {
   seed: 0,
   seedLift: 1,
   seedReach: 0,
+  seedDrop: 0,
   cheek: 0,
   twitch: 0,
   sweep: 0,
   scratch: 0,
   // How far he has lowered onto all fours or risen onto his hind feet.
   low: 0,
+  dip: 0,
+  sway: 0,
   upright: 0,
   // Each paw has its own forward reach and height off the floor.
   frontLeft: [0, 0],
@@ -67,7 +70,9 @@ export const breath = 3600;
 // Lengths of the moods that repeat, in milliseconds.
 export const nibble = 1800,
   gallop = 260,
-  amble = 680,
+  amble = 500,
+  forage = 1920,
+  stash = 2400,
   dash = 200,
   twitch = 1600,
   snack = 4800,
@@ -132,66 +137,134 @@ function pocket(t) {
   };
 }
 
-// While planted, each paw travels backwards at a steady speed. It then
-// lifts clear of the rug and swings forward for the next footfall.
-function step(phase, reach, lift, stance) {
+// Speed in room units per millisecond. The mesh and sprite both use
+// sqrt(2) art pixels per room unit. A planted paw cancels that travel.
+export const speeds = {
+  walk: 0.023,
+  run: 0.066,
+  sprint: 0.11,
+  carrySeeds: 0.019,
+};
+const travel = { walk: amble, run: gallop, sprint: dash, carrySeeds: amble };
+export const travelling = (mood) => Object.hasOwn(travel, mood);
+
+function step(phase, stride, lift, stance) {
   const t = phase % 1;
-  if (t < stance) return [reach * (1 - (2 * t) / stance), 0];
+  const reach = (stride * stance) / 2;
+  if (t < stance) return [reach - stride * t, 0];
+  // Toe off, tuck underneath, then reach ahead before touching down.
   const swing = (t - stance) / (1 - stance);
   return [reach * (2 * smooth(swing) - 1), lift * sin(PI * swing)];
 }
 
+const low = { ...rest, low: 1, brow: 'none', mouth: 'none' };
 function moving(mood, t) {
-  const walking = mood === 'walk';
   const phase = t / travel[mood];
+  const stride = speeds[mood] * travel[mood] * Math.SQRT2;
   const a = 2 * PI * phase;
-  const flight = (1 - cos(a)) / 2;
-  const base = {
-    ...rest,
-    low: 1,
-    brow: 'none',
-    mouth: 'none',
-    tail: 0.55 * sin(a),
-  };
   if (mood === 'sprint') {
-    // Push off with both hind feet, then reach for the landing.
-    const fore = [10 * flight - 4, 2 * flight];
-    const hind = [5 - 12 * flight, 2.5 * flight];
+    // Hind feet leave together. The forepaws land first, then the
+    // belly gathers over the hind feet for the next push.
+    const flight = max(0, -cos(a));
+    const fore = step(phase + 0.21, stride, 5, 0.34);
+    const hind = step(phase, stride, 4, 0.31);
     return {
-      ...base,
+      ...low,
       frontLeft: fore,
       frontRight: fore,
       hindLeft: hind,
       hindRight: hind,
-      pitch: 0.1 * sin(a),
-      squash: 0.92 + 0.1 * flight,
-      ears: 0.89,
-      flat: 0.58,
-      hop: 4.5 * flight,
+      pitch: -0.09 * sin(a),
+      squash: 1 - 0.065 * cos(a),
+      ears: 0.88,
+      flat: 0.6,
+      hop: 3.7 * flight,
+      tail: -sin(a),
     };
   }
-  // Walk in four beats. At a trot the diagonal pairs land together.
-  const paw = (offset) =>
-    walking
-      ? step(phase + offset, 6.6, 4, 0.6)
-      : step(phase + offset, 6, 4.5, 0.5);
-  const hind = walking ? 0.25 : 0.5;
+  const trot = mood === 'run';
+  const carrying = mood === 'carrySeeds';
+  // A slow hamster keeps each paw down for about three quarters of
+  // a cycle. Its hind paw touches down before the forepaw on that side.
+  const front = (offset) =>
+    step(phase + offset, stride, 3.4, trot ? 0.5 : 0.73);
+  const hind = (offset) =>
+    step(phase + offset + (trot ? 0.5 : 0.25), stride, 3.8, trot ? 0.5 : 0.72);
   return {
-    ...base,
-    frontLeft: paw(0),
-    frontRight: paw(0.5),
-    hindLeft: paw(hind),
-    hindRight: paw(hind + 0.5),
-    pitch: 0.045 * cos(2 * a),
-    roll: (walking ? 0.09 : 0.05) * sin(a),
-    squash: 1 + 0.025 * sin(2 * a),
-    ears: 0.52 + 0.1 * sin(a),
-    flat: walking ? 0 : 0.2,
-    hop: walking ? 0 : 2.4 * abs(sin(a)),
+    ...low,
+    frontLeft: front(0),
+    frontRight: front(0.5),
+    hindLeft: hind(0),
+    hindRight: hind(0.5),
+    // The hips follow the pushing foot. The nose leads the shoulders.
+    sway: (trot ? 1.4 : 2.6) * sin(a + 0.5),
+    pitch: 0.027 * sin(2 * a),
+    roll: -0.032 * sin(a),
+    squash: 1 - (trot ? 0.035 : 0.018) * cos(2 * a),
+    dip: trot ? 0 : 0.85 * cos(2 * a - 0.7),
+    puff: carrying ? 1.55 + 0.06 * sin(2 * a) : 0,
+    twitch: max(0, sin(3 * a)) * 0.5,
+    ears: (trot ? 0.65 : 0.4) + 0.095 * sin(2 * a - 0.8),
+    flat: trot ? 0.32 : 0.08,
+    whiskers: 0.1 * sin(3 * a),
+    tail: 0.45 * sin(a),
+  };
+}
+
+// Sweep the rug with his nose. Shift weight onto one paw, then the
+// other. Whiskers brush forward and his ears perk up at the end.
+function tracking(t) {
+  const p = (t % forage) / forage;
+  const down = smooth(p * 6) * smooth((1 - p) * 6);
+  const scan = down * sin(2 * PI * p);
+  const sniff = 0.5 - 0.5 * cos(12 * PI * p);
+  return {
+    ...low,
+    dip: down * (5.5 + 1.25 * sniff),
+    sway: -8 * scan,
+    roll: 0.1 * scan,
+    look: scan,
+    twitch: sniff,
+    whiskers: 0.3 * sniff - 0.12,
+    ears: 0.22 + 0.45 * down,
+    frontLeft: [3 * scan, max(0, 2 * scan)],
+    frontRight: [-3 * scan, max(0, -2 * scan)],
+  };
+}
+
+// Press the cheek forward and lower a seed into the hiding place.
+// Unload the pouch on the viewer’s right first.
+function hiding(t) {
+  const cycle = ((t % stash) * 2) / stash;
+  const p = cycle % 1;
+  const release = smooth((p - 0.22) / 0.33);
+  const reset = smooth((p - 0.78) / 0.22);
+  const lower = smooth((p - 0.44) / 0.32) * (1 - reset);
+  const holding = release * (1 - reset);
+  const left = cycle < 1 ? 1 : 1 - release;
+  const right = cycle < 1 ? 1 - release : 0;
+  const press = sin(PI * p);
+  return {
+    ...rest,
+    puff: 0.8 * (left + right),
+    cheek: 0.8 * (right - left),
+    hands: [12 - 7 * holding, 22 - 13 * lower, 23 + 3 * holding],
+    reach: 1 - lower,
+    pitch: 0.25 * lower,
+    roll: (cycle < 1 ? 1 : -1) * press * 0.14,
+    seed: release * (1 - smooth((p - 0.7) / 0.1)),
+    seedLift: 1 - lower,
+    seedReach: 4 * release,
+    seedDrop: smooth((p - 0.5) / 0.16),
+    eyes: lower > 0.8 ? 'closed' : 'open',
+    mouth: 'none',
+    brow: 'none',
   };
 }
 
 function moodPose(mood, t) {
+  if (mood === 'forage') return tracking(t);
+  if (mood === 'stash') return hiding(t);
   if (mood === 'pouch') return pocket(t);
   if (mood === 'stare') {
     // Two quick sniffs and a long pause. Even the whiskers stay still.
@@ -631,7 +704,11 @@ export const sleeping = (mood) =>
 export function plushPose(mood, age, from) {
   const pose = moodPose(mood, age);
   // Flopping over takes longer than a change of expression.
-  const k = smooth(age / (sleeping(mood) ? settle : 160));
+  const changingStance =
+    from && (from.low !== pose.low || from.upright !== pose.upright);
+  const k = smooth(
+    age / (sleeping(mood) ? settle : changingStance ? 240 : 160),
+  );
   if (!from || k === 1) return pose;
   for (const key in pose) {
     const a = from[key],
@@ -651,7 +728,8 @@ export const cell = 80,
   anchor = [40, 62];
 const paces = 12,
   strides = 4;
-const strideFrames = (mood) => (mood === 'walk' ? 8 : strides);
+const strideFrames = (mood) =>
+  mood === 'sniff' || mood === 'run' ? strides : 8;
 /** The way he faces at each end of the keyboard, and behind the mouse. */
 export const typing = [-PI / 4, (3 * PI) / 4],
   shoving = PI / 4;
@@ -660,6 +738,8 @@ const lounging = -PI / 4;
 const spread = (count, length) =>
   Array.from({ length: count }, (_, i) => (i * length) / count);
 const loops = {
+  forage: spread(24, forage),
+  stash: spread(24, stash),
   curl: spread(8, breath),
   loaf: spread(8, breath),
   stare: [0, 200],
@@ -686,6 +766,8 @@ const loops = {
   shove: spread(4, shove),
 };
 const periods = {
+  forage,
+  stash,
   curl: breath,
   loaf: breath,
   pouch: snack,
@@ -706,13 +788,13 @@ const periods = {
   glare: 520,
   shove,
 };
-const travel = { run: gallop, walk: amble, sprint: dash };
 // When he stops and rises to sniff the air we can still turn around him.
 const directional = { ...travel, sniff: whiff };
-export const travelling = (mood) => Object.hasOwn(travel, mood);
-const facing = {
+export const facing = {
   stare: 0,
   pouch: 0.12,
+  forage: -0.89,
+  stash: 0.48,
   watch: restYaw + tvTurn,
   wow: restYaw + tvTurn,
   shove: shoving,
@@ -785,6 +867,9 @@ export function spriteCell(mood, age, yaw = restYaw) {
       : undefined;
   if (mood === 'wow') return first(mood, side) + Number(age > 300);
   const ages = loops[mood];
+  // Don't round up to the first frame with full cheeks before he leaves.
+  if (mood === 'stash')
+    return first(mood) + Math.floor(((age % stash) / stash) * ages.length);
   if (mood === 'sigh') {
     let i = ages.length - 1;
     while (ages[i] > age) i--;

@@ -143,7 +143,13 @@ Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a rou
 
 In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
-In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game. He walks on all fours, trots in diagonal pairs and bounds with his hind feet together. He rises onto his hind feet to sniff. His last stop on a lap is a stretch.
+In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game.
+
+In the evening Hammy follows a scent with his nose close to the rug. He fills his cheeks, takes shorter steps under the extra weight and pushes the seeds out one at a time at his hiding spot. Automatic office rounds wait until he finishes. You can still pet or move him at any time. [Blue Cross](https://www.bluecross.org.uk/advice/hamster/wellbeing-and-care/hamster-care) describes this use of cheek pouches to carry food back to a hoard.
+
+Hammy walks on all fours, trots in diagonal pairs and bounds with his hind feet together. He rises onto his hind feet to sniff. His last stop on a lap is a stretch.
+
+The walk takes its timing from [Hampton et al. (2011)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3035808/) and the [underfoot footage](https://commons.wikimedia.org/wiki/File:Gait-of-healthy-Hamster.ogv). At 16 cm/s the healthy controls averaged about half a second per stride, with roughly three quarters spent on the ground. Their front paws tracked more narrowly than their hind paws. Hammy uses that rhythm and spacing in a stylized walk. The gait clock follows the distance traveled as he speeds up and slows down.
 
 **Room settings → Give seeds** brings Hammy into view. He takes a seed in both paws, packs it into one cheek and repeats on the other side. He pauses with a blank stare before washing each ear. **Call Hammy** starts with the stare and a double twitch of his nose. Put him on the floor to watch him groom, dig and scratch his cheek with a hind foot.
 

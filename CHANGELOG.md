@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hammy pads closer to the ground with short steps, a rounded back and tufts of fur on his cheeks. In the evening he follows a scent, fills both cheek pouches and hides the seeds across the rug.
+
 - Hammy has a rounder belly and smaller cupped ears. He walks on four paws, trots in diagonal pairs, bounds at a sprint and stands on his hind feet to sniff the air. Turn him around in Storybook to see his footwork from either side.
 
 - Hammy now curls up or dozes on his paws, washes each ear, scratches his cheek, digs and switches between a waddle and a sprint. **Call Hammy** for a blank stare and a twitching nose. **Give seeds** lets you watch him fill his cheek pouches.

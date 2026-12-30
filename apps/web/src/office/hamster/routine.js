@@ -3,9 +3,13 @@
 import { sunlight, sunSpot } from '../sunlight.js';
 import { station } from './rounds.js';
 import {
+  facing,
+  forage,
   plushPose,
   restYaw,
   snack,
+  speeds,
+  stash,
   shoving,
   touchdown,
   typing,
@@ -22,7 +26,6 @@ export function habitAt(time) {
 // Places are in room units: x and z run along the two walls and y points up.
 export const seatAt = { x: 145, y: 45, z: 118 };
 const rug = { x: 142, z: 125, r: 51 };
-const speeds = { walk: 0.023, run: 0.066, sprint: 0.11 };
 // Under the desk beside its drawers, and behind the main monitor
 const hideouts = {
   run: { cover: { x: 44, y: 0, z: 138 }, peek: { x: 62, y: 0, z: 108 } },
@@ -53,12 +56,24 @@ const towards = (a, b) =>
 // Charge around the rug, then investigate the near edge in short
 // excursions. Each leg begins exactly where the previous one ended.
 const start = -0.2;
+// Ease into a leg and brake before stopping. Integrate speed so distance
+// and the step cycle advance together, even on a very short dash.
+const ramp = 180;
+function travelTime(t, ms) {
+  if (t <= 0) return 0;
+  if (t < ramp) return (t * t) / (2 * ramp);
+  if (t > ms - ramp) return ms - ramp - (ms - t) ** 2 / (2 * ramp);
+  return t - ramp / 2;
+}
 const route = [
   [start, 1.75 + turn, 'run', 'sniff', 2080],
   [1.75, 0.8, 'walk', 'stare', 3200],
   [0.8, start - turn, 'sprint', 'dig', 1920],
-  [start, 1.4, 'walk', 'pouch', snack],
-  [1.4, 0.45 - turn, 'run', 'scrub', 2400],
+  // Stop at the scent, pick up two seeds and take them to the cache.
+  [start, 0.65, 'walk', 'forage', forage],
+  [0.65, 1.4, 'walk', 'pouch', (snack * 2.6) / 3],
+  [1.4, 0.4, 'carrySeeds', 'stash', stash],
+  [0.4, 0.45 - turn, 'run', 'scrub', 2400],
   [0.45, 1.9, 'sprint', 'scratch', 2400],
   [1.9, 0.75, 'walk', 'groom', 2400],
   [0.75, start + turn, 'sprint', 'stretch', 2400],
@@ -68,19 +83,23 @@ const route = [
   mood,
   pause,
   rest,
-  ms: (abs(to - from) * rug.r) / speeds[mood],
+  gathering: ['forage', 'pouch', 'stash'].includes(pause),
+  ms: ramp + (abs(to - from) * rug.r) / speeds[mood],
 }));
 const circuit = route.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
 
 function running(clock) {
   let t = clock % circuit;
-  for (const { from, to, mood, pause, rest, ms } of route) {
+  for (const { from, to, mood, pause, rest, ms, gathering } of route) {
     if (t < ms) {
       const at = (p) => onRug(mix(from, to, p));
-      const p = t / ms;
+      const age = travelTime(t, ms);
+      const p = age / (ms - ramp);
       return {
         mood,
-        age: t,
+        age,
+        elapsed: t,
+        gathering,
         next: ms - t,
         spot: { ...at(p), yaw: towards(at(p), at(p + 0.002)) },
       };
@@ -89,9 +108,10 @@ function running(clock) {
     if (t < rest)
       return {
         mood: pause,
+        gathering,
         age: t,
         next: rest - t,
-        spot: { ...onRug(to), yaw: pause === 'stare' ? 0 : restYaw },
+        spot: { ...onRug(to), yaw: facing[pause] ?? restYaw },
       };
     t -= rest;
   }
@@ -549,6 +569,9 @@ const current = (state, now) =>
 // One telling moment of each mood for a room without animation.
 export const portrait = {
   pouch: 2350,
+  carrySeeds: 140,
+  stash: 740,
+  forage: 520,
   scrub: 700,
   scratch: 540,
   dig: 120,
@@ -588,7 +611,7 @@ export function hammyAt(state, now) {
   if (state.reduceMotion)
     return { ...doing, age: portrait[mood] ?? 0, from: undefined };
   if (doing.age < 420) {
-    const then = now - doing.age - 1;
+    const then = now - (doing.elapsed ?? doing.age) - 1;
     if (state.push && then < state.push.start && now >= state.push.start)
       doing.from = state.push.from;
     else if (then > 0) {
@@ -619,7 +642,9 @@ export function isFree(state, now) {
     !state.held &&
     !state.visit &&
     !state.reduceMotion &&
-    (!state.push || now >= state.push.start + lasts(state.push.steps))
+    (!state.push || now >= state.push.start + lasts(state.push.steps)) &&
+    // Automatic rounds can wait until he has put both seeds away.
+    !idle(state, now).gathering
   );
 }
 /** Start a shift at the desk from wherever he is. */

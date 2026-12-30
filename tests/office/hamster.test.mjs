@@ -12,7 +12,7 @@ import {
 } from '../../scripts/render-hamster.mjs';
 import { beginMotion, chairPose } from '../../apps/web/src/office/chair.js';
 import { effects, marks } from '../../apps/web/src/office/effects.js';
-import { hamster } from '../../apps/web/src/office/hamster/model.js';
+import { hamster, palette } from '../../apps/web/src/office/hamster/model.js';
 import {
   amble,
   gallop,
@@ -22,6 +22,7 @@ import {
   headings,
   plushPose,
   spriteCell,
+  speeds,
   touchdown,
   restYaw,
 } from '../../apps/web/src/office/hamster/mood.js';
@@ -163,7 +164,9 @@ test('Hammy naps in the morning, watches TV in the afternoon and runs at night',
   const seen = new Set();
   for (let t = 0; t < 60000; t += 50) seen.add(hammyAt(room('night'), t).mood);
   assert.deepEqual([...seen].sort(), [
+    'carrySeeds',
     'dig',
+    'forage',
     'groom',
     'pouch',
     'run',
@@ -172,6 +175,7 @@ test('Hammy naps in the morning, watches TV in the afternoon and runs at night',
     'sniff',
     'sprint',
     'stare',
+    'stash',
     'stretch',
     'walk',
   ]);
@@ -308,6 +312,7 @@ test('the sprite sheet has a cell for every mood and direction', () => {
     ['braced', headings],
     ['run', headings / 2],
     ['walk', headings / 2],
+    ['carrySeeds', headings / 2],
     ['sniff', headings / 2],
     ['sprint', headings / 2],
   ]) {
@@ -405,6 +410,7 @@ test('naps alternate and steps get faster from a walk to a sprint', () => {
   };
   assert.ok(speed(9000) < speed(1000) && speed(1000) < speed(15000));
   assert.equal(plushPose('walk', 170).hop, 0);
+  assert.equal(plushPose('run', 32).hop, 0);
   assert.ok(plushPose('sprint', 100).hop > plushPose('run', 65).hop);
 });
 
@@ -440,7 +446,7 @@ test('four paws alternate on the rug and the forepaws lift clear when he stands'
     assert.ok(feet.filter((paw) => paw.floor < 0.2).length >= 2);
     assert.ok(feet.slice(0, 2).every((paw) => paw.far > 0));
     assert.ok(feet.slice(2).every((paw) => paw.near < 0));
-    if (i % 2 === 0) lifted.push(feet.findIndex((paw) => paw.floor > 3));
+    if (i % 2 === 1) lifted.push(feet.findIndex((paw) => paw.floor > 3));
   }
   assert.equal(frames.size, 8);
   assert.deepEqual(lifted, [3, 1, 2, 0]);
@@ -452,4 +458,84 @@ test('four paws alternate on the rug and the forepaws lift clear when he stands'
     [false, true, true, false],
   );
   assert.ok(paws('sprint', dash / 2).every((paw) => paw.floor > 1));
+});
+
+test('the walk has a narrow front track and a brief recovery swing', () => {
+  const pose = plushPose('walk', 0);
+  const { position, parts } = hamster(pose);
+  const width = (group) => {
+    const paw = parts.find(
+      (p) => p.group === group && p.color === palette.pink,
+    );
+    const xs = Array.from(
+      { length: paw.count },
+      (_, i) => position[(paw.first + i) * 3],
+    );
+    return Math.max(...xs) + Math.min(...xs);
+  };
+  const ratio = width('arm1') / width('foot1');
+  assert.ok(ratio > 0.55 && ratio < 0.7);
+  assert.equal(amble, 500);
+  for (const key of ['frontLeft', 'hindLeft']) {
+    let planted = 0;
+    for (let i = 0; i < 100; i++) {
+      const t = (i * amble) / 100;
+      if (plushPose('walk', t)[key][1] === 0) planted++;
+    }
+    assert.ok(planted >= 70 && planted <= 76);
+  }
+  // As he eases in and out of a step, his planted forepaw moves back
+  // by exactly the length of the arc that his body covers.
+  const night = room('night');
+  for (const t of [8650, 9300, 10800]) {
+    const a = hammyAt(night, t),
+      b = hammyAt(night, t + 30);
+    assert.equal(a.mood, 'walk');
+    const distance = Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z);
+    const get = (moment) => plushPose('walk', moment.age).frontLeft;
+    assert.equal(get(a)[1] + get(b)[1], 0);
+    assert.ok(
+      Math.abs((get(a)[0] - get(b)[0]) * Math.SQRT1_2 - distance) < 0.001,
+    );
+    assert.ok(distance <= 30 * speeds.walk);
+  }
+});
+
+test('Hammy finishes a scent trail and empties both pouches before his next shift', () => {
+  const state = room('night');
+  const sequence = [];
+  for (let t = 20000; t < 34800; t += 50) {
+    const { mood, age } = hammyAt(state, t);
+    if (sequence.at(-1) !== mood) sequence.push(mood);
+    assert.equal(isFree(state, t), false);
+    if (mood === 'carrySeeds') assert.ok(plushPose(mood, age).puff > 1.4);
+  }
+  assert.deepEqual(sequence, [
+    'walk',
+    'forage',
+    'walk',
+    'pouch',
+    'carrySeeds',
+    'stash',
+  ]);
+  assert.ok(isFree(state, 35000));
+  assert.ok(plushPose('forage', 480).sway * plushPose('forage', 1440).sway < 0);
+  assert.equal(plushPose('stash', 0).puff, 1.6);
+  assert.equal(plushPose('stash', 1200).puff, 0.8);
+  assert.equal(plushPose('stash', 2300).puff, 0);
+  assert.equal(cells[spriteCell('stash', 2399)].age, 2300);
+  // Each striped seed must reach the rug at full size before it disappears.
+  for (const age of [800, 2000]) {
+    const pose = plushPose('stash', age);
+    assert.equal(pose.seed, 1);
+    const { position, parts } = hamster(pose);
+    const seed = parts.find((part) => part.group === 'seed');
+    const bottom = Math.min(
+      ...Array.from(
+        { length: seed.count },
+        (_, i) => position[3 * (seed.first + i) + 1],
+      ),
+    );
+    assert.ok(bottom >= 0 && bottom < 0.5);
+  }
 });
