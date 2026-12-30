@@ -638,7 +638,7 @@ test('each object keeps one name in its label, message and accessible name', asy
       await page.locator('[data-mode=auto]').dispatchEvent('click');
     await page.keyboard.press('Escape');
   }
-  expect(seen.size).toBe(28);
+  expect(seen.size).toBe(29);
 });
 
 test('room settings stay open through every time of day', async ({ page }) => {

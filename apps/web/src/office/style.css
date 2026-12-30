@@ -1154,12 +1154,16 @@ body.reduce-motion #sky::after {
   }
 }
 
-/* Eight options do not fit in one column on a landscape phone. */
+/* Twelve options need three columns to fit on a landscape phone. */
 @media (max-height: 420px) and (min-width: 480px) {
   #lighting:not([hidden]) {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 350px;
+    grid-template-columns: repeat(3, 1fr);
+    width: 450px;
+  }
+  /* A divider would cross only one of the columns. */
+  #lighting button {
+    border-top: 0;
   }
 }
 
