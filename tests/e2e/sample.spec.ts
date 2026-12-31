@@ -229,6 +229,7 @@ test('the desktop windows show the same facts', async ({ page }) => {
   await expect(projects.getByRole('heading', { level: 3 })).toHaveText([
     'Portfolio OS',
     'Imaginary atlas',
+    'Get in touch',
   ]);
   await expect(projects).toContainText('Drew every fictional road twice.');
   await checkFacts(page, projects);

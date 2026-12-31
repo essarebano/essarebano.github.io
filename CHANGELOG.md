@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hammy takes far less room in Terminal, so the last reply stays above the prompt, even over a phone keyboard. He returns to full size for rock paper scissors.
+- A long line in Terminal wraps and the prompt grows, so you can read all of what you type.
+- Terminal answers the name of a tool on its own, and questions about a hard problem, the banking app, the online store and why to hire Essa. “How do you use AI at work?” and “Are you full stack?” are about Essa, not this site.
+- **Get in touch** ends the project pages and the Projects window. The Portfolio menu and Commands also lead to email, LinkedIn and GitHub.
+- A long name on the profile wraps on a phone with large text instead of running off the screen.
+
 - Profile and Terminal now link to Essa’s LinkedIn profile. Ask Terminal for “LinkedIn” to go straight to the link.
 - The profile now introduces Essa’s work with TypeScript and React. The project notes explain how to try the shared filesystem.
 - Terminal recognizes Three.js questions, directs availability inquiries to email and explains CV requests, command history and the farewell prompt.

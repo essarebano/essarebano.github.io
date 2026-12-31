@@ -238,6 +238,16 @@ test('links that leave say so and stay real links', async ({
     ['Standalone Terminal (new tab)', '/terminal.html', '_blank'],
     ['Back to office', '/', null],
   ]);
+  for (const [word, name, href] of [
+    ['email', 'Send me an email', /^mailto:\S+@\S+$/],
+    ['linkedin', 'LinkedIn (new tab)', /linkedin\.com/],
+    ['contact', 'Send me an email', /^mailto:/],
+  ] as const) {
+    await field(page).fill(word);
+    const found = palette(page).getByRole('option', { name, exact: true });
+    await expect(found).toHaveAttribute('href', href);
+  }
+  await field(page).fill('');
   await page.keyboard.type('source');
   const popup = page.waitForEvent('popup');
   await page.keyboard.press('Enter');

@@ -120,6 +120,7 @@
 }
 .portfolio .mark {
   white-space: nowrap;
+  box-decoration-break: clone;
   background: linear-gradient(
     transparent 58%,
     var(--highlight) 58% 88%,
@@ -462,6 +463,12 @@
   .portfolio .evidence .action {
     box-sizing: border-box;
     width: 100%;
+  }
+}
+/* Larger browser text on a phone leaves no room for the whole name. */
+@media (max-width: 19em) {
+  .portfolio .mark {
+    white-space: normal;
   }
 }
 /* The buttons would sit side by side only in some fonts. */

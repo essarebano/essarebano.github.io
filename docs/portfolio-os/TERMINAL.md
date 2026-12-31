@@ -20,6 +20,8 @@ The banner is the Earth drawn in text, with ESSA around its equator. It turns we
 
 Hammy, the [office hamster](OFFICE.md#hammy-and-the-chair), is drawn the same way from ears to feet and sits above the prompt while open. [Watch him](evidence/terminal/hammy.gif). His six moods are grumpy, energetic, sleepy, cozy, curious and delighted. Each has its own eyes, brows, ears, paws and a hamster habit: he washes his face, stuffs a seed in his cheek, stands up to sniff, stretches, hops, or flattens his ears and stamps. One mood melts into the next. He blinks, taps a foot, looks down at what you type and shapes his mouth to each letter of a reply. **Pause** holds him still. Reduced motion shows one telling moment of each mood. The mood is also written beside every reply, so the drawing is never the only cue.
 
+His drawing stays small beside his buttons, so the last reply and the prompt keep the pane. It shrinks further on a phone, and again when the pane is short. On a narrow screen his buttons share one row that scrolls. Only a [match](#games) shows him at full size.
+
 He is short with everyone, but never about a visitor’s feelings or a question about Essa.
 
 ## Games
@@ -40,14 +42,14 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | Input | Result |
 | --- | --- |
 | Tab | Completes commands, paths, themes, drawings and manual pages. Several matches are listed, and Tab or Shift+Tab moves through them. Escape, then Tab, leaves the prompt. Tab also moves on when nothing matches. |
-| → or End | Accepts the gray suggestion from history or a command name. Suggestions are announced, and are off in forced colors and for lines wider than the prompt. |
+| → or End | Accepts the gray suggestion from history or a command name. Suggestions are announced, and are off in forced colors and once a line wraps. |
 | ↑ and ↓ | Recall input and recover an unfinished draft |
 | Ctrl+C | Abandons the draft, a game or a reply. Selected text still copies. |
 | Ctrl+L and Ctrl+U | Clear the screen, or the text before the cursor |
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves little height, Hammy shows only his buttons, and then the choices and the prompt’s name step aside too, so the end of the last reply stays above the prompt. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
+A long line wraps and the prompt grows with it, so its start stays in view. Enter runs the line, with Shift too, and a pasted line break becomes a space. Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves little height, Hammy shows only his buttons, and then the choices and the prompt’s name step aside too, so the end of the last reply stays above the prompt. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
 
 The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
@@ -61,6 +63,8 @@ Questions about availability invite visitors to email the role and timeline. The
 | --- | --- | --- |
 | “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
 | “Does Essa know React?”, “how does Essa test”, “what are your skills”, “where are you based” | A short answer and two next steps. A tool that isn’t in `content/portfolio.md` gets an honest no. `skills` alone prints the list. | The same facts in his own words |
+| “react”, “are you full stack”, “how do you use AI at work”, “what is Essa best at”, “why should I hire you” | The same kind of answer. The name of a tool is enough, unless it is also a command. | The same facts in his own words |
+| “tell me about a hard problem”, “the banking app”, “the online store”, “what have you built at work” | What Essa did there, from the published text, and two next steps | The same facts in his own words |
 | “expected salary”, “notice period”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | His own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
@@ -68,7 +72,7 @@ Questions about availability invite visitors to email the role and timeline. The
 | “Call me Sam” | Uses the name on the prompt until the page closes | Same |
 | Something unknown | At least two choices to continue | A puzzled reply with the same choices |
 
-Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode, during a game and whatever else it mentions.
+Commands always win over conversation, so `clear` works in the middle of a riddle. A one-word answer that is also a command, such as “art”, runs the command. Many sentences start with a command’s name, so `man`, `theme` and `art` accept a single word and “theme is too dark for me” is a remark. One or two unknown words that name no tool read as a mistyped command and get “Command not found”, with Hammy open too. Beside Hammy, a short remark about “you” or “me” is still conversation. A longer line gets a conversational answer. Everything that fails offers at least two buttons to carry on, such as the command that was meant, `help` or the files. A line about self-harm gets one plain reply that points to emergency help, in either mode, during a game and whatever else it mentions.
 
 Answers about skills live in `apps/web/src/terminal/skills.ts`. They are the only written replies with career facts, so a change needs Essa’s approval. They name no employer. A question without “Essa” about testing or AI is about this site. Asking Hammy on the profile page itself waits in [#103](https://github.com/essarebano/essarebano.github.io/issues/103).
 

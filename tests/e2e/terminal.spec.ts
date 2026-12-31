@@ -781,3 +781,98 @@ test('a narrow terminal advertises scrolling and reaches the last shortcut', asy
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 0.99 });
 });
+
+test('a long line grows the prompt instead of hiding its start', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  const size = () =>
+    input.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      whole:
+        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    }));
+  await input.fill('help');
+  const single = (await size()).height;
+  const question = 'What does Essa do at work, and which tools? '.repeat(3);
+  await input.fill(question.trim());
+  const grown = await size();
+  expect(grown.whole).toBe(true);
+  expect(grown.height).toBeGreaterThan(2 * single);
+  await expect(input).toBeInViewport({ ratio: 1 });
+  // The colored copy breaks its lines where the real text does.
+  const ink = page.locator('.command-ink');
+  expect((await ink.boundingBox())!.height).toBe(grown.height);
+  await expect(ink).toHaveText(question.trim());
+  // Home and End reach the ends of the line, not of the row.
+  const caret = () =>
+    input.evaluate((el: HTMLTextAreaElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]);
+  const { length } = question.trim();
+  await input.press('Home');
+  expect(await caret()).toEqual([0, 0]);
+  await input.press('Shift+End');
+  expect(await caret()).toEqual([0, length]);
+  await input.press('End');
+  expect(await caret()).toEqual([length, length]);
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  expect((await size()).height).toBe(single);
+  await expect(page.locator('.entry')).toHaveCount(1);
+});
+
+test('pasted lines join up and Shift+Enter runs the command', async ({
+  page,
+}) => {
+  await page.goto('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await input.focus();
+  await page.keyboard.insertText('echo one\n  two');
+  await expect(input).toHaveValue('echo one two');
+  await input.press('Shift+Enter');
+  await expect(page.getByRole('log')).toContainText('one two');
+  await expect(input).toHaveValue('');
+});
+
+for (const [name, viewport, share] of [
+  ['a desktop window', { width: 1366, height: 768 }, 0.25],
+  ['a phone', { width: 390, height: 664 }, 0.2],
+  ['a phone with its keyboard open', { width: 390, height: 380 }, 0.25],
+] as const)
+  test(`Hammy leaves the conversation room in ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/terminal.html');
+    const input = page.getByRole('textbox', { name: 'Terminal command' });
+    for (const line of [
+      'cat /portfolio/Projects/.postcard',
+      'hammy',
+      'Does Essa know React?',
+    ]) {
+      await input.fill(line);
+      await input.press('Enter');
+      await expect(input).toHaveValue('');
+    }
+    await input.fill('What does Essa do at work, and which tools?');
+    const panel = page.getByRole('region', { name: 'Terminal companion' });
+    const pane = (await page.locator('.terminal').boundingBox())!.height;
+    expect((await panel.boundingBox())!.height).toBeLessThan(share * pane);
+    await expect(
+      page.locator('.entry').last().locator('.terminal-answer'),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(input).toBeInViewport({ ratio: 1 });
+    // A match draws both hands. The buttons stay below them.
+    await input.fill('play rps');
+    await input.press('Enter');
+    await expect(panel.locator('.duel')).toBeVisible();
+    for (const name of ['Mute Hammy', 'Close Hammy'])
+      await expect(panel.getByRole('button', { name })).toBeInViewport({
+        ratio: 1,
+      });
+    await input.fill('half a line');
+    await panel.getByRole('button', { name: 'Close Hammy' }).click();
+    await expect(input).toHaveValue('half a line');
+  });
