@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { parsePortfolio } from '../../apps/web/build/content';
+import { topics } from '../../apps/web/src/terminal/dialogue';
 import { outputMeter } from './output-meter';
 
 // The taskbar entry of the active app minimizes it too, under the same name.
@@ -297,22 +298,27 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   await discover(page);
+  async function skipStackReply() {
+    const show = button(page, 'Show full reply');
+    await expect(show).toBeVisible();
+    await input(page).press('Escape');
+    await expect(show).toHaveCount(0);
+    // While typing, the full text is only available to screen readers.
+    const reply = last(page).locator('.from-companion');
+    await expect(reply.locator('.sr-only')).toHaveCount(0);
+    await expect(reply).toContainText(topics.stack);
+  }
+
   // Silent replies also appear letter by letter and can be skipped.
   await run(page, 'What is this built with?');
-  await expect(button(page, 'Show full reply')).toBeVisible();
-  await input(page).press('Escape');
-  await expect(button(page, 'Show full reply')).toHaveCount(0);
-  await expect(last(page)).toContainText('Storybook for documentation.');
+  await skipStackReply();
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-contexts', /./);
   await button(page, 'Turn sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
   await run(page, 'What is this built with?');
   await expect(html).toHaveAttribute('data-starts', '2');
-  await expect(button(page, 'Show full reply')).toBeVisible();
-  await input(page).press('Escape');
-  await expect(button(page, 'Show full reply')).toHaveCount(0);
-  await expect(last(page)).toContainText('Storybook for documentation.');
+  await skipStackReply();
 });
 
 test('Hammy is heard again after the device sleeps', async ({ page }) => {
