@@ -1,5 +1,5 @@
 .desk-palette {
-  width: min(34rem, 100% - 1.5rem);
+  width: min(34rem, 100% - var(--space-6));
   margin-top: 5dvh;
   padding: var(--space-3);
 }
@@ -10,7 +10,7 @@
 .palette-search input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--size-target);
   box-sizing: border-box;
   padding-inline: var(--space-2);
   border: var(--border);
@@ -20,11 +20,11 @@
 }
 .palette-search input::placeholder {
   color: inherit;
-  opacity: 0.8;
+  opacity: var(--opacity-hint);
 }
 .palette-search input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-3));
 }
 .desk-palette p {
   margin: var(--space-2) 0 var(--space-1);
@@ -41,7 +41,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--size-target);
   padding: var(--space-1) var(--space-2);
   color: inherit;
   font: var(--lettering-s);
@@ -53,8 +53,8 @@
 }
 .desk-palette [aria-selected='true'] {
   background: var(--selected);
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline: var(--line-2) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-2));
 }
 .desk-palette [role='option'] span {
   flex: none;
@@ -62,8 +62,8 @@
 }
 
 .palette-icon {
-  width: 2rem;
-  height: 2rem;
+  width: var(--size-m);
+  height: var(--size-m);
 }
 .palette-button kbd {
   font: var(--type-s) var(--font-text);
@@ -75,7 +75,7 @@
 }
 @media (max-width: 53.75em) {
   .desk-menu > .palette-button {
-    width: 44px;
+    width: var(--size-target);
     padding: 0;
   }
   .palette-button :is(.palette-label, kbd) {
