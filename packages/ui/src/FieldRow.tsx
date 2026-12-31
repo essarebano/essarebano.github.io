@@ -5,7 +5,9 @@ export function FieldRow({
   label,
   children,
 }: {
+  /** The visible text, which is also the accessible name of the control. */
   label: string;
+  /** One native control, such as an input or a select. */
   children: ReactElement;
 }) {
   return (

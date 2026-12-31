@@ -190,7 +190,13 @@ const drawn = Object.fromEntries(
   Object.entries(artwork).map(([name, art]) => [name, shapes(art)]),
 ) as Record<IconName, [string, string][]>;
 
-export function Icon({ name }: { name: IconName }) {
+/** Decorative artwork that fills the box around it. */
+export function Icon({
+  name,
+}: {
+  /** The drawing. Each app has one, and file and search are for controls. */
+  name: IconName;
+}) {
   return (
     <svg
       aria-hidden="true"

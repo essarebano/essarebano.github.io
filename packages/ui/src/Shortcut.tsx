@@ -1,8 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 type ShortcutProps = Omit<ComponentProps<'button'>, 'children'> & {
+  /** Usually an Icon. It is hidden from assistive technology. */
   icon: ReactNode;
+  /** The name of the app, always visible. */
   label: string;
+  /** What a press does to a window in the taskbar. Leave it out for a launcher. */
   action?: 'Open' | 'Focus' | 'Restore' | 'Minimize';
 };
 

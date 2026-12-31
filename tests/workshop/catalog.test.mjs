@@ -4,6 +4,7 @@ import { basename, resolve } from 'node:path';
 import test from 'node:test';
 import { airAt } from '../../apps/web/src/workshop/air.ts';
 import { names } from '../../apps/web/src/office/objects.js';
+import { readComponents } from './components.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const read = (file) => readFileSync(resolve(root, file), 'utf8');
@@ -22,38 +23,95 @@ const stories = [
 const pages = workshop.filter((file) => file.endsWith('.stories.tsx'));
 const text = (list) => list.map(read).join('\n');
 
+const components = readComponents();
+const isShared = ({ file }) => file.startsWith('packages/');
+
 /** Components that have no story of their own, and why */
 const without = {
+  Desktop: 'It reads what a visitor saved. Its parts are shown.',
   Terminal: 'It reads what a visitor saved. Its parts are shown.',
   TerminalActions: 'Visitors should find these for themselves.',
   Banner: 'It is the globe, which is shown, beside the owner’s full name.',
   Facts: 'The answers in Lines and themes show it.',
+  FocusOnLoad: 'It moves focus and draws nothing.',
   Portfolio: 'It wraps Article, which is shown.',
   Gradient: 'The wallpaper stories show it.',
   Rows: 'Every drawing in Terminal is made of it.',
 };
 
+/** Props that no story passes, and why */
+const withoutProps = {
+  'CommandOutput.controls': 'Only the banner has any, and it is left out.',
+  'CommandOutput.partial': 'Visitors should find it for themselves.',
+  'Hamster.counting': 'Visitors should find it for themselves.',
+  'Hamster.duel': 'Visitors should find it for themselves.',
+  'Hamster.spoken': 'Visitors should find it for themselves.',
+  'Prompt.companion': 'Visitors should find it for themselves.',
+  'Skills.plain': 'The skills line in Lines and themes shows it.',
+  'TextEditor.active': 'It decides who gets a shortcut and changes no picture.',
+  'WindowFrame.keyboard': 'It needs the keyboard of a real phone.',
+};
+
 test('every component of the site is in the catalog', () => {
-  const shown = text(stories);
-  const components = files(app)
-    .filter((file) => file.endsWith('.tsx') && !file.includes('/workshop/'))
-    .flatMap((file) =>
-      [
-        ...read(file).matchAll(
-          /^export (?:default )?(?:function|const) ([A-Z]\w*[a-z]\w*)/gm,
-        ),
-      ].map(([, name]) => name),
-    );
-  assert.ok(components.length > 20);
+  assert.ok(components.length > 60);
+  const shown = new Set(components.filter(({ inStories }) => inStories));
+  // A private part is on the page of the component that draws it. A set also
+  // visits what is added on the way.
+  for (const component of shown)
+    for (const part of component.draws)
+      if (!part.exported && part.file === component.file) shown.add(part);
   assert.deepEqual(
-    components.filter(
-      (name) => !without[name] && !new RegExp(`<${name}\\b`).test(shown),
-    ),
+    components
+      .filter((component) => !shown.has(component) && !without[component.name])
+      .map(({ name, file }) => file + ' ' + name),
     [],
   );
   // The list of exceptions cannot outlive what it names.
   assert.deepEqual(
-    Object.keys(without).filter((name) => !components.includes(name)),
+    Object.keys(without).filter(
+      (exception) =>
+        !components.some(
+          (component) => component.name === exception && !shown.has(component),
+        ),
+    ),
+    [],
+  );
+});
+
+test('every prop is in a story', () => {
+  const missing = components
+    .filter(({ exported, name }) => exported && !without[name])
+    .flatMap(({ name, props, passed }) =>
+      props
+        .filter((prop) => !passed.has(prop.name))
+        .map((prop) => name + '.' + prop.name),
+    );
+  // This also fails when an exception is no longer needed.
+  assert.deepEqual(missing.sort(), Object.keys(withoutProps).sort());
+});
+
+test('every prop of a shared control is explained in its table', () => {
+  const shared = components.filter(
+    (component) => isShared(component) && component.exported,
+  );
+  assert.ok(shared.length >= 9);
+  assert.deepEqual(
+    shared.flatMap(({ name, props }) =>
+      props.filter(({ text }) => !text).map((prop) => name + '.' + prop.name),
+    ),
+    [],
+  );
+  const pages = files('packages/ui/src').filter((file) =>
+    file.endsWith('.stories.tsx'),
+  );
+  assert.doesNotMatch(text(pages), /table: \{ disable: true \}/);
+  // A page has the table of one component.
+  assert.deepEqual(
+    shared
+      .filter(
+        ({ name }) => !new RegExp(`component: ${name},`).test(text(pages)),
+      )
+      .map(({ name }) => name),
     [],
   );
 });

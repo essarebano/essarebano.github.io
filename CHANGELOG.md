@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Storybook fills its gaps. The start card, quick links, tips, window menu and unsaved text dialog of the desktop have a page. Windows are shown tiled, on a phone, behind another one and after a crash, and Text editor with saved, read-only and missing files. The tables explain each prop of the shared controls. A test fails when a component, or a prop of an exported one, has no story and no stated reason.
+
 - Storybook now plays Hammy’s four gaits at quarter speed. Pause on a paw landing and turn the 3D model while the sprite follows. The room also has a replayable sunbath.
 
 - Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.

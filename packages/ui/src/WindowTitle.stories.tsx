@@ -20,13 +20,16 @@ const meta = {
     minimize: fn(),
     close: fn(),
   },
-  argTypes: { move: { table: { disable: true } } },
+  argTypes: { move: { control: false } },
 } satisfies Meta<typeof WindowTitle>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Active: Story = {};
 export const Inactive: Story = { args: { active: false } };
 export const Maximized: Story = { args: { maximized: true } };
+/** A tile has its place and size from the layout, so it can only be minimized or closed. */
+export const Tiled: Story = { args: { move: undefined, maximize: undefined } };
+/** With nothing but Close, for a window that has no other control. */
 export const Compact: Story = {
   args: {
     title: 'Projects',

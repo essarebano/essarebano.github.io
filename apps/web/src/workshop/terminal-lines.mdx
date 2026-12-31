@@ -19,9 +19,16 @@ The person and the files here are made up. The real Terminal answers about Essa.
 - `skills`: what the person works with.
 - `experience`: roles, companies and dates.
 - `resume`: the CV, or a line that says there is none yet.
+- `whoami`: a name and a role.
+- `contact`: how to get in touch. The sample person has no email address, so this is what Terminal says without one.
+- `github`: a link to Essa’s GitHub profile.
 - `neofetch`: a short summary of the system.
 - `ls`: the files and folders in one place.
 - `cat`: the text of a file.
+- `theme`: the five themes, with the current one marked.
+- `art`: a drawing from the text gallery.
+- `say`: a snail that repeats your words.
+- `exit`: a good night scene.
 - `answer`: a reply to a question in plain words.
 - `error`: what you see when something goes wrong.
 
@@ -30,6 +37,7 @@ A command that Terminal knows turns green. A question keeps the normal color.
 <Canvas of={Stories.Help} sourceState="none" />
 <Canvas of={Stories.Listing} sourceState="none" />
 <Canvas of={Stories.Failed} sourceState="none" />
+<Canvas of={Stories.Goodbye} sourceState="none" />
 
 ## Five themes
 
@@ -40,6 +48,10 @@ A command that Terminal knows turns green. A question keeps the normal color.
 - `gruvbox`: warm and worn in.
 - `phosphor`: an old green monitor.
 - `paper`: ink on a light page.
+
+The `theme` command lists them.
+
+<Canvas of={Stories.ThemeList} sourceState="none" />
 
 A test keeps the text of every theme at a contrast of 4.5:1 or better. Dracula, Nord and Gruvbox are named after the community color schemes that inspired them.
 

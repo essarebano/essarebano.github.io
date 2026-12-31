@@ -21,6 +21,12 @@ const meta = {
         iconNames.map((name) => [name, <Icon key={name} name={name} />]),
       ),
     },
+    // A native button takes many more. These are the ones the site uses.
+    'aria-current': {
+      control: 'boolean',
+      description: 'Marks the app in front, in the taskbar.',
+    },
+    onClick: { control: false, description: 'Opens or switches to the app.' },
   },
 } satisfies Meta<typeof Shortcut>;
 export default meta;

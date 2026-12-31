@@ -167,7 +167,17 @@
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 }
 .shop-frame.desk {
+  height: 30rem;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.shop-frame.desk:has(> .desk-menu) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shop-frame.desk:has(> .desk-status) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.shop-corner.shop-frame.desk {
+  height: 17rem;
 }
 .shop-area > .action {
   margin: var(--space-4);

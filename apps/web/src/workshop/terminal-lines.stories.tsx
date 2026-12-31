@@ -18,6 +18,9 @@ const outputs = {
   skills: {},
   experience: {},
   resume: {},
+  whoami: {},
+  contact: {},
+  github: {},
   neofetch: { output: 'OS\tPortfolio OS\nShell\tguest\nTheme\tdracula' },
   ls: {
     listing: [
@@ -26,6 +29,10 @@ const outputs = {
     ],
   },
   cat: { output: 'Sample files for the workshop.' },
+  theme: {},
+  art: { arg: 'snail' },
+  say: { arg: 'Slow is smooth.' },
+  exit: {},
   answer: { output: 'You can explore projects, read files and ask questions.' },
   error: { command: 'cat', output: 'cat: no such file', error: true },
 } satisfies Record<string, Partial<Entry>>;
@@ -42,11 +49,14 @@ function CommandLine({ theme, line }: { theme: Theme; line: Line }) {
     at: '10:09',
     ...outputs[line],
   };
-  const typed = line === 'answer' ? 'what can I do here?' : entry.command;
+  const typed =
+    line === 'answer'
+      ? 'what can I do here?'
+      : [entry.command, entry.arg].filter(Boolean).join(' ');
   return (
     <TerminalPane theme={theme}>
       <div className="echo">
-        <Prompt cwd={entry.cwd} />
+        <Prompt cwd={entry.cwd} user={entry.user} />
         <span className="echo-line">
           <Highlight line={typed} known={line !== 'answer'} />
         </span>
@@ -77,6 +87,8 @@ export const Projects: Story = {};
 export const Help: Story = { args: { line: 'help' } };
 export const Listing: Story = { args: { line: 'ls' } };
 export const Failed: Story = { args: { line: 'error' } };
+export const ThemeList: Story = { name: 'Theme list', args: { line: 'theme' } };
+export const Goodbye: Story = { args: { line: 'exit' } };
 export const EveryTheme: Story = {
   name: 'Every theme',
   parameters: { controls: { disable: true } },

@@ -209,7 +209,9 @@ export function DiagramPreview({
   item,
   title,
 }: {
+  /** The picture, its size and the text that describes it. */
   item: DiagramImage;
+  /** Names the full-screen view. */
   title: string;
 }) {
   const view = useZoom(1, 16);

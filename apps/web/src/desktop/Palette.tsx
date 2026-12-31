@@ -30,7 +30,12 @@ export function isPaletteKey(event: KeyboardEvent) {
   );
 }
 
-export function PaletteButton({ open }: { open: () => void }) {
+export function PaletteButton({
+  open,
+}: {
+  /** Shows the palette. */
+  open: () => void;
+}) {
   return (
     <button
       type="button"
@@ -62,7 +67,9 @@ export function Palette({
   commands,
   closed,
 }: {
+  /** Everything to choose from, in the order of its groups. */
   commands: Command[];
+  /** Runs after a choice, Escape or Close. */
   closed: () => void;
 }) {
   const [query, setQuery] = useState('');

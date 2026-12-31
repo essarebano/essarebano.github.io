@@ -1,14 +1,7 @@
 import { setDissolve } from '../dissolve';
 import { apps as catalog, recoveryLink } from './apps';
 import { version } from '../../../../package.json';
-import {
-  AppLoading,
-  Button,
-  Icon,
-  Menu,
-  MenuOptions,
-  Shortcut,
-} from '@portfolio/ui';
+import { AppLoading, Icon, Menu, MenuOptions, Shortcut } from '@portfolio/ui';
 import {
   type ComponentType,
   lazy,
@@ -28,12 +21,17 @@ import {
   shownBounds,
   tileWindows,
   type AppManifest,
-  type AppWindow,
   type Bounds,
   type Size,
-  type SnapTarget,
 } from '@portfolio/runtime';
 import { DesktopClock } from './DesktopClock';
+import {
+  DesktopTip,
+  DiscardDialog,
+  PortfolioLinks,
+  StartCard,
+  WindowActions,
+} from './DesktopParts';
 import { documentIds, documents, type DocumentId } from './documents';
 import { guestFiles } from '../adapters/guest-files';
 import type { FileRequest } from './FileApps';
@@ -199,173 +197,12 @@ function setMobileHistory(id: string) {
   history.pushState({ portfolioApp: id, below: linked }, '', href);
 }
 
-function PortfolioLinks({
-  menu = false,
-  launch,
-}: {
-  menu?: boolean;
-  launch: (id: string) => void;
-}) {
-  return (
-    <nav aria-label={menu ? 'Portfolio links' : 'Quick links'}>
-      <button onClick={() => launch('profile')}>Profile</button>
-      <button onClick={() => launch('projects')}>Projects</button>
-      {menu && (
-        <a href="/about/" target="_blank" rel="noopener noreferrer">
-          Profile web page (new tab)
-        </a>
-      )}
-      <a
-        href="https://github.com/essarebano"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        GitHub (new tab)
-      </a>
-    </nav>
-  );
-}
-
-// Part of the wallpaper. Windows cover it and nothing about it is saved.
-function StartCard({ launch }: { launch: (id: string) => void }) {
-  return (
-    <section className="desk-start" aria-labelledby="start-here">
-      <h2 id="start-here">Start here</h2>
-      <div>
-        <Button tone="primary" onClick={() => launch('profile')}>
-          View profile
-        </Button>
-        <Button onClick={() => launch('projects')}>See projects</Button>
-      </div>
-      <p id="about-terminal">
-        <strong>Terminal</strong> answers questions about the work.
-      </p>
-      <p id="about-architecture">
-        <strong>Architecture</strong> shows how this site is built.
-      </p>
-    </section>
-  );
-}
-
-/** Two tips for real windows, one at a time, until they are done or closed. */
-function DesktopTip({
-  windows,
-  searched,
-  close,
-}: {
-  windows: readonly AppWindow[];
-  searched: boolean;
-  close: () => void;
-}) {
-  const [arranged, setArranged] = useState(false);
-  const arranging = windows.some((win) => win.snapped || win.maximized);
-  if (arranging && !arranged) setArranged(true);
-  useEffect(() => {
-    if (searched) close();
-  }, [searched, close]);
-  return (
-    <aside className="desk-tip" aria-label="Desktop tips">
-      <p aria-live="polite">
-        {arranged
-          ? touchPointer.matches
-            ? 'Commands, in the menu bar, finds any app, window or document.'
-            : 'Press Ctrl or Cmd+K to find any app, window or document.'
-          : 'Drag a window’s title to the side of the screen to fill that half.'}
-      </p>
-      <button aria-label="Close tips" title="Close tips" onClick={close}>
-        ×
-      </button>
-    </aside>
-  );
-}
-
 const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
 
 // A hidden or removed control can still be what the page last had in focus.
 function focusIsVisible() {
   const focused = document.activeElement;
   return focused !== document.body && Boolean(focused?.getClientRects().length);
-}
-
-// Asks before the editor drops text. Escape and Back keep it.
-function DiscardDialog({
-  keep,
-  discard,
-  closed,
-}: {
-  keep: () => void;
-  discard: () => void;
-  closed: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => dialog.current?.showModal(), []);
-  function choose(action: () => void) {
-    dialog.current?.close();
-    action();
-  }
-  return (
-    <dialog
-      ref={dialog}
-      className="desk-dialog"
-      aria-labelledby="discard-title"
-      aria-describedby="discard-lost"
-      onClose={closed}
-    >
-      <h2 id="discard-title">Discard unsaved changes?</h2>
-      <p id="discard-lost">
-        Text editor has changes that aren’t saved. You can’t get them back.
-      </p>
-      <footer>
-        <Button onClick={() => choose(keep)}>Keep editing</Button>
-        <Button tone="danger" onClick={() => choose(discard)}>
-          Discard changes
-        </Button>
-      </footer>
-    </dialog>
-  );
-}
-
-// Menu alternatives for dragging, snapping and double-clicking the title.
-function WindowActions({
-  win,
-  title,
-  adjust,
-  arranged,
-}: {
-  win: AppWindow;
-  title?: string;
-  adjust: (operation: Operation) => void;
-  arranged: () => void;
-}) {
-  function snap(target: SnapTarget) {
-    runtime.snap(win.id, target);
-    arranged();
-  }
-  return (
-    <div role="group" aria-label={title}>
-      {!win.maximized && (
-        <>
-          <button onClick={() => adjust('move')}>Move window…</button>
-          <button onClick={() => adjust('resize')}>Resize window…</button>
-        </>
-      )}
-      <button onClick={() => snap('left')}>Snap to left half</button>
-      <button onClick={() => snap('right')}>Snap to right half</button>
-      {!win.maximized && (
-        <button onClick={() => snap('full')}>Maximize window</button>
-      )}
-      {(win.maximized || win.snapped) && (
-        <button
-          onClick={() => {
-            runtime.restore(win.id);
-            arranged();
-          }}
-        >
-          Restore size
-        </button>
-      )}
-    </div>
-  );
 }
 
 function Desktop() {
@@ -1031,7 +868,14 @@ function Desktop() {
                 adjust={(operation) =>
                   setAdjusting({ id: active.id, operation })
                 }
-                arranged={() => focusElement('window-' + active.id)}
+                snap={(target) => {
+                  runtime.snap(active.id, target);
+                  focusElement('window-' + active.id);
+                }}
+                restore={() => {
+                  runtime.restore(active.id);
+                  focusElement('window-' + active.id);
+                }}
               />
             )}
           </Menu>
