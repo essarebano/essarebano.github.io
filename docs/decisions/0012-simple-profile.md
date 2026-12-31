@@ -1,6 +1,6 @@
 # ADR 0012: A simple profile instead of a CV
 
-Status: Owner requested on 28 December 2026, under review
+Status: Approved. The owner requested this on 28 December 2026.
 
 ## Context
 

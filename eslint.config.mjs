@@ -92,16 +92,16 @@ export default tseslint.config(
   { ignores: ['**/dist/', 'playwright-report/', 'test-results/'] },
   ...tseslint.configs.recommended,
   {
-    files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
+    files: ['apps/**/*.{js,ts,tsx}', 'packages/**/*.{js,ts,tsx}'],
     plugins: { workspace },
     rules: importRules(privateWorkspacePaths),
   },
   {
-    files: ['packages/**/*.{ts,tsx}'],
+    files: ['packages/**/*.{js,ts,tsx}'],
     rules: importRules(packageRules),
   },
   {
-    files: ['packages/ui/**/*.{ts,tsx}'],
+    files: ['packages/ui/**/*.{js,ts,tsx}'],
     rules: importRules([
       ...packageRules,
       {
@@ -111,7 +111,7 @@ export default tseslint.config(
     ]),
   },
   {
-    files: ['packages/{runtime,shell,filesystem}/**/*.{ts,tsx}'],
+    files: ['packages/{runtime,shell,filesystem}/**/*.{js,ts,tsx}'],
     rules: importRules([
       ...packageRules,
       {

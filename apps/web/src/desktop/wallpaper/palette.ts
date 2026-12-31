@@ -121,26 +121,39 @@ const lit = ([r, g, b]: Rgb, light: Rgb): Rgb => [
   (g * light[1]) / 255,
   (b * light[2]) / 255,
 ];
-const times = (
-  [
-    [0, 'evening'],
-    [4.8, 'evening'],
-    [6, 'sunrise'],
-    [8, 'morning'],
-    [11, 'morning'],
-    [14, 'afternoon'],
-    [15.8, 'afternoon'],
-    [17.4, 'sunset'],
-    [18, 'sunset'],
-    [19.3, 'evening'],
-    [24, 'evening'],
-  ] as const
-).map(([hour, name]) => ({
-  hour,
-  sky: Object.entries(skies[name]).map(
-    ([tone, hex]) => [tone, rgb(hex)] as const,
-  ),
-}));
+// The gradient wallpaper follows the same timetable.
+const times = [
+  [0, 'evening'],
+  [4.8, 'evening'],
+  [6, 'sunrise'],
+  [8, 'morning'],
+  [11, 'morning'],
+  [14, 'afternoon'],
+  [15.8, 'afternoon'],
+  [17.4, 'sunset'],
+  [18, 'sunset'],
+  [19.3, 'evening'],
+  [24, 'evening'],
+] as const;
+export type SkyName = (typeof times)[number][1];
+
+/** The skies on either side of an hour from 0 to 24, and how far between them. */
+export function skiesAt(hour: number) {
+  const next = times.findIndex(([at]) => at > hour);
+  const [start, from] = times[next - 1];
+  const [end, to] = times[next];
+  return { from, to, amount: (hour - start) / (end - start) };
+}
+
+const tonesOf = (name: SkyName) =>
+  Object.entries(skies[name]).map(([tone, hex]) => [tone, rgb(hex)] as const);
+const clearSkies = {
+  evening: tonesOf('evening'),
+  sunrise: tonesOf('sunrise'),
+  morning: tonesOf('morning'),
+  afternoon: tonesOf('afternoon'),
+  sunset: tonesOf('sunset'),
+};
 
 // Clouds gray everything out, whatever the hour.
 const storm: Partial<Record<Tone, Rgb>> = {
@@ -155,12 +168,10 @@ const grayest = rgb('#8a959f');
 
 /** The colors of the sky and its light at an hour from 0 to 24, in dry or wet weather. */
 export function colorsAt(hour: number, rain = 0): Colors {
-  const next = times.findIndex((time) => time.hour > hour);
-  const from = times[next - 1];
-  const to = times[next];
-  const amount = (hour - from.hour) / (to.hour - from.hour);
-  const clear = from.sky.map(
-    ([tone, color], i) => [tone, blend(color, to.sky[i][1], amount)] as const,
+  const { from, to, amount } = skiesAt(hour);
+  const clear = clearSkies[from].map(
+    ([tone, color], i) =>
+      [tone, blend(color, clearSkies[to][i][1], amount)] as const,
   );
   const sun = clear.find(([tone]) => tone === 'light')![1];
   const sky = clear.map(

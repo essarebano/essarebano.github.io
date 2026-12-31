@@ -69,3 +69,16 @@ test('source links in the web app point to files in the repository', () => {
   );
   assert.deepEqual(problems, []);
 });
+
+test('the office guide names every office script', () => {
+  const folder = 'apps/web/src/office/';
+  const table = read('docs/portfolio-os/OFFICE.md').split('\n## Files\n')[1];
+  const scripts = list(folder + '*.js').map((file) =>
+    file.slice(folder.length),
+  );
+  assert.ok(scripts.length > 40);
+  assert.deepEqual(
+    scripts.filter((file) => !table.includes('`' + file + '`')),
+    [],
+  );
+});

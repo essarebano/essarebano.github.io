@@ -77,10 +77,6 @@
   min-width: 0;
   accent-color: var(--plum);
 }
-.shop-caption {
-  margin: var(--space-3) 0 0;
-  max-width: 44rem;
-}
 /* Whole scenes keep the shape of a screen. */
 .shop-scene {
   position: relative;
