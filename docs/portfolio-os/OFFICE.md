@@ -180,3 +180,36 @@ He is an original character. Keep him that way: do not add characters, names, so
 The room starts silent. Select **Unmute sound** to turn on effects and the startup chord, which lasts under two seconds. Select the headphones on their stand to play or pause **After Hours**. While the room is muted, their label says that playing turns sound on. **Mute sound** silences everything. The last choice is remembered on the device. Terminal speech has its own control and plays only after you open the companion. If your browser cannot start audio, you can retry and read the full reply.
 
 On an iPad or iPhone, every office sound asks for the playback audio session, so silent mode does not hide it. This can interrupt audio from another app, and **Mute sound** releases it. Leaving the page or letting the device sleep pauses sound. The headphones then show as paused, and the next tap or key press brings back the music and the hum in a new audio context. The old one is not reused, because WebKit can report it as running while it stays silent ([bug 263627](https://bugs.webkit.org/show_bug.cgi?id=263627)). Hammy’s voice in Terminal does the same.
+
+## Files
+
+Most objects are drawn twice, once for each view. A change to how one looks usually needs both. The files at the top of the folder draw the 2D room and hold what the two views share. The files in `solid/` draw the 3D room.
+
+| File in `apps/web/src/office/` | Role |
+| --- | --- |
+| `main.js`, `style.css` | The page: its state, controls, login, startup and settings |
+| `scene.js`, `solid/scene.js` | The 2D room and the 3D room. `scene.js` opens the 3D one, or draws in 2D without WebGL 2. |
+| `layout.js`, `view.js` | The floor plan, then framing, dragging and frame pace for both views |
+| `pixel.js`, `solid/parts.js` | The drawing tools of each view |
+| `trace.js`, `solid/outline.js` | The outline around the object that the pointer or keyboard is on |
+| `room.js`, `solid/interior.js` | The floor, walls, window and what is outside |
+| `desk.js`, `solid/workstation.js` | The desk and what stands on it. The 3D file also has the TV stand. |
+| `decor.js`, `calendar.js` | The corkboard, clock, shelf and pegboard, and the date on the paper calendar |
+| `lounge.js`, `solid/lounge.js` | The couch, plant, table, lamp, cabinet, bench, door, aircon and fan |
+| `screens.js`, `gaming.js` | What the monitors show, and the TV stand, consoles and TV programs |
+| `chair.js`, `solid/seat.js` | The chair and its launch |
+| `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
+| `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
+| `cooling.js` | The rules of the aircon, fan and timer |
+| `race.js`, `arcade.js` | The rules of the racing game and its close-up |
+| `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
+| `objects.js`, `messages.js` | The name of each object, and its label and answer |
+| `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |
+| `beside.js` | Finds a free place beside an object |
+| `guide.js`, `markers.js` | The tips for a first visit and the stars that point out objects |
+| `icons.js`, `audio.js` | The button icons, and the music and sounds |
+| `hamster/model.js`, `solid/plush.js` | Hammy’s body, and how the 3D room draws it |
+| `hamster/mood.js`, `hamster/routine.js`, `hamster/rounds.js` | His poses, his day, and his stops and orders |
+| `hamster/drag.js` | Petting and dragging him |
+
+A unit test fails when a script is missing from this table.

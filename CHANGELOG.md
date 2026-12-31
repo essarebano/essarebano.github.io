@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The office guide lists every file and what it does. Import rules now cover the office’s JavaScript too, and Claude Code loads the same instructions as other coding agents. Both wallpapers share one timetable for the sky, with the same colors as before.
+
 - Storybook now plays Hammy’s four gaits at quarter speed. Pause on a paw landing and turn the 3D model while the sprite follows. The room also has a replayable sunbath.
 
 - Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.

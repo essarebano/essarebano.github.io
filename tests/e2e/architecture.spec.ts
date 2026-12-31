@@ -72,7 +72,7 @@ test('opens the architecture document on demand and shows repository sources', a
   await expect(
     window.getByRole('heading', { name: 'ADR 0008: Storage implementation' }),
   ).toBeVisible();
-  await expect(window.getByText('Status: Proposed')).toBeVisible();
+  await expect(window.getByText('Status: Approved')).toBeVisible();
   await expect(
     window.getByRole('link', { name: /this decision/ }),
   ).toHaveAttribute(
