@@ -154,7 +154,7 @@ function Start({ theme }: { theme: 'light' | 'dark' }) {
   const [last, setLast] = useState('nothing yet');
   return (
     <>
-      <div className="shop-frame shop-corner">
+      <div className="shop-frame">
         <Startup theme={theme} skip={() => setLast('skip')} />
       </div>
       <p role="status">Last: {last}</p>
