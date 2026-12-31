@@ -13,15 +13,14 @@ body {
   margin: 0;
   display: grid;
   grid-template: auto 1fr / minmax(0, 1fr);
-  background-image: radial-gradient(var(--pattern) 0.8px, transparent 0.8px);
-  background-size: 4px 4px;
+  background: var(--dots);
 }
 
 header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 48px;
+  min-height: var(--size-l);
   padding-inline: var(--space-3);
   border-bottom: var(--border);
   background: var(--paper);
@@ -34,29 +33,31 @@ svg {
   shape-rendering: crispEdges;
 }
 .logo {
-  width: 2rem;
-  height: 2rem;
+  width: var(--size-m);
+  height: var(--size-m);
 }
 .name {
-  width: calc(95rem / 16);
-  height: calc(12rem / 16);
+  --dot: calc(1rem / 16);
+  width: calc(95 * var(--dot));
+  height: calc(12 * var(--dot));
 }
 .code {
   display: block;
-  width: calc(21rem / 4);
-  height: calc(10rem / 4);
+  --dot: calc(1rem / 4);
+  width: calc(21 * var(--dot));
+  height: calc(10 * var(--dot));
 }
 
 main {
   display: grid;
   place-items: center;
   /* Larger browser text keeps the room for itself. */
-  padding: min(5vw, 3rem);
+  padding: min(5vw, var(--space-12));
 }
 
 section {
   width: min(100%, 32rem);
-  padding: clamp(min(1.15rem, 6vw), 5vw, 2.5rem);
+  padding: clamp(min(var(--space-5), 6vw), 5vw, var(--space-10));
   border: var(--border);
   background: var(--paper);
   box-shadow: var(--shadow);
@@ -71,30 +72,30 @@ h1 {
 
 p {
   margin: var(--space-2) 0 var(--space-6);
-  line-height: 1.55;
+  line-height: var(--leading-m);
 }
 
 nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 1rem;
+  gap: var(--space-2-5) var(--space-4);
 }
 
 /* This page's policy allows no font file. */
 .action {
-  font: 700 var(--type-m) / 1.25 var(--font-text);
+  font: var(--weight-bold) var(--type-m) / var(--leading-s) var(--font-text);
 }
 
 a:not(.action) {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-target);
   color: var(--ink);
   text-underline-offset: 0.18em;
 }
 
 a:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: var(--line-3);
 }

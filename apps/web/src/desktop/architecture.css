@@ -7,8 +7,8 @@
 }
 .architecture
   :is(a, select, summary, .document-reader, .diagram-viewport):focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-3));
 }
 .architecture a {
   color: var(--focus);
@@ -17,7 +17,7 @@
 .document-link a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-target);
 }
 .document-tools,
 .document-sections,
@@ -25,16 +25,16 @@
 .zoom-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 .document-tools {
-  padding: 0.5rem;
+  padding: var(--space-2);
   border-bottom: var(--hairline);
   flex-shrink: 0;
 }
 .architecture :is(button, select, summary) {
   font: var(--lettering-s);
-  min-height: 44px;
+  min-height: var(--size-target);
   cursor: pointer;
 }
 .architecture :is(button, select) {
@@ -52,7 +52,7 @@
   background: var(--hover);
 }
 .architecture button:is(:disabled, [aria-disabled='true']) {
-  opacity: 0.55;
+  opacity: var(--opacity-off);
   cursor: default;
 }
 .document-sections {
@@ -67,7 +67,7 @@
   padding-inline: var(--space-2);
 }
 .document-sections button:last-child {
-  border-right-width: 1px;
+  border-right-width: var(--line-1);
 }
 .document-sections button[aria-pressed='true'],
 .trace button[aria-current] {
@@ -86,8 +86,8 @@
 .architecture article {
   max-width: 64ch;
   margin-inline: auto;
-  padding: 1rem;
-  line-height: 1.55;
+  padding: var(--space-4);
+  line-height: var(--leading-m);
 }
 .architecture h2 {
   margin: 0 0 var(--space-3);
@@ -96,31 +96,31 @@
 .architecture h3 {
   font-size: var(--type-m);
   border-bottom: var(--hairline);
-  margin: 1.4rem 0 0.5rem;
-  padding-bottom: 0.4rem;
+  margin: var(--space-6) 0 var(--space-2);
+  padding-bottom: var(--space-1-5);
 }
 .architecture p {
-  margin: 0.55rem 0;
+  margin: var(--space-2) 0;
 }
 .architecture .trace-actions {
   flex-wrap: wrap;
-  margin-block: 1rem;
+  margin-block: var(--space-4);
 }
 .trace {
   list-style: none;
   padding: 0;
 }
 .trace li {
-  margin: 0.4rem 0;
+  margin: var(--space-1-5) 0;
 }
 .trace button {
   width: 100%;
-  font: 600 var(--type-m) / 1.4 var(--font-text);
+  font: var(--weight-strong) var(--type-m) / var(--leading-s) var(--font-text);
   text-align: left;
 }
 .trace li div {
-  padding: 0 0.65rem 0.5rem;
-  border-left: 3px solid var(--focus);
+  padding: 0 var(--space-2-5) var(--space-2);
+  border-left: var(--line-3) solid var(--focus);
 }
 .architecture [data-diagram] {
   max-width: 75rem;
@@ -132,11 +132,11 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 .diagram-bar button {
-  min-width: 44px;
+  min-width: var(--size-target);
 }
 .zoom-actions output {
   min-width: 3ch;
@@ -164,10 +164,10 @@
   max-height: none;
   margin: 0;
   border: 0;
-  padding: max(0.5rem, env(safe-area-inset-top))
-    max(0.5rem, env(safe-area-inset-right))
-    max(0.5rem, env(safe-area-inset-bottom))
-    max(0.5rem, env(safe-area-inset-left));
+  padding: max(var(--space-2), env(safe-area-inset-top))
+    max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom))
+    max(var(--space-2), env(safe-area-inset-left));
   background: var(--paper);
   color: var(--ink);
 }
@@ -192,11 +192,11 @@
   padding: 0;
 }
 .decision-list li {
-  margin: 0.4rem 0;
+  margin: var(--space-1-5) 0;
 }
 .decision-list button {
   width: 100%;
-  font: 600 var(--type-m) / 1.4 var(--font-text);
+  font: var(--weight-strong) var(--type-m) / var(--leading-s) var(--font-text);
   text-align: left;
 }
 .architecture details {
@@ -206,7 +206,7 @@
   padding: var(--space-3) var(--space-2);
 }
 .architecture details pre {
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: var(--hairline);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -219,7 +219,7 @@
   .document-tools {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
   .document-sections button {
     flex: 1;
@@ -227,15 +227,15 @@
   }
   .architecture .map-summary {
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
   }
   .architecture article {
-    padding: 0.75rem;
+    padding: var(--space-3);
   }
 }
 @media (max-height: 420px) {
   .document-tools {
-    padding: 0.15rem;
+    padding: var(--space-0-5);
   }
   .document-sections {
     display: none;
@@ -244,7 +244,7 @@
 
 @media (forced-colors: active) {
   .architecture [aria-pressed='true'] {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
+    outline: var(--line-3) solid Highlight;
+    outline-offset: calc(-1 * var(--line-3));
   }
 }

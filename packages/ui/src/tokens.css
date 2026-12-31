@@ -38,17 +38,62 @@
   --type-m: 1rem;
   --type-l: 1.25rem;
 
-  /* Space */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
+  /* Line heights: short text, then text to read. Titles bring their own. */
+  --leading-s: 1.4;
+  --leading-m: 1.5;
 
-  /* Feedback on a press, then a change of place. Reduced motion skips both. */
+  /* Weights */
+  --weight-normal: 400;
+  --weight-strong: 600;
+  --weight-bold: 700;
+
+  /* Space for padding, margins and gaps. The name counts units of 4px. It grows
+     with the text, except in the office, which sets the unit in pixels. */
+  --unit: 0.25rem;
+  --space-0-5: calc(0.5 * var(--unit));
+  --space-1: var(--unit);
+  --space-1-5: calc(1.5 * var(--unit));
+  --space-2: calc(2 * var(--unit));
+  --space-2-5: calc(2.5 * var(--unit));
+  --space-3: calc(3 * var(--unit));
+  --space-4: calc(4 * var(--unit));
+  --space-5: calc(5 * var(--unit));
+  --space-6: calc(6 * var(--unit));
+  --space-8: calc(8 * var(--unit));
+  --space-10: calc(10 * var(--unit));
+  --space-12: calc(12 * var(--unit));
+
+  /* Icons and rows: 24, 32 and 48px. A target is the least a finger can hit. */
+  --size-s: calc(6 * var(--unit));
+  --size-m: calc(8 * var(--unit));
+  --size-target: 44px;
+  --size-l: 48px;
+
+  /* Lines: a rule, a border, and the ring around what has the keyboard. */
+  --line-1: 1px;
+  --line-2: 2px;
+  --line-3: 3px;
+  --radius: 0.25rem;
+  --radius-round: 50%;
+
+  /* Something that is off, then a hint in a field. */
+  --opacity-off: 0.55;
+  --opacity-hint: 0.8;
+
+  /* Feedback on a press, a change of place, then something that arrives.
+     Reduced motion skips all three. */
   --motion-fast: 120ms;
   --motion: 180ms;
+  --motion-slow: 300ms;
+  /* One pass of the loading bar, then how long loading may take before help. */
+  --motion-loop: 780ms;
+  --motion-late: 4s;
+
+  /* What lies over the office, from the bottom up. */
+  --layer-tip: 1;
+  --layer-note: 2;
+  --layer-game: 3;
+  --layer-menu: 4;
 
   /* The office monitor's yellow. It marks the main action. */
   --brand: #ffda86;
@@ -126,8 +171,10 @@
 /* Built from the colors, so each theme makes its own. */
 :root,
 [data-theme] {
-  --border: 2px solid var(--ink);
-  --hairline: 1px solid var(--ink);
+  --border: var(--line-2) solid var(--ink);
+  --hairline: var(--line-1) solid var(--ink);
+  --dots: radial-gradient(var(--pattern) 0.7px, transparent 0.8px) 0 0 / 4px 4px;
+  --shadow-small: 2px 2px 0 var(--shade);
   --shadow: 4px 4px 0 var(--shade);
   --shadow-lifted: 8px 8px 0 var(--shade);
 }
@@ -139,7 +186,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--size-target);
   padding: var(--space-1) var(--space-3);
   border: var(--border);
   color: var(--ink);
@@ -152,12 +199,12 @@
   background: var(--hover);
 }
 .action:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: var(--line-3);
 }
 .action:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: var(--opacity-off);
 }
 /* The border is empty except in forced colors. Four shadows fill it and leave
    the corners open, like the frames in the office. */
@@ -174,12 +221,12 @@
   inset: 0;
   pointer-events: none;
   box-shadow:
-    inset 0 2px var(--brand-light),
-    inset 0 -4px var(--brand-shade),
-    0 -2px var(--brand-ink),
-    0 2px var(--brand-ink),
-    2px 0 var(--brand-ink),
-    -2px 0 var(--brand-ink);
+    inset 0 var(--line-2) var(--brand-light),
+    inset 0 calc(-2 * var(--line-2)) var(--brand-shade),
+    0 calc(-1 * var(--line-2)) var(--brand-ink),
+    0 var(--line-2) var(--brand-ink),
+    var(--line-2) 0 var(--brand-ink),
+    calc(-1 * var(--line-2)) 0 var(--brand-ink);
 }
 .action-main:not(:disabled, [aria-disabled='true']):hover {
   background: var(--brand-light) padding-box;
