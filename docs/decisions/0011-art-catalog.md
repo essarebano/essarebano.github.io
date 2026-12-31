@@ -1,6 +1,6 @@
 # ADR 0011: The art and apps in the component catalog
 
-Status: Owner requested, under review
+Status: Approved
 
 ## Decision
 

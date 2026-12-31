@@ -1,6 +1,6 @@
 # ADR 0009: Shared controls and public component documentation
 
-Status: Owner requested, under review
+Status: Approved
 
 ## Decision
 
