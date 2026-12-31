@@ -27,6 +27,7 @@ import {
 import { across, bench, doorPose, floor, fluffPose, places } from './layout';
 import { airflow, dial, fanPose, louvers, wisps } from './cooling';
 import { cardHeight, cardWidth, shelves } from './collection';
+/** @import { OfficeState } from './state' */
 
 const ivory = ['#fff5e2', '#e9dcc8', '#b9a79b', '#fffdf2'],
   shadow = '#351d3352';
@@ -50,7 +51,7 @@ export const cloths = { w: 80, h: 34 };
 export function weaving() {
   const { w, h } = cloths;
   let y = 0;
-  for (const [tall, color] of [
+  for (const [tall, color] of /** @type {[number, string][]} */ ([
     [5, '#f3e2c0'],
     [5, '#35507d'],
     [4, '#c9563f'],
@@ -58,7 +59,7 @@ export function weaving() {
     [4, '#c9563f'],
     [5, '#3d7050'],
     [3, '#f3e2c0'],
-  ]) {
+  ])) {
     rect(0, y, w, tall, color);
     y += tall;
   }
@@ -102,6 +103,7 @@ function rail(back, x, y, z, w, d) {
   face(corner, P(u + w, y, v), 5, '#6b3540', ink);
 }
 
+/** @param {OfficeState} state */
 export function fan(state, now, back) {
   const { x, y, z } = places.fan;
   const [u, v] = point(back, x, 0, z);
@@ -171,7 +173,10 @@ export function fan(state, now, back) {
   }
 }
 
-/** The aircon set into the window wall */
+/**
+ * The aircon set into the window wall
+ * @param {OfficeState} state
+ */
 export function aircon(state, now) {
   const { y, z } = places.aircon;
   const on = state.cooling.running === 'aircon';
@@ -197,7 +202,10 @@ export function aircon(state, now) {
   if (on) glow(...f(0, 11), 30, '#8fe4ff', 0.4, 0.7);
 }
 
-/** The changeover timer, its outlet and a cord to each machine */
+/**
+ * The changeover timer, its outlet and a cord to each machine
+ * @param {OfficeState} state
+ */
 export function switcher(state, now) {
   const { y, z } = places.switcher;
   const { running, auto } = state.cooling;
@@ -242,6 +250,7 @@ export function switcher(state, now) {
   line([u, v], [u + 4 * Math.sin(a), v - 4 * Math.cos(a)], '#d8493f', 1);
 }
 
+/** @param {OfficeState} state */
 export function breeze(state, now, back) {
   for (let i = 0; i < wisps; i++) {
     const wisp = airflow(state, now, i);
@@ -301,6 +310,7 @@ function pillow([x, y], w, h, color, light, pattern, { hop, puff }) {
   line(at(0, 0.88), at(0.46, 0.93), light);
   pattern?.(at);
 }
+/** @param {OfficeState} state */
 export function couch(state, now, back) {
   const { x } = places.couch;
   const a = x - 70;
@@ -381,6 +391,7 @@ export function couch(state, now, back) {
   blanket(state, now, back);
 }
 // A striped blanket over the arm nearest the plant
+/** @param {OfficeState} state */
 function blanket(state, now, back) {
   const lift = Math.round((fluffPose(state, now, 3).puff - 1) * 12);
   const a = places.couch.x - 70;
@@ -555,6 +566,7 @@ export function wallHanging() {
   );
 }
 
+/** @param {OfficeState} state */
 export function floorLamp({ lamp: on, time }, back) {
   // By day the window outshines it.
   const strength = time === 'morning' || time === 'day' ? 0.5 : 1;
@@ -762,6 +774,7 @@ export function entry() {
   line([u, v + 46], [u, v + 49], ink);
 }
 
+/** @param {OfficeState} state */
 export function door(state, now) {
   const { z } = places.door;
   const near = wallZ(z - 30),
@@ -936,6 +949,7 @@ export function deskBack() {
     tile(floor.w - x, 56, floor.d - z, w, d, '#431c3c4a');
   tile(floor.w - 72, 56, floor.d - 138, 36, 88, '#41384f', '#84515b');
 }
+/** @param {OfficeState} state */
 export function deskTop(state) {
   block(true, 45, 56, 79, 18, 2, 49, metal);
   block(true, 19, 56, 155, 22, 2, 34, metal);
@@ -982,6 +996,7 @@ export function deskTop(state) {
     rect(x + u - 1, y - 16, 2, 3, gold);
   }
 }
+/** @param {OfficeState} state */
 export function screenBack(state, side) {
   const [z, w, y, h] = side ? [27, 36, 58, 70] : [76, 72, 81, 43];
   if (!side) {
@@ -1035,6 +1050,7 @@ export function mediaBack() {
   for (const x of [131, 236]) block(true, x, 37, 13, 10, 20, 12, metal);
   block(true, 90, 37, 25, 40, 20, 6, metal);
 }
+/** @param {OfficeState} state */
 export function tvBack(state) {
   for (const x of [155, 221]) block(true, x - 3, 37, 14, 6, 6, 12, metal);
   if (state.channel !== 'off')

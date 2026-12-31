@@ -3,25 +3,17 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { Button } from '@portfolio/ui';
+import { reducedMotion, useMedia } from '../media';
 import { createTurntable, type Step, type Turntable } from './turntable';
 import './workshop.css';
 
 type Make = Parameters<typeof createTurntable>[1];
 
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
 /** Follows the system setting while the page is open. */
-export const useStill = () =>
-  useSyncExternalStore(
-    (changed) => {
-      motion.addEventListener('change', changed);
-      return () => motion.removeEventListener('change', changed);
-    },
-    () => motion.matches,
-  );
+export const useStill = () => useMedia(reducedMotion);
 
 /** Whether an element is on screen, so that hidden art costs nothing */
 export function useSeen<Element extends HTMLElement>() {
@@ -38,7 +30,7 @@ export function useSeen<Element extends HTMLElement>() {
 }
 
 /** Moves a drawing about twelve times a second while it can be seen. */
-export function useFrames(draw: (now: number) => void, playing: boolean) {
+function useFrames(draw: (now: number) => void, playing: boolean) {
   // Every new choice shows at once, also when nothing moves.
   useEffect(() => draw(performance.now()), [draw]);
   useEffect(() => {

@@ -77,7 +77,7 @@ function cropOf(context: CanvasRenderingContext2D) {
   return { x: l - 3, y: t - 3, width: r - l + 7, height: b - t + 7 };
 }
 
-export interface PieceArgs {
+interface PieceArgs {
   piece: PieceId;
   time: Time;
   /** For a piece that does something */
@@ -177,7 +177,7 @@ export function OfficePiece({
 }
 
 export const airs = ['still', 'aircon', 'fan'] as const;
-export interface RoomArgs {
+interface RoomArgs {
   view: '2d' | '3d';
   time: Time;
   lamps: boolean;

@@ -42,7 +42,7 @@ const [mud, foam, ripple, silt, hose, leafy, plastic] = [
 ].map(packed);
 
 /** The top of the water on the avenue. The road is at 0, the sidewalks at 1. */
-export const avenueLevel = (depth: number) => depth && -0.4 + depth * 2;
+const avenueLevel = (depth: number) => depth && -0.4 + depth * 2;
 
 /** Streaks and splashes. The drops are drawn close to the ground they hit. */
 export function drawRain({ list, rain, seconds }: Now) {

@@ -81,24 +81,24 @@ export const nibble = 1800,
   forage = 1920,
   stash = 2400,
   dash = 200,
-  shuffle = 280,
   pause = 2400,
   twitch = 1600,
   snack = 4800,
   scrub = 2400,
-  itch = 1200,
   scoop = 480,
   tap = 280,
   shove = 1300,
   whiff = 1040,
-  nuzzle = 960,
   swing = 840,
   orders = 1200,
   stretch = 2400,
   bounce = 640;
 // The way he faces when he looks at the visitor, and at the TV from the chair.
-export const restYaw = 0.32,
-  tvTurn = 1.05;
+export const restYaw = 0.32;
+const tvTurn = 1.05;
+const shuffle = 280,
+  itch = 1200,
+  nuzzle = 960;
 // Each stroke sweeps both paws from his nose to his ears and back.
 const stroke = 800;
 function washing(t) {
@@ -318,20 +318,84 @@ function hiding(t) {
   };
 }
 
-function moodPose(mood, t) {
+// Shuffle round on the spot, with full cheeks or empty ones.
+function turnInPlace(t, full = false) {
+  const a = (2 * PI * t) / shuffle;
+  const paw = (wave) => [1.7 * wave, 3.4 * max(0, wave)];
+  return {
+    ...low,
+    frontLeft: paw(sin(a)),
+    frontRight: paw(-sin(a)),
+    hindLeft: paw(-sin(a)),
+    hindRight: paw(sin(a)),
+    dip: 1.6 + cos(2 * a),
+    sway: 2 * sin(a),
+    ears: 0.52,
+    whiskers: 0.25,
+    twitch: max(0, cos(a)),
+    puff: full ? 1.55 : 0,
+  };
+}
+
+// Asleep on his side in a ball, or upright like a loaf of bread
+function resting(t, curled) {
+  const a = (2 * PI * t) / breath;
+  return {
+    ...rest,
+    squash: (curled ? 0.93 : 0.82) + 0.028 * sin(a),
+    loll: curled ? -1.18 : 0,
+    recline: curled ? 0.25 : 0,
+    roll: curled ? 0.29 : -0.1,
+    pitch: (curled ? 0.38 : 0.22) + 0.035 * cos(a),
+    ears: 0.94 + 0.18 * max(0, sin(a)) ** 12,
+    flat: 0.52,
+    hands: curled ? [6, 22, 25] : [5, 13, 24],
+    kick: curled ? 7 : 0,
+    reach: 1,
+    eyes: 'closed',
+    brow: 'none',
+    mouth: 'none',
+  };
+}
+
+// Flat on his back with his tummy up and all four paws in the air
+function sprawled(t, kick = 0) {
+  return {
+    ...rest,
+    squash: 0.95 + 0.03 * sin((2 * PI * t) / breath),
+    recline: 0.42,
+    loll: 1.1,
+    pitch: 0.1,
+    puff: 0.2,
+    ears: 0.9,
+    flat: 0.3,
+    hands: [12, 19, 25],
+    reach: 1,
+    uneven: 2.2 * kick * sin(t / 60),
+    kick: 3 + 1.2 * kick * sin(t / 45),
+    stomp: 0.5 * kick * sin(t / 75),
+    whiskers: 0.3 * kick * sin(t / 40),
+    eyes: 'closed',
+    brow: kick > 0.3 ? 'cross' : 'none',
+    mouth: 'snore',
+  };
+}
+
+/** The pose of each mood. The travelling ones share moving(). */
+const poses = {
   // A little flurry of twitches between long stretches of sleep.
-  if (mood === 'dream') {
+  dream(t) {
     const a = (2 * PI * t) / 1200;
     const flutter = sin(a * 4) * sin(a / 2) ** 2;
     return {
-      ...moodPose('asleep', t),
+      ...sprawled(t),
       flick: 0.36 * flutter,
       kick: 3 + 3.2 * flutter,
       uneven: 2.6 * flutter,
       whiskers: 0.32 * flutter,
     };
-  }
-  if (mood === 'nest') {
+  },
+  nest(t) {
     const a = (2 * PI * t) / pause;
     const pull = (1 - cos(a)) / 2;
     const pat = sin(5 * a) * pull;
@@ -348,8 +412,8 @@ function moodPose(mood, t) {
       mouth: 'none',
       eyes: pull > 0.8 ? 'closed' : 'open',
     };
-  }
-  if (mood === 'pancake') {
+  },
+  pancake(t) {
     const a = (2 * PI * t) / breath;
     return {
       ...low,
@@ -365,8 +429,8 @@ function moodPose(mood, t) {
       hindLeft: [-5, 0],
       hindRight: [-5, 0],
     };
-  }
-  if (mood === 'beg') {
+  },
+  beg(t) {
     const a = (2 * PI * t) / pause;
     const ask = sin(a) ** 2;
     return {
@@ -383,8 +447,8 @@ function moodPose(mood, t) {
       mouth: 'smile',
       brow: 'none',
     };
-  }
-  if (mood === 'preen') {
+  },
+  preen(t) {
     // Wash the belly, then pull one foot up for a lick.
     const a = (2 * PI * t) / pause;
     const foot = max(0, -sin(a));
@@ -403,8 +467,8 @@ function moodPose(mood, t) {
       mouth: 'none',
       brow: 'none',
     };
-  }
-  if (mood === 'recover') {
+  },
+  recover(t) {
     // Stop still, catch his breath and listen before setting off again.
     const p = (t % pause) / pause;
     const beat = sin(8 * PI * p);
@@ -417,28 +481,13 @@ function moodPose(mood, t) {
       ears: 0.2 + 0.48 * exp(-8 * p),
       flick: 0.33 * max(0, -beat) ** 6,
     };
-  }
-  if (mood === 'pivot' || mood === 'pivotFull') {
-    const a = (2 * PI * t) / shuffle;
-    const paw = (wave) => [1.7 * wave, 3.4 * max(0, wave)];
-    return {
-      ...low,
-      frontLeft: paw(sin(a)),
-      frontRight: paw(-sin(a)),
-      hindLeft: paw(-sin(a)),
-      hindRight: paw(sin(a)),
-      dip: 1.6 + cos(2 * a),
-      sway: 2 * sin(a),
-      ears: 0.52,
-      whiskers: 0.25,
-      twitch: max(0, cos(a)),
-      puff: mood === 'pivotFull' ? 1.55 : 0,
-    };
-  }
-  if (mood === 'forage') return tracking(t);
-  if (mood === 'stash') return hiding(t);
-  if (mood === 'pouch') return pocket(t);
-  if (mood === 'stare') {
+  },
+  pivot: (t) => turnInPlace(t),
+  pivotFull: (t) => turnInPlace(t, true),
+  forage: tracking,
+  stash: hiding,
+  pouch: pocket,
+  stare(t) {
     // Two quick sniffs and a long pause. Even the whiskers stay still.
     const p = t % twitch;
     const sniff = (start) =>
@@ -451,28 +500,10 @@ function moodPose(mood, t) {
       mouth: 'none',
       twitch: sniff(100) + 0.85 * sniff(400),
     };
-  }
-  if (mood === 'curl' || mood === 'loaf') {
-    const a = (2 * PI * t) / breath;
-    const curled = mood === 'curl';
-    return {
-      ...rest,
-      squash: (curled ? 0.93 : 0.82) + 0.028 * sin(a),
-      loll: curled ? -1.18 : 0,
-      recline: curled ? 0.25 : 0,
-      roll: curled ? 0.29 : -0.1,
-      pitch: (curled ? 0.38 : 0.22) + 0.035 * cos(a),
-      ears: 0.94 + 0.18 * max(0, sin(a)) ** 12,
-      flat: 0.52,
-      hands: curled ? [6, 22, 25] : [5, 13, 24],
-      kick: curled ? 7 : 0,
-      reach: 1,
-      eyes: 'closed',
-      brow: 'none',
-      mouth: 'none',
-    };
-  }
-  if (mood === 'scrub') {
+  },
+  curl: (t) => resting(t, true),
+  loaf: (t) => resting(t, false),
+  scrub(t) {
     // Lick both paws, then wipe one ear at a time.
     const phase = ((t % scrub) / scrub) * 2;
     const side = phase < 1 ? -1 : 1;
@@ -491,8 +522,8 @@ function moodPose(mood, t) {
       eyes: wipe > 0.1 ? 'closed' : 'half',
       mouth: p < 0.22 ? 'gasp' : 'none',
     };
-  }
-  if (mood === 'scratch') {
+  },
+  scratch(t) {
     // Sit back on one haunch and scratch the cheek in a flurry of kicks.
     const p = (t % itch) / itch;
     const lift = smooth(p / 0.2) * smooth((1 - p) / 0.2);
@@ -508,8 +539,8 @@ function moodPose(mood, t) {
       eyes: lift > 0.5 ? 'squeezed' : 'open',
       mouth: 'none',
     };
-  }
-  if (mood === 'dig') {
+  },
+  dig(t) {
     const a = (2 * PI * t) / scoop;
     return {
       ...rest,
@@ -526,32 +557,10 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'none',
     };
-  }
-  if (travelling(mood)) return moving(mood, t);
-  // Flat on his back with his tummy up and all four paws in the air
-  if (mood === 'asleep' || mood === 'stir') {
-    const kick = mood === 'stir' ? exp(-t / 900) : 0;
-    return {
-      ...rest,
-      squash: 0.95 + 0.03 * sin((2 * PI * t) / breath),
-      recline: 0.42,
-      loll: 1.1,
-      pitch: 0.1,
-      puff: 0.2,
-      ears: 0.9,
-      flat: 0.3,
-      hands: [12, 19, 25],
-      reach: 1,
-      uneven: 2.2 * kick * sin(t / 60),
-      kick: 3 + 1.2 * kick * sin(t / 45),
-      stomp: 0.5 * kick * sin(t / 75),
-      whiskers: 0.3 * kick * sin(t / 40),
-      eyes: 'closed',
-      brow: kick > 0.3 ? 'cross' : 'none',
-      mouth: 'snore',
-    };
-  }
-  if (mood === 'sunbathe') {
+  },
+  asleep: (t) => sprawled(t),
+  stir: (t) => sprawled(t, exp(-t / 900)),
+  sunbathe(t) {
     // Seated and awake, chin lifted into the sun. His paws stay folded
     // on his belly as he breathes out and lets his ears go floppy.
     const a = (2 * PI * t) / (2 * breath);
@@ -571,8 +580,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'smile',
     };
-  }
-  if (mood === 'happy') {
+  },
+  happy(t) {
     // Lean into the scratch, eyes shut, with both paws up against his cheeks.
     const a = (2 * PI * t) / nuzzle;
     return {
@@ -591,8 +600,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'smile',
     };
-  }
-  if (mood === 'carried') {
+  },
+  carried(t) {
     // His legs pedal even after his feet leave the ground.
     const a = (2 * PI * t) / swing;
     return {
@@ -608,8 +617,8 @@ function moodPose(mood, t) {
       brow: 'up',
       mouth: 'gasp',
     };
-  }
-  if (mood === 'boss') {
+  },
+  boss(t) {
     // One paw calls for attention. The foot follows a moment later.
     const a = (2 * PI * t) / orders;
     const point = max(0, sin(a));
@@ -625,8 +634,8 @@ function moodPose(mood, t) {
       eyes: point > 0.5 ? 'open' : 'half',
       mouth: point > 0.4 ? 'shout' : 'frown',
     };
-  }
-  if (mood === 'stretch') {
+  },
+  stretch(t) {
     const up = 0.5 - 0.5 * cos((2 * PI * t) / stretch);
     return {
       ...rest,
@@ -639,8 +648,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: up > 0.4 ? 'gasp' : 'none',
     };
-  }
-  if (mood === 'dance') {
+  },
+  dance(t) {
     const a = (2 * PI * t) / bounce;
     return {
       ...rest,
@@ -656,8 +665,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'smile',
     };
-  }
-  if (mood === 'watch') {
+  },
+  watch(t) {
     // Glued to the TV with a seed, which slowly fills his cheeks.
     const p = (t % nibble) / nibble;
     const chew = abs(sin(p * 6 * PI));
@@ -674,8 +683,8 @@ function moodPose(mood, t) {
       mouth: 'none',
       whiskers: 0.2 * chew,
     };
-  }
-  if (mood === 'wow') {
+  },
+  wow(t) {
     const jolt = exp(-t / 220);
     return {
       ...rest,
@@ -684,13 +693,13 @@ function moodPose(mood, t) {
       ears: 0.1,
       hands: [15, 24, 19],
       reach: 1,
-      hop: 5 * max(0, sin((PI * t) / 260)) * (t < 260),
+      hop: 5 * max(0, sin((PI * t) / 260)) * Number(t < 260),
       eyes: 'wide',
       brow: 'up',
       mouth: 'gasp',
     };
-  }
-  if (mood === 'glare') {
+  },
+  glare(t) {
     // One foot taps while he waits for an explanation.
     const beat = max(0, sin((2 * PI * t) / 520));
     return {
@@ -702,8 +711,8 @@ function moodPose(mood, t) {
       hands: [8, 16.5, 22.5],
       eyes: 'half',
     };
-  }
-  if (mood === 'sniff') {
+  },
+  sniff(t) {
     // Up on his hind legs with one paw lifted, testing the air
     const a = (2 * PI * t) / whiff;
     return {
@@ -722,8 +731,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'none',
     };
-  }
-  if (mood === 'type') {
+  },
+  type(t) {
     // Both paws hammer the keys.
     const a = (2 * PI * t) / tap;
     return {
@@ -739,8 +748,8 @@ function moodPose(mood, t) {
       ears: 0.35,
       mouth: 'none',
     };
-  }
-  if (mood === 'shove') {
+  },
+  shove(t) {
     // He leans on the mouse with his whole weight.
     const push = 0.5 - 0.5 * cos((2 * PI * t) / shove);
     return {
@@ -758,8 +767,8 @@ function moodPose(mood, t) {
       eyes: push > 0.5 ? 'squeezed' : 'open',
       mouth: push > 0.5 ? 'grit' : 'frown',
     };
-  }
-  if (mood === 'startled') {
+  },
+  startled(t) {
     const jolt = exp(-t / 170);
     return {
       ...rest,
@@ -772,13 +781,13 @@ function moodPose(mood, t) {
       tail: 1,
       tremble: 0.6 * sin(t / 24) * exp(-t / 600),
       kick: 1.5,
-      hop: 7 * max(0, sin((PI * t) / 300)) * (t < 300),
+      hop: 7 * max(0, sin((PI * t) / 300)) * Number(t < 300),
       eyes: 'wide',
       brow: 'up',
       mouth: 'gasp',
     };
-  }
-  if (mood === 'braced')
+  },
+  braced(t) {
     return {
       ...rest,
       squash: 0.88 + 0.012 * sin(t / 19),
@@ -793,7 +802,8 @@ function moodPose(mood, t) {
       eyes: 'squeezed',
       mouth: 'grit',
     };
-  if (mood === 'dizzy') {
+  },
+  dizzy(t) {
     const a = (2 * PI * t) / dizzyLoop;
     return {
       ...rest,
@@ -809,8 +819,8 @@ function moodPose(mood, t) {
       brow: 'none',
       mouth: 'wavy',
     };
-  }
-  if (mood === 'cross') {
+  },
+  cross(t) {
     if (t >= huff)
       return {
         ...rest,
@@ -837,8 +847,8 @@ function moodPose(mood, t) {
       tail: beat,
       mouth: abs(beat) > 0.5 ? 'shout' : 'grit',
     };
-  }
-  if (mood === 'groom') {
+  },
+  groom(t) {
     // A quick wash settles his nerves: nose, cheeks, then behind the ears.
     const { up, rub } = washing(t);
     return {
@@ -854,24 +864,28 @@ function moodPose(mood, t) {
       brow: up > 0.5 ? 'none' : 'cross',
       mouth: 'none',
     };
-  }
+  },
   // One deep breath in, then everything sinks as it leaves.
-  const fill = smooth(t / 650),
-    empty = smooth((t - 700) / 850);
-  const to = (key) => rest[key] + (slumped[key] - rest[key]) * empty;
-  return {
-    ...rest,
-    squash: to('squash') + 0.09 * fill * (1 - empty),
-    roll: to('roll'),
-    pitch: to('pitch') - 0.12 * fill * (1 - empty),
-    puff: to('puff') + 0.65 * fill * (1 - empty),
-    ears: to('ears') - 0.14 * fill * (1 - empty),
-    flat: to('flat'),
-    whiskers: to('whiskers') + 0.2 * fill * (1 - empty),
-    eyes: t < 300 ? 'half' : 'closed',
-    mouth: t > 700 && t < 1450 ? 'sigh' : 'frown',
-  };
-}
+  sigh(t) {
+    const fill = smooth(t / 650),
+      empty = smooth((t - 700) / 850);
+    const to = (key) => rest[key] + (slumped[key] - rest[key]) * empty;
+    return {
+      ...rest,
+      squash: to('squash') + 0.09 * fill * (1 - empty),
+      roll: to('roll'),
+      pitch: to('pitch') - 0.12 * fill * (1 - empty),
+      puff: to('puff') + 0.65 * fill * (1 - empty),
+      ears: to('ears') - 0.14 * fill * (1 - empty),
+      flat: to('flat'),
+      whiskers: to('whiskers') + 0.2 * fill * (1 - empty),
+      eyes: t < 300 ? 'half' : 'closed',
+      mouth: t > 700 && t < 1450 ? 'sigh' : 'frown',
+    };
+  },
+};
+const moodPose = (mood, t) =>
+  travelling(mood) ? moving(mood, t) : (poses[mood] ?? poses.sigh)(t);
 export const dizzyLoop = 1200;
 export const settle = 420;
 export const sleeping = (mood) =>
@@ -1032,11 +1046,11 @@ export const cells = [
 // Bent walking tracks need a different reach on each side. The loaded
 // return leg always takes the same bend. Keep straight poses for the catalog.
 const bends = new Map();
-for (const [mood, curve] of [
+for (const [mood, curve] of /** @type {[string, number][]} */ ([
   ['walk', 1],
   ['walk', -1],
   ['carrySeeds', 1],
-]) {
+])) {
   bends.set(mood + curve, cells.length);
   cells.push(
     ...cells

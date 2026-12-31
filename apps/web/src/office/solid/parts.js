@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { start } from '../pixel';
+import { context2d, start } from '../pixel';
 
 // At 45 degrees azimuth and 30 degrees elevation this scale projects the
 // room onto the same 2:1 pixel grid used by the Canvas fallback.
@@ -20,11 +20,17 @@ const paint = new T.MeshLambertMaterial({
   vertexColors: true,
   flatShading: true,
 });
+/** What a solid is made of until bake() joins it with the others */
+class Solid extends T.Object3D {
+  constructor(geometry, color) {
+    super();
+    this.geometry = geometry;
+    this.color = new T.Color(color);
+  }
+}
 function part(parent, geometry, x, y, z, color) {
-  const object = new T.Object3D();
+  const object = new Solid(geometry, color);
   object.position.set(x, y, z);
-  object.geometry = geometry;
-  object.color = new T.Color(color);
   parent.add(object);
   return object;
 }
@@ -99,7 +105,7 @@ export function surface(parent, x, y, z, w, h, draw, lit = false) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx = context2d(canvas);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = map.minFilter = T.NearestFilter;
@@ -112,19 +118,20 @@ export function surface(parent, x, y, z, w, h, draw, lit = false) {
   mesh.receiveShadow = lit;
   mesh.position.set(x, y, z);
   parent.add(mesh);
-  mesh.paint = (t = 0, pan = 0) => {
-    ctx.clearRect(0, 0, w, h);
-    start(ctx, 352);
-    draw(t, pan, ctx);
-    map.needsUpdate = true;
-  };
-  return mesh;
+  return Object.assign(mesh, {
+    paint(t = 0, pan = 0) {
+      ctx.clearRect(0, 0, w, h);
+      start(ctx, 352);
+      draw(t, pan, ctx);
+      map.needsUpdate = true;
+    },
+  });
 }
 
 function fade(inner, outer) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d');
+  const ctx = context2d(canvas);
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   gradient.addColorStop(0, 'white');
   gradient.addColorStop(inner, outer);

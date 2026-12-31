@@ -1,6 +1,6 @@
 import * as audio from './audio';
 import { cardHeight, cardWidth, shelves } from './collection';
-import { start } from './pixel';
+import { context2d, start } from './pixel';
 
 const items = shelves.flatMap(({ name, items }) =>
   items.map((item) => ({ ...item, shelf: name })),
@@ -14,7 +14,7 @@ export function createCabinet(element) {
   const canvas = find('picture');
   canvas.width = cardWidth;
   canvas.height = cardHeight;
-  const ctx = canvas.getContext('2d');
+  const ctx = context2d(canvas);
   let index = 0,
     opener;
 
@@ -35,7 +35,7 @@ export function createCabinet(element) {
     find('status').querySelector('p').textContent = text;
     find('count').textContent = index + 1 + ' of ' + items.length;
     tabs.forEach((tab) =>
-      tab.setAttribute('aria-pressed', tab.textContent === shelf),
+      tab.setAttribute('aria-pressed', String(tab.textContent === shelf)),
     );
     audio.chirp(520, 620);
   }

@@ -167,7 +167,7 @@ const north = -900;
 const south = 190;
 /** The place of an X on Ayala Avenue along a near lane */
 export const alongNear = (x: number) => x - west;
-export const alongFar = (x: number) => east - x;
+const alongFar = (x: number) => east - x;
 
 /** Where something is on its lane and which way it faces */
 export function placeOf(
@@ -271,7 +271,7 @@ const speeds: Record<Foot, number> = {
 };
 
 /** Where the floating car ends up, in front of the underpass */
-export const adrift = { lane: 5, z: -146 };
+const adrift = { lane: 5, z: -146 };
 /** The two people who push a drowned car */
 export const pushers = [930, 931];
 /** The digger and the mixer work here, at the end of the closed stretch. */

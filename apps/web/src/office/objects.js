@@ -1,3 +1,5 @@
+/** @import { OfficeState } from './state' */
+
 // One plain name per object. Its label, message, note and accessible name all
 // start with it, so they cannot drift apart.
 export const names = {
@@ -36,7 +38,10 @@ export const about = (key, text) => names[key] + (text ? ' · ' + text : '');
 
 export const deskDevices = ['computer', 'laptop', 'keyboard', 'portrait'];
 
-/** The name, then what selecting the object does or whether it is on. */
+/**
+ * The name, then what selecting the object does or whether it is on.
+ * @param {OfficeState} state
+ */
 export function labelOf(key, state, muted) {
   const power = (on) => (on ? 'On' : 'Off');
   if (state.sleeping && deskDevices.includes(key))

@@ -1,5 +1,6 @@
 import { display, line, rect, poly, face, oval, gradient, ink } from './pixel';
 import { deskWork } from './hamster/routine';
+/** @import { OfficeState } from './state' */
 
 export const monitor = { x: 132, y: 130, w: 72, h: 40 };
 export const portrait = { x: 199, y: 113, w: 36, h: 68 };
@@ -386,14 +387,17 @@ export const programs = {
   meeting: [meeting, teamChat],
   evening: [video, article],
 };
+/** @param {OfficeState} state */
 export function mainProgram(state, t) {
   const work = state.work && deskWork(state, performance.now());
   if (work) tickets(work);
   else programs[activity(state.time)][0](state.laptop, t);
 }
+/** @param {OfficeState} state */
 export function mainScreen(state, t) {
   frame(monitor, state.sleeping, true, () => mainProgram(state, t));
 }
+/** @param {OfficeState} state */
 export function sideScreen(state, t) {
   frame(portrait, state.sleeping, state.portraitOn, () =>
     programs[activity(state.time)][1](state.laptop, t),

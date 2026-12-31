@@ -87,7 +87,8 @@ Run `pnpm stills` after changing the city or its colors. A unit test draws them 
 
 | File in `apps/web/src/desktop/` | Role |
 | --- | --- |
-| `Wallpaper.tsx` | Runs the clock, picks the 2D or 3D view and adapts the pace to the device |
+| `Wallpaper.tsx` | Picks the 2D or 3D view and shows a still picture until it is ready |
+| `wallpaper/player.ts` | Draws each picture, runs the clock, answers new settings and adapts the pace to the device |
 | `Gradient.tsx`, `wallpaper/gradient.ts` | The pastel gradient and its colors for each hour |
 | `still/` | One small picture for each part of the day |
 | `wallpaper/options.ts` | The choices in Settings and their defaults |

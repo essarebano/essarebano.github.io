@@ -1,15 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { reducedMotion, useMedia } from '../media';
 import type { Run } from './canvas';
 
-const query = () => window.matchMedia('(prefers-reduced-motion: reduce)');
-function watch(changed: () => void) {
-  const motion = query();
-  motion.addEventListener('change', changed);
-  return () => motion.removeEventListener('change', changed);
-}
 /** Follows the system setting while the page is open. */
-export const useReducedMotion = () =>
-  useSyncExternalStore(watch, () => query().matches);
+export const useReducedMotion = () => useMedia(reducedMotion);
 
 /** A clock for a drawing. It only runs while the drawing can be seen. */
 export function useMotion(play: boolean, frame: number, until = Infinity) {

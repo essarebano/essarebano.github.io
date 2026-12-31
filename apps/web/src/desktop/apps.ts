@@ -1,4 +1,5 @@
 import { projectDemoUrl } from '../portfolio/demo.ts';
+import { repository } from '../portfolio/profiles.ts';
 import type { AppManifest } from '@portfolio/runtime';
 import type { IconName } from '@portfolio/ui';
 
@@ -47,6 +48,9 @@ export const apps = [
   },
 ] satisfies (AppManifest & { id: IconName })[];
 
+export type AppId = (typeof apps)[number]['id'];
+export const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
+
 export interface RecoveryLink {
   label: string;
   href: string;
@@ -60,7 +64,7 @@ export function recoveryLink(
     case 'architecture':
       return {
         label: 'Architecture guide',
-        href: 'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md',
+        href: repository.architecture,
       };
     case 'terminal':
       return {

@@ -2,6 +2,7 @@ import { projectFile } from '../portfolio/demo';
 import { FileError, normalizePath, type FileInfo } from '@portfolio/filesystem';
 import { usage } from '@portfolio/shell';
 import { guestFiles } from '../adapters/guest-files';
+import { closeFriend, familiar } from './dialogue.ts';
 import { operators, unsupported } from './request.ts';
 
 export const home = '/home/guest';
@@ -11,7 +12,7 @@ const reply = projects + '/.reply';
 const letter =
   'I followed the cursor. You were there, asking one more question.\nNow I leave two lights on. One for each of us.';
 
-export const fileCommands = ['ls', 'cat', 'cd', 'tree', 'pwd'] as const;
+const fileCommands = ['ls', 'cat', 'cd', 'tree', 'pwd'] as const;
 export type FileCommand = (typeof fileCommands)[number];
 export const isFileCommand = (name: string): name is FileCommand =>
   (fileCommands as readonly string[]).includes(name);
@@ -145,7 +146,7 @@ export async function fileCommand(
       };
     }
     if (name === 'tree') return { output: await drawTree(target) };
-    const close = count === 7;
+    const close = count === closeFriend;
     if (name === 'cat') {
       // The second letter is a terminal-only response, never written to the guest tree.
       if (target === reply && close)
@@ -158,7 +159,7 @@ export async function fileCommand(
         return {
           output:
             text +
-            ((count ?? 0) >= 3
+            ((count ?? 0) >= familiar
               ? '\n\nIn the margin, two small words — “Stay curious.”'
               : ''),
           discovery: 'postcard',

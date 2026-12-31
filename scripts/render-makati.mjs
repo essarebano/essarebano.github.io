@@ -4,7 +4,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateSync, crc32 } from 'node:zlib';
 import {
   createFlat,
   height,
@@ -13,6 +12,7 @@ import {
 import { defaultOptions } from '../apps/web/src/desktop/wallpaper/options.ts';
 import { arrivals, parts } from '../apps/web/src/desktop/wallpaper/palette.ts';
 import { createWorld } from '../apps/web/src/desktop/wallpaper/world.ts';
+import { encodePng } from './png.mjs';
 
 export const periods = Object.keys(arrivals);
 
@@ -29,15 +29,6 @@ export function renderStill(period) {
   createFlat(world)(pixels, world.draw(total, 40), total);
   return pixels;
 }
-
-const encodeChunk = (type, data) => {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(body.length + 8);
-  out.writeUInt32BE(data.length);
-  body.copy(out, 4);
-  out.writeUInt32BE(crc32(body), body.length + 4);
-  return out;
-};
 
 /** Splits the colors in half until there are few enough for a small file. */
 export function quantize(pixels, limit) {
@@ -97,20 +88,7 @@ export function quantize(pixels, limit) {
 
 export function encodeStill(pixels) {
   const { palette, indices } = quantize(pixels, 96);
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 3, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width + 1) * height);
-  for (let y = 0; y < height; y++)
-    rows.set(indices.subarray(y * width, (y + 1) * width), y * (width + 1) + 1);
-  return Buffer.concat([
-    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
-    encodeChunk('IHDR', header),
-    encodeChunk('PLTE', Buffer.from(palette.flat())),
-    encodeChunk('IDAT', deflateSync(rows, { level: 9 })),
-    encodeChunk('IEND', Buffer.alloc(0)),
-  ]);
+  return encodePng({ width, height, pixels: indices, colors: palette });
 }
 
 export const stillPath = (period) =>

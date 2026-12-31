@@ -35,6 +35,7 @@ function material(reach, color, stencil) {
   });
 }
 const outside = { stencilFunc: T.NotEqualStencilFunc };
+/** @type {[copies: number, look: T.Material][]} */
 const passes = [
   [
     1,

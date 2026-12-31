@@ -15,6 +15,7 @@ import {
   touchdown,
   typing,
 } from './mood.js';
+/** @import { OfficeState, Stay, Visit } from '../state' */
 
 const { sin, cos, PI, hypot, atan2, min, max, abs, round } = Math;
 const turn = 2 * PI;
@@ -66,28 +67,29 @@ function travelTime(t, ms) {
   if (t > ms - ramp) return ms - ramp - (ms - t) ** 2 / (2 * ramp);
   return t - ramp / 2;
 }
-const route = [
-  [start, 1.75 + turn, 'run', 'sniff', 2080],
-  [1.75, 0.8, 'walk', 'stare', 3200],
-  [0.8, start - turn, 'sprint', 'dig', 1920],
-  // Stop at the scent, pick up two seeds and take them to the cache.
-  [start, 0.65, 'walk', 'forage', forage],
-  [0.65, 1.4, 'walk', 'pouch', (snack * 2.6) / 3],
-  [1.4, 0.4, 'carrySeeds', 'stash', stash],
-  [0.4, 0.45 - turn, 'run', 'scrub', 2400],
-  [0.45, 1.9, 'sprint', 'scratch', 2400],
-  [1.9, 0.75, 'walk', 'groom', 2400],
-  [0.75, start + turn, 'sprint', 'stretch', 2400],
-].map(([from, to, mood, pause, rest]) => ({
-  from,
-  to,
-  mood,
-  pause,
-  rest,
-  gathering: ['forage', 'pouch', 'stash'].includes(pause),
-  speed: speeds[mood],
-  ms: ramp + (abs(to - from) * rug.r) / speeds[mood],
-}));
+const route =
+  /** @type {[from: number, to: number, mood: string, pause: string, rest: number][]} */ ([
+    [start, 1.75 + turn, 'run', 'sniff', 2080],
+    [1.75, 0.8, 'walk', 'stare', 3200],
+    [0.8, start - turn, 'sprint', 'dig', 1920],
+    // Stop at the scent, pick up two seeds and take them to the cache.
+    [start, 0.65, 'walk', 'forage', forage],
+    [0.65, 1.4, 'walk', 'pouch', (snack * 2.6) / 3],
+    [1.4, 0.4, 'carrySeeds', 'stash', stash],
+    [0.4, 0.45 - turn, 'run', 'scrub', 2400],
+    [0.45, 1.9, 'sprint', 'scratch', 2400],
+    [1.9, 0.75, 'walk', 'groom', 2400],
+    [0.75, start + turn, 'sprint', 'stretch', 2400],
+  ]).map(([from, to, mood, pause, rest]) => ({
+    from,
+    to,
+    mood,
+    pause,
+    rest,
+    gathering: ['forage', 'pouch', 'stash'].includes(pause),
+    speed: speeds[mood],
+    ms: ramp + (abs(to - from) * rug.r) / speeds[mood],
+  }));
 const circuit = route.reduce((sum, { ms, rest }) => sum + ms + rest, 0);
 
 // A tangent is exact even while braking. The signed radius also tells the
@@ -223,9 +225,11 @@ const shift = [
   { mood: 'run', ms: 750, from: key(120), leap: 26 },
 ];
 export const shiftLength = shift.reduce((sum, { ms }) => sum + ms, 0);
+/** @param {OfficeState} state */
 const home = (state) =>
   habitAt(state.time) === 'run' ? running(0).spot : seatAt;
 
+/** @param {OfficeState} state */
 function working(state, clock) {
   let t = max(0, clock);
   for (const step of shift) {
@@ -254,8 +258,9 @@ function hopping(from, to, t, height = 34) {
   spot.yaw = towards(from, to);
   return { mood: 'run', age: t, next: hopOver - t, spot };
 }
+/** @param {OfficeState} state */
 function lounging(state, clock, now) {
-  const { from } = state.lounge;
+  const { from } = /** @type {Stay} */ (state.lounge);
   if (clock < hopOver) return hopping(from, couchAt, max(0, clock));
   if (clock >= hopOver + stay)
     return hopping(couchAt, seatAt, clock - hopOver - stay);
@@ -272,6 +277,7 @@ function lounging(state, clock, now) {
     spot: { ...couchAt },
   };
 }
+/** @param {OfficeState} state */
 function awayClock(state, base, now) {
   const { push } = state;
   return push?.base === base
@@ -281,6 +287,7 @@ function awayClock(state, base, now) {
 
 // Each inspection has an arrival, a demand, time to investigate, and a
 // return trip. A visitor can also put him straight at a station.
+/** @param {OfficeState} state */
 export function startVisit(state, target, now, yaw = restYaw, dropped = false) {
   const key = typeof target === 'string' ? target : undefined;
   const bask = key === 'window' && sunlight(state.time);
@@ -309,8 +316,10 @@ export function startVisit(state, target, now, yaw = restYaw, dropped = false) {
     duration: arrive + stay + (state.reduceMotion ? 0 : hopOver),
   };
 }
+/** @param {OfficeState} state */
 function visiting(state, clock) {
-  const { key, spot, mood, yaw, from, arrive, done, stay } = state.visit;
+  const { key, spot, mood, yaw, from, arrive, done, stay } =
+    /** @type {Visit} */ (state.visit);
   // Heading smoothing samples the recent past. An instant drop has no
   // approach to sample, so hold the first pose even for those samples.
   clock = max(0, clock);
@@ -369,7 +378,10 @@ function visiting(state, clock) {
   );
 }
 
-/** Where the pushed mouse is and how much he has typed, for the desk. */
+/**
+ * Where the pushed mouse is and how much he has typed, for the desk.
+ * @param {OfficeState} state
+ */
 export function deskWork(state, now) {
   const doing = hammyAt(state, now);
   if (!doing.desk) return null;
@@ -390,6 +402,7 @@ export function deskWork(state, now) {
     pointer: [0.5 + 0.35 * shoved, 0.5 + 0.3 * sin(doing.age / 610)],
   };
 }
+/** @param {OfficeState} state */
 const workClock = (state, now) => awayClock(state, 'work', now);
 const lasts = (steps) => steps.reduce((sum, { ms }) => sum + ms, 0);
 
@@ -487,7 +500,10 @@ const move = (base, from, to, speed, floor = 260) => {
   return { mood: 'run', ms: max(floor, far / speed), from, to, path };
 };
 
-/** Work out his whole reaction when the chair is pushed or he is touched. */
+/**
+ * Work out his whole reaction when the chair is pushed or he is touched.
+ * @param {OfficeState} state
+ */
 export function pushed(state, kind, now) {
   const doing = hammyAt(state, now);
   const { base } = doing;
@@ -546,6 +562,7 @@ export function pushed(state, kind, now) {
   return { ...push, steps };
 }
 
+/** @param {OfficeState} state */
 function reacting({ push, reduceMotion }, now) {
   let t = now - push.start;
   if (t < 0)
@@ -595,6 +612,7 @@ function reacting({ push, reduceMotion }, now) {
   }
 }
 
+/** @param {OfficeState} state */
 function idle(state, now) {
   const { push, work, lounge, visit } = state;
   const ended = push && push.start + lasts(push.steps);
@@ -631,6 +649,7 @@ function idle(state, now) {
 }
 // Short memories belong to this room session. Sample them at the start
 // of a break so a timeout never cuts a gesture in half.
+/** @param {OfficeState} state */
 export function disposition(state, now) {
   const kindness = state.pettedAt ?? -Infinity;
   const upset = state.botheredAt ?? -Infinity;
@@ -644,7 +663,10 @@ export function disposition(state, now) {
   };
 }
 
-/** Asleep or watching TV, on the chair or the couch */
+/**
+ * Asleep or watching TV, on the chair or the couch
+ * @param {OfficeState} state
+ */
 function resting(state, rested, now) {
   const nap = habitAt(state.time) === 'nap';
   const period = nap ? 40800 : 35200;
@@ -710,6 +732,7 @@ function resting(state, rested, now) {
   if (t < 32800) return { mood: 'preen', age: t - 30400, next: 32800 - t };
   return { mood: 'stretch', age: t - 32800, next: period - t };
 }
+/** @param {OfficeState} state */
 const current = (state, now) =>
   (state.push && reacting(state, now)) || idle(state, now);
 
@@ -752,6 +775,7 @@ export const portrait = {
 /**
  * His mood, how long it has lasted and when the next one starts. `spot` is where
  * he stands when he is off the chair.
+ * @param {OfficeState} state
  */
 export function hammyAt(state, now) {
   if (state.held)
@@ -798,7 +822,10 @@ export function hammyAt(state, now) {
   return doing;
 }
 
-/** Whether nothing is bothering him, so he could go somewhere. */
+/**
+ * Whether nothing is bothering him, so he could go somewhere.
+ * @param {OfficeState} state
+ */
 export function isFree(state, now) {
   return (
     !state.work &&
@@ -808,22 +835,31 @@ export function isFree(state, now) {
     !state.reduceMotion &&
     (!state.push || now >= state.push.start + lasts(state.push.steps)) &&
     // Automatic rounds can wait until he has put both seeds away.
-    !idle(state, now).gathering
+    !(/** @type {any} */ (idle(state, now)).gathering)
   );
 }
-/** Start a shift at the desk from wherever he is. */
+/**
+ * Start a shift at the desk from wherever he is.
+ * @param {OfficeState} state
+ */
 export function startWork(state, now, atKeys = false) {
   const from = atKeys ? shift[0].to : (hammyAt(state, now).spot ?? seatAt);
   state.push = state.visit = state.lounge = undefined;
   state.work = { start: atKeys ? now - shift[0].ms : now, from };
 }
-/** Hop over to the couch for a while. */
+/**
+ * Hop over to the couch for a while.
+ * @param {OfficeState} state
+ */
 export function startLounging(state, now) {
   const { spot } = hammyAt(state, now);
   state.push = undefined;
   state.lounge = { start: now, from: spot ?? seatAt };
 }
-/** Whether his time away is over, including any time lost to visitors. */
+/**
+ * Whether his time away is over, including any time lost to visitors.
+ * @param {OfficeState} state
+ */
 export const workDone = (state, now) =>
   Boolean(
     state.visit && awayClock(state, 'visit', now) >= state.visit.duration,

@@ -117,7 +117,7 @@ Hammy, the office, Makati, the Terminal drawings, the apps and the portfolio pag
 - Add an office object to `pieces.js` and to the list of one `office-*.stories.tsx` page.
 - Types in `city.tsx` and `terminal-art.stories.tsx` ask for a name when the city gets a new vehicle, role, pose, stall or surprise, or Terminal gets a new mood. Other lists come from the site itself.
 - `tests/workshop/catalog.test.mjs` fails when an object, component, picture or page of text is missing, or when a story gives away what visitors should find in Terminal. The Storybook build stops when a story reaches saved data through any import.
-- Add a small part of the desktop to `DesktopParts.tsx`, not to `main.tsx`. The host reads saved data, so nothing inside it can have a story.
+- Add a small part of the desktop to `DesktopParts.tsx` or `DesktopBars.tsx`, not to `main.tsx`. The host reads saved data, so nothing inside it can have a story.
 - The same test reads the types of each exported component. It fails when no story passes one of its props, or when stories only turn the prop off, also through a sample component around it. It cannot tell which values a sample computes. Exceptions are listed there with a reason. A prop of a shared control also needs a comment, which Storybook shows in its table.
 - 3D runs only while it is on screen. A turntable starts still, and reduced motion holds every drawing on one frame.
 

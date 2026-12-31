@@ -1,3 +1,10 @@
+/**
+ * A place on the 2D picture. Its two numbers are x and y.
+ * @typedef {[x: number, y: number]} Spot
+ * @typedef {number[]} Point
+ * @typedef {string | CanvasGradient} Paint
+ */
+
 // World units project to a 2:1 pixel grid. y is height, z runs along the window wall.
 // The room reaches further left than the origin, so the canvas starts at -left.
 export const W = 672,
@@ -6,9 +13,20 @@ export const W = 672,
   ink = '#301e35',
   seam = '#643448',
   gold = '#ffcb76';
+/** @returns {Spot} */
 export const P = (x, y, z) => [226 + x - z, 168 + (x + z) / 2 - y];
+/** @param {Point} point @returns {Spot} */
 export const add = ([x, y], a, b) => [x + a, y + b];
-let c, seed;
+/**
+ * A canvas to draw on. A browser only refuses one when it is out of memory.
+ * @returns {CanvasRenderingContext2D}
+ */
+export const context2d = (canvas, options) => canvas.getContext('2d', options);
+
+/** @type {CanvasRenderingContext2D} */
+let c;
+/** @type {number} */
+let seed;
 export function start(ctx, n = 13) {
   c = ctx;
   seed = n;
@@ -21,7 +39,9 @@ export function rect(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
+/** @param {Point} at @param {Paint} color */
 export const dot = ([x, y], color, size = 1) => rect(x, y, size, size, color);
+/** @param {Point} from @param {Point} to @param {Paint} col */
 export function line([x, y], [u, v], col, s = 1) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(x - u), Math.abs(y - v))));
   // Round halves up the screen, like the fill of poly(), so that no gap shows
@@ -35,10 +55,12 @@ export function line([x, y], [u, v], col, s = 1) {
       col,
     );
 }
+/** @param {Point[]} points @param {Paint} col */
 export function path(points, col, s = 1) {
   for (let i = 1; i < points.length; i++)
     line(points[i - 1], points[i], col, s);
 }
+/** @param {Point[]} points @param {Paint} col @param {Paint} [stroke] */
 export function poly(points, col, stroke) {
   let y0 = Math.floor(Math.min(...points.map((p) => p[1]))),
     y1 = Math.ceil(Math.max(...points.map((p) => p[1])));
@@ -69,6 +91,7 @@ export function oval(x, y, rx, ry, col, out) {
     rect(x - w, y + i, 2 * w + 1, 1, col);
   }
 }
+/** @param {GlobalCompositeOperation} [mode] */
 export function glow(x, y, r, col, alpha = 0.5, sy = 1, mode = 'screen') {
   c.save();
   c.translate(x, y);
@@ -83,11 +106,13 @@ export function glow(x, y, r, col, alpha = 0.5, sy = 1, mode = 'screen') {
   c.fillRect(-r, -r, r * 2, r * 2);
   c.restore();
 }
+/** @param {string[]} colors */
 export function gradient(x1, y1, x2, y2, colors) {
   const g = c.createLinearGradient(x1, y1, x2, y2);
   colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
   return g;
 }
+/** @param {Point[]} points @param {() => void} fn */
 export function clip(points, fn) {
   c.save();
   c.beginPath();
@@ -97,12 +122,14 @@ export function clip(points, fn) {
   fn();
   c.restore();
 }
+/** @param {string} color @param {GlobalCompositeOperation} [mode] */
 export function tint(color, mode = 'source-atop') {
   c.save();
   c.globalCompositeOperation = mode;
   rect(-left, 0, W, H, color);
   c.restore();
 }
+/** @param {Point} a @param {Point} b @param {string} [out] */
 export function face(a, b, h, col, out) {
   poly([a, b, add(b, 0, -h), add(a, 0, -h)], col, out);
 }
@@ -113,7 +140,16 @@ export function tile(x, y, z, w, d, col, out) {
     out,
   );
 }
-export function box(x, y, z, w, h, d, [top, left, right, edge], outline = ink) {
+export function box(
+  x,
+  y,
+  z,
+  w,
+  h,
+  d,
+  /** @type {string[]} */ [top, left, right, edge],
+  outline = ink,
+) {
   const a = P(x, y, z + d),
     b = P(x + w, y, z + d),
     e = P(x + w, y, z);
@@ -153,7 +189,7 @@ export function display(x, y, width, height, slope, paint, scale = 1) {
     const bitmap = document.createElement('canvas');
     bitmap.width = width;
     bitmap.height = height;
-    displays.set(key, bitmap.getContext('2d'));
+    displays.set(key, context2d(bitmap));
   }
   c = displays.get(key);
   const bitmap = c.canvas;

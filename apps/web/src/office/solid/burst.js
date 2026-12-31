@@ -1,7 +1,9 @@
 import * as T from 'three';
+import { context2d } from '../pixel';
 import { chairPose } from '../chair';
 import { effects, marks } from '../effects';
 import { heightScale } from './parts';
+/** @import { OfficeState } from '../state' */
 
 const capacity = 120;
 const ignore = () => {};
@@ -13,7 +15,7 @@ function texture(rows) {
     const canvas = document.createElement('canvas');
     canvas.width = rows[0].length;
     canvas.height = rows.length;
-    const ctx = canvas.getContext('2d');
+    const ctx = context2d(canvas);
     ctx.fillStyle = 'white';
     rows.forEach((row, y) =>
       [...row].forEach((mark, x) => mark === '#' && ctx.fillRect(x, y, 1, 1)),
@@ -26,7 +28,10 @@ function texture(rows) {
   return textures.get(rows);
 }
 
-/** Launch smoke, landing dust and the signs over the hamster's head. */
+/**
+ * Launch smoke, landing dust and the signs over the hamster's head.
+ * @param {OfficeState} state
+ */
 export function burst(root, state, [x, y, z]) {
   const batch = (geometry, material) => {
     const mesh = new T.InstancedMesh(geometry, material, capacity);

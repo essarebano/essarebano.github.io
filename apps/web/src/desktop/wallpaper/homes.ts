@@ -29,7 +29,7 @@ import {
 import { drawVehicle } from './vehicles.ts';
 
 /** What the city builder lends for drawing houses */
-export interface Kit {
+interface Kit {
   list: List;
   flat: (
     left: number,

@@ -19,8 +19,10 @@ export function beside(object, { width, height }, screen, avoid = []) {
   };
   const x = (target.left + target.right - width) / 2,
     y = (target.top + target.bottom - height) / 2;
-  let best,
-    least = Infinity;
+  /** The first side covers a finite area, so one always wins.
+   * @type {any} */
+  let best;
+  let least = Infinity;
   for (const [u, v] of [
     [x, target.top - gap - height],
     [x, target.bottom + gap],

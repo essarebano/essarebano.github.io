@@ -30,6 +30,7 @@ import {
   slideToward,
   watchSize,
 } from '../view';
+/** @import { OfficeState } from '../state' */
 
 const centre = new T.Vector3(floor.w / 2, 77 * heightScale, floor.d / 2);
 const monitor = new T.Vector3(19, 103 * heightScale, 112);
@@ -46,6 +47,7 @@ function enlarger() {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const uniforms = {
+    /** @type {{ value: T.Texture | null }} */
     map: { value: null },
     size: { value: new T.Vector2() },
     zoom: { value: new T.Vector2() },
@@ -74,7 +76,9 @@ function enlarger() {
   });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
   scene.add(quad);
-  let art, width, height;
+  /** @type {T.FramebufferTexture | null} */
+  let art = null;
+  let width, height;
   // Nothing to blend when the page itself enlarges the art by a whole number
   let direct = false;
   return {
@@ -114,6 +118,7 @@ function enlarger() {
   };
 }
 
+/** @param {OfficeState} state */
 export function createDiorama(parent, state, canvas, gl, onLost) {
   const disposal = new AbortController(),
     { signal } = disposal;
@@ -177,7 +182,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   for (const wall of [walls.south, walls.east])
     for (const child of wall.children) child.castShadow = false;
   // Nor should the shade throw a patch of its own by the door.
-  opposite.getObjectByName('lamp').traverse((o) => (o.castShadow = false));
+  opposite.getObjectByName('lamp')?.traverse((o) => (o.castShadow = false));
   const { update: updateLights, face: lightFar } = lighting(scene, root, state);
   const dust = particles(root, state);
   const outline = outlines(root);
@@ -195,6 +200,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   }
   // Walls between the camera and the room sink into the floor.
   const rise = { north: 1, west: 1, south: 0, east: 0 };
+  /** @type {Record<string, boolean | number>} */
   let standing = { ...rise };
   function raise(step) {
     let moved = false;
@@ -337,12 +343,15 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const boxes = new Map(),
     anchors = new Map();
   // Shadows and light reach further than the object they belong to.
+  /** @returns {object is T.Mesh} */
+  const isSolid = (object) => object.isMesh && !object.material.transparent;
   function boxOf(object) {
     const box = new T.Box3();
     object.traverse((o) => {
-      if (!o.isMesh || o.material.transparent) return;
+      if (!isSolid(o)) return;
       o.geometry.computeBoundingBox();
-      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      if (o.geometry.boundingBox)
+        box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     });
     return box;
   }
@@ -406,7 +415,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
   const boardFace = new T.Plane(new T.Vector3(0, 0, 1), -8);
   function boardPoint(x, y) {
     cast(x, y);
-    const point = ray.ray.intersectPlane(boardFace, new T.Vector3());
+    const point = new T.Vector3();
+    ray.ray.intersectPlane(boardFace, point);
     return [point.x - cork.x, cork.y - point.y / heightScale];
   }
   function roomPoint(x, y, carry = false) {
@@ -422,10 +432,10 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     // The nearest visible solid takes the click, including furniture
     // blocking an interactive object behind it.
     for (const { object } of ray.intersectObject(root)) {
-      if (!object.isMesh || object.material.transparent) continue;
+      if (!isSolid(object)) continue;
       let name,
         visible = true;
-      for (let o = object; o !== root; o = o.parent) {
+      for (let o = /** @type {any} */ (object); o !== root; o = o.parent) {
         visible = visible && o.visible;
         if (o.name && name !== 'hamster') name = o.name;
       }

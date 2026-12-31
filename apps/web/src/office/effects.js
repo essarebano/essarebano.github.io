@@ -158,21 +158,21 @@ export function marks({ mood, age }) {
     }
   if (mood === 'boss') add(order, 18, 48 + 3 * sin(age / 180), '#ffdf68');
   if (sleeping(mood))
-    for (const [rows, start] of [
+    for (const [rows, start] of /** @type {[string[], number][]} */ ([
       [smallZ, 0.1],
       [z, 0.42],
-    ]) {
+    ])) {
       const p = ((age / breath + 1 - start) % 1) / 0.5;
       if (age / breath > start && p < 1)
         add(rows, 20 + 6 * p + 2 * sin(p * 7), 36 + 20 * p, '#fff1c4');
     }
   if ((mood === 'startled' || mood === 'wow') && age < 520) {
     const reach = 5 * out(Math.min(1, age / 200));
-    for (const [u, h, rows] of [
+    for (const [u, h, rows] of /** @type {[number, number, string[]][]} */ ([
       [-21, 42, ['#..', '.#.', '..#']],
       [0, 52, ['#', '#', '#', '#']],
       [21, 42, ['..#', '.#.', '#..']],
-    ])
+    ]))
       add(rows, u + Math.sign(u) * reach, h + reach, '#fff3a8');
   }
   // His temper throbs over one ear while he stamps.

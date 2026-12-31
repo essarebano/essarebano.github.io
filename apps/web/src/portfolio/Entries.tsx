@@ -148,7 +148,7 @@ export function Skills({
   ));
 }
 
-export function fileSize(bytes: number) {
+function fileSize(bytes: number) {
   const kilobytes = Math.max(1, Math.round(bytes / 1024));
   return kilobytes < 1024
     ? kilobytes + ' KB'

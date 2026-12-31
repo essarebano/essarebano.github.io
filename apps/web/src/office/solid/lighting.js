@@ -2,7 +2,9 @@ import * as T from 'three';
 import { channelColor } from '../gaming';
 import { shafts, sunColor, sunlight, sunlightAt } from '../sunlight';
 import { glow } from './parts';
+/** @import { OfficeState } from '../state' */
 
+/** @type {Record<string, [sky: string, ground: string, warm: string, ambient: number, direct: number]>} */
 export const schemes = {
   morning: ['#ffedce', '#dba2a2', '#fff0c5', 1.9, 2.35],
   day: ['#e1ebff', '#c789a0', '#fff6e9', 1.95, 2.05],
@@ -51,6 +53,7 @@ function windowRays(root) {
     for (const strip of [beam, pool]) strip.material.color.set(sunColor(time));
   };
 }
+/** @param {OfficeState} state */
 export function lighting(scene, root, state) {
   const fill = new T.HemisphereLight();
   const key = new T.DirectionalLight();
@@ -96,7 +99,8 @@ export function lighting(scene, root, state) {
   function update() {
     const [sky, ground, warm, ambient, direct] = schemes[state.time];
     const dim = state.time === 'night' ? 0.47 : 0.75;
-    const power = dim + ((1 - dim) * (state.lights + state.lamp)) / 2;
+    const power =
+      dim + ((1 - dim) * (Number(state.lights) + Number(state.lamp))) / 2;
     fill.color.set(sky);
     fill.groundColor.set(ground);
     fill.intensity = ambient * power;
@@ -129,6 +133,7 @@ export function lighting(scene, root, state) {
   return { update, face };
 }
 
+/** @param {OfficeState} state */
 export function particles(root, state) {
   const count = 68; // 26 motes under the light bar, 16 sunlit specks, 12 steam pixels and two notes.
   const positions = new T.BufferAttribute(new Float32Array(count * 3), 3);

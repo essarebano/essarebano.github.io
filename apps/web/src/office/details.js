@@ -2,15 +2,17 @@ import { drawDate } from './calendar';
 import { clockFace } from './decor';
 import { icon } from './icons';
 import { about } from './objects';
-import { start } from './pixel';
+import { context2d, start } from './pixel';
 import { pins } from './pins';
 import { landscape } from './scenery';
+/** @import { OfficeState } from './state' */
 
 function make(tag, props) {
   return Object.assign(document.createElement(tag), props);
 }
 
 // Notes stay beside their object until the visitor dismisses them.
+/** @param {OfficeState} state */
 export function createDetail(element, placement, state, mark) {
   let anchor, opener, size;
   /** Returns whether a note was open, so Escape does one thing at a time. */
@@ -57,7 +59,7 @@ export function createDetail(element, placement, state, mark) {
   function refresh() {
     if (element.hidden || element.className === 'note') return;
     const canvas = element.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = context2d(canvas);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     start(ctx);
     const clock = element.className === 'clock';

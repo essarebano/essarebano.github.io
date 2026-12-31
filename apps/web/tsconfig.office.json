@@ -1,0 +1,11 @@
+{
+  // The office is plain JavaScript. This checks how its values and room state
+  // are used, without asking for a type on every parameter.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false
+  },
+  "include": ["src/office"]
+}

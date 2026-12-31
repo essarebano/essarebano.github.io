@@ -1,10 +1,19 @@
-import { start, rect, star, rand, oval, gradient, glow } from './pixel';
+import {
+  context2d,
+  start,
+  rect,
+  star,
+  rand,
+  oval,
+  gradient,
+  glow,
+} from './pixel';
 
 // Also used for the snapshots pinned on the wall.
 export function landscape(canvas, night) {
   canvas.width = 480;
   canvas.height = 300;
-  start(canvas.getContext('2d'), 32);
+  start(context2d(canvas), 32);
   const hues = night
     ? ['#191b45', '#414793', '#bb739d', '#ffbb96']
     : ['#392c70', '#965196', '#f58082', '#ffd287'];

@@ -13,6 +13,7 @@ import { programs, activity, mainProgram } from '../screens';
 import { program } from '../gaming';
 import { controller } from './interior';
 import { rect, oval, gradient, ink, gold } from '../pixel';
+/** @import { OfficeState } from '../state' */
 
 const walnut = '#85403a',
   wood = '#c5673f',
@@ -45,6 +46,7 @@ function slab(parent, x, y, z, w, d) {
   }
 }
 
+/** @param {OfficeState} state */
 export function media(root, state) {
   const stand = group(root);
   for (const x of [90, 240])
@@ -141,6 +143,7 @@ export function media(root, state) {
   return { broadcast, deck, led };
 }
 
+/** @param {OfficeState} state */
 function monitor(root, state, side) {
   const g = group(
     root,
@@ -181,6 +184,7 @@ function monitor(root, state, side) {
   return screen;
 }
 
+/** @param {OfficeState} state */
 export function desk(root, state) {
   const table = group(root);
   for (const x of [9, 65])
@@ -307,6 +311,7 @@ export function desk(root, state) {
   return { main, side, input, status, notebook, mouse };
 }
 
+/** @param {OfficeState} state */
 export function accessories(root, state) {
   // A light bar clipped to the top of the main monitor, shining on the keys
   const light = group(root, 'lights', 0, 127.5, 112);

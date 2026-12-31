@@ -1,14 +1,16 @@
 import * as audio from './audio';
 import { raceView } from './gaming';
-import { start } from './pixel';
+import { context2d, start } from './pixel';
 import { advance, newRace, scoreOf, steer } from './race';
+/** @import { OfficeState } from './state' */
 
 // A close-up of the TV for playing the race. It sits over the room without
 // blocking it, and the TV shows the same race.
+/** @param {OfficeState} state */
 export function createArcade(element, state, repaint) {
   const find = (name) => element.querySelector('[data-race=' + name + ']');
   const canvas = find('screen');
-  const ctx = canvas.getContext('2d');
+  const ctx = context2d(canvas);
   const button = find('start');
   const status = find('status');
   let running = false,

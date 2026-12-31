@@ -74,7 +74,7 @@ const patches = {
     [18, 8, -10, 9.6, 5],
   ],
 };
-const coat = (name, [x, y, z]) =>
+const coat = (name, /** @type {number[]} */ [x, y, z]) =>
   min(
     ...patches[name].map(([a, b, c, size, turn]) => {
       const [u, v, w] = [x - a, y - b, z - c];
@@ -96,7 +96,7 @@ function bend(pose, legs) {
   const wide = 1 / sqrt(squash);
   const arc = (a, k) => (abs(a) < 0.001 ? 0 : (height * (1 - cos(a * k))) / a);
   const rise = (a, k) => (abs(a) < 0.001 ? k : sin(a * k) / a);
-  return ([x, y, z], ear = false) => {
+  return (/** @type {number[]} */ [x, y, z], ear = false) => {
     // A full pouch spreads back under the ear. A scratch presses one side in.
     const puff =
       pose.puff +
@@ -318,7 +318,7 @@ export function hamster(pose) {
   }
   // A broad root inside the fur tapers through a folded joint into the
   // paw. The elbow points back and the knee comes forward during recovery.
-  function leg(side, front, [x, y, z]) {
+  function leg(side, front, /** @type {number[]} */ [x, y, z]) {
     const joint = front ? legs[side].fore : legs[side].hind;
     const rootX = side * (front ? 12 : 14);
     const rootY = joint.y + joint.lift,
@@ -415,6 +415,7 @@ export function hamster(pose) {
 
   // Cut each triangle where one colour of fur meets the next.
   function fur() {
+    /** @type {Record<string, { at: number[], facing: number[] }[]>} */
     const spans = { coal: [], brown: [], milk: [] };
     const split = (shape, name) => {
       const inside = [],
@@ -462,11 +463,11 @@ export function hamster(pose) {
     for (let i = 0; i < flat.length; i += 3) {
       const [black, rest] = split(flat.slice(i, i + 3), 'coal');
       const [tan, pale] = split(rest, 'brown');
-      for (const [name, shape] of [
-        ['coal', black],
-        ['brown', tan],
-        ['milk', pale],
-      ])
+      for (const [name, shape] of Object.entries({
+        coal: black,
+        brown: tan,
+        milk: pale,
+      }))
         for (let j = 2; j < shape.length; j++)
           spans[name].push(shape[0], shape[j - 1], shape[j]);
     }

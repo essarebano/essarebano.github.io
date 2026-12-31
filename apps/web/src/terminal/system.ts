@@ -10,7 +10,7 @@ import type { Choice } from './chat.ts';
 import { isQuestion, remark } from './dialogue.ts';
 import { operators, unsupported } from './request.ts';
 
-export interface Printed {
+interface Printed {
   output: string;
   error?: boolean;
   next?: Choice[];

@@ -501,7 +501,7 @@ export function changesSubject(game: Game, input: string) {
 }
 
 /** Remembered until the page closes. Nothing here is stored. */
-export interface Context {
+interface Context {
   topic: Topic | null;
   level: number;
   turn: number;

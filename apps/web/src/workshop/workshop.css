@@ -172,6 +172,12 @@
 .shop-frame.desk:has(> .desk-status) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
+.shop-frame.desk:has(> .desk-status):not(:has(> .desk-menu)) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.shop-frame > .desk-boot {
+  height: 100%;
+}
 .shop-corner.shop-frame.desk {
   height: 17rem;
 }

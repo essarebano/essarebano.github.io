@@ -2,7 +2,6 @@
 // Run `pnpm sprites` after changing model.js or the poses in mood.js.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { deflateSync, crc32 } from 'node:zlib';
 import { hamster, palette } from '../apps/web/src/office/hamster/model.js';
 import {
   anchor,
@@ -11,6 +10,7 @@ import {
   columns,
   plushPose,
 } from '../apps/web/src/office/hamster/mood.js';
+import { encodePng } from './png.mjs';
 
 const samples = 4;
 // The room looks down at 30 degrees, so height shrinks and depth moves down.
@@ -287,32 +287,6 @@ export function renderSheet() {
   return { width, height, pixels };
 }
 
-export function encodePng({ width, height, pixels }) {
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), body.length + 4);
-    return out;
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 3, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width + 1) * height);
-  for (let y = 0; y < height; y++)
-    rows.set(pixels.subarray(y * width, (y + 1) * width), y * (width + 1) + 1);
-  return Buffer.concat([
-    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
-    chunk('IHDR', header),
-    chunk('PLTE', Buffer.from(colors.flat())),
-    chunk('tRNS', Buffer.from([0])),
-    chunk('IDAT', deflateSync(rows, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
-
 /** The login portrait. Large square pixels stay crisp at any size. */
 export function renderPortrait() {
   const sprite = renderCell({ mood: 'cross', age: 0, yaw: 0.12 });
@@ -344,7 +318,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url))
     [sheetPath, renderSheet()],
     [portraitPath, renderPortrait()],
   ]) {
-    const png = encodePng(image);
+    const png = encodePng({ ...image, colors, clear: true });
     writeFileSync(path, png);
     console.log(`${path}, ${(png.length / 1024).toFixed(1)} KB`);
   }

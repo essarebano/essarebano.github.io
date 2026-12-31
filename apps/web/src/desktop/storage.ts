@@ -1,10 +1,10 @@
 import type { Bounds } from '@portfolio/runtime';
-import { isPeriod, type Period } from '../daytime';
+import { isPeriod, type Period } from '../daytime.ts';
 import {
   defaultOptions,
   isWallpaperOptions,
   type WallpaperOptions,
-} from './wallpaper/options';
+} from './wallpaper/options.ts';
 
 const recordPrefix = 'portfolio.';
 // Only what the browser refused to save. Everything else is read again each
@@ -158,7 +158,7 @@ export function followPreferences(changed: (saved: Preferences) => void) {
 
 // The Office remembers its view and an explicit motion choice on this device.
 // Without a choice, motion follows the system and desktop settings.
-export type OfficeView = '2d' | '3d';
+type OfficeView = '2d' | '3d';
 export const readOfficeView = () =>
   readRecord(
     'office.view.v1',
@@ -244,7 +244,27 @@ export function takeArrival(): Period | undefined {
   }
 }
 
-export const historyLimit = 100;
+// The desktop starts up once per tab. The office has its own startup, so it
+// marks this one as done.
+const bootKey = recordPrefix + 'boot.v1';
+export function hasBooted() {
+  try {
+    return sessionStorage.getItem(bootKey) === 'done';
+  } catch {
+    return false;
+  }
+}
+/** Returns false if the next page load can show the startup again. */
+export function markBooted() {
+  try {
+    sessionStorage.setItem(bootKey, 'done');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const historyLimit = 100;
 export const desktopHistory = {
   read() {
     return (

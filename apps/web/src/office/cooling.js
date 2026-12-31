@@ -1,6 +1,7 @@
 // The aircon and the fan share one outlet through a changeover timer. Only one
 // has power at a time. Everything is worked out from the state and the time.
 import { places } from './layout.js';
+/** @import { OfficeState } from './state' */
 
 const { sin, cos, exp, PI, max, min } = Math;
 
@@ -51,7 +52,10 @@ function fanRun({ on, since, run, speed }, now) {
     speed: goal + (speed - goal) * rest,
   };
 }
-/** Turn of the blades and of the head, and whether either still moves. */
+/**
+ * Turn of the blades and of the head, and whether either still moves.
+ * @param {OfficeState} state
+ */
 export function fanPose({ cooling, reduceMotion }, now) {
   if (reduceMotion) return { spin: 0, sweep: 0, moving: false };
   const { run, speed } = fanRun(cooling.fan, now);
@@ -61,12 +65,18 @@ export function fanPose({ cooling, reduceMotion }, now) {
     moving: speed > 0.01,
   };
 }
-/** Swing of the aircon's louvers, from -1 to 1. */
+/**
+ * Swing of the aircon's louvers, from -1 to 1.
+ * @param {OfficeState} state
+ */
 export const louvers = ({ cooling, reduceMotion }, now) =>
   cooling.running === 'aircon' && !reduceMotion
     ? sin((now - cooling.since) / 900)
     : 0;
-/** Position of the timer's dial, from 0 to 1. */
+/**
+ * Position of the timer's dial, from 0 to 1.
+ * @param {OfficeState} state
+ */
 export const dial = ({ cooling }, now) =>
   cooling.auto ? min(1, max(0, (now - cooling.since) / shiftOver)) : 0;
 
@@ -75,6 +85,7 @@ export const wisps = 24,
 /**
  * One wisp of moving air. It leaves the aircon or the fan, crosses the room,
  * sinks on the far side and returns along the floor.
+ * @param {OfficeState} state
  */
 export function airflow({ cooling, reduceMotion }, now, index) {
   const { running, since } = cooling;

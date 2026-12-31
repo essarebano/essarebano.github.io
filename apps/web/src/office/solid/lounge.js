@@ -15,6 +15,7 @@ import { airflow, dial, fanPose, louvers, trail, wisps } from '../cooling';
 import { cardHeight, cardWidth, shelves } from '../collection';
 import { cane as caning, cloths, weaving } from '../lounge';
 import { rect, oval, line, gradient, ink } from '../pixel';
+/** @import { OfficeState } from '../state' */
 
 const walnut = '#85403a',
   oak = '#e79857',
@@ -36,7 +37,10 @@ const cane = '#e0b878',
   honey = '#cf8148',
   indigo = '#35507d';
 
-/** A pedestal fan beside the desk. */
+/**
+ * A pedestal fan beside the desk.
+ * @param {OfficeState} state
+ */
 export function fan(root, state) {
   const { x, z } = places.fan;
   shadow(root, x, 0.3, z, 50, 50, 0.5);
@@ -78,7 +82,10 @@ export function fan(root, state) {
   };
 }
 
-/** A window-type aircon in its own frame, and the timer both machines plug into. */
+/**
+ * A window-type aircon in its own frame, and the timer both machines plug into.
+ * @param {OfficeState} state
+ */
 export function aircon(wall, root, state) {
   const { y, z } = places.aircon;
   const unit = group(wall, 'aircon', 0, y, z);
@@ -181,7 +188,10 @@ export function aircon(wall, root, state) {
   };
 }
 
-/** Wisps of air that circulate around the room. */
+/**
+ * Wisps of air that circulate around the room.
+ * @param {OfficeState} state
+ */
 export function breeze(root, state) {
   // Two lines, one above the other, make a stroke two pixels thick.
   const pairs = wisps * (trail - 1) * 4;
@@ -209,10 +219,13 @@ export function breeze(root, state) {
       if (!wisp) continue;
       tint.set(wisp.color);
       wisp.points.slice(1).forEach((to, j) => {
-        for (const [{ x, y, z }, k] of [
+        for (const [
+          { x, y, z },
+          k,
+        ] of /** @type {[{ x: number, y: number, z: number }, number][]} */ ([
           [wisp.points[j], j],
           [to, j + 1],
-        ]) {
+        ])) {
           // Fade in three steps, like the rest of the palette.
           const fade = [1, 0.7, 0.4][Math.min(2, Math.floor((3 * k) / trail))];
           for (const [slot, lift] of [
@@ -248,7 +261,10 @@ function pillow(parent, x, y, z, size, color, stripe) {
   return cushion;
 }
 
-/** The couch, plant and standing lamp, in coordinates from the far corner. */
+/**
+ * The couch, plant and standing lamp, in coordinates from the far corner.
+ * @param {OfficeState} state
+ */
 export function lounge(root, state) {
   const at = floor.w - places.couch.x;
   shadow(root, at, 0.3, 36, 176, 78);
@@ -498,11 +514,16 @@ export function cabinet(root) {
     face.paint();
   }
   // Boxes of board games on top
-  for (const [y, z, d, color] of [
+  for (const [
+    y,
+    z,
+    d,
+    color,
+  ] of /** @type {[number, number, number, string][]} */ ([
     [139, -20, 34, '#3f7f8c'],
     [145, -18, 30, '#d9823f'],
     [139.5, 22, 24, '#8d4a6d'],
-  ]) {
+  ])) {
     box(g, 14, y, z, 21, 6, d, color, 0.7);
     box(g, 24.8, y, z, 0.5, 2.4, d - 10, cream);
   }
@@ -510,6 +531,7 @@ export function cabinet(root) {
 
 /** A bench by the door for everything that goes out: the laptop bag on top,
  * shoes and slippers below, and pegs for an umbrella, keys and a cap. */
+/** @param {OfficeState} state */
 export function entry(wall, state) {
   const g = group(wall, '', 0, 0, floor.d - bench);
   shadow(g, 14, 0.3, 0, 42, 60);
@@ -576,7 +598,10 @@ export function entry(wall, state) {
   };
 }
 
-/** The door, a jacket on a hanger, and the hallway behind it. */
+/**
+ * The door, a jacket on a hanger, and the hallway behind it.
+ * @param {OfficeState} state
+ */
 export function door(root, state) {
   const g = group(root, 'door', 0, 0, floor.d - places.door.z - 30);
   for (const z of [-3, 63]) box(g, 1.5, 70.5, z, 6, 141, 6, walnut, 1);

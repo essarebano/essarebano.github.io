@@ -8,14 +8,11 @@ import {
 import { awake, type Rgb } from '../desktop/wallpaper/palette.ts';
 import {
   copies,
+  createPaint,
   glowMaterial,
   leafParts,
   lightParts,
-  openBox,
-  paintLeaves,
-  paintShapes,
   shapeParts,
-  weld,
 } from '../desktop/wallpaper/solid.ts';
 import { airAt, type Air } from './air';
 import type { Lights, Model } from './turntable';
@@ -39,26 +36,7 @@ export function buildCityModel(
   still?: List,
 ) {
   return (root: T.Group, { sky, sun }: Lights): Model => {
-    const uniforms = {
-      uTime: { value: 0 },
-      uSun: { value: 0 },
-      uMoving: { value: 0 },
-      uAwake: { value: 0 },
-      uDark: { value: 0 },
-      uSky: { value: new T.Color() },
-    };
-    const shapes = {
-      box: openBox(),
-      tube: new T.CylinderGeometry(0.54, 0.54, 1, 8),
-      ball: weld(new T.IcosahedronGeometry(0.53, 1)),
-    };
-    const clump = weld(new T.IcosahedronGeometry(1, 1));
-    const inks = {
-      box: paintShapes('box', uniforms),
-      tube: paintShapes('tube', uniforms),
-      ball: paintShapes('ball', uniforms),
-    };
-    const greens = paintLeaves(uniforms);
+    const { uniforms, inks, leaves: greens, shapes, clump } = createPaint(0);
     function add(
       geometry: T.BufferGeometry,
       material: T.Material,

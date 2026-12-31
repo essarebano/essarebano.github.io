@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-export interface DiagramImage {
+interface DiagramImage {
   image: string;
   alt: string;
   /** The size of the exported file, so its space is reserved before it loads. */

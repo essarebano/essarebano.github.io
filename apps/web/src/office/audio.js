@@ -3,11 +3,12 @@ import { claimPlayback, resumeAudio } from '../resumeAudio';
 // Original synth patches. The room is silent until the visitor turns sound on,
 // and audio starts only on a user gesture.
 let context, master, bus, timer, step, resuming, musicFailed;
+/** @type {(heard: boolean) => void} */
 let musicHeard = () => {};
 export let muted = true;
 // An iPad or iPhone can sleep with the page open. Afterwards the old context may
 // not resume, or say that it is running and stay silent, so it is not reused.
-const sleeps = Boolean(navigator.audioSession && navigator.maxTouchPoints);
+const sleeps = Boolean('audioSession' in navigator && navigator.maxTouchPoints);
 let slept = false;
 const broken = () =>
   context && !resuming && (slept || context.state !== 'running');
