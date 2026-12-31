@@ -7,7 +7,7 @@
 }
 .facts > li + li,
 .facts .entry + .entry {
-  margin-top: 0.6rem;
+  margin-top: var(--space-2-5);
 }
 .facts h3 {
   margin: 0;
@@ -26,7 +26,7 @@
   margin: 0;
 }
 .facts > .intro {
-  margin: 0 0 0.6rem;
+  margin: 0 0 var(--space-2-5);
 }
 .facts .entry p {
   margin: 0;
@@ -45,5 +45,5 @@
 .facts .standalone {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-target);
 }

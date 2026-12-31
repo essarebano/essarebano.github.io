@@ -177,7 +177,7 @@
 }
 .shop-pause {
   min-width: 16rem;
-  padding-bottom: 2rem;
+  padding-bottom: var(--space-8);
 }
 .shop-screen {
   position: relative;
