@@ -25,7 +25,7 @@ test('the office draws the same logo as every other surface', () => {
     'apps/web/index.html',
     'apps/web/desktop.html',
     'apps/web/terminal.html',
-    'apps/web/src/desktop/main.tsx',
+    'apps/web/src/desktop/DesktopBars.tsx',
     'apps/web/src/terminal/Terminal.tsx',
   ])
     assert.ok(read(surface).includes('src="/favicon.svg"'), surface);

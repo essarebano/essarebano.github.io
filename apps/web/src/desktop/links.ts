@@ -1,8 +1,8 @@
-import { apps } from './apps.ts';
+import { apps, type AppId } from './apps.ts';
 import { documentIds, type DocumentId } from './documents.ts';
 
 interface AppLink {
-  app: (typeof apps)[number]['id'];
+  app: AppId;
   doc?: DocumentId;
 }
 

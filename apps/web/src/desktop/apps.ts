@@ -48,6 +48,9 @@ export const apps = [
   },
 ] satisfies (AppManifest & { id: IconName })[];
 
+export type AppId = (typeof apps)[number]['id'];
+export const titleOf = (id: string) => apps.find((app) => app.id === id)?.title;
+
 export interface RecoveryLink {
   label: string;
   href: string;

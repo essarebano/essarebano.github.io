@@ -1,0 +1,48 @@
+import { ArgTypes, Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Stories from './desktop-bars.stories';
+
+<Meta of={Stories} />
+
+# Bars
+
+The two bars around the windows, and the screen before both. The menu bar holds everything a visitor can do. The status bar says what is open.
+
+Nothing here opens an app. The line below each sample says what the desktop is asked to do.
+
+## Menu bar
+
+**Window** lists the open windows and arranges the one in front. **View** changes the theme and the window layout.
+
+<Canvas of={Stories.Menus} sourceState="none" />
+
+On a phone it is also the title bar of the open app. **Home** takes the place of the **Window** menu, because an app fills the screen.
+
+<Canvas of={Stories.PhoneMenus} sourceState="none" />
+
+## Status bar
+
+Each app has a button that opens, restores, focuses or minimizes it.
+
+<Canvas of={Stories.OpenApps} sourceState="none" />
+
+With nothing open, links to the work take their place. **Motion is off** appears only when the device asks for less motion, because a still desktop could look broken.
+
+<Canvas of={Stories.NothingOpen} sourceState="none" />
+
+Notices stand at the end. On a phone the bar shows only while no app is open, or while there is a notice.
+
+<Canvas of={Stories.Notices} sourceState="none" />
+
+## Startup
+
+The first visit of a session starts here for less than a second. Reduce motion skips it, and so does a visitor who comes from the office.
+
+<Canvas of={Stories.FirstVisit} sourceState="none" />
+
+## Use it
+
+The bars are in `apps/web/src/desktop/DesktopBars.tsx`, and the startup screen is in `DesktopParts.tsx`. They get data and callbacks, and `main.tsx` does the rest.
+
+Each one has a tab with its props.
+
+<ArgTypes of={Stories} />

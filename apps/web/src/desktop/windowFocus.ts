@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
+import { touchPointer } from '../media';
 
 const lastControl = new WeakMap<Element, HTMLElement>();
-const touchPointer = matchMedia('(pointer: coarse)');
 
 // The title and resize controls act on the window itself, so only the app's
 // own controls are worth returning to.

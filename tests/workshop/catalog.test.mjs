@@ -29,6 +29,7 @@ const isShared = ({ file }) => file.startsWith('packages/');
 /** Components that have no story of their own, and why */
 const without = {
   Desktop: 'It reads what a visitor saved. Its parts are shown.',
+  AppContent: 'It gives each app what a visitor saved. The apps are shown.',
   Terminal: 'It reads what a visitor saved. Its parts are shown.',
   TerminalActions: 'Visitors should find these for themselves.',
   Banner: 'It is the globe, which is shown, beside the owner’s full name.',

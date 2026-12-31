@@ -1,13 +1,12 @@
 import { Button } from '@portfolio/ui';
 import type { AppWindow, SnapTarget } from '@portfolio/runtime';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { touchPointer } from '../media';
 import { profiles } from '../portfolio/profiles';
 import type { Operation } from './WindowFrame';
 
 // The small parts around the windows. main.tsx reads what a visitor saved, so
 // it cannot be in the catalog. These only get data and callbacks.
-
-const touchPointer = matchMedia('(pointer: coarse)');
 
 /** The way to the work, in the menu bar and the status bar. */
 export function PortfolioLinks({
@@ -173,5 +172,28 @@ export function WindowActions({
         <button onClick={restore}>Restore size</button>
       )}
     </div>
+  );
+}
+
+/** Shows for a moment before the desktop, on the first visit of a session. */
+export function Startup({
+  theme,
+  skip,
+}: {
+  /** Matches the desktop that follows. */
+  theme: 'light' | 'dark';
+  /** Goes to the desktop now. */
+  skip: () => void;
+}) {
+  return (
+    <main className="desk desk-boot" data-theme={theme}>
+      <div className="desk-boot-panel">
+        <img src="/favicon.svg" alt="" width="64" height="64" />
+        <h1>Essa’s desktop</h1>
+        <button className="action" onClick={skip}>
+          Skip startup
+        </button>
+      </div>
+    </main>
   );
 }
