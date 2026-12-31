@@ -1,6 +1,6 @@
 import { box, group, rod, drum, ring, shadow, surface, ball } from './parts';
 import { landscapeView, carpet } from '../room';
-import { cork, floor as size } from '../layout';
+import { cork, floor as size, windowPosts, windowRails } from '../layout';
 import { clockFace } from '../decor';
 import { drawDate } from '../calendar';
 import { rect, start, ink, gold, rand } from '../pixel';
@@ -133,12 +133,12 @@ export function interior(root, state) {
       ctx.drawImage(sky, 28 + u, Math.round(127 - u / 2), 1, 100, u, 0, 1, 100);
   });
   view.rotation.y = Math.PI / 2;
-  for (const z of [73, 135, 197]) box(window, 1, 91, z, 8, 99, 5, trim, 0.9);
-  for (const y of [43, 89, 139]) box(window, 1, y, 135, 8, 4, 129, walnut, 0.7);
+  for (const z of windowPosts) box(window, 1, 91, z, 8, 99, 5, trim, 0.9);
+  for (const y of windowRails) box(window, 1, y, 135, 8, 4, 129, walnut, 0.7);
   box(window, 5, 41, 135, 16, 6, 135, brass, 1);
   rod(window, [7, 143, 66], [7, 143, 204], 1.6, trim);
-  for (const z of [73, 197]) {
-    const sign = z === 73 ? 1 : -1;
+  for (const z of [windowPosts[0], windowPosts[2]]) {
+    const sign = z === windowPosts[0] ? 1 : -1;
     ball(window, 7, 143, z - sign * 7, 5, 5, 5, brass);
     for (let i = 0; i < 4; i++) {
       const u = z + sign * (i * 5 - 3);

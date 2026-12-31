@@ -32,6 +32,8 @@ export interface Look {
   playing: boolean;
   /** Whether the turntable turns by itself */
   turning: boolean;
+  /** An exact moment shared with the accompanying drawing, in milliseconds. */
+  frameTime?: number;
 }
 
 const elevation = Math.PI / 6;
@@ -75,7 +77,7 @@ export function createTurntable(
   const root = new T.Group();
   scene.add(root, sky, sun, sun.target);
   const model = make(root, lights);
-  model.update?.(performance.now());
+  model.update?.(look.frameTime ?? performance.now());
   root.updateMatrixWorld(true);
   const box = model.box ?? measure(root);
   const centre = box.getCenter(new T.Vector3());
@@ -223,7 +225,7 @@ export function createTurntable(
       turned(yaw);
       dirty = true;
     }
-    if (look.playing) {
+    if (look.playing && look.frameTime === undefined) {
       model.update?.(performance.now());
       dirty = true;
     }
@@ -232,6 +234,8 @@ export function createTurntable(
 
   return {
     set(next: Look) {
+      if (next.frameTime !== undefined && next.frameTime !== look.frameTime)
+        model.update?.(next.frameTime);
       look = next;
       build(next.step);
       dirty = true;

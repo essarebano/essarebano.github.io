@@ -26,7 +26,7 @@ Login adds one history entry and keeps the address at `/`. **Back to office**, E
 
 ## Looking around
 
-The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag from anywhere to look around. The room holds its angle until you double-tap an empty area, which returns to the front.
+The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Use the **2D** or **3D** button in the header to switch. The choice is remembered on the device. Browsers without WebGL 2, or that lose their graphics context, use 2D. In both, drag anywhere except on Hammy to look around. The room holds its angle until you double-tap an empty area, which returns to the front.
 
 ### Rotating the room
 
@@ -92,7 +92,7 @@ Notes include these two, the corkboard, the wall clock and the calendar. They st
 
 Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. In the afternoon the last step switches the TV off. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
-The morning coffee steams until the mug is empty. Tap to sip or refill it. Tap the chair, or Hammy while he sits on it, once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
+The morning coffee steams until the mug is empty. Tap to sip or refill it. Tap the chair itself once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
 
 Everything on the desk has a fixed place: screens at the back, keyboard and mouse in front of the main monitor, headphones on their stand and the mug on a coaster.
 
@@ -132,20 +132,42 @@ Nothing moves until you choose **Start**, including with reduced motion. The rac
 
 ### Hammy and the chair
 
-Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a big round body, a small face, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. His day follows the lighting in both views, and a push always ends with him back at whatever he was doing. [Watch him](evidence/readme/hammy.webp).
+Hammy is a grumpy tricolor hamster and the office’s tech manager. He has a round body, puffy cheeks, a short muzzle, one brown and one black eye patch, a short black tail and a badge on a teal lanyard. His day follows the lighting in both views, and a push always ends with him back at whatever he was doing. [Watch him](evidence/readme/hammy.webp).
 
 | Time | Hammy | Nudge | Spin | Flight |
 | --- | --- | --- | --- | --- |
-| 5 am to noon | Sleeps on his back, tummy up | Twitches and sleeps on | Wakes up dizzy, complains, flops back | Holds on, lands dizzy, complains, washes, flops back |
+| 5 am to noon | Sleeps on his back, curls up or rests on his paws | Twitches and sleeps on | Wakes up dizzy, complains, flops back | Holds on, lands dizzy, complains, washes, flops back |
 | Noon to 5 pm | Watches TV with a seed | Jumps, then complains | Dizzy, then complains | Holds on, lands dizzy, complains, washes |
-| 5 pm to 5 am | Runs around the rug, stops to sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides under the desk, peeks out, complains |
+| 5 pm to 5 am | Walks, runs and sprints around the rug, stopping to dig, sniff and wash | Freezes upright, runs on | Stops, stamps and squeaks | Hides under the desk, peeks out, complains |
 | At work | Types and pushes the mouse on the desk | Glares, types on | Stamps on the keys | Hides behind the monitor, peeks out, complains |
 
 In the morning and afternoon he sometimes moves to the couch for a little under a minute, to nap or watch TV. He jumps and complains when you fluff the pillows under him.
 
-In the afternoon he looks up when the TV changes channel and glares at you while it is off. When he is away from the chair he has his own control, **Hammy · Say hi**, and the chair moves without him.
+In the afternoon he looks up when the TV changes channel and glares at you while it is off. During longer breaks he twitches in his sleep, stretches, washes or dances along with a game.
 
-Work happens at random and at any time of day. The first shift can start 20 seconds after the page opens, and later ones come a minute or more apart. For about 17 seconds he stamps across the keyboard and shoves the mouse with his whole body. The screens wake, the main monitor shows his code and ticket board, and its pointer follows the mouse.
+In the evening Hammy follows a scent with his nose close to the rug. He fills his cheeks, takes shorter steps under the extra weight and pushes the seeds out one at a time at his hiding spot. Automatic office rounds wait until he finishes. You can still pet or move him at any time. [Blue Cross](https://www.bluecross.org.uk/advice/hamster/wellbeing-and-care/hamster-care) describes this use of cheek pouches to carry food back to a hoard.
+
+On the next lap he revisits the same hiding place to dig. Between runs he listens, catches his breath and sometimes flattens himself on the rug. A morning nap includes a twitch of his ear and paw. Before starting another nap he gathers paper into a nest.
+
+The office remembers recent pets, treats, interruptions, inspections and desk shifts until you reload. An afternoon scratch can lead to a rest on his belly. Feeding him replaces his next request for seeds with a quiet pause and a wash. These short memories only affect voluntary breaks. They never disable the controls.
+
+Hammy walks on all fours, trots in diagonal pairs and bounds with his hind feet together. He rises onto his hind feet to sniff. His last stop on a lap is a stretch.
+
+In Storybook, **Hammy → The hamster → Stride by stride** displays the 3D model and sprite at the same point in a stride. Choose a gait, then use the slider or frame buttons to check which paws touch the floor. Playback starts paused with reduced motion. **Office → The room → Sunbath** lets you replay his break in both views and compare the light at different times of day.
+
+The walk takes its timing from [Hampton et al. (2011)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3035808/) and the [underfoot footage](https://commons.wikimedia.org/wiki/File:Gait-of-healthy-Hamster.ogv). At 16 cm/s the healthy controls averaged about half a second per stride, with roughly three quarters spent on the ground. Their front paws tracked more narrowly than their hind paws. Hammy uses that rhythm and spacing in a stylized walk. The gait clock follows the distance traveled as he speeds up and slows down. Each paw rotates around the rug centre during contact. Short pivots at each end of a pause give him time to turn before rising. The 3D mesh interpolates between poses on straight paths and bends. It samples each landing and lift-off so interpolation keeps the paw planted until it leaves the ground. The 2D sheet has separate walking tracks for each bend, twelve directions and twelve frames per walking stride, including when he carries seeds.
+
+The [first](https://commons.wikimedia.org/wiki/File:Dwarf_hamsters_running_on_disc.ogv) and [second](https://commons.wikimedia.org/wiki/File:Dwarf_hamsters_running_on_disc_2.ogv) overhead running clips informed the compact outline. The [cage footage](https://commons.wikimedia.org/wiki/File:Djungarian_hamster_in_a_cage.webm) shows shorter movements on bedding. These are visual references. In `hamster/model.js`, each paw’s reach and lift move the leg and the fur around its shoulder or hip together. The elbows fold back, the knees come forward and the toes tuck under. The chest and back respond to the steps. Sideways weight shifts remain for turning and following a scent.
+
+**Room settings → Give seeds** brings Hammy into view. He takes a seed in both paws, packs it into one cheek and repeats on the other side. He pauses with a blank stare before washing each ear. **Call Hammy** starts with the stare and a double twitch of his nose. Put him on the floor to watch him groom, dig and scratch his cheek with a hind foot.
+
+**Tap or click Hammy** for a scratch, even on the chair. He leans into it with little hearts and goes back to what he was doing. **Drag him** to the floor or an object. The label shows where he will land. Escape cancels a drag. **Room settings → Call Hammy** brings him back into reach. With keyboard focus on Hammy, Enter pets him and ↑ or ↓ sends him to another object in view.
+
+**Room settings → Sunbathe** brings the window into view and seats Hammy in its light. At night the button says **Morning sunbath** and previews morning. You can also drag him to the window or the patch of sunlight on the rug. He folds his paws, closes his eyes, breathes slowly and stretches before going back. A plain tap on the window still changes the hour.
+
+Hammy also makes rounds on his own. He raises a paw and gives you a job, then checks the object and waits. Try dropping him by the coffee, following his order and watching his face. Drop him on the keyboard for a shift, or on the couch to fluff the pillows. Moving him does not open pages or change switches. With reduced motion, you can place him yourself and his expressions are still pictures. `hamster/rounds.js` lists the stops and orders.
+
+Work happens at random and at any time of day. The first automatic shift can start 20 seconds after the page opens, and later ones come a minute or more apart. For about 17 seconds he stamps across the keyboard and shoves the mouse with his whole body. The screens wake, the main monitor shows his code and ticket board, and its pointer follows the mouse.
 
 When he is cross he puffs his cheeks, stamps and squeaks, then turns his nose up. Smoke and embers mark the launch, and dust marks the landing. Muting the room silences the chair and his squeaks. With reduced motion, he changes expression but nothing moves. He stays in one place on the rug in the evening and never goes to work.
 

@@ -1,5 +1,5 @@
 import { chairPose, launch } from './chair.js';
-import { breath, dizzyLoop, touchdown } from './hamster/mood.js';
+import { breath, dizzyLoop, sleeping, touchdown } from './hamster/mood.js';
 
 // Particles are a pure function of time, so both rooms show the same burst
 // and a paused or late frame never loses count. Positions are room pixels
@@ -126,6 +126,15 @@ export function effects(motion, now) {
   return { puffs, sparks };
 }
 
+const heart = [
+  '.##.##.',
+  '#######',
+  '#######',
+  '.#####.',
+  '..###..',
+  '...#...',
+];
+const order = ['##', '##', '##', '##', '..', '##'];
 const star = ['..#..', '..#..', '#####', '.###.', '.#.#.'];
 const smallStar = ['.#.', '###', '.#.'];
 const temper = ['.#.#.', '##.##', '.....', '##.##', '.#.#.'];
@@ -141,7 +150,14 @@ const breathOut = [
 export function marks({ mood, age }) {
   const signs = [];
   const add = (rows, u, h, color) => signs.push({ rows, u, h, color });
-  if (mood === 'asleep')
+  if (mood === 'happy')
+    for (let i = 0; i < 3; i++) {
+      const p = (age - 330 * i) / 1200;
+      if (p >= 0 && p < 1)
+        add(heart, (i - 1) * 15 + sin(p * 6) * 3, 40 + p * 25, '#ff6387');
+    }
+  if (mood === 'boss') add(order, 18, 48 + 3 * sin(age / 180), '#ffdf68');
+  if (sleeping(mood))
     for (const [rows, start] of [
       [smallZ, 0.1],
       [z, 0.42],

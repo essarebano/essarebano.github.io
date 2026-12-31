@@ -68,7 +68,7 @@ export function labelOf(key, state, muted) {
       ps4: 'Play the racing game',
       handheld: power(state.deckOn),
       chair: 'Give it a spin',
-      hamster: 'Say hi',
+      hamster: 'Pet or drag me',
       aircon: power(state.cooling.running === 'aircon'),
       fan: power(state.cooling.running === 'fan'),
       switcher: power(state.cooling.auto),

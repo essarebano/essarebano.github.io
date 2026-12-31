@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { hamster, palette } from '../hamster/model';
 import {
-  gallop,
+  breath,
+  gaitPhases,
+  travel,
   nibble,
   settle,
   plushPose,
@@ -16,7 +18,7 @@ const pixel = Math.SQRT1_2;
 export const capacity = 14000;
 // He repeats these moods for minutes on end, so keep a few shapes of each.
 const loops = {
-  run: [gallop, 8],
+  sunbathe: [2 * breath, 24],
   type: [tap, 8],
   watch: [nibble, 14],
   sniff: [whiff, 12],
@@ -38,8 +40,8 @@ export function plush() {
   // Picking only needs a loose bound around every pose.
   geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 24, 0), 60);
   geometry.boundingBox = new T.Box3(
-    new T.Vector3(-36, -2, -28),
-    new T.Vector3(36, 56, 28),
+    new T.Vector3(-40, -10, -40),
+    new T.Vector3(40, 60, 40),
   );
   const mesh = new T.Mesh(
     geometry,
@@ -62,19 +64,47 @@ export function plush() {
       color,
     };
   }
-  let asleep, shown, last;
+  let asleep, still, shown, last;
   const kept = new Map();
-  function looped(mood, age) {
-    const [period, count] = loops[mood];
-    const step = Math.floor(((age % period) / period) * count);
-    const key = mood + step;
-    if (!kept.has(key))
-      kept.set(key, shape(plushPose(mood, (step * period) / count)));
+  function sample(mood, step, curve) {
+    const key = mood + step + '/' + curve;
+    if (!kept.has(key)) {
+      const age = gaitPhases[mood]
+        ? gaitPhases[mood][step] * travel[mood]
+        : (step * loops[mood][0]) / loops[mood][1];
+      kept.set(key, shape(plushPose(mood, age, undefined, curve)));
+    }
     return kept.get(key);
   }
-  function pose({ mood, age, from }, y) {
-    const pose = plushPose(mood, age, from);
+  function pose({ mood, age, from, curve = 0 }, y) {
+    const pose = plushPose(mood, age, from, curve);
     mesh.position.y = y + pose.hop;
+    // Interpolate the whole animal on straight paths and bends alike.
+    const phases = gaitPhases[mood];
+    if (phases && age > settle) {
+      const period = travel[mood];
+      const phase = (age % period) / period;
+      const step = phases.findLastIndex((p) => p <= phase);
+      const a = sample(mood, step, curve);
+      const b = sample(mood, (step + 1) % phases.length, curve);
+      const f =
+        (phase - phases[step]) / ((phases[step + 1] ?? 1) - phases[step]);
+      mesh.scale.set(pixel, pixel / heightScale, pixel);
+      const { position, normal, color } = geometry.attributes;
+      for (let i = 0; i < a.position.length; i++) {
+        position.array[i] = a.position[i] + (b.position[i] - a.position[i]) * f;
+        normal.array[i] = a.normal[i] + (b.normal[i] - a.normal[i]) * f;
+      }
+      position.needsUpdate = normal.needsUpdate = true;
+      if (shown !== a) {
+        color.array.set(a.color);
+        color.needsUpdate = true;
+        geometry.setDrawRange(0, a.position.length / 3);
+      }
+      shown = a;
+      last = undefined;
+      return;
+    }
     // The chair turns at full speed, but limbs need only 30 shapes a second.
     if (last?.mood === mood && age >= last.age && age < last.age + 30) return;
     last = { mood, age };
@@ -83,9 +113,17 @@ export function plush() {
     const dozing = mood === 'asleep' && age > settle;
     const next = dozing
       ? (asleep ??= { squash: pose.squash, ...shape(pose) })
-      : loops[mood] && age > settle
-        ? looped(mood, age)
-        : shape(pose);
+      : mood === 'stare' && !pose.twitch && age > settle
+        ? (still ??= shape(pose))
+        : loops[mood] && age > settle
+          ? sample(
+              mood,
+              Math.floor(
+                ((age % loops[mood][0]) / loops[mood][0]) * loops[mood][1],
+              ),
+              curve,
+            )
+          : shape(pose);
     const swell = dozing ? pose.squash / asleep.squash : 1;
     // Undo the room's flattened height, or a turning plush looks squashed.
     const wide = pixel / Math.sqrt(swell);

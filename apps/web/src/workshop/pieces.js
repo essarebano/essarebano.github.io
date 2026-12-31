@@ -17,9 +17,11 @@ import {
   columns,
   plushPose,
   restYaw,
+  settle,
   spriteCell,
+  travel,
 } from '../office/hamster/mood';
-import { hammyAt, pushed } from '../office/hamster/routine';
+import { hammyAt, pushed, startVisit } from '../office/hamster/routine';
 import { cardHeight, cardWidth, shelves } from '../office/collection';
 import { demoRace } from '../office/race';
 import * as shell from '../office/solid/interior';
@@ -521,8 +523,32 @@ export const sheet = { cell, columns, count: cells.length };
 export const moods = [...new Set(cells.map(({ mood }) => mood))];
 export const spriteAt = (mood, age, yaw = 0) => {
   const frame = spriteCell(mood, age, restYaw + yaw);
-  return [(frame % columns) * cell, Math.floor(frame / columns) * cell];
+  const hop = mood === 'sprint' ? Math.round(plushPose(mood, age).hop) : 0;
+  return [(frame % columns) * cell, Math.floor(frame / columns) * cell, hop];
 };
+
+// Sample the actual straight track on the sheet. Start several cycles in
+// so the 3D model uses its settled gait even when stepping backwards.
+export function stride(mood) {
+  const period = travel[mood];
+  const start = (Math.floor(settle / period) + 1) * period;
+  const frames = cells.filter(
+    (c) => c.mood === mood && !c.curve && c.yaw === restYaw,
+  );
+  return {
+    period,
+    frames: frames.map(({ age }) => {
+      const pose = plushPose(mood, age);
+      const paws = ['frontLeft', 'frontRight', 'hindLeft', 'hindRight'];
+      const grounded = paws.filter((paw) => !pose.hop && pose[paw][1] < 0.001);
+      return { time: age + start, grounded: grounded.length };
+    }),
+  };
+}
+
+export function sunbath(state) {
+  startVisit(state, 'window', performance.now(), 0, true);
+}
 
 /** The hobby cabinet's collection. Everything in it is made up. */
 export const collection = shelves.flatMap(({ name, items }) =>

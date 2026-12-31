@@ -365,7 +365,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   const hamster = (mood: string) =>
     expect(body).toHaveAttribute('data-hamster', mood);
   await hamster('asleep');
-  await interact(page, 256, 236);
+  await interact(page, 240, 192);
   await chair('nudge');
   await hamster('stir');
   await page.clock.fastForward(150);
@@ -373,7 +373,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await chair('spin');
   await hamster('startled');
   await page.clock.fastForward(200);
-  await interact(page, 256, 236);
+  await interact(page, 240, 192);
   await chair('flight');
   await hamster('braced');
   await page.clock.fastForward(1600);
@@ -409,7 +409,7 @@ test('chair and plush share the nudge, spin and four-second flight sequence', as
   await hamster('asleep');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(body).toHaveClass(/reduce-motion/);
-  await interact(page, 256, 236);
+  await interact(page, 240, 192);
   await chair('nudge');
   await expect(page.locator('#toast')).toContainText('nudge');
   await hamster('stir');
@@ -435,7 +435,7 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
     expect(body).toHaveAttribute('data-hamster', value);
   await mood('watch');
   await expect(body).toHaveAttribute('data-hammy-place', 'chair');
-  await expect(hammy).toBeHidden();
+  await expect(hammy).toBeVisible();
   await tv.press('Enter');
   await mood('wow');
   await page.clock.fastForward(1300);
@@ -444,10 +444,10 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   await expect(body).toHaveAttribute('data-tv', 'off');
   await mood('glare');
 
-  // He leaves the chair at five and has his own control in the room.
+  // At five his control follows him off the chair.
   await page.clock.fastForward(60000);
   await expect(body).toHaveAttribute('data-hammy-place', 'floor');
-  await expect(hammy).toHaveAccessibleName('Hammy · Say hi');
+  await expect(hammy).toHaveAccessibleName('Hammy · Pet or drag me');
   await page.locator('[data-mode=night]').evaluate((el) => {
     (el as HTMLButtonElement).click();
   });
@@ -462,13 +462,13 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   if (test.info().project.name === 'touch')
     await page.touchscreen.tap(at[0], at[1]);
   else await page.mouse.click(at[0], at[1]);
-  await mood('startled');
+  await mood('happy');
   await page.clock.fastForward(1600);
   await hammy.press('Enter');
-  await mood('startled');
-  await expect(page.locator('#toast')).toHaveText('Hammy · He freezes!');
-  await page.clock.fastForward(1500);
-  await expect(body).toHaveAttribute('data-hamster', /run|sniff|groom/);
+  await mood('happy');
+  await expect(page.locator('#toast')).toContainText('ear scratcher');
+  await page.clock.fastForward(1920);
+  await expect(body).toHaveAttribute('data-hamster', /run|sniff|groom|stretch/);
   await chair.press('Enter');
   await mood('startled');
   await page.clock.fastForward(150);
@@ -494,7 +494,7 @@ test('Hammy watches TV in the afternoon and runs around in the evening', async (
   });
   await mood('asleep');
   await expect(body).toHaveAttribute('data-hammy-place', 'chair');
-  await expect(hammy).toBeHidden();
+  await expect(hammy).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -518,8 +518,8 @@ test('Hammy sometimes works at the desk and wakes the screens', async ({
   await page.clock.fastForward(800);
   await mood('type');
   await page.locator('[data-object=hamster]').press('Enter');
-  await mood('glare');
-  await page.clock.fastForward(1700);
+  await mood('happy');
+  await page.clock.fastForward(1920);
   await mood('type');
   // The screens stay awake for as long as he is working.
   await page.clock.fastForward(11000);
@@ -931,6 +931,62 @@ async function doubleTap(page: Page, x: number, y: number) {
 }
 
 for (const view of ['3d', '2d'] as const) {
+  test(`pet Hammy, drag him onto objects and call him back in ${view}`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    if (view === '2d') await useCanvasFallback(page);
+    await pauseOfficeClock(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.clock.fastForward(150);
+    const body = page.locator('body');
+    await expect(body).toHaveAttribute('data-view', view);
+    const [x, y] = await hotspot(page, 'hamster');
+    await press(page, x, y);
+    await expect(body).toHaveAttribute('data-hamster', 'happy');
+    await expect(body).not.toHaveAttribute('data-chair', 'nudge');
+    await page.clock.fastForward(530);
+    const [u, v] = await hotspot(page, 'coffee');
+    await swipe(page, [x, y], u - x, v - y);
+    await expect(body).toHaveAttribute('data-hammy-place', 'coffee');
+    await expect(body).toHaveAttribute('data-hamster', 'boss');
+    await expect(page.locator('#toast')).toContainText('Drink your coffee');
+    await page.clock.fastForward(400);
+    await press(page, u, v);
+    await expect(body).toHaveAttribute('data-hamster', 'happy');
+    await expect(page.locator('#toast')).toContainText('A warm sip');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#lookRight').press('Enter');
+    if (view === '3d') await page.locator('#lookRight').press('Enter');
+    await page.locator('#time').press('Enter');
+    await page.locator('#callHammy').press('Enter');
+    await expect(body).toHaveAttribute('data-hamster', 'stare');
+    await page.clock.fastForward(100);
+    const [a, b] = await hotspot(page, 'hamster');
+    const [c, d] = await hotspot(page, 'cabinet');
+    await swipe(page, [a, b], c - a, d - b);
+    await expect(body).toHaveAttribute('data-hammy-place', 'cabinet');
+    await expect(page.locator('#collection')).toBeHidden();
+    await expect(page.locator('#toast')).toContainText('Pick a book');
+    await page.locator('[data-object=hamster]').press('ArrowUp');
+    await expect(body).not.toHaveAttribute('data-hammy-place', 'cabinet');
+    await page.locator('#time').press('Enter');
+    await page.locator('#feedHammy').press('Enter');
+    await expect(body).toHaveAttribute('data-hamster', 'pouch');
+    await page.clock.fastForward(5000);
+    await expect(body).toHaveAttribute('data-hamster', 'stare');
+    await page.clock.fastForward(3500);
+    await expect(body).toHaveAttribute('data-hamster', 'scrub');
+    await page.locator('#time').press('Enter');
+    await page.locator('#sunbathe').press('Enter');
+    await expect(body).toHaveAttribute('data-hamster', 'sunbathe');
+    await expect(body).toHaveAttribute('data-hammy-place', 'window');
+    await page.clock.fastForward(5000);
+    await expect(body).toHaveAttribute('data-hamster', 'sunbathe');
+    expect(errors).toEqual([]);
+  });
+
   test(`dragging the ${view} room holds the angle until a double tap recenters it`, async ({
     page,
   }) => {
@@ -946,7 +1002,8 @@ for (const view of ['3d', '2d'] as const) {
     );
     const rest = await hotspot(page, 'clock');
     // Start on top of the chair. A drag there turns the room, not the chair.
-    await swipe(page, await hotspot(page, 'chair'), -260);
+    const [chairX, chairY] = await hotspot(page, 'chair');
+    await swipe(page, [chairX, chairY + 60], -260);
     await expect(page.locator('body')).not.toHaveAttribute(
       'data-chair',
       'nudge',

@@ -22,7 +22,7 @@ import {
   rand,
   pick,
 } from './pixel';
-import { cork, floor } from './layout';
+import { cork, floor, windowPosts, windowRails } from './layout';
 import { farShadows } from './lounge';
 
 /** The floor and the two walls seen from the desk side or from the far side.
@@ -400,11 +400,11 @@ export function windowView(time, t, pan) {
 /** The frame, sill and linen drapes, which dim with the rest of the room. */
 export function windowFrame() {
   const f = (z, h) => P(1, h, z);
-  for (const z of [73, 135, 197]) box(0, 43, z - 2, 4, 97, 4, darkwood);
-  for (const h of [43, 89, 139]) box(0, h - 2, 72, 4, 4, 127, darkwood);
+  for (const z of windowPosts) box(0, 43, z - 2, 4, 97, 4, darkwood);
+  for (const h of windowRails) box(0, h - 2, 72, 4, 4, 127, darkwood);
   box(0, 40, 69, 12, 5, 134, wood);
   for (let side of [0, 1]) {
-    const z = side ? 74 : 197,
+    const z = side ? windowPosts[0] + 1 : windowPosts[2],
       k = side ? -1 : 1,
       at = (x, y) => P(6, 138 - y, z - x * k);
     for (let i = 0; i < 4; i++) {
@@ -470,27 +470,5 @@ export function carpet() {
       1,
       pick(['#7c253336', '#ffc97541']),
     );
-  }
-}
-export function sunbeams(time) {
-  // Window light crosses the rug on the same plane as the floorboards.
-  if (time === 'morning' || time === 'sunset') {
-    const warm = time === 'morning';
-    const rays = gradient(
-      140,
-      250,
-      335,
-      335,
-      warm
-        ? ['#ffdb7c05', '#ffe59552', '#fff4ae00']
-        : ['#ff704a09', '#ff9a4942', '#ff904900'],
-    );
-    for (const [x, y] of [
-      [170, 245],
-      [112, 274],
-    ]) {
-      const a = [x, y];
-      poly([a, add(a, 191, 36), add(a, 142, 61), add(a, -49, 25)], rays);
-    }
   }
 }

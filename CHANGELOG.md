@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Storybook now plays Hammy’s four gaits at quarter speed. Pause on a paw landing and turn the 3D model while the sprite follows. The room also has a replayable sunbath.
+
+- Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.
+
+- Hammy turns in short steps, follows the bend of the rug and catches his breath after a sprint. He makes a paper nest, returns to his seed stash and remembers recent pets, treats and interruptions during a visit.
+
+- Hammy pads closer to the ground with short steps, a rounded back and tufts of fur on his cheeks. In the evening he follows a scent, fills both cheek pouches and hides the seeds across the rug.
+
+- Hammy has a rounder belly and smaller cupped ears. He walks on four paws, trots in diagonal pairs, bounds at a sprint and stands on his hind feet to sniff the air. Turn him around in Storybook to see his footwork from either side.
+
+- Hammy now curls up or dozes on his paws, washes each ear, scratches his cheek, digs and switches between a waddle and a sprint. **Call Hammy** for a blank stare and a twitching nose. **Give seeds** lets you watch him fill his cheek pouches.
+
+- Hammy has fuller cheeks, cupped ears, glossy eyes, a button tail and six new poses. He sunbathes in the light through the window, makes rounds and gives you little jobs in both office views. Pet him, drag him to an object or bring him back with **Room settings → Call Hammy**. With Hammy focused, Enter pets him and ↑ or ↓ sends him to a job.
+
 - The profile is one simple page: a short hello, the tech stack with real logos, projects with tech tags, case studies and how to get in touch. The full list of tools folds open. It reads less like a CV, so it names no employers or dates, and visitors ask for the CV by email. See [ADR 0012](docs/decisions/0012-simple-profile.md).
 - Case studies are ready for articles. The section holds one sentence until the first one is written. Then each article gets a card and a page of its own, and the menu gets a link.
 - Terminal answers questions about skills, such as “Does Essa know React?” or “How does Essa test?”, instead of printing the whole list. Hammy has his own version of each answer. Neither claims a tool that isn’t on the list. `skills` still prints everything, with a line on how each group was used.

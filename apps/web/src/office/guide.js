@@ -2,7 +2,7 @@
 // it, in any order. Nothing is blocked, and closing them is one press.
 const words = {
   touch: ({ finger }) =>
-    (finger ? 'Tap' : 'Click') + ' something. Most of it works.',
+    (finger ? 'Tap' : 'Click') + ' to pet me, or drag me to an object.',
   look: ({ finger, still }) =>
     still
       ? 'Turn the room with the round arrows. There’s more behind you.'

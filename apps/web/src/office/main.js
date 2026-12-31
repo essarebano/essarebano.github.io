@@ -12,14 +12,16 @@ import { monitor, portrait, activity } from './screens';
 import { createDetail } from './details';
 import { model, corkCenter, pegCenter, clockCenter } from './decor';
 import { seat, beginMotion } from './chair';
-import { touchdown } from './hamster/mood';
+import { touchdown, travelling } from './hamster/mood';
 import {
+  disposition,
   habitAt,
   hammyAt,
   isFree,
   startLounging,
   pushed,
   startWork,
+  startVisit,
   workDone,
 } from './hamster/routine';
 import {
@@ -57,6 +59,9 @@ import { createMarkers } from './markers';
 import { createCabinet } from './cabinet';
 import { createGuide } from './guide';
 import { handOver, newCooling, press, shiftOver } from './cooling';
+import { assignment, stations, landing } from './hamster/rounds';
+import { handleHammy } from './hamster/drag';
+import { sunlight } from './sunlight';
 import { views } from './layout';
 
 const $ = (s) => document.querySelector(s);
@@ -172,7 +177,12 @@ function setLighting(time) {
   }
   const habit = habitAt(state.time);
   state.time = time;
-  if (habit !== habitAt(time)) newHabit();
+  if (
+    habit !== habitAt(time) ||
+    (state.visit?.key === 'window' && !sunlight(time))
+  )
+    newHabit();
+  $('#sunbathe').textContent = sunlight(time) ? 'Sunbathe' : 'Morning sunbath';
   document.body.dataset.activity = workspace;
   updateTV();
   updateScreens();
@@ -595,16 +605,14 @@ let moodTimer;
 // Hammy reacts, complains and goes back to his routine on his own schedule.
 function followMood() {
   const now = performance.now();
+  if (state.held) return;
   if (workDone(state, now)) newHabit();
-  const { mood, next, spot } = hammyAt(state, now);
+  const { mood, next, spot, station } = hammyAt(state, now);
   const { dataset } = document.body;
   dataset.hammyPlace = !spot
     ? 'chair'
-    : state.work
-      ? 'desk'
-      : state.lounge
-        ? 'couch'
-        : 'floor';
+    : (state.visit?.key ??
+      (state.work ? 'desk' : state.lounge ? 'couch' : 'floor'));
   if (dataset.hamster !== mood) {
     dataset.hamster = mood;
     if (phase === 'room' && !document.hidden) {
@@ -613,33 +621,37 @@ function followMood() {
     }
     scene.restChair();
   }
-  const button = $('[data-object=hamster]');
-  if (button.hidden !== !spot) {
-    if (messages.labels('hamster')) messages.hideLabel();
-    button.hidden = !spot;
-    // The outline of the chair holds him only while he sits in it.
-    scene.highlight(marked);
+  if (station && !state.visit.asked && phase === 'room' && !document.hidden) {
+    state.visit.asked = true;
+    if (
+      !$('#toast').textContent &&
+      !detail.subject() &&
+      lighting.hidden &&
+      $('#race').hidden &&
+      $('#collection').hidden
+    )
+      answer('hamster', assignment(station, state));
   }
-  if (spot) place();
+  placeHammy();
   clearTimeout(moodTimer);
   if (next === undefined) return;
   // Keep his control beside him while he runs. Round up, or a sliver of a
   // millisecond could call this again and again.
   const wait =
-    mood === 'run' && !state.reduceMotion ? Math.min(next, 250) : next;
+    travelling(mood) && !state.reduceMotion ? Math.min(next, 100) : next;
   moodTimer = setTimeout(followMood, Math.max(1, Math.ceil(wait)));
 }
 /** Drop whatever he was doing and go back to his habit for this time of day. */
 function newHabit() {
-  const away = state.work || state.lounge;
-  state.push = state.work = state.lounge = undefined;
+  const away = state.work || state.lounge || state.visit;
+  if (state.work) state.workedAt = performance.now();
+  state.push = state.work = state.lounge = state.visit = undefined;
   state.since = performance.now();
   if (!away) return;
   scene.refresh('computer', 'keyboard');
   planWork(60, 60, 0.7);
 }
-// Every so often the tech manager puts in a shift at the desk, or moves from his
-// chair to the couch.
+// Between desk shifts and couch breaks, inspect a different object in view.
 let workTimer;
 function planWork(soonest, spread, chance) {
   clearTimeout(workTimer);
@@ -649,7 +661,27 @@ function planWork(soonest, spread, chance) {
       const roll = Math.random();
       if (!idle || roll >= chance || !isFree(state, performance.now()))
         return planWork(60, 60, 0.7);
-      if (habitAt(state.time) === 'run' || roll < chance / 2) goToWork();
+      const feeling = disposition(state, performance.now());
+      if (feeling.irritated) return planWork(20, 15, chance);
+      if (feeling.curious && roll >= chance * 0.24 && roll < chance * 0.64) {
+        const stops = availableStops().filter((key) => key !== previousStop);
+        if (stops.length) {
+          previousStop =
+            sunlight(state.time) &&
+            stops.includes('window') &&
+            roll < chance * 0.46
+              ? 'window'
+              : stops[Math.floor(Math.random() * stops.length)];
+          startVisit(state, previousStop, performance.now(), scene.facingYaw());
+          followMood();
+          return;
+        }
+      }
+      if (
+        habitAt(state.time) === 'run' ||
+        roll < chance * (feeling.tired ? 0.12 : 0.5)
+      )
+        goToWork();
       else {
         startLounging(state, performance.now());
         followMood();
@@ -658,8 +690,8 @@ function planWork(soonest, spread, chance) {
     (soonest + spread * Math.random()) * 1000,
   );
 }
-function goToWork() {
-  startWork(state, performance.now());
+function goToWork(atKeys = false) {
+  startWork(state, performance.now(), atKeys);
   if (state.sleeping) {
     state.sleeping = false;
     updateScreens();
@@ -670,21 +702,59 @@ function goToWork() {
 }
 /** Record how he takes a push of the chair or a poke. */
 function disturb(kind) {
-  state.push = pushed(state, kind, performance.now());
+  const now = performance.now();
+  state.push = pushed(state, kind, now);
+  if (kind === 'pet' || kind === 'thanks') state.pettedAt = now;
+  else state.botheredAt = now;
 }
-function poke() {
-  // He is busy hiding while the chair is in the air.
-  if (state.motion?.kind === 'flight') return;
-  disturb('poke');
+let previousStop;
+function availableStops() {
+  return stations.filter(
+    (key) =>
+      key !== 'chair' &&
+      (key !== 'coffee' || state.time === 'morning') &&
+      scene.shows(key),
+  );
+}
+let pets = 0;
+function pet() {
+  if (state.motion?.kind === 'flight' || state.held) return;
+  const before = hammyAt(state, performance.now());
+  disturb('pet');
   audio.peep();
+  const praise = [
+    'Fine. One more scratch. ♡',
+    'You’re promoted. Chief ear scratcher.',
+    'Enough! …Other ear, please.',
+  ];
   answer(
     'hamster',
-    state.work
-      ? 'Busy working. He glares at you.'
-      : state.lounge
-        ? 'This is his couch now.'
-        : 'He freezes!',
+    before.mood === 'cross'
+      ? 'Apology accepted. ♡'
+      : praise[pets++ % praise.length],
   );
+  followMood();
+}
+function sendHammy(
+  target,
+  { line = 'New office. Same boss.', yaw = scene.facingYaw() } = {},
+) {
+  state.held = undefined;
+  const wasWorking = state.work;
+  if (target === 'keyboard' && !state.reduceMotion) {
+    goToWork(true);
+    scene.restChair();
+    return answer('hamster', 'I’ll type. You review the tickets.');
+  }
+  startVisit(state, target, performance.now(), yaw, true);
+  if (wasWorking) scene.refresh('computer', 'keyboard');
+  if (target === 'couch') {
+    state.fluffed = performance.now();
+    scene.refresh('couch');
+  }
+  if (typeof target !== 'string') answer('hamster', line);
+  audio.pat();
+  scene.restChair();
   followMood();
 }
 function spinChair(event) {
@@ -765,7 +835,7 @@ const targets = {
   ps4: [...consoleCenter, playRace],
   handheld: [...handheld, toggleDeck],
   chair: [seat[0], seat[1] - 60, spinChair],
-  hamster: [seat[0], seat[1], poke],
+  hamster: [seat[0], seat[1], pet],
   couch: [0, 0, fluffCouch],
   lamp: [0, 0, () => toggleLamp('lamp')],
   door: [0, 0, toggleDoor],
@@ -796,12 +866,39 @@ for (const [key, [x, y]] of Object.entries(targets)) {
   btn.dataset.object = key;
   btn.setAttribute('aria-label', label(key));
   btn.onclick = (event) => activate(key, event);
+  if (key === 'hamster') {
+    btn.setAttribute(
+      'aria-description',
+      'Enter to pet. Up or Down sends Hammy to another object in view.',
+    );
+    btn.onkeydown = (e) => {
+      if (
+        !['ArrowUp', 'ArrowDown'].includes(e.key) ||
+        state.motion ||
+        state.held
+      )
+        return;
+      e.preventDefault();
+      const choices = availableStops();
+      if (!choices.length) return;
+      const at = choices.indexOf(state.work ? 'keyboard' : state.visit?.key);
+      const step = e.key === 'ArrowUp' ? 1 : -1;
+      messages.clear();
+      const index =
+        at === -1 && step === -1
+          ? choices.length - 1
+          : (at + step + choices.length) % choices.length;
+      sendHammy(choices[index]);
+      scene.reveal('hamster');
+    };
+  }
   if (key === 'bag') btn.setAttribute('aria-expanded', 'false');
   btn.onfocus = () => {
     focused = key;
     mark();
     // Bring an object on the far side round, or slide to it on a phone.
     if (phase === 'room') scene.reveal(key);
+    if (key === 'hamster') frameHammy(btn);
     messages.label(key, label(key));
   };
   btn.onblur = () => {
@@ -819,16 +916,31 @@ $('[data-object=door]').setAttribute('aria-expanded', 'false');
 describeInput();
 setLighting(state.time);
 syncClock();
-planWork(20, 30, 0.9);
+planWork(20, 15, 0.9);
 window.addEventListener('focus', syncClock);
 window.addEventListener('pageshow', syncClock);
 document.addEventListener('visibilitychange', syncClock);
 let markers;
+// Keep the keyboard focus ring outside his ears and full cheek pouches.
+function frameHammy(btn) {
+  const { top, bottom } = scene.bounds('hamster');
+  const size = Math.max(30, Math.ceil(bottom - top));
+  btn.style.width = btn.style.height = size + 'px';
+}
+function placeHammy() {
+  const btn = $('[data-object=hamster]');
+  const [x, y] = scene.project('hamster');
+  btn.style.left = x + 'px';
+  btn.style.top = y + 'px';
+  if (messages.labels('hamster') || messages.answers('hamster'))
+    messages.place();
+}
 function place() {
   document.body.dataset.facing = scene.facing();
   messages.place();
   detail.place();
   markers?.place();
+  if (focused === 'hamster') frameHammy($('[data-object=hamster]'));
   for (const [button, x, y] of buttons) {
     const [u, v] = scene.project(button.dataset.object, x, y);
     button.style.left = u + 'px';
@@ -845,10 +957,27 @@ function objectAt(x, y) {
     Math.hypot(x - pushPoint[0], y - pushPoint[1]) <= 12
   )
     return 'chair';
-  return scene.hit(x, y, reach);
+  const key = scene.hit(x, y, reach);
+  if (
+    key === 'hamster' &&
+    state.motion &&
+    !hammyAt(state, performance.now()).spot
+  )
+    return 'chair';
+  return key;
 }
 function activate(key, event) {
-  if (phase !== 'room') return;
+  if (phase !== 'room' || state.held) return;
+  if (
+    key &&
+    key === hammyAt(state, performance.now()).station &&
+    key !== 'chair' &&
+    key !== 'couch'
+  ) {
+    disturb('thanks');
+    state.visit.done = true;
+    followMood();
+  }
   const closesBag = key === 'bag' && state.bagOpen;
   detail.hide();
   arcade.close();
@@ -890,19 +1019,96 @@ for (const type of ['pointerdown', 'pointermove'])
     },
     true,
   );
+let cancelGrab;
+window.addEventListener('blur', () => cancelGrab?.());
 function connectRoom() {
   const { canvas } = scene;
   let finger = touch;
-  canvas.onpointerdown = (e) => {
-    finger = e.pointerType !== 'mouse';
-    reach = finger ? 14 : 2;
+  const targetAt = (x, y) => {
+    const key = scene.dropTarget(x, y);
+    return stations.includes(key)
+      ? key
+      : landing(scene.roomPoint(x, y), state.time);
+  };
+  cancelGrab = handleHammy(scene, {
+    hits(e) {
+      finger = e.pointerType !== 'mouse';
+      reach = finger ? 14 : 2;
+      if (phase !== 'room' || state.motion) return false;
+      // Avoid a second full raycast for presses elsewhere in the room.
+      const { left, top, right, bottom } = scene.bounds('hamster');
+      const pad = reach + 12;
+      if (
+        e.clientX < left - pad ||
+        e.clientX > right + pad ||
+        e.clientY < top - pad ||
+        e.clientY > bottom + pad ||
+        objectAt(e.clientX, e.clientY) !== 'hamster'
+      )
+        return false;
+      dragStart = null;
+      messages.hideLabel();
+      return true;
+    },
+    pet(e) {
+      activate('hamster', e);
+    },
+    carry(x, y) {
+      if (!state.held) {
+        guide.did('touch');
+        detail.hide();
+        arcade.close();
+        cabinet.close();
+        messages.clear();
+        monitorTap = undefined;
+        lastPush = floorTap = -Infinity;
+        clearTimeout(moodTimer);
+        state.held = { start: performance.now() };
+        document.body.dataset.hamster = 'carried';
+        document.body.dataset.hammyPlace = 'held';
+      }
+      state.held.spot = {
+        ...scene.roomPoint(x, y, true),
+        yaw: scene.facingYaw(),
+      };
+      const target = targetAt(x, y);
+      const key = typeof target === 'string' ? target : undefined;
+      if (key !== hovered) hover(key);
+      if (key && messages.labels(key)) messages.place();
+      else if (key)
+        messages.label(
+          key,
+          key === 'window' && sunlight(state.time)
+            ? 'Sunbathe by the window'
+            : 'Drop on ' + names[key],
+        );
+      else messages.hideLabel();
+      scene.restChair();
+      placeHammy();
+    },
+    drop(x, y) {
+      const target = targetAt(x, y);
+      messages.hideLabel();
+      hover();
+      sendHammy(target);
+    },
+    cancel() {
+      state.held = undefined;
+      messages.hideLabel();
+      hover();
+      followMood();
+      scene.restChair();
+    },
+  });
+  canvas.onpointerdown = () => {
     messages.hideLabel();
   };
   canvas.onpointermove = (e) => {
     // A held button may be turning the room, which leaves the label behind.
     if (e.pointerType === 'touch' || e.buttons) return;
     const key = objectAt(e.clientX, e.clientY);
-    canvas.style.cursor = key ? 'pointer' : 'default';
+    canvas.style.cursor =
+      key === 'hamster' ? 'grab' : key ? 'pointer' : 'default';
     if (key !== hovered) hover(key);
     if (!key || messages.answers(key)) return messages.hideLabel();
     if (messages.labels(key)) return;
@@ -925,8 +1131,8 @@ function connectRoom() {
       hover(key);
       tapTimer = setTimeout(hover, 900);
     }
-    // Two taps on empty space face the room forward again.
-    const now = performance.now();
+    // Measure the taps themselves, even if drawing the room delayed a click.
+    const now = e.timeStamp;
     if (!key && now - floorTap <= 480) recenter();
     floorTap = key ? -Infinity : now;
     activate(key, e);
@@ -941,6 +1147,7 @@ function connectRoom() {
   $('#view').setAttribute('aria-label', $('#view').title);
 }
 function showRoom(view) {
+  cancelGrab?.();
   detail.hide();
   messages.hideLabel();
   messages.clear();
@@ -1128,6 +1335,7 @@ function stopMusic() {
 
 function enter() {
   if (phase !== 'room') return;
+  cancelGrab();
   guide.close();
   if (readOfficeGuest()) {
     // The browser may restore this page later, so leave the room usable.
@@ -1216,6 +1424,7 @@ window.addEventListener('pageshow', (event) => {
 $('.back').onclick = back;
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (state.held) return cancelGrab();
   if (!lighting.hidden) {
     setMenu(false);
     timeControl.focus();
@@ -1231,8 +1440,9 @@ function updateMotion() {
   const preference = reducesMotion();
   $('#motion').setAttribute('aria-pressed', !preference);
   if (state.reduceMotion !== preference) {
+    cancelGrab?.();
     state.reduceMotion = preference;
-    if (state.work || state.lounge) newHabit();
+    if (state.work || state.lounge || state.visit) newHabit();
     followMood();
     scene.refresh();
   }
@@ -1252,6 +1462,37 @@ $('#motion').onclick = () => {
   updateMotion();
   audio.chirp();
 };
+// Bring him into reach even when the chair back or a wall hides him.
+function callHammy(activity) {
+  const sunbath = activity === 'sunbathe';
+  setMenu(false);
+  timeControl.focus({ focusVisible: false });
+  if (state.motion || state.held) return toast('Hammy · Give me a second!');
+  detail.hide();
+  arcade.close();
+  cabinet.close();
+  messages.clear();
+  if (sunbath) {
+    if (!sunlight(state.time)) chooseTime('morning');
+    scene.face(0);
+    sendHammy('window', { yaw: 0 });
+  } else {
+    sendHammy(
+      { spot: { x: 188, y: 0, z: 206 }, mood: activity },
+      {
+        line:
+          activity === 'pouch'
+            ? 'One for now. One for later.'
+            : 'Reporting for duty. Pet me or drag me to a job.',
+      },
+    );
+  }
+  scene.reveal('hamster');
+  if (!byPointer && !sunbath) $('[data-object=hamster]').focus();
+}
+$('#sunbathe').onclick = () => callHammy('sunbathe');
+$('#feedHammy').onclick = () => callHammy('pouch');
+$('#callHammy').onclick = () => callHammy('stare');
 $('#tips').onclick = () => {
   setMenu(false);
   guide.open(!byPointer);

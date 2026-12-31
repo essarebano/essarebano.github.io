@@ -196,3 +196,57 @@ test('every page of stories has a page of text', async ({ page }) => {
     expect(titles).toContain(title);
   }
 });
+
+test('Hammy can step through a stride with motion reduced', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(
+    '/storybook/iframe.html?viewMode=story&id=hammy-the-hamster--stride-by-stride',
+  );
+  const slider = page.getByRole('slider', { name: /Stride frame/ });
+  await expect(slider).toHaveValue('1');
+  await expect(slider).toHaveAttribute('max', '12');
+  const sprite = page.getByRole('img', { name: /pixel sprite/ });
+  const picture = () =>
+    sprite.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect
+    .poll(() =>
+      sprite.evaluate((canvas: HTMLCanvasElement) =>
+        canvas
+          .getContext('2d')!
+          .getImageData(0, 0, canvas.width, canvas.height)
+          .data.some((value) => value !== 0),
+      ),
+    )
+    .toBe(true);
+  // Compare paused frames within this browser, without a platform-specific
+  // reference image. A changing sprite alone would miss a frozen mesh.
+  const model = page.locator('.shop-stage[data-turns] canvas');
+  const solid = () =>
+    model.screenshot().then((image) => image.toString('base64'));
+  const front = await picture();
+  const pose = await solid();
+  await page.getByRole('button', { name: 'Previous frame' }).click();
+  await expect(slider).toHaveValue('12');
+  await expect.poll(picture).not.toBe(front);
+  await expect.poll(solid).not.toBe(pose);
+  await page.getByRole('button', { name: 'Next frame' }).click();
+  await expect.poll(picture).toBe(front);
+  await expect.poll(solid).toBe(pose);
+  await page.getByRole('button', { name: 'Sprint', exact: true }).click();
+  await expect(slider).toHaveAttribute('max', '8');
+  await expect(sprite).toHaveAttribute('aria-label', /sprint/);
+  await slider.fill('5');
+  await expect(page.getByText('All four paws in the air')).toBeVisible();
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect.poll(() => slider.inputValue()).not.toBe('5');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Full cheeks' }).click();
+  await expect(slider).toHaveValue('1');
+  await expect(slider).toHaveAttribute('max', '12');
+  await expect(page.getByRole('img', { name: /3D plush/ })).toHaveAttribute(
+    'aria-label',
+    /carrySeeds/,
+  );
+});

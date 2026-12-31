@@ -285,7 +285,10 @@ test('Hammy sometimes moves to the couch and minds when it is fluffed', async ({
   await expect(body).toHaveAttribute('data-hamster', 'startled');
   await page.clock.fastForward(1500);
   await expect(body).toHaveAttribute('data-hamster', 'cross');
+  // He holds a grudge for a moment before he goes back to the TV.
   await page.clock.fastForward(3500);
+  await expect(body).toHaveAttribute('data-hamster', 'stare');
+  await page.clock.fastForward(3200);
   await expect(body).toHaveAttribute('data-hamster', 'watch');
   await page.clock.fastForward(60000);
   await expect(body).toHaveAttribute('data-hammy-place', 'chair');

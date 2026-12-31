@@ -51,7 +51,7 @@ export function seat(root, state, repaint) {
   box(back, 0, 11, -4, 5, 25, 4, chrome, 1.5);
   shadow(swivel, 0, 43, 5, 36, 24);
   // Away from the chair he has his own spot and shadow in the room.
-  const roaming = group(root, 'hamster');
+  const roaming = group(root);
   const blob = shadow(roaming, 0, 0.5, 0, 46, 40);
   roaming.visible = false;
   // Draw the room first. The hamster hops onto the seat once it arrives.
@@ -59,11 +59,12 @@ export function seat(root, state, repaint) {
   import('./plush')
     .then(({ plush }) => {
       toy = plush();
+      toy.mesh.name = 'hamster';
       repaint();
     })
     .catch((error) => console.error('The hamster could not load', error));
   const drift = burst(root, state, [141, 2, 115]);
-  return () => {
+  return (yaw = 0) => {
     const now = performance.now();
     const { angle, lift, offset, sink } =
       state.motion && !state.reduceMotion
@@ -91,9 +92,10 @@ export function seat(root, state, repaint) {
         const { turn } = plushPose(doing.mood, doing.age, doing.from);
         mesh.rotation.y = turn;
       }
+      mesh.castShadow = !state.held;
       pose(doing, spot ? 0 : 43);
       blob.visible = !doing.hidden;
     }
-    drift(toy && doing);
+    drift(toy && doing, yaw);
   };
 }

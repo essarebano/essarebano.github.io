@@ -48,10 +48,19 @@ export const colors = [
 // Facial features seen from the front, drawn on whole pixels. Seen from the
 // side they fall back to the model's own artwork.
 const glyphs = {
-  closed: ['#...#', '.###.'],
-  blink: ['#####'],
+  closed: ['#....#', '.####.'],
+  blink: ['.####.', '#....#'],
   half: ['####', '.#w#'],
-  open: ['.##.', '##w#', '####', '.##.'],
+  open: [
+    '..###..',
+    '.ww###.',
+    '#ww####',
+    '#######',
+    '#####w#',
+    '.#####.',
+    '..###..',
+  ],
+  smile: ['#....#', '.####.'],
   wide: ['.####.', '#wwww#', '#w##w#', '#w##w#', '#wwww#', '.####.'],
   squeezed: ['##..', '..##', '##..'],
   frown: ['.##.', '#..#'],
@@ -60,7 +69,7 @@ const glyphs = {
   sigh: ['.#.', '#r#', '.#.'],
   grit: ['#######', '#w#w#w#', '#######'],
   wavy: ['.##..##', '#..##..'],
-  nose: ['ppp', '.p.'],
+  nose: ['pwwpp', '.sss.', '..s..'],
   cross: ['##..', '..##'],
   up: ['.##.', '#..#'],
 };
@@ -68,12 +77,16 @@ const outline = colors.length - 2,
   crease = colors.length - 1;
 
 /** Rasterise one pose to palette indices. */
-export function renderCell({ mood, age, yaw }) {
+export function renderCell({ mood, age, yaw, curve }) {
   const size = cell * samples;
   const depth = new Float32Array(size * size).fill(-Infinity);
   const owner = new Int16Array(size * size).fill(-1);
   const lit = new Float32Array(size * size);
-  const pose = { ...plushPose(mood, age), hop: 0, tremble: 0 };
+  const pose = {
+    ...plushPose(mood, age, undefined, curve),
+    hop: 0,
+    tremble: 0,
+  };
   const { position, normal, parts, features } = hamster(pose);
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
@@ -183,7 +196,13 @@ export function renderCell({ mood, age, yaw }) {
         part.group === 'face' || name === 'ink' || part.group === 'strap';
       const tone = plain ? 1 : l < 0.12 ? 0 : l > 0.8 ? 2 : 1;
       out[i] = 1 + names.indexOf(name) * 3 + tone;
-      group[i] = part.flat ? 'body' : part.group;
+      // The upper legs are continuous with the coat. Only draw the
+      // boundary at the pink pads, keeping the paw silhouettes intact.
+      const fur =
+        pose.striding &&
+        part.color === palette.milk &&
+        /^(arm|foot)/.test(part.group);
+      group[i] = part.flat || fur ? 'body' : part.group;
       deep[i] = best.z / best.n;
     }
   const inks = {
@@ -192,6 +211,7 @@ export function renderCell({ mood, age, yaw }) {
     r: 'mouth',
     t: 'tongue',
     p: 'pink',
+    s: 'rose',
   };
   const plain = (name) => 2 + names.indexOf(name) * 3;
   const black = [-1, 0, 1].map((tone) => plain('coal') + tone);
@@ -207,8 +227,7 @@ export function renderCell({ mood, age, yaw }) {
         return [[at, mark]];
       }),
     );
-    // Ink vanishes on the black patch, so lines there are brown and an open
-    // eye gets a brown rim.
+    // Keep thin marks visible against his black patch.
     const patch = /^left/.test(name);
     if (patch && !thin.includes(kind))
       for (const [at] of marks)
@@ -217,7 +236,7 @@ export function renderCell({ mood, age, yaw }) {
     for (const [at, mark] of marks) {
       out[at] =
         patch && thin.includes(kind) && black.includes(out[at])
-          ? plain('brown') + 1
+          ? plain('milk')
           : plain(inks[mark]);
       group[at] = 'body';
     }
@@ -297,10 +316,10 @@ export function encodePng({ width, height, pixels }) {
 /** The login portrait. Large square pixels stay crisp at any size. */
 export function renderPortrait() {
   const sprite = renderCell({ mood: 'cross', age: 0, yaw: 0.12 });
-  const size = 60,
+  const size = 66,
     scale = 8,
     left = anchor[0] - size / 2,
-    top = anchor[1] - 42;
+    top = anchor[1] - 46;
   const width = size * scale;
   const pixels = Uint8Array.from(
     { length: width * width },

@@ -81,12 +81,17 @@ export function drawPiece(
 
 export const sheet: { cell: number; columns: number; count: number };
 export const moods: string[];
-/** The left and top of a sprite on the sheet */
+/** The sprite’s left and top on the sheet and its lift above the ground */
 export function spriteAt(
   mood: string,
   age: number,
   yaw?: number,
-): [number, number];
+): [left: number, top: number, hop: number];
+export function stride(mood: 'walk' | 'run' | 'sprint' | 'carrySeeds'): {
+  period: number;
+  frames: { time: number; grounded: number }[];
+};
+export function sunbath(state: OfficeState): void;
 /** The moment that shows a mood best when nothing moves */
 export const tellingAge: Record<string, number | undefined>;
 export const furColors: Record<string, string>;

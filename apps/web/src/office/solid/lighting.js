@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { channelColor } from '../gaming';
+import { shafts, sunColor, sunlight, sunlightAt } from '../sunlight';
 import { glow } from './parts';
 
 export const schemes = {
@@ -8,6 +9,48 @@ export const schemes = {
   sunset: ['#d9b4e6', '#9a78b4', '#ffa878', 1.6, 2.5],
   night: ['#b2bbff', '#945786', '#849ffe', 1.1, 1.6],
 };
+// Let opaque furniture interrupt the rays. Only the patch on the floor
+// stays visible when the window wall sinks out of the way.
+function windowRays(root) {
+  function strips(key) {
+    const geometry = new T.BufferGeometry();
+    const positions = [],
+      colors = [];
+    for (const strip of shafts) {
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        positions.push(...strip[key][i]);
+        const opacity =
+          key === 'pool' ? 0.27 : strip.alpha * (i < 2 ? 1.35 : 0.28);
+        colors.push(1, 1, 1, opacity);
+      }
+    }
+    geometry.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(positions, 3),
+    );
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+    const mesh = new T.Mesh(
+      geometry,
+      new T.MeshBasicMaterial({
+        side: T.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        vertexColors: true,
+        blending: T.AdditiveBlending,
+      }),
+    );
+    mesh.raycast = () => {};
+    root.add(mesh);
+    return mesh;
+  }
+  const beam = strips('beam'),
+    pool = strips('pool');
+  return (time, facing) => {
+    beam.visible = pool.visible = sunlight(time);
+    beam.material.opacity = facing;
+    for (const strip of [beam, pool]) strip.material.color.set(sunColor(time));
+  };
+}
 export function lighting(scene, root, state) {
   const fill = new T.HemisphereLight();
   const key = new T.DirectionalLight();
@@ -43,7 +86,9 @@ export function lighting(scene, root, state) {
   const lamp = point(254, 92, 278, 210, '#ffa648');
   const tv = point(192, 62, 39, 95, '#77d7ff');
   const monitor = point(38, 88, 110, 90, '#95d8ff');
-  const sun = glow(root, 6, 109, 119, 142, '#ffce63', 0.28);
+  const rays = windowRays(root);
+  const warmth = point(...sunlightAt(62), 98, '#ffda88');
+  const sun = glow(root, ...sunlightAt(127), 142, '#ffce63', 0.28);
   const screen = glow(root, 192, 67, 23, 100, '#a84aff', 0.17);
   let turned = 0,
     window = 1,
@@ -65,6 +110,9 @@ export function lighting(scene, root, state) {
     tv.intensity = state.channel === 'off' ? 0 : 1300;
     tv.color.set(channelColor[state.channel] ?? '#000000');
     monitor.intensity = state.sleeping ? 0 : 1000;
+    rays(state.time, window);
+    warmth.intensity = sunlight(state.time) ? 1250 : 0;
+    warmth.color.set(sunColor(state.time));
     sun.material.color.set(warm);
     sun.material.opacity = (state.time === 'night' ? 0.13 : 0.26) * window;
     screen.visible = tv.intensity > 0;
@@ -103,7 +151,7 @@ export function particles(root, state) {
   root.add(dots);
   return (t) => {
     const steam = state.time === 'morning' && !state.empty;
-    const sun = state.time === 'morning' || state.time === 'sunset';
+    const sun = sunlight(state.time);
     dots.visible =
       !state.reduceMotion && (state.lights || steam || state.playing || sun);
     if (!dots.visible) return;
@@ -127,9 +175,7 @@ export function particles(root, state) {
       for (let i = 0; i < 16; i++) {
         const age = (i * 0.619 + t * 0.08) % 1;
         pixel(
-          8 + age * 34,
-          133 - age * 48 + Math.cos(i * 9) * 9,
-          84 + ((i * 17) % 102),
+          ...sunlightAt(134 - age * 125, (i * 0.382) % 1),
           0.85 * Math.sin(age * Math.PI),
         );
       }
