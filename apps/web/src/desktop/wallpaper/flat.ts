@@ -140,6 +140,9 @@ export function createFlat(world: World) {
   const near = new Float32Array(size).fill(-Infinity);
   /** Windows with a low number light up first and go dark last. */
   const pane = new Uint8Array(size);
+  const office = new Uint8Array(size);
+  const occupancy = new Float32Array(256);
+  const shade = new Float32Array(width);
   const morning = new Uint8Array(size);
   const afternoon = new Uint8Array(size);
   const lamps = new Uint8Array(size);
@@ -195,6 +198,9 @@ export function createFlat(world: World) {
         if (!inside || !open || up > high - 2) continue;
         ink[at] = glass;
         const floor = Math.floor(v / (facade === 4 ? 6 : facade === 3 ? 6 : 5));
+        office[at] = Math.floor(
+          chance(seed + Math.floor(u / (cell * 3)) * 7 + floor * 31) * 256,
+        );
         pane[at] =
           1 +
           Math.floor(
@@ -329,31 +335,45 @@ export function createFlat(world: World) {
     const sun = (1 - dark) * (1 - rain) * 0.36;
     const early = sun * Math.min(1, Math.max(0, (13 - hour) / 2));
     const late = sun - early;
+    // Cache the moving light by column and office group for this slice.
+    if (dark < 1)
+      for (let x = 0; x < width; x++) {
+        const ax = x + west - view.seconds * 19;
+        shade[x] =
+          sun *
+          0.42 *
+          Math.max(0, Math.cos(ax * 0.012) + 0.3 * Math.cos(ax * 0.03));
+      }
+    if (dark > 0)
+      for (let i = 177; i < 256; i++) {
+        const seed = i / 256;
+        const phase = (view.seconds + seed * 101) % (41 + seed * 35);
+        occupancy[i] = dark * Math.max(0, Math.min(1, phase, 14 - phase));
+      }
     for (let at = from; at < to; at++) {
       const side = face[at];
       if (side === plain) continue;
       const color = ink[at];
       const shadow = 1 - morning[at] * early - afternoon[at] * late;
       const level =
-        (side === front ? 0.84 : side === slant ? 0.95 : 1.04) * shadow;
+        (side === front ? 0.84 : side === slant ? 0.95 : 1.04) *
+        shadow *
+        (dark === 1 ? 1 : 1 - shade[at % width]);
       const lamp = (lamps[at] / 255) * dark;
       let r = ((color >> 16) & 255) * (lr * level + lamp * 0.95);
       let g = ((color >> 8) & 255) * (lg * level + lamp * 0.72);
       let b = (color & 255) * (lb * level + lamp * 0.36);
       const window = pane[at];
       if (window) {
-        if (window < lights) {
-          const on = Math.min(1, dark * 1.4 + 0.15);
-          const cool = window % 5 === 0;
-          r += ((cool ? 190 : 255) - r) * on;
-          g += ((cool ? 222 : 206) - g) * on;
-          b += ((cool ? 240 : 128) - b) * on;
-        } else {
-          // Glass picks up some of the sky.
-          r += (sr - r) * 0.16;
-          g += (sg - g) * 0.16;
-          b += (sb - b) * 0.16;
-        }
+        const group = office[at];
+        const shift = dark > 0 ? occupancy[group] : 0;
+        const power =
+          (window < lights ? 1 - shift : 0) + (group >= 216 ? shift : 0);
+        const on = power * Math.min(1, dark * 1.4 + 0.15);
+        const cool = window % 5 === 0;
+        r += (sr - r) * 0.16 * (1 - power) + ((cool ? 190 : 255) - r) * on;
+        g += (sg - g) * 0.16 * (1 - power) + ((cool ? 222 : 206) - g) * on;
+        b += (sb - b) * 0.16 * (1 - power) + ((cool ? 240 : 128) - b) * on;
       }
       lit[at] =
         (255 << 24) |

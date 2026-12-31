@@ -40,6 +40,8 @@ export function buildCityModel(
 ) {
   return (root: T.Group, { sky, sun }: Lights): Model => {
     const uniforms = {
+      uTime: { value: 0 },
+      uSun: { value: 0 },
       uMoving: { value: 0 },
       uAwake: { value: 0 },
       uDark: { value: 0 },
@@ -102,6 +104,7 @@ export function buildCityModel(
       color(colors.skyMiddle, uniforms.uSky.value);
       uniforms.uAwake.value = awake(hour);
       uniforms.uDark.value = dark;
+      uniforms.uSun.value = (1 - dark) * (1 - rain);
       color(colors.light, sun.color);
       sun.intensity = 0.4 + (1 - Math.max(dark, rain) * 0.75) * 2;
       color(colors.light, sky.color);
@@ -112,6 +115,7 @@ export function buildCityModel(
       box,
       light,
       update(now) {
+        uniforms.uTime.value = now / 1000;
         const view = draw(now / 1000);
         air = view;
         fill(view.list);
