@@ -942,7 +942,18 @@ for (const view of ['3d', '2d'] as const) {
     await page.clock.fastForward(150);
     const body = page.locator('body');
     await expect(body).toHaveAttribute('data-view', view);
-    const [x, y] = await hotspot(page, 'hamster');
+    // The room shows before Hammy has loaded. A paused clock draws him only in
+    // a later frame, and until then a press would land on his empty chair.
+    let [x, y] = await hotspot(page, 'hamster');
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await page.clock.fastForward(50);
+      [x, y] = await hotspot(page, 'hamster');
+      await page.mouse.move(x, y);
+      await expect(page.locator('#scene canvas')).toHaveCSS('cursor', 'grab', {
+        timeout: 100,
+      });
+    }).toPass({ timeout: 10_000 });
     await press(page, x, y);
     await expect(body).toHaveAttribute('data-hamster', 'happy');
     await expect(body).not.toHaveAttribute('data-chair', 'nudge');
