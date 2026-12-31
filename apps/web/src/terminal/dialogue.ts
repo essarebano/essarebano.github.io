@@ -24,6 +24,11 @@ const topicNames: Record<Topic, string> = {
 export function remember(visited: Topic[], id: Topic) {
   return [...visited.filter((topic) => topic !== id), id];
 }
+/** Different questions after which Hammy warms up, and then trusts a visitor */
+export const familiar = 3;
+export const closeFriend = 7;
+/** The clue that names the hidden letter */
+export const lastHint = 4;
 export interface Progress {
   count: number;
   last: number;
@@ -48,14 +53,14 @@ export function validProgress(p: unknown): p is Progress {
   return (
     Number.isInteger(x.count) &&
     x.count >= 0 &&
-    x.count <= 7 &&
+    x.count <= closeFriend &&
     Number.isSafeInteger(x.last) &&
     x.last >= 0 &&
     Number.isInteger(x.hint) &&
     x.hint >= 0 &&
-    x.hint <= 4 &&
+    x.hint <= lastHint &&
     typeof x.reply === 'boolean' &&
-    (!x.reply || x.count === 7) &&
+    (!x.reply || x.count === closeFriend) &&
     (x.pending === null || topic(x.pending)) &&
     Array.isArray(x.visited) &&
     x.visited.length <= Object.keys(topics).length &&
@@ -129,11 +134,28 @@ const misspelled: [RegExp, string][] = [
 // “Do you know…” starts many questions. Only these make it one about skills.
 const skill =
   '(react|redux|next(\\.?js)?|vue|angular|svelte|typescript|javascript|ts|js|node(\\.?js)?|html|css|tailwind|python|java|kotlin|swift|go|golang|rust|ruby|php|c\\+\\+|c#|sql|graphql|postgres(ql)?|mongodb|aws|azure|gcp|docker|kubernetes|git|figma|vite|webpack|playwright|testing|how to (code|program))';
+// A question about time or openness gets a different reply from “contact”.
+const startDate =
+  "(when|how soon) (can|could|would|will|might|are|is) (you|essa) (be )?((able|available|free|ready) to )?(start|join|begin)|((your|essa's) (earliest )?|earliest )start date";
+const availability = new RegExp(
+  '\\b(available|availability|open to|looking for|hire|hiring|freelance|' +
+    startDate +
+    ')\\b',
+);
+export const asksAvailability = (line: string) =>
+  availability.test(normalize(line));
+export const asksLinkedIn = (line: string) =>
+  /\blinked ?in\b/.test(normalize(line));
+
 const workPatterns: [CommandName, RegExp][] = [
   ['resume', /\b(cv|curriculum vitae)\b|\br[eé]sum[eé](?![a-z])/],
   [
     'contact',
-    /\b(contact|e-?mail|phone number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new |contract |freelance |remote |full[- ]time |part[- ]time )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(new )?(job|work|roles?)|(role|job|work|position)s? (are you|is essa) looking for|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|(developer|engineer|dev|front[ -]?end) (job|role|position|vacancy|opening)|(you|essa) on the (job )?market|touch base|ping (me|you|essa)|drop (you|essa) a (line|note|message)|(discuss|(talk|speak|chat) (to (you|essa) )?about) (a|an|the|this|our) (\w+ )?(job|role|position|opportunity|vacancy|opening)|(what('?s| is)|have|get|give me|share|send me) (your|essa's) number(?! (one|two|of|in|\d+)\b)|interested in (a |an |this |our )?(\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|(when|how soon) (can|could|would|will|might|are|is) (you|essa) (be )?((able|available|free|ready) to )?(start|join|begin)|((your|essa's) (earliest )?|earliest )start date|(message|call) (you|essa)|(are you|is (essa|he|she)|are they) available)\b|^(please )?call me (back|later|asap|tomorrow|(on )?(mon|tues|wednes|thurs|fri|satur|sun)day)$|^let(')?s (talk|chat|speak|connect|meet)( (soon|more|business|sometime|today|tomorrow))?$/,
+    new RegExp(
+      "\\b(contact|e-?mail|phone number|linked ?in|reach (out|you|essa)|get in touch|get hold of|hire|hiring|recruit(er|ers|ing)?|interview|availability|open to (new |contract |freelance |remote |full[- ]time |part[- ]time )?(work|offers|roles?|opportunit(y|ies))|looking for (a )?(new )?(job|work|roles?)|(role|job|work|position)s? (are you|is essa) looking for|freelance|work (together|with (you|essa))|job offer|(job|role|position|opportunity|opening) for (you|essa)|(developer|engineer|dev|front[ -]?end) (job|role|position|vacancy|opening)|(you|essa) on the (job )?market|touch base|ping (me|you|essa)|drop (you|essa) a (line|note|message)|(discuss|(talk|speak|chat) (to (you|essa) )?about) (a|an|the|this|our) (\\w+ )?(job|role|position|opportunity|vacancy|opening)|(what('?s| is)|have|get|give me|share|send me) (your|essa's) number(?! (one|two|of|in|\\d+)\\b)|interested in (a |an |this |our )?(\\w+ )?(job|role|position|opportunity|opening)|(set up|schedule|book|arrange|hop on|jump on|have) (a )?(quick )?(call|chat|meeting)|(can|could) we (talk|chat|meet|speak)|" +
+        startDate +
+        "|(message|call) (you|essa)|(are you|is (essa|he|she)|are they) available)\\b|^(please )?call me (back|later|asap|tomorrow|(on )?(mon|tues|wednes|thurs|fri|satur|sun)day)$|^let(')?s (talk|chat|speak|connect|meet)( (soon|more|business|sometime|today|tomorrow))?$",
+    ),
   ],
   [
     'experience',
@@ -253,7 +275,7 @@ export function greeting(p: Progress, now: Date) {
     mood,
   };
 }
-export const wantsHint = (q: string) =>
+const wantsHint = (q: string) =>
   /^(?:what('s| is) (wrong|up|that|hidden|the matter)|what (did you hear|did you find|was that|next|now)|why did you squeak|(?:give me |another |one more |a )?(hint|clue)( please)?|tell me more|i give up)$/.test(
     q,
   );
@@ -478,8 +500,8 @@ export function converse(
 ) {
   const q = normalize(input);
   const p = { ...progress, pending: null as Topic | null };
-  const close = p.count === 7;
-  const stage = close ? 2 : p.count >= 3 ? 1 : 0;
+  const close = p.count === closeFriend;
+  const stage = close ? 2 : p.count >= familiar ? 1 : 0;
   const say = (
     text: string,
     mood: Mood = base,
@@ -492,7 +514,7 @@ export function converse(
     p.visited = remember(p.visited, id);
     return say(
       topics[id] +
-        (p.count >= 3 && turn % 7 === 4
+        (p.count >= familiar && turn % 7 === 4
           ? ' Good question. Don’t let it go to your head.'
           : ''),
       novel ? 'delighted' : base,
@@ -516,7 +538,7 @@ export function converse(
       'Try ls -a /portfolio/Projects.',
       'Read the second letter with cat /portfolio/Projects/.reply.',
     ];
-    p.hint = Math.min(4, p.hint + 1);
+    p.hint = Math.min(lastHint, p.hint + 1);
     return say(clues[progress.hint], 'curious');
   }
   if (
@@ -566,7 +588,7 @@ export function converse(
     )
   )
     return say(
-      p.count >= 3
+      p.count >= familiar
         ? 'Hmph. I like exploring with you. Tell no one.'
         : 'You’re welcome. Now back to work.',
       'cozy',

@@ -6,7 +6,7 @@ import { EmailLink } from '../portfolio/Entries';
 import { profiles } from '../portfolio/profiles';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
-import { normalize, type Mood } from './dialogue';
+import { asksAvailability, asksLinkedIn, type Mood } from './dialogue';
 import { Facts } from './Facts';
 import { home, type FileResult } from './files';
 import { Hands } from './Hands';
@@ -215,11 +215,56 @@ function Neofetch({ entry }: { entry: Entry }) {
   );
 }
 
+/** Where to reach Essa, starting with what the visitor asked for. */
+function Contact({ question }: { question: string }) {
+  const { email } = portfolio;
+  const wantsLinkedIn = asksLinkedIn(question);
+  if (email && asksAvailability(question))
+    return (
+      <p>
+        Want to check my current availability? <EmailLink email={email} /> with
+        the role and your timeline.
+        {wantsLinkedIn && (
+          <>
+            {' '}
+            Find me on <LinkedInLink />.
+          </>
+        )}
+      </p>
+    );
+  if (wantsLinkedIn)
+    return (
+      <p>
+        Find me on <LinkedInLink />.
+      </p>
+    );
+  return (
+    <p>
+      {email ? (
+        <>
+          <EmailLink email={email} /> or find my code on{' '}
+        </>
+      ) : (
+        <>
+          No email address, phone number or availability is published here yet.
+          You can find my code on{' '}
+        </>
+      )}
+      <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">
+        github.com/essarebano
+        <span className="sr-only"> (new tab)</span>
+      </a>
+      . Connect with me on <LinkedInLink /> or visit my profile at{' '}
+      <PageLink href="/about/" />.
+    </p>
+  );
+}
+
 /** Whether Hammy is still saying the count before a throw. */
 export const isCounting = (duel?: Duel, partial?: string) =>
   Boolean(duel?.mine && partial !== undefined && partial.length < chant.length);
 
-export interface OutputProps {
+interface OutputProps {
   entry: Entry;
   partial?: string;
   play: boolean;
@@ -321,55 +366,8 @@ export function CommandOutput({
     case 'experience':
     case 'resume':
       return <Facts command={entry.command} PageLink={PageLink} />;
-    case 'contact': {
-      const question = normalize(entry.submitted);
-      const wantsLinkedIn = /\blinked ?in\b/.test(question);
-      if (
-        portfolio.email &&
-        /\b(available|availability|open to|looking for|hire|hiring|freelance|start|join|begin)\b/i.test(
-          question,
-        )
-      )
-        return (
-          <p>
-            Want to check my current availability?{' '}
-            <EmailLink email={portfolio.email} /> with the role and your
-            timeline.
-            {wantsLinkedIn && (
-              <>
-                {' '}
-                Find me on <LinkedInLink />.
-              </>
-            )}
-          </p>
-        );
-      if (wantsLinkedIn)
-        return (
-          <p>
-            Find me on <LinkedInLink />.
-          </p>
-        );
-      return (
-        <p>
-          {portfolio.email ? (
-            <>
-              <EmailLink email={portfolio.email} /> or find my code on{' '}
-            </>
-          ) : (
-            <>
-              No email address, phone number or availability is published here
-              yet. You can find my code on{' '}
-            </>
-          )}
-          <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">
-            github.com/essarebano
-            <span className="sr-only"> (new tab)</span>
-          </a>
-          . Connect with me on <LinkedInLink /> or visit my profile at{' '}
-          <PageLink href="/about/" />.
-        </p>
-      );
-    }
+    case 'contact':
+      return <Contact question={entry.submitted} />;
     case 'github':
       return (
         <p>

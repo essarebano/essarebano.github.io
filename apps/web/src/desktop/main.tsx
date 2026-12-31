@@ -36,13 +36,16 @@ import { documentIds, documents, type DocumentId } from './documents';
 import { guestFiles } from '../adapters/guest-files';
 import type { FileRequest } from './FileApps';
 import { linkTo, readLink } from './links';
+import { repository } from '../portfolio/profiles';
 import { isPaletteKey, Palette, PaletteButton, type Command } from './Palette';
 import { layouts, Settings, themes } from './Settings';
 import {
   clearDesktopRecords,
   desktopHistory,
   followPreferences,
+  hasBooted,
   hasStorageWarning,
+  markBooted,
   readDesktopGuided,
   readGeometry,
   readPreferences,
@@ -128,19 +131,9 @@ function subscribeToHeight(listener: () => void) {
 const compactLayout = matchMedia(
   '(max-width: 600px), (pointer: coarse) and (max-width: 820px), (max-height: 400px) and (max-width: 920px), (pointer: coarse) and (max-height: 480px) and (max-width: 899px)',
 );
-const bootKey = 'portfolio.boot.v1';
 
 function activeWindow(windows = runtime.getState()) {
   return windows.filter((win) => !win.minimized).at(-1);
-}
-
-function hasBooted() {
-  if (location.hash === '#office') return true;
-  try {
-    return sessionStorage.getItem(bootKey) === 'done';
-  } catch {
-    return false;
-  }
 }
 
 // Only an address that was typed or followed makes an entry without a state.
@@ -148,6 +141,9 @@ function hasBooted() {
 function claimEntry() {
   if (!history.state) history.replaceState({ portfolioApp: '' }, '');
 }
+
+// The office asks for this when it could not mark the startup as done.
+const fromOffice = location.hash === '#office';
 
 const emptyTitle = document.title;
 function showAddress(address: string) {
@@ -259,7 +255,9 @@ function Desktop() {
     id: string;
     operation: Operation;
   }>();
-  const [booting, setBooting] = useState(() => !reduceMotion && !hasBooted());
+  const [booting, setBooting] = useState(
+    () => !reduceMotion && !fromOffice && !hasBooted(),
+  );
   const [compact, setCompact] = useState(compactLayout.matches);
   const [keyboardViewport, setKeyboardViewport] = useState(false);
   const tall = useSyncExternalStore(
@@ -312,11 +310,7 @@ function Desktop() {
 
   useEffect(() => {
     if (!booting) {
-      try {
-        sessionStorage.setItem(bootKey, 'done');
-      } catch {
-        // The next page load can show the short startup again.
-      }
+      markBooted();
       return;
     }
     const finish = () => {
@@ -717,7 +711,7 @@ function Desktop() {
       ...[
         {
           label: 'Source on GitHub',
-          href: 'https://github.com/essarebano/essarebano.github.io',
+          href: repository.home,
         },
         { label: 'Storybook', href: '/storybook/' },
         ...['profile', 'projects', 'terminal'].map((id) =>

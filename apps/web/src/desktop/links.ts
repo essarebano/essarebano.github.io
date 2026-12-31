@@ -1,7 +1,7 @@
 import { apps } from './apps.ts';
 import { documentIds, type DocumentId } from './documents.ts';
 
-export interface AppLink {
+interface AppLink {
   app: (typeof apps)[number]['id'];
   doc?: DocumentId;
 }

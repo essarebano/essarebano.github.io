@@ -180,7 +180,7 @@ test('stories never reach saved data', () => {
   for (const file of [
     'adapters/guest-files',
     'desktop/storage',
-    'terminal/progress',
+    'terminal/saved',
   ])
     assert.ok(setup.includes(`'src/${file}.ts'`), file);
   assert.doesNotMatch(setup, /content\/portfolio/);

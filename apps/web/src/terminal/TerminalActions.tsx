@@ -1,3 +1,4 @@
+import { closeFriend, familiar, lastHint } from './dialogue';
 import { Hamster } from './Hamster';
 import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
@@ -71,7 +72,7 @@ export function TerminalActions({
             >
               Read .postcard
             </button>
-            {progress?.count === 7 && (
+            {progress?.count === closeFriend && (
               <button
                 type="button"
                 onClick={() => runShortcut('Read the reply')}
@@ -104,17 +105,17 @@ export function TerminalActions({
               ) : (
                 <>
                   <span>
-                    {progress.count === 7
+                    {progress.count === closeFriend
                       ? 'Close friend'
-                      : progress.count >= 3
+                      : progress.count >= familiar
                         ? 'Familiar'
                         : 'Getting acquainted'}{' '}
-                    · {progress.count}/7
+                    · {progress.count}/{closeFriend}
                   </span>
                   <button type="button" onClick={toggleSound}>
                     {speech.sound ? 'Mute Hammy' : 'Turn sound on'}
                   </button>
-                  {progress.count === 7 && (
+                  {progress.count === closeFriend && (
                     <button
                       type="button"
                       onClick={() => runShortcut('Pet Hammy')}
@@ -171,7 +172,7 @@ export function TerminalActions({
                     </button>
                   </div>
                 )}
-                {progress.count === 7 && !progress.reply && (
+                {progress.count === closeFriend && !progress.reply && (
                   <div className="terminal-choices">
                     {progress.hint ? (
                       <>
@@ -196,7 +197,7 @@ export function TerminalActions({
                       type="button"
                       onClick={() =>
                         runShortcut(
-                          progress.hint >= 4
+                          progress.hint >= lastHint
                             ? 'Read the reply'
                             : progress.hint >= 3
                               ? 'Show hidden files'
@@ -204,7 +205,7 @@ export function TerminalActions({
                         )
                       }
                     >
-                      {progress.hint >= 4
+                      {progress.hint >= lastHint
                         ? 'Read the letter'
                         : progress.hint >= 3
                           ? 'Reveal files'

@@ -81,24 +81,24 @@ export const nibble = 1800,
   forage = 1920,
   stash = 2400,
   dash = 200,
-  shuffle = 280,
   pause = 2400,
   twitch = 1600,
   snack = 4800,
   scrub = 2400,
-  itch = 1200,
   scoop = 480,
   tap = 280,
   shove = 1300,
   whiff = 1040,
-  nuzzle = 960,
   swing = 840,
   orders = 1200,
   stretch = 2400,
   bounce = 640;
 // The way he faces when he looks at the visitor, and at the TV from the chair.
-export const restYaw = 0.32,
-  tvTurn = 1.05;
+export const restYaw = 0.32;
+const tvTurn = 1.05;
+const shuffle = 280,
+  itch = 1200,
+  nuzzle = 960;
 // Each stroke sweeps both paws from his nose to his ears and back.
 const stroke = 800;
 function washing(t) {

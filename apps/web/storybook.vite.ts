@@ -13,7 +13,7 @@ const guestFiles = resolve(import.meta.dirname, 'src/adapters/guest-files');
 const saved = [
   'src/adapters/guest-files.ts',
   'src/desktop/storage.ts',
-  'src/terminal/progress.ts',
+  'src/terminal/saved.ts',
 ].map((file) => {
   const path = resolve(import.meta.dirname, file);
   if (!existsSync(path)) throw new Error('Update the guard for ' + file);

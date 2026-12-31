@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { asksAvailability } from '../../apps/web/src/terminal/dialogue.ts';
 import { test } from 'node:test';
 import {
   accepts,
@@ -336,4 +337,27 @@ test('habits from other shells get their own replies and change nothing', () => 
       reply,
       /\b(deleted|removed|installed|created|saved|updated|sent)\b/i,
     );
+});
+
+test('only a question about time or openness gets the availability reply', () => {
+  for (const line of [
+    'hire',
+    'Are you open   to work?',
+    'Is Essa available for hire?',
+    'When could you start?',
+    'How soon can Essa join?',
+    'What is your start date?',
+  ]) {
+    assert.equal(phrase(line)?.command, 'contact', line);
+    assert.ok(asksAvailability(line), line);
+  }
+  for (const line of [
+    'contact',
+    'Can I email Essa to start a chat?',
+    'How do I contact Essa to begin?',
+    'Can we set up a call and join from a browser?',
+  ]) {
+    assert.equal(phrase(line)?.command, 'contact', line);
+    assert.ok(!asksAvailability(line), line);
+  }
 });

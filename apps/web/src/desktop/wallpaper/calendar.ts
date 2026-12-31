@@ -18,7 +18,7 @@ interface Shower {
   heavy?: boolean;
 }
 
-export interface Plan {
+interface Plan {
   event: Event;
   /** Days since the event began. Roadworks go on for several. */
   stage: number;
@@ -345,11 +345,11 @@ export const impassable = 0.06;
 /** The part of the near lane that the road crew closes, along X */
 export const repair = { from: 252, to: 348, hole: 300 };
 /** Traffic lanes on Ayala Avenue, from the far curb to the near one */
-export const farLanes = [0, 1];
-export const nearLanes = [2, 3];
+const farLanes = [0, 1];
+const nearLanes = [2, 3];
 
 /** Cars stay off Ayala Avenue until 10:00 on Sunday. They leave at 5:00. */
-export const isCarFree = ({ plan, hour }: Moment) =>
+const isCarFree = ({ plan, hour }: Moment) =>
   plan.event === 'carfree' && hour >= 5 && hour < 10;
 
 /** The parade needs this long to pass from one side to the other. */

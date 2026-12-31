@@ -1,4 +1,5 @@
 import { projectDemoUrl } from '../portfolio/demo.ts';
+import { repository } from '../portfolio/profiles.ts';
 import type { AppManifest } from '@portfolio/runtime';
 import type { IconName } from '@portfolio/ui';
 
@@ -60,7 +61,7 @@ export function recoveryLink(
     case 'architecture':
       return {
         label: 'Architecture guide',
-        href: 'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md',
+        href: repository.architecture,
       };
     case 'terminal':
       return {

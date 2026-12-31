@@ -55,7 +55,7 @@ export const stairs = { foot: -278, top: -317, gate: -280 };
 export const walkway = { height: 24, x: 402, back: -278, front: -156 };
 export const crossing = 202;
 /** The height of a floor in the unfinished tower */
-export const storey = 13.5;
+const storey = 13.5;
 export const market = { left: 206, right: 250 };
 export const busStops = { avenue: 398, terminal: -58 };
 export const paths = { park: -140, sidewalk: -178, offices: -260 };

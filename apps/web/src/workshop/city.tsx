@@ -41,7 +41,7 @@ import { airAt, type Air } from './air';
 import { buildCityModel } from './city-stage';
 import { Art, Pair, Side, Turn, useStill } from './Stage';
 
-export type Way = keyof typeof headings;
+type Way = keyof typeof headings;
 export const ways = Object.keys(headings) as Way[];
 
 // Everything stands here, on open ground in front of the 2D view.
@@ -178,7 +178,7 @@ const vehicleNames: Record<Vehicle, string> = {
   mixer: 'Cement mixer',
   digger: 'Digger',
 };
-export interface VehicleArgs {
+interface VehicleArgs {
   vehicle: Vehicle;
   /** Picks the paint, the riders and the small differences */
   paint: number;
@@ -273,7 +273,7 @@ const geared: Role[] = [
   'sweeper',
 ];
 const wide: Role[] = ['dogStroller', 'dogWalker', 'taho', 'cyclist'];
-export interface PersonArgs {
+interface PersonArgs {
   role: Role;
   /** Picks the clothes, the skin and the hair */
   outfit: number;
@@ -447,7 +447,7 @@ const views = {
     tall: 230,
   },
 } as const;
-export type PlaceId = keyof typeof views;
+type PlaceId = keyof typeof views;
 export const placeIds = Object.keys(views) as PlaceId[];
 
 const boxAround = ({
@@ -507,7 +507,7 @@ function runWorld(world: World, start: number, pace: number, long = Infinity) {
   };
 }
 
-export interface PlaceArgs {
+interface PlaceArgs {
   place: PlaceId;
   hour: number;
   weather: 'clear' | 'rain' | 'flood';

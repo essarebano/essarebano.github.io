@@ -50,7 +50,7 @@ function useSprite(
   );
 }
 
-export interface HammyArgs {
+interface HammyArgs {
   mood: string;
   time: Time;
   step: Step;

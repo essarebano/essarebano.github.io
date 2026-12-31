@@ -38,7 +38,7 @@ export function useSeen<Element extends HTMLElement>() {
 }
 
 /** Moves a drawing about twelve times a second while it can be seen. */
-export function useFrames(draw: (now: number) => void, playing: boolean) {
+function useFrames(draw: (now: number) => void, playing: boolean) {
   // Every new choice shows at once, also when nothing moves.
   useEffect(() => draw(performance.now()), [draw]);
   useEffect(() => {

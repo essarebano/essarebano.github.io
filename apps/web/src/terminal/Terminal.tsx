@@ -9,7 +9,7 @@ import {
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
 import { demoProject, portfolio } from '../portfolio/data';
-import { profiles } from '../portfolio/profiles';
+import { profiles, repository } from '../portfolio/profiles';
 import { demoCommand } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
@@ -68,9 +68,10 @@ import {
   unsupported,
   type Call,
 } from './request';
+import { savedTheme } from './saved';
 import { echo, habit, manual, recovery } from './system';
 import { TerminalActions } from './TerminalActions';
-import { isTheme, readTheme, saveTheme, themeNames } from './themes';
+import { isTheme, themeNames } from './themes';
 import { useCompanion } from './useCompanion';
 import './terminal.css';
 
@@ -166,7 +167,7 @@ export default function Terminal({
   const context = useRef(newContext());
   const game = useRef<Game | null>(null);
   const [user, setUser] = useState('guest');
-  const [theme, setTheme] = useState(readTheme);
+  const [theme, setTheme] = useState(savedTheme.read);
   const [menu, setMenu] = useState<(Completion & { index: number }) | null>(
     null,
   );
@@ -414,7 +415,7 @@ export default function Terminal({
         return {
           output:
             `Theme set to ${value}.` +
-            (saveTheme(value) ? '' : ' It lasts for this page only.'),
+            (savedTheme.write(value) ? '' : ' It lasts for this page only.'),
         };
       }
       default:
@@ -1075,7 +1076,7 @@ export default function Terminal({
                   </button>
                 ) : (
                   <a
-                    href="https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md#reading-the-project-file"
+                    href={repository.architecture + '#reading-the-project-file'}
                     target="_blank"
                     rel="noopener"
                   >

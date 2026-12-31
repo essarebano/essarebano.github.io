@@ -9,13 +9,12 @@ import buildImage from '../../../../docs/portfolio-os/diagrams/build-and-release
 import dependenciesSource from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?raw';
 import dependenciesSourceUrl from '../../../../docs/portfolio-os/diagrams/issue-dependencies.mmd?url&no-inline';
 import dependenciesImage from '../../../../docs/portfolio-os/diagrams/issue-dependencies.svg?no-inline';
+import { repository } from '../portfolio/profiles';
 import { documents, type DocumentId } from './documents';
 import { readDiagram } from './diagram-source';
 import { DiagramPreview } from './Diagram';
 import './architecture.css';
 
-const repository =
-  'https://github.com/essarebano/essarebano.github.io/blob/main/';
 const diagrams = [
   {
     id: 'system' as const,
@@ -66,7 +65,7 @@ const records = Object.entries(
 )
   .sort(([left], [right]) => left.localeCompare(right))
   .map(([path, markdown]) => {
-    const source = repository + path.slice(path.indexOf('docs/'));
+    const source = repository.files + path.slice(path.indexOf('docs/'));
     const [heading, ...body] = markdown.trim().split('\n');
     const id = path.match(/(\d+)-[^/]+$/)![1] as DocumentId;
     return { id, title: heading.replace(/^# /, ''), source, body };
@@ -99,7 +98,7 @@ function renderInline(text: string, source: string) {
     if (link) {
       if (!URL.canParse(link[2], source)) return link[1];
       const url = new URL(link[2], source);
-      return url.href.startsWith(repository + 'docs/') ? (
+      return url.href.startsWith(repository.files + 'docs/') ? (
         <a
           key={index}
           href={url.href}
@@ -205,7 +204,11 @@ function Walkthrough({ file }: { file: boolean }) {
             {index === current && (
               <div>
                 <p>{description}</p>
-                <a href={repository + path} target="_blank" rel="noopener">
+                <a
+                  href={repository.files + path}
+                  target="_blank"
+                  rel="noopener"
+                >
                   {path.split('/').at(-1)} (new tab)
                 </a>
               </div>
@@ -284,7 +287,9 @@ function Diagram({ item }: { item: RenderedDiagram }) {
       </p>
       <p>
         <a
-          href={repository + 'docs/portfolio-os/diagrams/' + item.id + '.mmd'}
+          href={
+            repository.files + 'docs/portfolio-os/diagrams/' + item.id + '.mmd'
+          }
           target="_blank"
           rel="noopener"
         >
@@ -338,7 +343,7 @@ function Overview({ select }: { select: (id: DocumentId) => void }) {
       </p>
       <p className="document-link">
         <a
-          href={repository + 'tests/e2e/budget.spec.ts'}
+          href={repository.files + 'tests/e2e/budget.spec.ts'}
           target="_blank"
           rel="noopener"
         >
@@ -494,11 +499,7 @@ export default function Architecture({
           )}
           {!record && !selectedDiagram && (
             <p className="document-link">
-              <a
-                href={repository + 'docs/portfolio-os/ARCHITECTURE.md'}
-                target="_blank"
-                rel="noopener"
-              >
+              <a href={repository.architecture} target="_blank" rel="noopener">
                 View the architecture source on GitHub (new tab)
               </a>
             </p>

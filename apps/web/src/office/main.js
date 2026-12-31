@@ -40,6 +40,7 @@ import {
   readOfficeGuided,
   writeOfficeGuided,
   leaveArrival,
+  markBooted,
 } from '../desktop/storage';
 import { icon } from './icons';
 import { calendarCenter } from './calendar';
@@ -1367,12 +1368,7 @@ $('#enter').onclick = enter;
 function desktopAddress() {
   leaveArrival(state.time);
   setDissolve(!state.reduceMotion);
-  try {
-    sessionStorage.setItem('portfolio.boot.v1', 'done');
-    return './desktop.html';
-  } catch {
-    return './desktop.html#office';
-  }
+  return './desktop.html' + (markBooted() ? '' : '#office');
 }
 $('#loginButton').onclick = (event) => {
   writeOfficeGuest();

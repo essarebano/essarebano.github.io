@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  closeFriend,
   converse,
   greeting,
   isQuestion,
+  lastHint,
   newProgress,
   normalize,
   remember,
@@ -10,18 +12,12 @@ import {
   type Mood,
   type Progress,
 } from './dialogue';
-import {
-  readProgress,
-  saveProgress,
-  readMuted,
-  saveMuted,
-  key,
-} from './progress';
+import { savedMute, savedProgress } from './saved';
 import { useSpeech } from './useSpeech';
 import type { FileResult } from './files';
 
 export function useCompanion(active: boolean, reduced: boolean) {
-  const [progress, setProgress] = useState(readProgress);
+  const [progress, setProgress] = useState(savedProgress.read);
   const saved = useRef(progress);
   const [enabled, setEnabled] = useState(false);
   const [temporary, setTemporary] = useState(false);
@@ -34,7 +30,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
   function update(p: Progress | null) {
     saved.current = p;
     setProgress(p);
-    setTemporary(!saveProgress(p));
+    setTemporary(!savedProgress.write(p));
   }
   function leave() {
     session.current++;
@@ -44,8 +40,8 @@ export function useCompanion(active: boolean, reduced: boolean) {
   }
   useLayoutEffect(() => {
     function changed(event: StorageEvent) {
-      if (event.key !== key && event.key !== null) return;
-      const p = readProgress();
+      if (event.key !== savedProgress.key && event.key !== null) return;
+      const p = savedProgress.read();
       saved.current = p;
       setProgress(p);
       if (!p) {
@@ -66,17 +62,17 @@ export function useCompanion(active: boolean, reduced: boolean) {
     leave();
     questions.current.clear();
     turn.current = 0;
-    saveMuted(false);
+    savedMute.write(false);
     update(null);
     return true;
   }
   function toggleSound(id: number) {
     if (speech.sound) {
-      saveMuted(true);
+      savedMute.write(true);
       speech.mute();
       return;
     }
-    saveMuted(false);
+    savedMute.write(false);
     speech.enable();
     // Answer the tap with a squeak so it is clear that sound works.
     void speech.speak(id, '', mood, saved.current?.count ?? 0, true);
@@ -90,7 +86,7 @@ export function useCompanion(active: boolean, reduced: boolean) {
     setEnabled(true);
     setMood(hello.mood);
     // This runs inside the visitor's tap or key press, which unlocks audio.
-    if (!readMuted()) speech.enable();
+    if (!savedMute.read()) speech.enable();
     void speech.speak(id, hello.text, hello.mood, saved.current.count);
     return hello;
   }
@@ -122,11 +118,13 @@ export function useCompanion(active: boolean, reduced: boolean) {
     };
     if (
       (result.discovery === 'projects' || result.discovery === 'listing') &&
-      p.count === 7 &&
+      p.count === closeFriend &&
       !p.reply
     ) {
-      next.hint = result.discovery === 'listing' ? 4 : Math.max(1, p.hint);
-      if (!p.hint && canSpeak) void speech.speak(id, 'Oh?', 'curious', 7, true);
+      next.hint =
+        result.discovery === 'listing' ? lastHint : Math.max(1, p.hint);
+      if (!p.hint && canSpeak)
+        void speech.speak(id, 'Oh?', 'curious', closeFriend, true);
     }
     update(next);
   }
@@ -135,7 +133,12 @@ export function useCompanion(active: boolean, reduced: boolean) {
     if (!enabled || !p) return;
     const q = normalize(text);
     const next = { ...p };
-    if (next.count < 7 && q && isQuestion(text) && !questions.current.has(q)) {
+    if (
+      next.count < closeFriend &&
+      q &&
+      isQuestion(text) &&
+      !questions.current.has(q)
+    ) {
       questions.current.add(q);
       next.count++;
     }

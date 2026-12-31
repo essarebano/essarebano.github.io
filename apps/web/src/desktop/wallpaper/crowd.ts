@@ -28,7 +28,7 @@ export interface Position {
 export type Prop = (at: Position, here: boolean) => void;
 
 /** A place that a scene keeps for someone, for as long as it asks for them */
-export interface Post {
+interface Post {
   key: string;
   role: Role;
   who: number;
@@ -573,10 +573,9 @@ export function createCrowd(start = 1) {
     here: (key: string) => posts.get(key)?.post?.here ?? false,
   };
 }
-export type Crowd = ReturnType<typeof createCrowd>;
 
 /** Whether someone stands in the water on Ayala Avenue */
-export const isWading = ({ y, z }: Position, flood: number) =>
+const isWading = ({ y, z }: Position, flood: number) =>
   flood > 0.6 && y < 1.4 && z < -166 && z > -262;
 
 const commuters: Role[] = ['student', 'office', 'nurse', 'casual', 'child'];

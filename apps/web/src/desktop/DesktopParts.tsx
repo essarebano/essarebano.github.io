@@ -1,6 +1,7 @@
 import { Button } from '@portfolio/ui';
 import type { AppWindow, SnapTarget } from '@portfolio/runtime';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { profiles } from '../portfolio/profiles';
 import type { Operation } from './WindowFrame';
 
 // The small parts around the windows. main.tsx reads what a visitor saved, so
@@ -27,11 +28,7 @@ export function PortfolioLinks({
           Profile web page (new tab)
         </a>
       )}
-      <a
-        href="https://github.com/essarebano"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">
         GitHub (new tab)
       </a>
     </nav>

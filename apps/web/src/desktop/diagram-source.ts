@@ -1,4 +1,4 @@
-export interface DiagramLink {
+interface DiagramLink {
   from: string;
   to: string;
   note?: string;

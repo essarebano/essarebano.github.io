@@ -113,7 +113,7 @@ const skies = {
 };
 type Sky = (typeof skies)['morning'];
 
-export type Tone = keyof Sky;
+type Tone = keyof Sky;
 export type Colors = Record<Tone, Rgb>;
 
 const lit = ([r, g, b]: Rgb, light: Rgb): Rgb => [

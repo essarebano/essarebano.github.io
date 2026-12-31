@@ -93,7 +93,7 @@ reflectedLight.indirectDiffuse *= mix(vec3(1.),vec3(.87,.92,1.),shade);`;
  * Shapes stay as plain numbers. The graphics card places them, colors them and
  * draws their windows, so a frame only copies a few arrays.
  */
-export function paintShapes(kind: Shape, uniforms: Record<string, T.IUniform>) {
+function paintShapes(kind: Shape, uniforms: Record<string, T.IUniform>) {
   const put = (shader: Program) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -188,7 +188,7 @@ const float steps[16] = float[16](${pattern.map((step) => step.toFixed(5)).join(
 ivec2 grid = ivec2(gl_FragCoord.xy) & 3;
 gl_FragColor.rgb = floor(gl_FragColor.rgb * 26.0 + steps[grid.y * 4 + grid.x]) / 26.0;`;
 
-export function paintLeaves(uniforms: Record<string, T.IUniform>) {
+function paintLeaves(uniforms: Record<string, T.IUniform>) {
   const put = (shader: Program, animate: boolean) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -277,7 +277,7 @@ void main() {
   });
 
 /** Joins corners that meet, since the card finds the flat faces by itself. */
-export function weld(round: T.BufferGeometry) {
+function weld(round: T.BufferGeometry) {
   const from = round.getAttribute('position');
   const corners = new Map<string, number>();
   const places: number[] = [];
@@ -299,7 +299,7 @@ export function weld(round: T.BufferGeometry) {
 }
 
 /** A box without its underside, which nobody can see from up here */
-export function openBox() {
+function openBox() {
   const box = new T.BoxGeometry(1, 1, 1);
   const { start, count } = box.groups[3];
   const index = [...box.index!.array];
@@ -380,6 +380,33 @@ const sunStep = 0.012;
 /** Seconds that one picture of the sky lasts */
 const skyTime = 0.14;
 
+/** The shapes and materials of the city, which Storybook shows too */
+export function createPaint(moving: 0 | 1) {
+  const uniforms = {
+    uTime: { value: 0 },
+    uSun: { value: 0 },
+    uMoving: { value: moving as number },
+    uAwake: { value: 0 },
+    uDark: { value: 0 },
+    uSky: { value: new T.Color() },
+  };
+  return {
+    uniforms,
+    inks: {
+      box: paintShapes('box', uniforms),
+      tube: paintShapes('tube', uniforms),
+      ball: paintShapes('ball', uniforms),
+    },
+    leaves: paintLeaves(uniforms),
+    shapes: {
+      box: openBox(),
+      tube: new T.CylinderGeometry(0.54, 0.54, 1, 8),
+      ball: weld(new T.IcosahedronGeometry(0.53, 1)),
+    },
+    clump: weld(new T.IcosahedronGeometry(1, 1)),
+  };
+}
+
 /** The same city through a camera on a high floor */
 export function createSolid(
   world: World,
@@ -425,26 +452,7 @@ export function createSolid(
     return sun;
   });
 
-  const uniforms = {
-    uTime: { value: 0 },
-    uSun: { value: 0 },
-    uMoving: { value: 1 },
-    uAwake: { value: 0 },
-    uDark: { value: 0 },
-    uSky: { value: new T.Color() },
-  };
-  const inks = {
-    box: paintShapes('box', uniforms),
-    tube: paintShapes('tube', uniforms),
-    ball: paintShapes('ball', uniforms),
-  };
-  const leaves = paintLeaves(uniforms);
-  const shapes = {
-    box: openBox(),
-    tube: new T.CylinderGeometry(0.54, 0.54, 1, 8),
-    ball: weld(new T.IcosahedronGeometry(0.53, 1)),
-  };
-  const clump = weld(new T.IcosahedronGeometry(1, 1));
+  const { uniforms, inks, leaves, shapes, clump } = createPaint(1);
   const card = new T.PlaneGeometry(2, 2);
   function add(geometry: T.BufferGeometry, material: T.Material) {
     const mesh = new T.Mesh(geometry, material);

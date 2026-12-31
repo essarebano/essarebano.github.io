@@ -64,7 +64,7 @@ const mix = (from: number[], to: number[], k: number) =>
   from.map((value, i) => value + (to[i] - value) * k);
 
 /** A hand after some milliseconds of a throw. */
-export function handPose(
+function handPose(
   hand: Hand | undefined,
   won: boolean | null | undefined,
   t: number,

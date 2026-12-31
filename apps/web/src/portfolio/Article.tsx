@@ -19,7 +19,7 @@ import {
   Skills,
   Tools,
 } from './Entries.tsx';
-import { profiles } from './profiles.ts';
+import { profiles, repository } from './profiles.ts';
 
 /** The articles, once there are any. Until then the section is one sentence. */
 export const articles = ({ caseStudies }: Content) =>
@@ -93,10 +93,6 @@ function Notes({ blocks, level }: { blocks: Block[]; level: number }) {
 
 export type ArchitectureView = 'overview' | 'decisions';
 type OpenArchitecture = (view: ArchitectureView) => void;
-const architectureGuide =
-  'https://github.com/essarebano/essarebano.github.io/blob/main/docs/portfolio-os/ARCHITECTURE.md';
-const decisions =
-  'https://github.com/essarebano/essarebano.github.io/tree/main/docs/decisions';
 
 /** Turns “Open Architecture” in the summary of this site into a real link. */
 function Summary({
@@ -121,7 +117,7 @@ function Summary({
           {words}
         </button>
       ) : (
-        <a href={architectureGuide}>{words}</a>
+        <a href={repository.architecture}>{words}</a>
       )}
       {summary.slice(at + words.length)}
     </p>
@@ -153,8 +149,8 @@ function UnderTheHood({
         )}
         {(
           [
-            ['Architecture', 'overview', architectureGuide],
-            ['Decisions', 'decisions', decisions],
+            ['Architecture', 'overview', repository.architecture],
+            ['Decisions', 'decisions', repository.decisions],
           ] as const
         ).map(([label, view, href]) => (
           <li key={view}>

@@ -129,7 +129,8 @@ Approved content for `projects` and `experience` is tracked in [#8](https://gith
 | `completion.ts` | Find completions and suggestions. Path lookups use the virtual files. |
 | `art.ts` and `themes.ts` | Hold the original drawings and the remembered theme. |
 | `files.ts` | Resolve guest paths and report discoveries only after successful reads. |
-| `useCompanion.ts` and `progress.ts` | Keep activation scoped to the current Terminal and store validated discovery progress. |
+| `useCompanion.ts` | Keeps activation scoped to the current Terminal. |
+| `saved.ts` | Stores validated discovery progress, the muted voice and the theme, or holds them until the page closes. |
 | `TerminalActions.tsx` | Offer contextual controls that work with a keyboard or touch. |
 | `typing.ts` | Time each letter of a reply by mood and punctuation. |
 | `useSpeech.ts`, `voice.worker.ts` and `voice.ts` | Create Web Audio when the visitor opens the companion or turns sound on, synthesize samples in a same-origin worker and reveal graphemes using the audio clock. Cancel obsolete work and fall back to readable text if playback fails. |
