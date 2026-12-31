@@ -33,6 +33,18 @@ test('static and lazy imports obey the workspace boundaries', async () => {
     ],
     ['apps/web/src/probe.ts', "void import('@portfolio/runtime');", false],
     ['apps/web/src/probe.ts', 'void import(`./App`);', false],
+    [
+      'apps/web/src/office/probe.js',
+      "import '../../../../packages/runtime/src/windows';",
+      true,
+    ],
+    [
+      'apps/web/src/office/probe.js',
+      "void import('@portfolio/runtime/private');",
+      true,
+    ],
+    ['apps/web/src/office/probe.js', "import './scene';", false],
+    ['packages/runtime/src/probe.js', "import 'react';", true],
   ];
 
   for (const [filePath, source, blocked] of fixtures) {

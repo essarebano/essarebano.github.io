@@ -124,8 +124,7 @@ export function box(x, y, z, w, h, d, [top, left, right, edge], outline = ink) {
 }
 export const wood = ['#eda565', '#b76040', '#91443b', '#ffcd81'],
   darkwood = ['#ad5742', '#7f3c3a', '#592e39', '#de8251'],
-  metal = ['#686079', '#383047', '#241f35', '#8f8092'],
-  cream = ['#fff1ba', '#eabc8a', '#b57469', '#ffdb9a'];
+  metal = ['#686079', '#383047', '#241f35', '#8f8092'];
 export function star(x, y, col, r = 2) {
   rect(x - r, y, 2 * r + 1, 1, col);
   rect(x, y - r, 1, 2 * r + 1, col);
