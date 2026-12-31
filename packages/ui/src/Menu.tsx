@@ -7,9 +7,13 @@ export function MenuOptions<T extends string>({
   value,
   onChange,
 }: {
+  /** The heading above the options, which names the group. */
   label: string;
+  /** Each choice as its value and the text to show. */
   options: readonly (readonly [value: T, label: string])[];
+  /** The value of the current choice. */
   value: T;
+  /** Gets the value that was pressed, also when it is the current one. */
   onChange: (value: T) => void;
 }) {
   const id = useId();
@@ -36,8 +40,11 @@ export function Menu({
   icon,
   children,
 }: {
+  /** The accessible name of the trigger, and its text when there is no icon. */
   label: string;
+  /** Takes the place of the text on the trigger. It can be a picture or other words. */
   icon?: ReactNode;
+  /** Links, buttons, text or MenuOptions. Pressing a link or button closes the menu. */
   children: ReactNode;
 }) {
   const id = useId();

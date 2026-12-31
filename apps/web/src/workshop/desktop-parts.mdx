@@ -1,4 +1,4 @@
-import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Meta, Canvas } from '@storybook/addon-docs/blocks';
 import * as Stories from './desktop-parts.stories';
 
 <Meta of={Stories} />
@@ -13,6 +13,8 @@ Start the computer in the office and you arrive at a small desktop, with apps fo
 
 File explorer moves between the project files and the visitor’s own.
 
+Choose a file, or **New file**, and the line below says what the desktop is asked to open.
+
 <Canvas of={Stories.Files} sourceState="none" />
 
 ## Text editor
@@ -21,11 +23,26 @@ Write something, give it a name and save it. The site asks before unsaved text i
 
 <Canvas of={Stories.Editor} sourceState="none" />
 
+It can also open a file that is already there. Files that come with the site are read-only, and a file can be gone by the time it opens.
+
+<Canvas of={Stories.SavedFile} sourceState="none" />
+<Canvas of={Stories.ReadOnlyFile} sourceState="none" />
+<Canvas of={Stories.MissingFile} sourceState="none" />
+
 ## Settings
 
 Theme, motion, wallpaper, window layout and a way to reset everything. In this sample, reset has nothing to clear.
 
 <Canvas of={Stories.SettingsApp} sourceState="none" />
+
+Choose **Reset this desktop…** to see what a reset clears. With unsaved text in Text editor, the list starts with a warning.
+
+<Canvas of={Stories.SettingsWithUnsavedText} sourceState="none" />
+
+A reset takes a moment. Until it is done, it cannot start again and the editor cannot save.
+
+<Canvas of={Stories.SettingsDuringAReset} sourceState="none" />
+<Canvas of={Stories.EditorDuringAReset} sourceState="none" />
 
 ## Command palette
 
@@ -60,5 +77,9 @@ All of these are in `apps/web/src/desktop/`.
 - `Palette.tsx`: `Palette` takes a list of commands, each with a group, a label and something to do.
 - `Architecture.tsx` and `Diagram.tsx`: the documents and the zoom. `documents.ts` lists every document.
 - `DesktopClock.tsx`: takes no settings.
+
+Each one has a tab with its props.
+
+<ArgTypes of={Stories} />
 
 For the catalog, `apps/web/storybook.vite.ts` swaps the visitor’s files for `workshop/sample/files.ts`. Keep it that way. Storybook shares an address with the site, so a story that reached the real files could change them.

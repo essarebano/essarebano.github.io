@@ -6,8 +6,11 @@ export function AppNotice({
   children,
   urgent = false,
 }: {
+  /** What happened, in one short sentence. */
   title: string;
+  /** What it means, and the next useful step. */
   children: ReactNode;
+  /** A screen reader announces it at once. Only for a failure that stops the work. */
   urgent?: boolean;
 }) {
   return (

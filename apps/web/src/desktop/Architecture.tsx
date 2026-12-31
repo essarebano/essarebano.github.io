@@ -353,9 +353,11 @@ export default function Architecture({
   request,
   select,
 }: {
+  /** The document to show. */
   selection: DocumentId;
   /** Changes when something outside this window asks for a document. */
   request: number;
+  /** Asks for another document. */
   select: (id: DocumentId) => void;
 }) {
   const reader = useRef<HTMLDivElement>(null);

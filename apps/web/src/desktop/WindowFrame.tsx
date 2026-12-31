@@ -72,27 +72,49 @@ const directions = [
   ['ArrowDown', 0, 1],
 ] as const;
 interface FrameProps {
+  /** The window as the runtime knows it. */
   win: AppWindow;
+  /** The app, with its title and its smallest size. */
   manifest: AppManifest;
+  /** A plain page to offer when the app fails. */
   recovery?: RecoveryLink;
+  /** The space that windows have. */
   area: Size;
+  /** The place in the stack. A higher number is closer to the front. */
   layer: number;
+  /** Fills the space, without handles. */
   compact: boolean;
+  /** Whether an on-screen keyboard is open. The field in use then scrolls into view. */
   keyboard: boolean;
+  /** Whether the menu bar has Home, which replaces the title bar. */
   hasHome: boolean;
+  /** Whether this is the window in front. */
   active: boolean;
+  /** The place that a tiled layout gives it. */
   tile?: Bounds;
+  /** Hides the window while another one fills the space. */
   obscured: boolean;
+  /** Changes place at once, without animation. */
   reduced: boolean;
+  /** Shows the buttons that move or resize step by step. */
   panel?: Operation;
+  /** Asks to show those buttons, or to hide them when nothing is given. */
   setPanel: (operation?: Operation) => void;
+  /** The box of the button that brought it back, where the motion starts. */
   source?: DOMRect;
+  /** The app. */
   children: ReactNode;
+  /** Moves or resizes the window. Exact bounds are kept as they are, also outside the space. */
   place: (bounds: Bounds, exact?: boolean) => void;
+  /** Runs when a move or resize is finished. */
   save: () => void;
+  /** Brings the window to the front. */
   focus: () => void;
+  /** Fills the space, or goes back to the earlier size. */
   maximize: () => void;
+  /** Fills one half, or all of the space. */
   snap: (target: SnapTarget) => void;
+  /** Closes the window, or minimizes it. */
   stop: (close: boolean) => void;
 }
 export function WindowFrame({
