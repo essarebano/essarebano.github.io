@@ -6,6 +6,8 @@ export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const touchPointer = matchMedia('(pointer: coarse)');
 /** A mouse or a trackpad is the main pointer. */
 export const finePointer = matchMedia('(pointer: fine)');
+/** The device replaces our colors, so faint text would look typed. */
+export const forcedColors = matchMedia('(forced-colors: active)');
 
 /** Whether a query matches, also after it changes. */
 export function useMedia(query: MediaQueryList) {

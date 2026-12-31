@@ -116,7 +116,12 @@ Approved content for `projects` and `experience` is tracked in [#8](https://gith
 
 | Module under `apps/web/src/terminal/` | Responsibility |
 | --- | --- |
-| `Terminal.tsx` and `main.tsx` | Render the prompt and transcript, dispatch commands, and start the standalone page. |
+| `Terminal.tsx` and `main.tsx` | Run each line, keep the transcript, and start the standalone page. |
+| `usePrompt.ts` and `CommandLine.tsx` | Hold the text, suggestion, completions and history of the prompt, and show them. |
+| `useScroll.ts` | Keep the prompt and the visitor’s place in view. |
+| `conversation.ts` | Decide who answers a line that isn’t a command: a game, Hammy, or the standard prompt. |
+| `print.ts` | Print each command that needs no file. |
+| `Transcript.tsx` and `TerminalBars.tsx` | Show the lines that ran, the command buttons, the status bar and the page header. |
 | `Output.tsx` | Render the prompt, banner and the output of each command. |
 | `globe.ts`, `world.ts` and `Scene.tsx` | Compute a frame of the globe from the coastlines, and show it. |
 | `hamster-art.ts` and `Hamster.tsx` | Compute a pose for a mood or a throw, and show it. |

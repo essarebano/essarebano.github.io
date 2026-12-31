@@ -4,6 +4,7 @@ import type { useCompanion } from './useCompanion';
 import type { FileResult } from './files';
 import type { Duel } from './hands-art';
 import { demoCommand } from '../portfolio/demo';
+import { repository } from '../portfolio/profiles';
 
 interface Props {
   companion: ReturnType<typeof useCompanion>;
@@ -225,5 +226,62 @@ export function TerminalActions({
         </section>
       )}
     </>
+  );
+}
+
+/** Where to go after the project example */
+export function ProjectActions({
+  waiting,
+  read,
+  run,
+  onTrace,
+  onProject,
+}: {
+  /** A draft in the prompt keeps the example out of it. */
+  waiting: boolean;
+  /** The project file is the last thing that was read. */
+  read: boolean;
+  run: (command: string) => void;
+  /** The desktop shows its own diagram. Without this, a page opens. */
+  onTrace?: () => void;
+  onProject?: () => void;
+}) {
+  return (
+    <div className="terminal-choices">
+      {waiting && (
+        <>
+          <span role="status">
+            Your draft is still in the prompt. Choose Read project file to run
+            the example separately.
+          </span>
+          <button type="button" onClick={() => run(demoCommand)}>
+            Read project file
+          </button>
+        </>
+      )}
+      {read &&
+        !waiting &&
+        (onTrace ? (
+          <button type="button" onClick={onTrace}>
+            How this file is read
+          </button>
+        ) : (
+          <a
+            href={repository.architecture + '#reading-the-project-file'}
+            target="_blank"
+            rel="noopener"
+          >
+            How this file is read
+            <span className="sr-only"> (new tab)</span>
+          </a>
+        ))}
+      {onProject ? (
+        <button type="button" onClick={onProject}>
+          Back to project
+        </button>
+      ) : (
+        <a href="/projects/portfolio-os/">Back to project</a>
+      )}
+    </div>
   );
 }

@@ -42,12 +42,16 @@ const without = {
 
 /** Props that no story passes, and why */
 const withoutProps = {
+  'CommandLine.companion': 'Visitors should find it for themselves.',
   'CommandOutput.controls': 'Only the banner has any, and it is left out.',
   'CommandOutput.partial': 'Visitors should find it for themselves.',
   'Hamster.counting': 'Visitors should find it for themselves.',
   'Hamster.duel': 'Visitors should find it for themselves.',
   'Hamster.spoken': 'Visitors should find it for themselves.',
   'Prompt.companion': 'Visitors should find it for themselves.',
+  'TerminalStatus.companion': 'Visitors should find it for themselves.',
+  'Transcript.controls': 'Only the banner has any, and it is left out.',
+  'Transcript.partial': 'Visitors should find it for themselves.',
   'Skills.plain': 'The skills line in Lines and themes shows it.',
   'TextEditor.active': 'It decides who gets a shortcut and changes no picture.',
   'WindowFrame.keyboard': 'It needs the keyboard of a real phone.',

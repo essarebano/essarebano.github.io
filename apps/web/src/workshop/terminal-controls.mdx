@@ -1,0 +1,64 @@
+import { ArgTypes, Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Stories from './terminal-controls.stories';
+
+<Meta of={Stories} />
+
+# Prompt and controls
+
+What surrounds the answers in Terminal: the line to type in, the transcript above it, and the buttons for a visitor who would rather press than type.
+
+Nothing here runs a command. The line below a sample says what Terminal is asked to do.
+
+## Prompt
+
+The rest of a likely command stands behind the text. **End** or the right arrow accepts it.
+
+<Canvas of={Stories.Suggestion} sourceState="none" />
+
+**Tab** offers what can come next. Press it again to go through the options, or press **Escape** and then **Tab** to leave the prompt.
+
+<Canvas of={Stories.Completions} sourceState="none" />
+
+The Projects app opens Terminal with an example ready to run. The command appears in short on a narrow screen.
+
+<Canvas of={Stories.Example} sourceState="none" />
+
+## Transcript
+
+Each line keeps its folder and time. A line that failed shows an exit code.
+
+<Canvas of={Stories.Lines} sourceState="none" />
+
+## Commands
+
+Every common command is also a button. Phone keyboards have no **Tab** or arrow keys, so touch screens get those too.
+
+<Canvas of={Stories.Commands} sourceState="none" />
+
+<Canvas of={Stories.Status} sourceState="none" />
+
+## After the project example
+
+A draft in the prompt is never replaced. Terminal offers to run the example beside it. After the example ran, these lead to how it works and back to the project.
+
+<Canvas of={Stories.NextSteps} sourceState="none" />
+
+On its own page, Terminal links to pages instead.
+
+<Canvas of={Stories.NextPages} sourceState="none" />
+
+## Header
+
+Only the page of its own has this. In the desktop, the window has a title bar.
+
+<Canvas of={Stories.Header} sourceState="none" />
+
+## Use it
+
+- `CommandLine.tsx` draws the prompt. `usePrompt.ts` holds its text, suggestion, completions and history.
+- `Transcript.tsx`, `TerminalBars.tsx` and `TerminalActions.tsx` have the rest.
+- `Terminal.tsx` connects them to the commands. All are in `apps/web/src/terminal/`.
+
+Each one has a tab with its props.
+
+<ArgTypes of={Stories} />

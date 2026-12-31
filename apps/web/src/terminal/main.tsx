@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { reducedMotion } from '../media';
 import Terminal from './Terminal';
 
 async function openTerminal() {
@@ -11,7 +12,7 @@ async function openTerminal() {
     // Storage can be unavailable in private browsing.
   }
 
-  if (firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (firstVisit && !reducedMotion.matches) {
     const delay = (ms: number) =>
       new Promise<void>((resolve) => setTimeout(resolve, ms));
     const fontReady = document.fonts.load('16px "Fira Code"').catch(() => {});

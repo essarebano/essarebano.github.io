@@ -1,0 +1,97 @@
+import {
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type RefObject,
+  type UIEvent,
+} from 'react';
+import { finePointer } from '../media';
+
+/** Keeps the end of the transcript, and the visitor’s place in it, in view. */
+export function useScroll({
+  active,
+  embedded,
+  started,
+  changes,
+  inputRef,
+}: {
+  active: boolean;
+  embedded: boolean;
+  /** Something follows the welcome, so the prompt matters more than the top. */
+  started: boolean;
+  /** Whatever makes the transcript longer or shorter, always in this order */
+  changes: readonly unknown[];
+  inputRef: RefObject<HTMLInputElement | null>;
+}) {
+  const terminalRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ atEnd: false, height: 0 });
+  const pressed = useRef<Element | null>(null);
+
+  // Coming back focuses the prompt when there is a mouse, so a small tile
+  // has to show it, even below a welcome that no command has followed yet.
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    const back = opened.current && active;
+    opened.current = true;
+    if (!back || !finePointer.matches) return;
+    const terminal = terminalRef.current!;
+    // Do not move a button of the welcome from under the press on it.
+    if (terminal.matches(':active')) return;
+    view.current.atEnd = true;
+    terminal.scrollTop = terminal.scrollHeight;
+  }, [active]);
+
+  useLayoutEffect(() => {
+    const terminal = terminalRef.current;
+    if (!terminal || !active) return;
+    // Open at the first line of the welcome, then follow the prompt.
+    if (started) {
+      view.current.atEnd = true;
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+    // Narrow windows scroll the host pane instead of the transcript.
+    if (embedded && started && terminal.scrollHeight <= terminal.clientHeight) {
+      inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [started, embedded, active, ...changes]);
+
+  // A phone keyboard changes the height. Stay at the end if the visitor is there.
+  useLayoutEffect(() => {
+    const terminal = terminalRef.current!;
+    const follow = () => {
+      view.current.height = terminal.clientHeight;
+      if (view.current.atEnd) terminal.scrollTop = terminal.scrollHeight;
+    };
+    const observer = new ResizeObserver(follow);
+    observer.observe(terminal);
+    return () => observer.disconnect();
+  }, []);
+
+  // A press can remove its own button. On touch nothing else takes the focus,
+  // so keep a screen reader's place at the line that ran, before its reply.
+  useLayoutEffect(() => {
+    if (!pressed.current || pressed.current.isConnected) return;
+    pressed.current = null;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    const find = (selector: string) =>
+      terminalRef.current?.querySelector<HTMLElement>(selector);
+    if (lost)
+      (find('.entry:last-child .echo') ?? find('.welcome .hint button'))?.focus(
+        { preventScroll: true },
+      );
+  });
+
+  return {
+    terminalRef,
+    onScroll({ currentTarget: pane }: UIEvent<HTMLElement>) {
+      // A new height can scroll it too. Only the visitor lets go of the end.
+      if (pane.clientHeight === view.current.height)
+        view.current.atEnd =
+          pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8;
+    },
+    onClickCapture({ target }: MouseEvent<HTMLElement>) {
+      pressed.current = (target as Element).closest('button');
+    },
+  };
+}

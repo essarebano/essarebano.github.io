@@ -5,6 +5,8 @@
 - Profile and Terminal now link to Essa’s LinkedIn profile. Ask Terminal for “LinkedIn” to go straight to the link.
 - The profile now introduces Essa’s work with TypeScript and React. The project notes explain how to try the shared filesystem.
 - Terminal recognizes Three.js questions, directs availability inquiries to email and explains CV requests, command history and the farewell prompt.
+- Terminal keeps a new theme until the page closes when the browser blocks storage, as its message says. It used to forget it when its window closed. Only questions about time or openness get the availability reply.
+- Large files in the office, desktop, Terminal and wallpaper are now smaller parts with one job each. The office’s JavaScript is type checked, and a desktop app without a view fails the check. Storybook has pages for the desktop’s bars and Terminal’s prompt and controls.
 - Short phones show room settings in two columns. Narrow terminals flag the scrollable command strip. The missing-page policy allows the site’s icons.
 
 - A breeze crosses the Makati park. Trees sway in 3D, leaves drift past the flag, and cloud shadows move across the city. Groups of office windows change after dark. Wet roads reflect headlights and brake lights until the puddles dry.
