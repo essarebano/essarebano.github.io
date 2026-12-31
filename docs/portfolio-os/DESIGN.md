@@ -4,7 +4,7 @@ One site with four settings. The office is a warm pixel-art room. Login and the 
 
 ## Foundation
 
-[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors, lettering, text sizes, spacing, borders and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages, and without the font faces to `/404-tokens.css` for the missing page, whose policy refuses fonts. `tests/ui/tokens.test.mjs` checks that every surface loads it and that the browser bar colors match it, and that no other stylesheet sets its own. Drawings are the exception: the office sky, the landscape, Hammy and Terminal’s themes.
+[`tokens.css`](../../packages/ui/src/tokens.css) is the only place that sets shared colors and numbers: lettering, text sizes, spacing, sizes, lines, opacity, timing, layers and shadows. Office, desktop, Terminal and Storybook import it. The build copies it to `/tokens.css` for the static pages, and without the font faces to `/404-tokens.css` for the missing page, whose policy refuses fonts. `tests/ui/tokens.test.mjs` checks that every surface loads it, that the browser bar colors match it and that every stylesheet follows [the token rule](#the-token-rule).
 
 | Palette | Used by | Character |
 | --- | --- | --- |
@@ -14,6 +14,30 @@ One site with four settings. The office is a warm pixel-art room. Login and the 
 | Terminal | Inside the Terminal’s frame | Dracula by default. The other four themes are in `terminal.css`. |
 
 Set a theme with `data-theme` on an element: `light`, `dark`, or `system` to follow the device. Standalone Terminal and the missing page use `system`. Borders and shadows are rebuilt in each theme.
+
+### The token rule
+
+A shared value is written once, in `tokens.css`. Everywhere else uses its name, as in `padding: var(--space-3)`. `pnpm check` fails on a loose value and names the token to use.
+
+| Value | Tokens |
+| --- | --- |
+| Colors | The palettes above |
+| Padding, margins and gaps | `--space-0-5`, `1`, `1-5`, `2`, `2-5`, `3`, `4`, `5`, `6`, `8`, `10` and `12`. The number counts units of 4px, so `--space-3` is 12px. |
+| Icons and rows | `--size-s` 24px, `--size-m` 32px, `--size-target` 44px and `--size-l` 48px |
+| Borders, focus rings and corners | `--line-1` to `--line-3`, `--border`, `--hairline`, `--radius` and `--radius-round` |
+| Text | `--lettering-*`, `--type-*`, `--leading-s` 1.4, `--leading-m` 1.5 and `--weight-*` |
+| Shadows and the dotted wallpaper | `--shadow-small`, `--shadow`, `--shadow-lifted` and `--dots` |
+| Opacity | `--opacity-off` and `--opacity-hint` |
+| Timing | `--motion-fast`, `--motion`, `--motion-slow`, `--motion-loop` and `--motion-late` |
+| Layers in the office | `--layer-tip`, `--layer-note`, `--layer-game` and `--layer-menu` |
+
+- Pick the nearest step before you add a token. Add one only for a value that several places share, with its story in Foundations.
+- Spacing grows with the visitor’s text size. The office sets `--unit` to `4px`, because the room is drawn in whole pixels.
+- A number that belongs to one piece gets a name on that piece, as in `--tight: 6px`. Widths, heights and positions of one piece can stay plain, unless a size token has the same value. Screen widths in `@media` stay plain too, because CSS allows no variables there. So do `%`, `ch`, `em` and viewport units in spacing, which follow something else.
+- Drawings keep palettes of their own: the office sky, the landscape, Hammy and Terminal’s themes name each color beside the drawing. Pictures drawn by code, such as the room and Makati, keep their colors in the script that draws them.
+- Window motion has its timing in [`useWindowMotion.ts`](../../apps/web/src/desktop/useWindowMotion.ts), because a script plays it.
+
+[`token-rule.mjs`](../../tests/ui/token-rule.mjs) holds the rule. It finds new stylesheets by itself. It also reports a name that neither the stylesheet nor `tokens.css` sets, which CSS would ignore.
 
 ### Lettering
 
@@ -97,7 +121,7 @@ Hammy, the office, Makati, the Terminal drawings, the apps and the portfolio pag
 
 ## Shared controls
 
-Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. It opens on an introduction. Foundations shows the colors, type, spacing, frames, motion, logo and icons. Switch the theme in the toolbar. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
+Open `pnpm storybook` for the local catalog. After an approved Pages release the same examples are at `/storybook/`. It opens on an introduction. Foundations shows the colors, type, spacing, sizes, lines, frames, motion, logo and icons. Switch the theme in the toolbar. The Tailwind v4 entry [styles.css](../../packages/ui/src/styles.css) maps the tokens to utilities. The host loads the tokens. Use paper with ink for controls, selected for the active app, hover for pointer feedback, focus for keyboard navigation and danger for destructive actions.  Tailwind utilities scan the UI source explicitly. Global Preflight is omitted to preserve existing web and Terminal styles.
 
 | Component | Contract |
 | --- | --- |

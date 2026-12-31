@@ -11,6 +11,8 @@
 :root {
   font: var(--lettering-s);
   color: var(--cream);
+  /* The room is drawn in whole pixels, whatever the text size. */
+  --unit: 4px;
   --step: polygon(
     0 6px,
     3px 6px,
@@ -62,7 +64,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   touch-action: manipulation;
 }
 button:hover {
@@ -73,8 +75,8 @@ button:active {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px dashed var(--brand);
-  outline-offset: 6px;
+  outline: var(--line-3) dashed var(--brand);
+  outline-offset: var(--space-1-5);
 }
 canvas,
 svg,
@@ -83,7 +85,7 @@ i {
 }
 /* Icons are 12 pixels wide, drawn at twice that. */
 svg {
-  width: 24px;
+  width: var(--size-s);
 }
 #room,
 #sky,
@@ -98,28 +100,44 @@ svg {
 #sky {
   --glint: #cba9f7;
   --shine: #ffc589;
+  --sky-glow: #563858;
+  --sky-top: #11132e;
+  --sky-middle: #272142;
+  --sky-low: #17162f;
   background:
-    radial-gradient(ellipse at 50% 53%, #563858, transparent 64%),
-    linear-gradient(#11132e, #272142 68%, #17162f);
+    radial-gradient(ellipse at 50% 53%, var(--sky-glow), transparent 64%),
+    linear-gradient(var(--sky-top), var(--sky-middle) 68%, var(--sky-low));
 }
 body[data-time='morning'] #sky {
   --glint: #ffffed;
   --shine: #fff7cc;
+  --sky-glow: #fff1cb;
+  --sky-top: #a8d5ec;
+  --sky-middle: #ffeddb;
+  --sky-low: #f2c3b0;
   background:
-    radial-gradient(ellipse at 25% 51%, #fff1cb, transparent 62%),
-    linear-gradient(#a8d5ec, #ffeddb 64%, #f2c3b0);
+    radial-gradient(ellipse at 25% 51%, var(--sky-glow), transparent 62%),
+    linear-gradient(var(--sky-top), var(--sky-middle) 64%, var(--sky-low));
 }
 body[data-time='day'] #sky {
   --glint: #ffede4;
   --shine: #fff1bd;
+  --sky-glow: #ffbd83;
+  --sky-top: #877ea9;
+  --sky-middle: #de9494;
+  --sky-low: #b16a78;
   background:
-    radial-gradient(ellipse at 25% 66%, #ffbd83, transparent 62%),
-    linear-gradient(#877ea9, #de9494 58%, #b16a78);
+    radial-gradient(ellipse at 25% 66%, var(--sky-glow), transparent 62%),
+    linear-gradient(var(--sky-top), var(--sky-middle) 58%, var(--sky-low));
 }
 body[data-time='sunset'] #sky {
+  --sky-glow: #bb5c69;
+  --sky-top: #282046;
+  --sky-middle: #663d68;
+  --sky-low: #332142;
   background:
-    radial-gradient(ellipse at 33% 55%, #bb5c69, transparent 66%),
-    linear-gradient(#282046, #663d68 63%, #332142);
+    radial-gradient(ellipse at 33% 55%, var(--sky-glow), transparent 66%),
+    linear-gradient(var(--sky-top), var(--sky-middle) 63%, var(--sky-low));
 }
 #sky::before,
 #sky::after {
@@ -159,11 +177,12 @@ body[data-time='night'] #sky::after {
   display: none;
 }
 #sky b {
+  --dot: 2px;
   position: absolute;
   color: var(--glint);
   background: currentColor;
-  width: 2px;
-  height: 2px;
+  width: var(--dot);
+  height: var(--dot);
 }
 #sky div {
   position: absolute;
@@ -174,13 +193,12 @@ body[data-time='night'] #sky::after {
   color: var(--shine);
 }
 #sky b:nth-child(5n) {
-  width: 3px;
-  height: 3px;
+  --dot: 3px;
   box-shadow:
-    0 3px,
-    0 -3px,
-    3px 0,
-    -3px 0;
+    0 var(--dot),
+    0 calc(-1 * var(--dot)),
+    var(--dot) 0,
+    calc(-1 * var(--dot)) 0;
 }
 #sky b:nth-child(10n) {
   color: var(--shine);
@@ -190,7 +208,7 @@ body:is([data-time='morning'], [data-time='day']) :is(.brand, .hint) {
   text-shadow: none;
 }
 body:is([data-time='morning'], [data-time='day']) #scene::before {
-  background: radial-gradient(ellipse, #70274092, transparent 70%);
+  --under-room: #70274092;
 }
 @keyframes twinkle {
   0%,
@@ -203,6 +221,7 @@ body:is([data-time='morning'], [data-time='day']) #scene::before {
   }
 }
 #scene::before {
+  --under-room: #12091ee6;
   content: '';
   position: absolute;
   top: calc(50% + min(17vw, 18vh));
@@ -210,7 +229,7 @@ body:is([data-time='morning'], [data-time='day']) #scene::before {
   transform: translateX(-50%);
   width: min(90vw, 89vh);
   height: min(27vw, 26vh);
-  background: radial-gradient(ellipse, #12091ee6, transparent 70%);
+  background: radial-gradient(ellipse, var(--under-room), transparent 70%);
   pointer-events: none;
 }
 #scene::after {
@@ -218,7 +237,8 @@ body:is([data-time='morning'], [data-time='day']) #scene::before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: black;
+  --unlit: black;
+  background: var(--unlit);
   opacity: var(--blackout, 0);
 }
 #scene canvas {
@@ -247,20 +267,20 @@ footer {
   justify-content: space-between;
   align-items: center;
   pointer-events: none;
-  transition: opacity 0.2s;
+  transition: opacity var(--motion);
 }
 header {
   top: var(--top-edge);
   /* Larger browser text moves the buttons below the name. */
   flex-wrap: wrap;
-  gap: 12px 0;
+  gap: var(--space-3) 0;
 }
 header .controls {
   margin-left: auto;
 }
 footer {
   bottom: var(--bottom-edge);
-  column-gap: 12px;
+  column-gap: var(--space-3);
 }
 header :is(button, a),
 footer button {
@@ -276,14 +296,14 @@ footer button {
   bottom: var(--bottom-edge);
   display: flex;
   align-items: stretch;
-  gap: 14px;
+  gap: var(--space-3);
 }
 #ways a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: auto;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   color: inherit;
   text-decoration: none;
 }
@@ -299,12 +319,12 @@ footer button {
 .brand {
   margin: 0;
   font: var(--lettering-m);
-  gap: 12px;
-  text-shadow: 2px 2px var(--ink);
+  gap: var(--space-3);
+  text-shadow: var(--line-2) var(--line-2) var(--ink);
   user-select: none;
 }
 .brand svg {
-  width: 48px;
+  width: var(--size-l);
 }
 .brand > span {
   display: grid;
@@ -317,22 +337,23 @@ footer button {
 #guide {
   position: fixed;
   /* Above the glints that point at objects, below every note */
-  z-index: 1;
+  z-index: var(--layer-tip);
   pointer-events: auto;
   left: var(--left);
   bottom: calc(var(--bottom-edge) + 72px);
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: start;
-  gap: 10px;
-  width: min(330px, 100vw - 24px);
-  padding: 10px;
+  gap: var(--space-2-5);
+  width: min(330px, 100vw - var(--space-6));
+  padding: var(--space-2-5);
   background: var(--paper);
   color: var(--ink);
   border: var(--border);
   box-shadow: var(--shadow);
-  transition: opacity 0.2s;
-  animation: tip 0.3s 1.2s ease-out backwards;
+  transition: opacity var(--motion);
+  --after: 1.2s;
+  animation: tip var(--motion-slow) var(--after) ease-out backwards;
 }
 @keyframes tip {
   from {
@@ -356,22 +377,22 @@ header:has(#guide:not([hidden])) ~ footer .hint {
   margin: 0;
   text-wrap: pretty;
   min-height: 2.8em;
-  font: var(--type-s) / 1.4 var(--font-text);
+  font: var(--type-s) / var(--leading-s) var(--font-text);
 }
 #guide small {
   font: var(--lettering-s);
 }
 #guide button {
-  width: 44px;
-  height: 44px;
-  margin: -6px -6px 0 0;
+  width: var(--size-target);
+  height: var(--size-target);
+  margin: calc(-1 * var(--space-1-5)) calc(-1 * var(--space-1-5)) 0 0;
 }
 #guide button:focus-visible {
   outline-color: var(--focus);
-  outline-offset: -4px;
+  outline-offset: calc(-1 * var(--space-1));
 }
 .controls {
-  gap: 14px;
+  gap: var(--space-3);
 }
 .panel,
 .primary,
@@ -399,21 +420,21 @@ header:has(#guide:not([hidden])) ~ footer .hint {
   inset: 0;
   background: var(--bg);
   box-shadow:
-    inset 0 3px var(--top),
-    inset 0 -4px var(--base),
-    inset 3px 0 color-mix(in srgb, var(--top) 25%, transparent);
+    inset 0 var(--line-3) var(--top),
+    inset 0 calc(-1 * var(--space-1)) var(--base),
+    inset var(--line-3) 0 color-mix(in srgb, var(--top) 25%, transparent);
 }
 .panel {
-  height: 48px;
-  min-width: 48px;
+  height: var(--size-l);
+  min-width: var(--size-l);
 }
 #time {
-  padding: 0 14px;
-  gap: 8px;
+  padding: 0 var(--space-3);
+  gap: var(--space-2);
 }
 .hint {
-  gap: 10px;
-  text-shadow: 1px 1px var(--ink);
+  gap: var(--space-2-5);
+  text-shadow: var(--line-1) var(--line-1) var(--ink);
 }
 .hint svg {
   width: 22px;
@@ -436,14 +457,14 @@ header:has(#guide:not([hidden])) ~ footer .hint {
   --base: var(--brand-shade);
   color: var(--brand-ink);
   font: var(--lettering-m);
-  padding: 8px 20px 12px;
-  gap: 16px;
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  gap: var(--space-4);
 }
 /* Ways to look around without dragging. */
 #look {
   display: flex;
-  gap: 12px;
-  margin: 0 auto 0 28px;
+  gap: var(--space-3);
+  margin: 0 auto 0 var(--space-6);
 }
 #hotspots button {
   position: fixed;
@@ -459,10 +480,10 @@ header:has(#guide:not([hidden])) ~ footer .hint {
   top: 0;
   left: 0;
   pointer-events: none;
-  padding: 6px 12px 10px;
-  z-index: 2;
+  padding: var(--space-1-5) var(--space-3) var(--space-2-5);
+  z-index: var(--layer-note);
   width: max-content;
-  max-width: min(300px, 100vw - 16px);
+  max-width: min(300px, 100vw - var(--space-4));
   white-space: normal;
   text-align: center;
 }
@@ -478,14 +499,14 @@ header:has(#guide:not([hidden])) ~ footer .hint {
   /* Below the header, however many rows it has, and over the race and the
      cabinet. */
   position: absolute;
-  z-index: 4;
+  z-index: var(--layer-menu);
   pointer-events: auto;
   overflow: auto;
   margin: 0;
-  inset: calc(100% + 12px) 0 auto auto;
+  inset: calc(100% + var(--space-3)) 0 auto auto;
   width: 190px;
   max-height: calc(100dvh - 100px);
-  padding: 6px;
+  padding: var(--space-1-5);
   background: var(--paper);
   color: var(--ink);
   border: var(--border);
@@ -493,8 +514,8 @@ header:has(#guide:not([hidden])) ~ footer .hint {
 }
 #lighting button {
   width: 100%;
-  min-height: 44px;
-  padding: 0 10px;
+  min-height: var(--size-target);
+  padding: 0 var(--space-2-5);
   justify-content: space-between;
 }
 #lighting button[aria-pressed='true'],
@@ -509,7 +530,7 @@ header:has(#guide:not([hidden])) ~ footer .hint {
 }
 #barLight,
 #motion {
-  border-top: 2px dashed var(--brand-shade);
+  border-top: var(--line-2) dashed var(--brand-shade);
 }
 #lighting button:focus-visible,
 body:is([data-time='morning'], [data-time='day'])
@@ -517,10 +538,10 @@ body:is([data-time='morning'], [data-time='day'])
   button:focus-visible,
 #detail :focus-visible {
   outline-color: var(--focus);
-  box-shadow: 0 0 0 5px var(--cream);
+  box-shadow: 0 0 0 calc(var(--line-2) + var(--line-3)) var(--cream);
 }
 #lighting button:focus-visible {
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--line-3));
 }
 #markers span {
   position: fixed;
@@ -545,11 +566,11 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #detail {
   position: fixed;
-  z-index: 2;
+  z-index: var(--layer-note);
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  filter: drop-shadow(4px 4px 0 var(--shade));
+  gap: var(--space-2);
+  filter: drop-shadow(var(--shadow));
 }
 #detail canvas {
   image-rendering: pixelated;
@@ -562,21 +583,21 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #detail .close {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--size-target);
+  height: var(--size-target);
   color: var(--cream);
   background: var(--plum);
   border: var(--border);
 }
 #detail :focus-visible {
   outline-style: dashed;
-  outline-offset: -1px;
+  outline-offset: calc(-1 * var(--line-1));
 }
 #detail.note {
   display: grid;
   grid-template-columns: 1fr auto;
-  max-width: min(290px, 100vw - 16px);
-  padding: 12px;
+  max-width: min(290px, 100vw - var(--space-4));
+  padding: var(--space-3);
   background: var(--paper);
   border: var(--border);
   color: var(--ink);
@@ -586,18 +607,18 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .note strong {
   align-self: center;
-  font-weight: 400;
+  font-weight: var(--weight-normal);
 }
 .note p {
   margin: 0;
-  font: var(--type-m) / 1.4 var(--font-text);
+  font: var(--type-m) / var(--leading-s) var(--font-text);
   white-space: pre-line;
 }
 .note .close {
   grid-area: 1 / 2;
 }
 .note a {
-  margin: 6px 2px 2px;
+  margin: var(--space-1-5) var(--space-0-5) var(--space-0-5);
 }
 .note canvas {
   width: 100%;
@@ -608,19 +629,19 @@ body:is([data-time='morning'], [data-time='day'])
 #race,
 #collection {
   position: fixed;
-  z-index: 3;
+  z-index: var(--layer-game);
   inset: 0;
   margin: auto;
   /* Fits the screen, with room for the score, message and buttons. */
-  width: min(696px, 100vw - 24px, (100dvh - 200px) * 87 / 48);
+  width: min(696px, 100vw - var(--space-6), (100dvh - 200px) * 87 / 48);
   min-width: 250px;
   height: fit-content;
-  padding: 10px;
+  padding: var(--space-2-5);
   background: var(--plum-shade);
   border: var(--border);
   box-shadow:
-    0 0 0 2px var(--plum-light),
-    6px 6px 0 var(--shade);
+    0 0 0 var(--line-2) var(--plum-light),
+    var(--space-1-5) var(--space-1-5) 0 var(--shade);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -631,7 +652,7 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #race p {
   min-height: 1em;
-  margin: 10px 0;
+  margin: var(--space-2-5) 0;
   text-align: center;
   color: var(--brand);
 }
@@ -639,15 +660,15 @@ body:is([data-time='morning'], [data-time='day'])
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .race-bar b {
-  font-weight: 400;
+  font-weight: var(--weight-normal);
   color: var(--brand);
 }
 .race-bar button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--size-target);
+  min-height: var(--size-target);
   background: var(--plum);
   border: var(--border);
 }
@@ -661,27 +682,27 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #race button:focus-visible,
 #collection button:focus-visible {
-  outline-offset: 2px;
+  outline-offset: var(--line-2);
 }
 @media (max-height: 420px) {
   #race p {
-    margin: 4px 0;
+    margin: var(--space-1) 0;
   }
 }
 /* The open cabinet. */
 #collection {
-  width: min(430px, 100vw - 24px);
-  max-height: calc(100dvh - 24px);
+  width: min(430px, 100vw - var(--space-6));
+  max-height: calc(100dvh - var(--space-6));
   overflow: auto;
 }
 #collection .tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 6px;
-  margin: 8px 0;
+  gap: var(--space-1-5);
+  margin: var(--space-2) 0;
 }
 #collection .tabs button {
-  min-height: 44px;
+  min-height: var(--size-target);
   background: var(--plum);
   border: var(--border);
 }
@@ -694,8 +715,8 @@ body:is([data-time='morning'], [data-time='day'])
   /* Larger browser text moves below the picture. */
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 10px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2-5);
 }
 .exhibit canvas {
   flex: none;
@@ -714,8 +735,8 @@ body:is([data-time='morning'], [data-time='day'])
   color: var(--brand);
 }
 .exhibit p {
-  margin: 10px 0 0;
-  font: var(--type-m) / 1.4 var(--font-text);
+  margin: var(--space-2-5) 0 0;
+  font: var(--type-m) / var(--leading-s) var(--font-text);
 }
 @media (max-width: 760px), (max-height: 560px) {
   #room {
@@ -724,48 +745,48 @@ body:is([data-time='morning'], [data-time='day'])
     --below: 22px;
   }
   .brand {
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   #ways {
-    gap: 10px;
+    gap: var(--space-2-5);
   }
   #ways a {
-    padding: 0 12px;
+    padding: 0 var(--space-3);
   }
   .brand svg {
-    width: 32px;
+    width: var(--size-m);
   }
   .controls {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .panel {
-    height: 44px;
-    min-width: 44px;
+    height: var(--size-target);
+    min-width: var(--size-target);
   }
   #time {
-    padding: 0 8px;
-    gap: 6px;
+    padding: 0 var(--space-2);
+    gap: var(--space-1-5);
   }
   .primary {
     font: var(--lettering-s);
-    min-height: 44px;
-    padding: 6px 14px 8px;
-    gap: 8px;
+    min-height: var(--size-target);
+    padding: var(--space-1-5) var(--space-3) var(--space-2);
+    gap: var(--space-2);
   }
   .hint {
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   #toast:not(.beside, :empty) {
     top: max(72px, 14%);
   }
   #look {
-    gap: 10px;
-    margin-left: 16px;
+    gap: var(--space-2-5);
+    margin-left: var(--space-4);
   }
   /* These stand in for a drag, so keep them easy to tap. */
   #look .panel {
-    width: 44px;
-    height: 44px;
+    width: var(--size-target);
+    height: var(--size-target);
   }
 }
 /* Three ways in take the whole last row, with looking around above them. */
@@ -791,7 +812,7 @@ body:is([data-time='morning'], [data-time='day'])
   /* The room stands in the middle, so the space above it is free. */
   #guide {
     position: absolute;
-    inset: calc(100% + 12px) 0 auto;
+    inset: calc(100% + var(--space-3)) 0 auto;
     margin: auto;
   }
 }
@@ -814,16 +835,16 @@ body:is([data-time='morning'], [data-time='day'])
     --side: 12px;
   }
   .controls {
-    gap: 5px;
+    gap: var(--space-1);
   }
   #ways {
-    gap: 8px;
+    gap: var(--space-2);
   }
   #ways a {
-    padding: 0 8px;
+    padding: 0 var(--space-2);
   }
   .primary {
-    padding-inline: 10px;
+    padding-inline: var(--space-2-5);
   }
   #enter i {
     display: none;
@@ -848,7 +869,7 @@ body:is([data-time='morning'], [data-time='day'])
 }
 /* The 2D room folds shut and open again when it shows its other side. */
 #scene canvas.flip {
-  animation: flip 0.34s ease-in-out;
+  animation: flip var(--motion-slow) ease-in-out;
 }
 @keyframes flip {
   from {
@@ -870,15 +891,15 @@ body:is([data-time='morning'], [data-time='day'])
   background: var(--plum-shade);
 }
 #fallback h1 {
-  margin: 0 12px 12px;
+  margin: 0 var(--space-3) var(--space-3);
   font: var(--lettering-l);
 }
 #fallback p {
-  margin: 0 12px 12px;
+  margin: 0 var(--space-3) var(--space-3);
 }
 #fallback a {
   color: inherit;
-  padding: 12px;
+  padding: var(--space-3);
 }
 #boot {
   display: flex;
@@ -886,7 +907,7 @@ body:is([data-time='morning'], [data-time='day'])
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  animation: appear 0.14s ease-out;
+  animation: appear var(--motion-fast) ease-out;
 }
 #boot svg {
   width: 106px;
@@ -914,7 +935,8 @@ body:is([data-time='morning'], [data-time='day'])
 #progress {
   width: min(210px, 54vw);
   height: 8px;
-  margin-top: 58px;
+  --drop: 58px;
+  margin-top: var(--drop);
   background: var(--plum);
   overflow: hidden;
 }
@@ -923,7 +945,7 @@ body:is([data-time='morning'], [data-time='day'])
   display: block;
   height: 100%;
   background: var(--brand);
-  animation: load 0.37s ease-out;
+  animation: load var(--motion-slow) ease-out;
 }
 @keyframes load {
   0% {
@@ -946,21 +968,23 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #skip {
   position: fixed;
-  inset: auto auto 24px 24px;
+  inset: auto auto var(--space-6) var(--space-6);
 }
 /* The desktop's own landscape and panel colors, lit for the room's time. */
 #login {
   --landscape: url('../desktop/still/day.png?no-inline');
   text-align: center;
   color: var(--ink);
-  background: var(--wallpaper) var(--landscape) 73% center / cover no-repeat;
+  --behind: var(--wallpaper);
+  background: var(--behind) var(--landscape) 73% center / cover no-repeat;
   image-rendering: pixelated;
   display: flex;
   align-items: center;
-  padding: clamp(22px, 11dvh, 140px) 12px 24px;
+  --drop: clamp(22px, 11dvh, 140px);
+  padding: var(--drop) var(--space-3) var(--space-6);
   flex-direction: column;
   overflow: auto;
-  animation: appear 0.4s;
+  animation: appear var(--motion-slow);
 }
 #login > * {
   flex: none;
@@ -968,31 +992,32 @@ body:is([data-time='morning'], [data-time='day'])
 /* Below the card in the corner. The screen scrolls when they don't all fit. */
 .back {
   align-self: flex-start;
-  margin: clamp(18px, 13dvh - 68px, 112px) 0 0 12px;
+  --drop: clamp(18px, 13dvh - 68px, 112px);
+  margin: var(--drop) 0 0 var(--space-3);
 }
 body[data-time='morning'] #login {
   --landscape: url('../desktop/still/morning.png?no-inline');
 }
 body[data-time='sunset'] #login {
   --landscape: url('../desktop/still/sunset.png?no-inline');
-  background-color: #7d4177;
+  --behind: #7d4177;
 }
 body[data-time='night'] #login {
   --landscape: url('../desktop/still/night.png?no-inline');
-  background-color: #223862;
+  --behind: #223862;
 }
 #login :focus-visible {
   outline-style: dashed;
   outline-color: var(--focus);
-  outline-offset: 3px;
+  outline-offset: var(--line-3);
 }
 #date {
   font: var(--lettering-m);
 }
 /* On paper, so that no building shows through the date and the time. */
 .lock-time {
-  margin-bottom: 12px;
-  padding: 6px 20px 10px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1-5) var(--space-5) var(--space-2-5);
   background: var(--paper);
   border: var(--border);
   box-shadow: var(--shadow);
@@ -1000,7 +1025,7 @@ body[data-time='night'] #login {
 /* Eight screen pixels to one of the letters, then six and four. */
 #login time {
   display: block;
-  font: 400 8rem/1 var(--font-title);
+  font: var(--weight-normal) 8rem/1 var(--font-title);
 }
 .account {
   margin-top: auto;
@@ -1014,28 +1039,28 @@ body[data-time='night'] #login {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--size-target);
   padding-inline: var(--space-2);
   background: var(--selected);
   border-bottom: var(--border);
 }
 .account-body {
-  padding: 20px 24px 26px;
+  padding: var(--space-5) var(--space-6) var(--space-6);
 }
 .avatar {
   width: 80px;
   aspect-ratio: 1;
-  padding: 6px;
+  padding: var(--space-1-5);
   border: var(--border);
   background: var(--brand);
 }
 #login h1 {
   font: var(--lettering-m);
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
 #noAccount {
-  font: var(--type-m) / 1.3 var(--font-text);
-  margin: 0 0 16px;
+  font: var(--type-m) / var(--leading-s) var(--font-text);
+  margin: 0 0 var(--space-4);
 }
 /* In em, so larger text counts as a smaller screen. */
 @media (max-height: 50em) {
@@ -1061,11 +1086,11 @@ body[data-time='night'] #login {
 }
 @media (max-height: 32.5em) {
   #login {
-    padding: 16px 10px 12px;
+    padding: var(--space-4) var(--space-2-5) var(--space-3);
   }
   .lock-time {
-    margin-bottom: 8px;
-    padding: 2px 14px 4px;
+    margin-bottom: var(--space-2);
+    padding: var(--space-0-5) var(--space-3) var(--space-1);
   }
   #date {
     font: var(--lettering-s);
@@ -1074,7 +1099,7 @@ body[data-time='night'] #login {
     min-height: 34px;
   }
   .account-body {
-    padding: 8px 24px 12px;
+    padding: var(--space-2) var(--space-6) var(--space-3);
   }
   .avatar {
     display: none;
@@ -1083,10 +1108,10 @@ body[data-time='night'] #login {
     margin: 0;
   }
   #noAccount {
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .back {
-    margin: 12px 0 0;
+    margin: var(--space-3) 0 0;
   }
 }
 /* Side by side where there is width for it. */
@@ -1122,7 +1147,7 @@ body.reduce-motion #sky::after {
 }
 @media (max-width: 359px) {
   .controls {
-    gap: 4px;
+    gap: var(--space-1);
   }
 }
 
@@ -1145,7 +1170,7 @@ body.reduce-motion #sky::after {
   footer {
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 12px 0;
+    gap: var(--space-3) 0;
   }
 }
 @media (max-width: 22em) {
@@ -1162,7 +1187,7 @@ body.reduce-motion #sky::after {
     width: min(320px, calc(100vw - var(--left) - var(--right) - 12px));
   }
   #lighting button {
-    padding-inline: 6px;
+    padding-inline: var(--space-1-5);
     border-top: 0;
   }
 }

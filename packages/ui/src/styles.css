@@ -6,6 +6,7 @@
 @source '../.storybook/preview.tsx';
 
 @theme inline {
+  --spacing: var(--unit);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-selected: var(--selected);
@@ -18,7 +19,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .app-loading:not([data-motion='reduced'] *) .activity-track > span {
-    animation: activity 780ms ease-in-out infinite alternate;
+    animation: activity var(--motion-loop) ease-in-out infinite alternate;
   }
   @keyframes activity {
     to {
@@ -37,9 +38,9 @@
   color: var(--ink);
 }
 .menu-trigger {
-  min-height: 44px;
-  min-width: 44px;
-  padding-inline: 0.625rem;
+  min-height: var(--size-target);
+  min-width: var(--size-target);
+  padding-inline: var(--space-2-5);
   cursor: pointer;
   border: 0;
 }
@@ -55,15 +56,15 @@
   --menu-width: min(240px, 100vw - 8px);
   width: var(--menu-width);
   left: clamp(
-    max(4px, env(safe-area-inset-left)),
-    var(--trigger-left),
-    100vw - var(--menu-width) - max(4px, env(safe-area-inset-right))
+    max(var(--space-1), env(safe-area-inset-left)),
+    var(--trigger-left, 0px),
+    100vw - var(--menu-width) - max(var(--space-1), env(safe-area-inset-right))
   );
   max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom));
-  padding: 0.25rem;
+  padding: var(--space-1);
   border: var(--border);
   box-shadow: var(--shadow);
-  font: var(--type-m) / 1.4 var(--font-text);
+  font: var(--type-m) / var(--leading-s) var(--font-text);
   overflow: auto;
 }
 .menu-panel :is(a, button),
@@ -75,7 +76,7 @@
   color: inherit;
   margin: 0;
   padding: var(--space-3);
-  min-height: 44px;
+  min-height: var(--size-target);
 }
 .menu-panel :is(a, button) {
   font: var(--lettering-s);
@@ -108,7 +109,7 @@
   background: transparent;
 }
 .menu-panel button:disabled {
-  opacity: 0.55;
+  opacity: var(--opacity-off);
   cursor: not-allowed;
 }
 .menu-panel :is(a, button:enabled):hover,
@@ -117,8 +118,8 @@
 }
 .menu-panel :is(a, button):focus-visible,
 .menu-trigger:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-3));
 }
 
 .desk-title {
@@ -132,19 +133,19 @@
   background: var(--selected);
 }
 .desk-title button {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--size-target);
+  min-width: var(--size-target);
   font: var(--lettering-s);
   cursor: pointer;
   color: inherit;
   background: transparent;
   border: 0;
-  border-left: 1px solid currentColor;
+  border-left: var(--line-1) solid currentColor;
 }
 .desk-title :is(button:first-child, strong) {
   flex: 1;
   text-align: left;
-  padding-inline: 1rem;
+  padding-inline: var(--space-4);
   min-width: 0;
   overflow-wrap: anywhere;
   border-left: 0;
@@ -172,14 +173,14 @@
 }
 .desk-title button:not([aria-disabled]):active {
   background: var(--selected);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 var(--line-2) var(--ink);
 }
 .desk-title button:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-3));
 }
 .app-notice {
-  font: var(--type-m) / 1.5 var(--font-text);
+  font: var(--type-m) / var(--leading-m) var(--font-text);
   color-scheme: normal;
 }
 .app-notice a {
@@ -190,14 +191,14 @@
 @media (forced-colors: active) {
   .menu-panel [aria-current],
   .desk-title[data-active] {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
+    outline: var(--line-3) solid Highlight;
+    outline-offset: calc(-1 * var(--line-3));
   }
   /* A taskbar button takes focus, so its outline stays free to show that. */
   [data-state='active']::before {
     content: '';
     position: absolute;
     inset: 0;
-    border: 3px solid Highlight;
+    border: var(--line-3) solid Highlight;
   }
 }
