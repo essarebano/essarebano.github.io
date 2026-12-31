@@ -69,11 +69,25 @@ vec3 facing() {
   return normalize(to);
 }`;
 
-/** The shadows of everything that moves, on top of those that stay */
+/** Shared shader inputs for wind, cloud cover and office lights */
+const air = `
+uniform float uTime;
+uniform float uSun;
+uniform float uDark;
+varying vec3 cityPosition;`;
+
+// Project a broad, soft cloud shadow onto the city without updating shadow maps.
 const moved = `#include <lights_fragment_end>
 #if NUM_DIR_LIGHT_SHADOWS > 1
 if (receiveShadow && uMoving > 0.5) reflectedLight.directDiffuse *= getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, 1.0, directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]);
-#endif`;
+#endif
+float ax = cityPosition.x + cityPosition.y * .43 - uTime * 19.0;
+float az = cityPosition.z - cityPosition.y * .46;
+float band = cos(.012*ax + .004*az + .22*sin(.037*az)) +
+  .34*cos(.03*ax - .014*az) + .12*sin(.049*ax+.055*az);
+float shade = uSun * smoothstep(-.15, .86, band);
+reflectedLight.directDiffuse *= 1.0 - shade * .55;
+reflectedLight.indirectDiffuse *= mix(vec3(1.),vec3(.87,.92,1.),shade);`;
 
 /**
  * Shapes stay as plain numbers. The graphics card places them, colors them and
@@ -87,6 +101,7 @@ export function paintShapes(kind: Shape, uniforms: Record<string, T.IUniform>) {
         `#include <common>
 ${place(kind)}
 flat varying vec4 vInk;
+${air}
 flat varying float vSeed;
 varying vec3 vSpot;
 varying vec3 vSide;`,
@@ -95,6 +110,7 @@ varying vec3 vSide;`,
       .replace(
         '#include <begin_vertex>',
         `vec3 transformed = placed();
+cityPosition = transformed;
 vInk = vec4(rowB.zw, ${kind === 'box' ? 'rowC.xy' : '0.0, 0.0'});
 vSeed = rowC.z;
 vSide = normal;
@@ -114,12 +130,12 @@ vSpot = (position + 0.5) * sizeOf();`,
         '#include <common>',
         `#include <common>
 flat varying vec4 vInk;
+${air}
 flat varying float vSeed;
 varying vec3 vSpot;
 varying vec3 vSide;
 uniform float uMoving;
 uniform float uAwake;
-uniform float uDark;
 uniform vec3 uSky;
 ${unpack}`,
       )
@@ -144,6 +160,11 @@ if (vInk.z > 0.5 && abs(vSide.y) < 0.5) {
   vec3 glass = mix(unpack(vInk.w), uSky, 0.18);
   diffuseColor.rgb = mix(diffuseColor.rgb, glass, pane);
   float on = mix(step(turn, uAwake), uAwake, melt);
+  // Neighboring offices change hands together, a few desks at a time.
+  float groupSeed = chance(vec2(vSeed + room.y, floor(room.x/3.0)+vSide.x));
+  float phase = mod(uTime + groupSeed*101.0, 41.0+groupSeed*35.0) - mod(room.x,3.0)*.35;
+  float shift = smoothstep(0.,1.1,phase)*(1.-smoothstep(13.,14.,phase));
+  on = mix(on,step(.84,groupSeed),uDark*(1.-melt)*step(.69,groupSeed)*shift);
   lit = on * mix(vec3(1.0, 0.62, 0.24), vec3(0.55, 0.76, 0.9), step(0.8, chance(room.yx + vSeed))) * pane * min(1.0, uDark * 1.4 + 0.1) * 0.75;
 }`,
       )
@@ -168,30 +189,45 @@ ivec2 grid = ivec2(gl_FragCoord.xy) & 3;
 gl_FragColor.rgb = floor(gl_FragColor.rgb * 26.0 + steps[grid.y * 4 + grid.x]) / 26.0;`;
 
 export function paintLeaves(uniforms: Record<string, T.IUniform>) {
-  const put = (shader: Program) => {
+  const put = (shader: Program, animate: boolean) => {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute vec4 clump;
 attribute float leaf;
+${air}
 flat varying float vLeaf;`,
       )
       .replace(
         '#include <begin_vertex>',
         `vLeaf = leaf;
-vec3 transformed = position * clump.w * (1.0 + 0.16 * sin(position.x * 9.0 + clump.x) * cos(position.z * 8.0 + clump.z)) + clump.xyz;`,
+vec3 transformed = position * clump.w * (1.0 + 0.16 * sin(position.x * 9.0 + clump.x) * cos(position.z * 8.0 + clump.z)) + clump.xyz;
+cityPosition = transformed;
+${
+  animate
+    ? `
+float q = uTime - .020*clump.x + .005*clump.z;
+float wind = .16 + .84*pow(.5+.5*sin(q*.64 + .65*sin(q*.38)),3.0);
+float a = uTime * 2.35 - clump.x*.041 + clump.z*.055;
+float sway = wind * (.125+.079*sin(a)+.025*sin(2.26*a+position.y));
+transformed.x += sway * clump.w * (.93+.36*position.y);
+transformed.y -= .17*sway * clump.w;
+transformed.z += wind*.05*clump.w*sin(a*.83);`
+    : ''
+}`,
       );
   };
   const solid = new T.MeshLambertMaterial({ flatShading: true });
   solid.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    put(shader);
+    put(shader, true);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 uniform float uMoving;
+${air}
 flat varying float vLeaf;
 ${unpack}`,
       )
@@ -200,7 +236,8 @@ ${unpack}`,
       .replace('#include <dithering_fragment>', dither);
   };
   const shadow = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-  shadow.onBeforeCompile = put;
+  // The city shadow map is cached until the sun moves. Keep the canopy centered.
+  shadow.onBeforeCompile = (shader) => put(shader, false);
   solid.customProgramCacheKey = shadow.customProgramCacheKey = () => 'leaf';
   return { solid, shadow };
 }
@@ -389,6 +426,8 @@ export function createSolid(
   });
 
   const uniforms = {
+    uTime: { value: 0 },
+    uSun: { value: 0 },
     uMoving: { value: 1 },
     uAwake: { value: 0 },
     uDark: { value: 0 },
@@ -618,6 +657,7 @@ export function createSolid(
     color(colors.skyMiddle, uniforms.uSky.value);
     uniforms.uAwake.value = awake(hour);
     uniforms.uDark.value = dark;
+    uniforms.uSun.value = (1 - dark) * (1 - rain);
     const path = Math.min(0.94, Math.max(0.06, sunPath(hour))) * Math.PI;
     // A tower only casts a new shadow once the sun has moved a little.
     if (!(Math.abs(path - shone) < sunStep)) {
@@ -641,6 +681,7 @@ export function createSolid(
   let shaded = true;
   function paint(view: View) {
     const { dark, seconds, list } = view;
+    uniforms.uTime.value = seconds;
     aim(seconds);
     // Clouds take a second to cross a pixel, so most frames keep the sky.
     if (Math.abs(seconds - painted) >= skyTime || view.cut !== cut) {

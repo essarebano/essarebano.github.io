@@ -347,3 +347,27 @@ test('the 2D picture covers the whole canvas in every kind of day', () => {
     }),
   );
 });
+
+test('passing shade and office lights reach the static city at a held hour', () => {
+  for (const hour of [10, 21]) {
+    const total = 5 + progressAt(hour);
+    const world = createWorld({ calendar: () => plan() });
+    world.settle(total);
+    const view = world.draw(total, 40);
+    // Exclude traffic, animated signs and the sky. Only the buildings remain here.
+    view.list.clear();
+    const render = createFlat(world);
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    function buildings(seconds) {
+      // A complete lighting update takes several frames in the fallback.
+      for (let i = 0; i < 12; i++) render(pixels, { ...view, seconds }, total);
+      return pixels.slice(width * 120 * 4, width * 180 * 4);
+    }
+    const first = buildings(40);
+    assert.deepEqual(buildings(40), first);
+    assert.ok(
+      buildings(54).some((channel, i) => channel !== first[i]),
+      String(hour),
+    );
+  }
+});

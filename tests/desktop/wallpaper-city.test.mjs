@@ -205,3 +205,23 @@ test('people have a round head above two legs, whichever way they turn', () => {
       assert.ok(feet.every(([x, , z]) => Math.hypot(x - 40, z + 20) < 4));
     }
 });
+
+test('wet pavement reflects the headlights and adds red streaks during braking', () => {
+  function reflections(sheen, braking) {
+    const list = createList();
+    drawVehicle(
+      list,
+      'car',
+      0.4,
+      { x: 0, z: 0, heading: 0 },
+      { dark: 1, seconds: 0, sheen, braking },
+    );
+    return rows(list.boxes, list.boxCount).filter(
+      ([, y, , , height]) => y > 0 && y < 0.2 && height < 0.1,
+    );
+  }
+  assert.equal(reflections(0, true).length, 0);
+  assert.equal(reflections(1, false).length, 2);
+  assert.equal(reflections(1, true).length, 4);
+  assert.ok(reflections(0.5, false)[0][3] < reflections(1, false)[0][3]);
+});

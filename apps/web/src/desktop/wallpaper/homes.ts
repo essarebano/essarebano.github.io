@@ -1,3 +1,4 @@
+import { gust } from './air.ts';
 import { clamp, ramp, since } from './calendar.ts';
 import {
   chance,
@@ -567,7 +568,8 @@ export function drawHomes(now: Now) {
     for (let shirt = 0; shirt < count; shirt++) {
       const slide = out - count + shirt;
       if (slide <= -0.6) continue;
-      const sway = Math.sin(seconds * 2.2 + shirt * 0.8 + i) * 0.6;
+      const sway =
+        Math.sin(seconds * 2.2 + shirt * 0.8 + i) * (0.6 + gust(x, z, seconds));
       const long = 2.6 + chance(i * 9 + shirt) * 2;
       list.box(
         -wide / 2 + 2 + slide * 4,

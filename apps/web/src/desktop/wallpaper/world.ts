@@ -3,6 +3,7 @@ import {
   createCalendar,
   heat,
   momentAt,
+  puddles,
   rainfall,
   rulesFor,
   type Calendar,
@@ -18,6 +19,7 @@ import {
   drawMarathon,
   drawRoadwork,
 } from './events.ts';
+import { gust } from './air.ts';
 import { drawHomes } from './homes.ts';
 import {
   createLife,
@@ -137,6 +139,7 @@ export function createWorld({
 
   function drawMovers(now: Now) {
     const { moment, seconds, dark, rain, person, cover } = now;
+    const sheen = dark * puddles(moment);
     for (const lane of life.lanes)
       for (const mover of lane.movers) {
         const { kind, along, long, braking, stalled, shift } = mover;
@@ -173,6 +176,7 @@ export function createWorld({
               seconds,
               hazard: stalled || mover.drowned,
               wet: rain > 0.3,
+              sheen: lost ? 0 : sheen,
             },
           );
           if (place.heading < 2) drawWake(now, mover, place);
@@ -552,14 +556,18 @@ export function createWorld({
 
     // The flag goes up in the morning and comes down at sunset.
     const hoist = now.ease('flag', hour > 6 && hour < 18 ? 1 : 0, 5);
+    const breeze = gust(159, -128, seconds);
     if (hoist > 0)
       for (let i = 0; i < 9; i++) {
-        const y = 6 + hoist * 34 + Math.sin(seconds * 4 - i * 0.7) * 0.18 * i;
+        const y =
+          6 +
+          hoist * 34 +
+          Math.sin(seconds * 4 - i * 0.7) * 0.18 * i * (1 + breeze);
         const reach = 0.3 + 0.7 * Math.min(1, hoist * 3);
         list.at(
           159 + i * 2 * reach,
           y,
-          -128 + Math.sin(seconds * 3 - i * 0.6) * 0.3 * i,
+          -128 + Math.sin(seconds * 3 - i * 0.6) * 0.3 * i * (1 + breeze),
         );
         list.box(1, 5, 0, 2.1, 5, 0.7, packed('#2456b8'));
         list.box(1, 0, 0, 2.1, 5, 0.7, packed('#cf2f3c'));
@@ -1023,6 +1031,33 @@ export function createWorld({
     };
     drawStreet(now);
     drawPark(now);
+    // A few loose leaves catch the same wind as the flag. Shrink at both ends.
+    for (let i = 0; i < 22; i++) {
+      const age = wrap(
+        seconds * (0.12 + chance(i) * 0.05) + chance(131 + i),
+        1,
+      );
+      const z = -143 + chance(i + 33) * 53;
+      const x =
+        44 + chance(i + 87) * 244 + age * 55 + 4 * Math.sin(age * 13 + i);
+      const size =
+        1.6 * Math.sin(age * Math.PI) * gust(x, z, seconds) * (1 - rain);
+      if (size < 0.1) continue;
+      list.at(
+        x,
+        1 + (1 - age) * (17 + 2 * Math.sin(age * 19 + i)),
+        z + 6 * Math.sin(age * 9 + i),
+      );
+      list.box(
+        0,
+        0,
+        0,
+        size * 1.8,
+        size * (0.3 + Math.abs(Math.cos(age * 22 + i))),
+        size,
+        i % 2 ? 0xce9130 : 0x95ae32,
+      );
+    }
     drawHomes(now);
     drawTrains(now);
     drawRoadwork(now);

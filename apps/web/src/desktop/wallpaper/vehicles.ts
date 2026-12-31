@@ -78,6 +78,8 @@ export interface State {
   seconds: number;
   hazard?: boolean;
   wet?: boolean;
+  /** Light reflected by wet pavement, including after rain */
+  sheen?: number;
 }
 
 /** Riders keep their clothes for the whole ride. */
@@ -133,7 +135,7 @@ export function drawVehicle(
   kind: Vehicle,
   seed: number,
   { x, y = 0, z, heading = 0, slant = 0 }: Place,
-  { dark, braking, seconds, hazard, wet }: State,
+  { dark, braking, seconds, hazard, wet, sheen = 0 }: State,
 ) {
   const pick = <T>(from: T[], salt: number) =>
     from[Math.floor(chance(seed + salt) * from.length)];
@@ -150,6 +152,30 @@ export function drawVehicle(
   const lamps = (wide: number, height: number) => {
     for (const side of [-1, 1]) {
       const at = (side * (wide - 2)) / 2;
+      if (sheen > 0) {
+        // Short streaks stay attached to the lamps as the vehicle turns.
+        list.box(
+          half + 4,
+          0.18,
+          at,
+          7 * sheen,
+          0.08,
+          1.1,
+          headlight,
+          0.6 * sheen,
+        );
+        if (braking)
+          list.box(
+            -half - 2.5,
+            0.18,
+            at,
+            4 * sheen,
+            0.08,
+            1.2,
+            taillight,
+            sheen,
+          );
+      }
       list.box(half, height, at, 0.8, 1.3, 1.6, headlight, 0.25 + dark * 0.75);
       list.box(
         -half,

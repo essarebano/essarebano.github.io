@@ -28,6 +28,12 @@ The browser remembers these choices. A change dissolves into the new scene over 
 | Streets | Busy or calm |
 | Christmas decorations | In season, always or never |
 
+## Wind and light
+
+A gust travels east through the park. The flag, loose leaves and laundry follow it. In 3D the treetops bend with it while their cached shadows stay centered. Clouds cast moving shade that fades in rain and darkness. At night neighboring office windows light up or dim together. Short streaks beneath vehicle lamps follow the traffic on wet pavement and shrink as the puddles dry.
+
+Both views use the wallpaper clock, so pausing the city also pauses these effects. The 2D view keeps its trees fixed and calculates shade by column and window light by group.
+
 ## Life on the street
 
 | Hour | On the street |
@@ -93,6 +99,7 @@ Run `pnpm stills` after changing the city or its colors. A unit test draws them 
 | `wallpaper/makati.ts`, `homes.ts` | The city, the village and the settlement |
 | `wallpaper/world.ts`, `events.ts`, `props.ts`, `people.ts`, `vehicles.ts` | Everything that moves or changes |
 | `wallpaper/water.ts` | Rain, puddles, the flood and everyone who deals with it |
+| `wallpaper/air.ts` | Wind shared by the flag, laundry and leaves. The 3D leaf shader follows the same timing. |
 | `wallpaper/palette.ts`, `sky.ts` | Colors for each hour and the sky |
 | `wallpaper/flat.ts`, `solid.ts` | The 2D picture and the 3D picture. Only `solid.ts` loads three.js. |
 

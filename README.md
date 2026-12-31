@@ -29,7 +29,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
     <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Projects with a tag for each technology, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
   </tr>
   <tr>
-    <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, floods and street events.</td>
+    <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with passing cloud shadows, traffic, floods and street events.</td>
     <td><strong>Real windows.</strong> Drag, resize, minimize, maximize or tile them, by pointer or keyboard. The theme follows the time of day, or you choose one.</td>
   </tr>
   <tr>
