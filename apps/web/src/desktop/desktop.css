@@ -354,10 +354,10 @@
 .desk-content :is(button, a):focus-visible {
   outline-color: var(--focus);
 }
-.embedded-terminal .command-field input {
+.embedded-terminal .command-field textarea {
   caret-color: var(--accent);
 }
-.desk[data-motion='reduced'] .command-field input {
+.desk[data-motion='reduced'] .command-field textarea {
   caret-animation: manual;
 }
 
@@ -469,7 +469,7 @@
   padding-block: var(--space-1-5);
 }
 
-.desk[data-compact] .command-field input {
+.desk[data-compact] .command-field textarea {
   font-size: var(--type-m);
 }
 

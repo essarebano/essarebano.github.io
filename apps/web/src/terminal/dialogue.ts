@@ -143,6 +143,8 @@ const workPatterns: [CommandName, RegExp][] = [
     'skills',
     new RegExp(
       "\\b((your|essa's|technical|show me) skills?|skill ?set|essa good at|you good at|strengths|expertise|speciali[sz]e|technologies (does|do) (essa|you))\\b" +
+        '|^(are you|is essa) (an? )?(full|front|back)[ -]?(stack|end)$' +
+        '|\\b(essa|you) (the )?(best|strongest) (at|in|with)$' +
         '|\\b(does|can) essa (know|use|code|work with|program)\\b|\\b(can|do) you (code|program)$' +
         '|\\b(can|do) you (know|use|work with|code in|program in) ' +
         skill +
@@ -167,7 +169,7 @@ const workPatterns: [CommandName, RegExp][] = [
   ],
   [
     'projects',
-    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|(have|has) (you|essa) (ever )?(built|made|shipped) (an?|any|other)\b(?! of\b).*\b(apps?|(web)?sites?|products?|projects?|tools?|games?|things?|software|systems?|platforms?|components?|librar(y|ies))|what (have|has) (you|essa) (built|made|worked on|done)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
+    /\b((your|essa's|recent|best|past|sample|side) (work|projects?|portfolio)|(examples?|samples?) of (your |essa's )?work|work samples?|case stud(y|ies)|(have|has) (you|essa) (ever )?(built|made|shipped) (an?|any|other)\b(?! of\b).*\b(apps?|(web)?sites?|products?|projects?|tools?|games?|things?|software|systems?|platforms?|components?|librar(y|ies))|what (have|has) (you|essa) (built|made|worked on|done)|what did (you|essa) (build|make)|what (projects? (have|has|did|do|are)|(are you|is essa) (working on|building))|see (your|some|essa's) work|worked on)\b|^(see )?portfolio$/,
   ],
   [
     'whoami',

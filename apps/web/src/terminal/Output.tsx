@@ -334,13 +334,7 @@ export function CommandOutput({
           <p>
             Want to check my current availability?{' '}
             <EmailLink email={portfolio.email} /> with the role and your
-            timeline.
-            {wantsLinkedIn && (
-              <>
-                {' '}
-                Find me on <LinkedInLink />.
-              </>
-            )}
+            timeline, or message me on <LinkedInLink />.
           </p>
         );
       if (wantsLinkedIn)

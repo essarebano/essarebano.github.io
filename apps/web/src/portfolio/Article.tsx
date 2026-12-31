@@ -283,6 +283,46 @@ function Intro({ content }: { content: Content }) {
   );
 }
 
+/** Every way to reach the owner. It ends the profile and the project pages. */
+function Contact({
+  content: { email, CV },
+  level,
+  embedded,
+}: {
+  content: Content;
+  level: number;
+  embedded: boolean;
+}) {
+  const SocialLink = embedded ? NewTab : 'a';
+  return (
+    <section>
+      <Heading level={level} className="section-title">
+        Get in touch
+      </Heading>
+      {email && (
+        <p>
+          <EmailLink email={email} className="standalone" />.
+          {typeof CV === 'string' && ' Want my CV? Just ask.'}
+        </p>
+      )}
+      {typeof CV !== 'string' && (
+        <p>
+          <CvLink cv={CV} />
+        </p>
+      )}
+      <ul className="social" role="list">
+        {Object.entries(profiles).map(([name, href]) => (
+          <li key={name}>
+            <SocialLink href={href} className="social-link">
+              <Logo name={name} /> {name}
+            </SocialLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** One simple page: hello, tools, work and how to get in touch. */
 function Profile({
   content,
@@ -297,13 +337,12 @@ function Profile({
   onProjects?: () => void;
   onTerminal?: () => void;
 }) {
-  const { email, CV, Skills: groups, Experience, caseStudies } = content;
+  const { email, Skills: groups, Experience, caseStudies } = content;
   const title = (text: string, id?: string) => (
     <Heading level={level + 1} className="section-title" id={id}>
       {text}
     </Heading>
   );
-  const SocialLink = embedded ? NewTab : 'a';
   return (
     <div className="profile">
       <span className="avatar" aria-hidden="true">
@@ -449,27 +488,7 @@ function Profile({
         </ul>
       )}
 
-      {title('Get in touch')}
-      {email && (
-        <p>
-          <EmailLink email={email} className="standalone" />.
-          {typeof CV === 'string' && ' Want my CV? Just ask.'}
-        </p>
-      )}
-      {typeof CV !== 'string' && (
-        <p>
-          <CvLink cv={CV} />
-        </p>
-      )}
-      <ul className="social" role="list">
-        {Object.entries(profiles).map(([name, href]) => (
-          <li key={name}>
-            <SocialLink href={href} className="social-link">
-              <Logo name={name} /> {name}
-            </SocialLink>
-          </li>
-        ))}
-      </ul>
+      <Contact content={content} level={level + 1} embedded={embedded} />
     </div>
   );
 }
@@ -602,6 +621,9 @@ export function Article({
             All projects
           </a>
         </p>
+      )}
+      {(project || projects) && (
+        <Contact content={content} level={level + 1} embedded={embedded} />
       )}
       {embedded && (
         <p>

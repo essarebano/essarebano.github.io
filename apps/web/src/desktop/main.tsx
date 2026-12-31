@@ -34,6 +34,8 @@ import {
 } from './DesktopParts';
 import { documentIds, documents, type DocumentId } from './documents';
 import { guestFiles } from '../adapters/guest-files';
+import { portfolio } from '../portfolio/data';
+import { profiles } from '../portfolio/profiles';
 import type { FileRequest } from './FileApps';
 import { linkTo, readLink } from './links';
 import { isPaletteKey, Palette, PaletteButton, type Command } from './Palette';
@@ -730,6 +732,22 @@ function Desktop() {
         newTab: true,
       })),
       { group: 'Links', label: 'Back to office', href: '/' },
+      // The group’s name also finds them, so “contact” works as a search.
+      ...(portfolio.email
+        ? [
+            {
+              group: 'Contact',
+              label: 'Send me an email',
+              href: 'mailto:' + portfolio.email,
+            },
+          ]
+        : []),
+      ...Object.entries(profiles).map(([name, href]) => ({
+        group: 'Contact',
+        label: name + ' (new tab)',
+        href,
+        newTab: true,
+      })),
       ...documentIds.map((doc) => ({
         group: 'Architecture documents',
         label: documents[doc],

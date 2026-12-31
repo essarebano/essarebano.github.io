@@ -11,7 +11,6 @@ import { version } from '../../../../package.json';
 import { demoProject, portfolio } from '../portfolio/data';
 import { profiles } from '../portfolio/profiles';
 import { demoCommand } from '../portfolio/demo';
-import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
 import { artNames, isArt } from './art';
 import {
@@ -153,7 +152,7 @@ export default function Terminal({
     guestFiles.subscribeToStorage,
     guestFiles.isMemoryOnly,
   );
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const view = useRef({ atEnd: false, height: 0 });
   const pressed = useRef<Element | null>(null);
@@ -176,9 +175,9 @@ export default function Terminal({
   const fieldRef = useRef<HTMLDivElement>(null);
   const names = progress ? [...listed, 'hammy'] : listed;
   // Offer a suggestion only where the visitor can see it.
-  const [clipped, setClipped] = useState(false);
+  const [wrapped, setWrapped] = useState(false);
   const ghost =
-    menu || clipped || window.matchMedia('(forced-colors: active)').matches
+    menu || wrapped || window.matchMedia('(forced-colors: active)').matches
       ? ''
       : suggest(input, history, names);
   const known =
@@ -322,21 +321,25 @@ export default function Terminal({
       );
   });
 
-  // The colored copy sits behind the input, so drop it once the input scrolls.
+  // A long line grows the prompt. Keep the new row in view for whoever types.
   useLayoutEffect(() => {
     const field = fieldRef.current;
-    const prompt = inputRef.current;
-    if (!field || !prompt) return;
-    const measure = () =>
-      field.toggleAttribute(
-        'data-overflow',
-        prompt.scrollWidth > prompt.clientWidth,
+    const terminal = terminalRef.current;
+    if (!field || !terminal) return;
+    let last = field.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const height = field.clientHeight;
+      const { lineHeight, paddingTop } = getComputedStyle(inputRef.current!);
+      setWrapped(
+        height > 1.5 * parseFloat(lineHeight) + 2 * parseFloat(paddingTop),
       );
-    measure();
-    const observer = new ResizeObserver(() => setClipped(measure()));
-    observer.observe(prompt);
+      if (height !== last && view.current.atEnd)
+        terminal.scrollTop = terminal.scrollHeight;
+      last = height;
+    });
+    observer.observe(field);
     return () => observer.disconnect();
-  }, [input]);
+  }, []);
 
   function summary() {
     const minutes = Math.floor(performance.now() / 60000);
@@ -779,8 +782,10 @@ export default function Terminal({
     edit('');
   }
 
-  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+  function handleKeys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Safari ends a composition before the Enter that confirmed it.
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+      return;
 
     if (speech.isPlaying() || (enabled && progress?.pending && event.ctrlKey)) {
       const cancel =
@@ -809,6 +814,11 @@ export default function Terminal({
         speech.stop();
         return;
       }
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) event.currentTarget.form!.requestSubmit();
+      return;
     }
     const { selectionStart, selectionEnd } = event.currentTarget;
     if (event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -854,6 +864,25 @@ export default function Terminal({
       acceptGhost();
       return;
     }
+    // As in a shell, these reach the ends of the whole line, not of one row.
+    if (
+      (event.key === 'Home' || event.key === 'End') &&
+      !event.altKey &&
+      !event.metaKey
+    ) {
+      event.preventDefault();
+      const prompt = event.currentTarget;
+      const end = event.key === 'End' ? input.length : 0;
+      // The side of a selection that Shift leaves in place.
+      const anchor =
+        prompt.selectionDirection === 'backward'
+          ? selectionEnd
+          : selectionStart;
+      if (!event.shiftKey) prompt.setSelectionRange(end, end);
+      else if (end < anchor) prompt.setSelectionRange(end, anchor, 'backward');
+      else prompt.setSelectionRange(anchor, end, 'forward');
+      return;
+    }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       if (!history.length) return;
       event.preventDefault();
@@ -865,7 +894,7 @@ export default function Terminal({
   function focusFromClick(event: MouseEvent) {
     if (
       event.target instanceof Element &&
-      !event.target.closest('a, button, input') &&
+      !event.target.closest('a, button, textarea') &&
       !window.getSelection()?.toString() &&
       window.matchMedia('(pointer: fine)').matches
     )
@@ -1106,17 +1135,18 @@ export default function Terminal({
             <div
               className="command-field"
               ref={fieldRef}
-              data-ink={input && input !== demoCommand ? '' : undefined}
+              data-ink={input ? '' : undefined}
             >
-              {input && input !== demoCommand && (
+              {input && (
                 <span className="command-ink" aria-hidden="true">
                   <Highlight line={input} known={known} />
                   <span className="ghost">{ghost}</span>
                 </span>
               )}
-              <input
+              <textarea
                 ref={inputRef}
                 id="command"
+                rows={1}
                 data-initial-focus={demoRequest ? undefined : ''}
                 name="command"
                 autoComplete="off"
@@ -1126,14 +1156,15 @@ export default function Terminal({
                 maxLength={160}
                 placeholder="Ask or type a command"
                 value={input}
-                onChange={(event) => edit(event.target.value)}
+                onChange={(event) => {
+                  // Some phone keyboards send a line break, not an Enter key.
+                  const { inputType } = event.nativeEvent as InputEvent;
+                  if (/^insert(LineBreak|Paragraph)$/.test(inputType))
+                    runCommand(input);
+                  else edit(event.target.value.replace(/\s*\n\s*/g, ' '));
+                }}
                 onKeyDown={handleKeys}
               />
-              {input === demoCommand && (
-                <span className="command-preview" aria-hidden="true">
-                  <DemoCommand />
-                </span>
-              )}
             </div>
             <button type="submit" className="run-button" ref={runRef}>
               Run<span aria-hidden="true"> ↵</span>
