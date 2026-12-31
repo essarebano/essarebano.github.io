@@ -238,9 +238,10 @@ test('controls that reach their limit keep keyboard focus', async ({
 
 test('the desktop leads back to the office', async ({ page }) => {
   await page.goto('/desktop.html');
-  await button(page, 'About PortfolioOS').click();
+  await button(page, 'About Portfolio OS').click();
   await page.getByRole('link', { name: 'Back to office' }).click();
-  await expect(page).toHaveURL('/');
+  // The URL changes before the office module replaces the fallback links.
+  await page.waitForURL('/', { waitUntil: 'load' });
   await expect(button(page, 'Start computer')).toBeVisible();
 });
 

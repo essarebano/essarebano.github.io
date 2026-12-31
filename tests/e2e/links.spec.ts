@@ -200,7 +200,7 @@ test('the address and title follow the window in front', async ({ page }) => {
   await expect(app(page, 'settings')).toHaveCount(0);
 
   // Both ways to an empty desktop.
-  await button(page, 'About PortfolioOS').click();
+  await button(page, 'About Portfolio OS').click();
   await button(page, 'Close all windows').click();
   await expect(page.locator('#launch-projects')).toBeFocused();
   await expect(page).toHaveURL('/desktop.html');
@@ -245,11 +245,11 @@ test('a new address in an open desktop adds its app and keeps unsaved text', asy
   await expect(content).toHaveValue('draft');
 
   // Closing everything asks first too.
-  await button(page, 'About PortfolioOS').click();
+  await button(page, 'About Portfolio OS').click();
   await button(page, 'Close all windows').click();
   await button(page, 'Keep editing').click();
   await expect(content).toHaveValue('draft');
-  await button(page, 'About PortfolioOS').click();
+  await button(page, 'About Portfolio OS').click();
   await button(page, 'Close all windows').click();
   await button(page, 'Discard changes').click();
   await expect(page.locator('.desk-frame')).toHaveCount(0);
@@ -284,7 +284,7 @@ test('Back to a desktop left for the office shows the same app', async ({
   await page.setViewportSize(wide);
   await visit(page, '');
   await page.locator('#launch-projects').click();
-  await button(page, 'About PortfolioOS').click();
+  await button(page, 'About Portfolio OS').click();
   await page.getByRole('link', { name: 'Back to office' }).click();
   await expect(page).toHaveURL('/');
   await page.goBack();
@@ -350,7 +350,7 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL('/desktop.html#app=projects');
     // Closing everything on the wide screen again does not bring it back.
     await page.setViewportSize(wide);
-    await button(page, 'About PortfolioOS').click();
+    await button(page, 'About Portfolio OS').click();
     await button(page, 'Close all windows').click();
     await expect(page.locator('#launch-projects')).toBeFocused();
     await expect(page).toHaveURL('/desktop.html');

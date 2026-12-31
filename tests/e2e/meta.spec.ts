@@ -68,7 +68,10 @@ test.describe('as a link unfurler reads it', () => {
         name: 'Essa Rebano',
         jobTitle: 'Software Engineer',
         url: origin + '/',
-        sameAs: ['https://github.com/essarebano'],
+        sameAs: [
+          'https://github.com/essarebano',
+          'https://www.linkedin.com/in/essarebano/',
+        ],
       });
     }
   });
@@ -125,4 +128,19 @@ test('a visit leaves the preview alone and the data breaks no policy', async ({
   }
   expect(requests.filter((url) => url.includes('preview.'))).toEqual([]);
   expect(problems).toEqual([]);
+});
+
+test('the error page allows its own icons without allowing scripts', async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (/content security policy/i.test(message.text()))
+      violations.push(message.text());
+  });
+  await page.goto('/404.html');
+  const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
+  await expect(policy).toHaveAttribute('content', /default-src 'none';/);
+  await expect(policy).toHaveAttribute('content', /img-src 'self';/);
+  expect(violations).toEqual([]);
 });

@@ -3,9 +3,10 @@ import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
 import { portfolio } from '../portfolio/data';
 import { EmailLink } from '../portfolio/Entries';
+import { profiles } from '../portfolio/profiles';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
-import type { Mood } from './dialogue';
+import { normalize, type Mood } from './dialogue';
 import { Facts } from './Facts';
 import { home, type FileResult } from './files';
 import { Hands } from './Hands';
@@ -13,7 +14,13 @@ import { chant, type Duel } from './hands-art';
 import { Scene } from './Scene';
 import { themeNames, themes, type Theme } from './themes';
 
-export const github = 'https://github.com/essarebano';
+function LinkedInLink() {
+  return (
+    <a href={profiles.LinkedIn} target="_blank" rel="noopener noreferrer">
+      LinkedIn<span className="sr-only"> (new tab)</span>
+    </a>
+  );
+}
 
 export interface Entry {
   id: number;
@@ -314,33 +321,59 @@ export function CommandOutput({
     case 'experience':
     case 'resume':
       return <Facts command={entry.command} PageLink={PageLink} />;
-    case 'contact':
+    case 'contact': {
+      const question = normalize(entry.submitted);
+      const wantsLinkedIn = /\blinked ?in\b/.test(question);
+      if (
+        portfolio.email &&
+        /\b(available|availability|open to|looking for|hire|hiring|freelance|start|join|begin)\b/i.test(
+          question,
+        )
+      )
+        return (
+          <p>
+            Want to check my current availability?{' '}
+            <EmailLink email={portfolio.email} /> with the role and your
+            timeline.
+            {wantsLinkedIn && (
+              <>
+                {' '}
+                Find me on <LinkedInLink />.
+              </>
+            )}
+          </p>
+        );
+      if (wantsLinkedIn)
+        return (
+          <p>
+            Find me on <LinkedInLink />.
+          </p>
+        );
       return (
         <p>
           {portfolio.email ? (
             <>
-              The best way to reach Essa is by email:{' '}
-              <EmailLink email={portfolio.email} />. Essa’s code is on
-              GitHub:{' '}
+              <EmailLink email={portfolio.email} /> or find my code on{' '}
             </>
           ) : (
             <>
               No email address, phone number or availability is published here
-              yet. For now, the public way to reach Essa is GitHub:{' '}
+              yet. You can find my code on{' '}
             </>
           )}
-          <a href={github} target="_blank" rel="noopener noreferrer">
+          <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">
             github.com/essarebano
             <span className="sr-only"> (new tab)</span>
           </a>
-          . The rest of what is published is on the profile page:{' '}
-          <PageLink href="/about/" />
+          . Connect with me on <LinkedInLink /> or visit my profile at{' '}
+          <PageLink href="/about/" />.
         </p>
       );
+    }
     case 'github':
       return (
         <p>
-          <a href={github} target="_blank" rel="noopener noreferrer">
+          <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">
             github.com/essarebano (new tab)
           </a>
         </p>

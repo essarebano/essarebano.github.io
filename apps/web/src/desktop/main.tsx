@@ -815,7 +815,7 @@ function Desktop() {
           </>
         )}
         <Menu
-          label="About PortfolioOS"
+          label="About Portfolio OS"
           icon={
             <img
               className="desk-mark"
@@ -827,7 +827,7 @@ function Desktop() {
           }
         >
           <p>
-            <strong>PortfolioOS · v{version}</strong>
+            <strong>Portfolio OS · v{version}</strong>
           </p>
           <p>
             Essa’s interactive portfolio runs in your browser. Refresh keeps the

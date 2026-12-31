@@ -4,18 +4,18 @@ export type Mood =
   'grumpy' | 'energetic' | 'sleepy' | 'cozy' | 'curious' | 'delighted';
 export const topics = {
   stack:
-    'PortfolioOS uses React and TypeScript, Vite for builds, Tailwind CSS for shared components and Storybook for documentation.',
+    'Portfolio OS uses React and TypeScript for the desktop and Three.js for the 3D office. Vite builds the site, Tailwind CSS styles shared components and Storybook documents them.',
   files:
     'Use ls to list files and cat followed by a path to read one. Try cat /portfolio/README.txt.',
   terminal:
     'You can explore projects, read files and ask about Essa’s work. Type help for commands.',
   projects:
-    'PortfolioOS is a desktop-style portfolio with tiled windows, a shared filesystem and a component library. Try ls /portfolio/Projects to see the project files.',
+    'Portfolio OS is a desktop-style portfolio with tiled windows, a shared filesystem and a component library. Try ls /portfolio/Projects to see the project files.',
   voice: 'I use four short squeaks. My pitch and timing change with my mood.',
 };
 type Topic = keyof typeof topics;
 const topicNames: Record<Topic, string> = {
-  stack: 'the PortfolioOS tech stack',
+  stack: 'the Portfolio OS tech stack',
   files: 'the virtual files',
   projects: 'the Projects folder',
   terminal: 'terminal commands',
@@ -171,7 +171,7 @@ const workPatterns: [CommandName, RegExp][] = [
   ],
   [
     'whoami',
-    /^((can|could) you )?(who('?s| is| are) (essa( rebano)?|he|she|they)|(tell me )?(more )?about (essa( rebano)?|me|you|yourself)|introduce essa|what (do (you|they)|does (essa|he|she)) do( (at|for) (a )?(work|living))?|what('?s| is) (your|essa's) (role|job title|title|position|profession)|who (made|built|created|owns|wrote|designed) (this|it|portfolioos|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
+    /^((can|could) you )?(who('?s| is| are) (essa( rebano)?|he|she|they)|(tell me )?(more )?about (essa( rebano)?|me|you|yourself)|introduce essa|what (do (you|they)|does (essa|he|she)) do( (at|for) (a )?(work|living))?|what('?s| is) (your|essa's) (role|job title|title|position|profession)|who (made|built|created|owns|wrote|designed) (this|it|portfolio ?os|this (site|website|portfolio|terminal))|whose (site|website|portfolio|terminal) is this)$/,
   ],
   [
     'github',
@@ -207,7 +207,7 @@ const headings: [CommandName, RegExp][] = [
 const topicPatterns: [Topic, RegExp][] = [
   [
     'stack',
-    /\b(stack|built|technologies|react|typescript|vite|tailwind|storybook|frameworks?|libraries)\b/,
+    /\b(stack|built|technologies|react|typescript|three[. ]?js|vite|tailwind|storybook|frameworks?|libraries)\b/,
   ],
   ['files', /\b(files?|folders?|directory|directories|filesystem)\b/],
   ['projects', /\b(projects?|portfolioos|portfolio)\b/],

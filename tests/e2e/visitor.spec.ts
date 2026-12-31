@@ -162,8 +162,8 @@ test('desktop menus support keyboard navigation and window switching', async ({
 }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('/desktop.html');
-  await button(page, 'About PortfolioOS').press('Enter');
-  await expect(page.getByText(/PortfolioOS · v/)).toBeVisible();
+  await button(page, 'About Portfolio OS').press('Enter');
+  await expect(page.getByText(/Portfolio OS · v/)).toBeVisible();
   await page.keyboard.press('Escape');
   await button(page, 'Window').press('Enter');
   await expect(button(page, 'Show desktop')).toBeDisabled();
@@ -275,7 +275,7 @@ test('the Portfolio menu stays in bounds on rotation and dismisses on reverse Ta
   await page.keyboard.press('Shift+Tab');
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(button(page, 'About PortfolioOS')).toBeFocused();
+  await expect(button(page, 'About Portfolio OS')).toBeFocused();
   await expect(menu).toBeHidden();
 });
 

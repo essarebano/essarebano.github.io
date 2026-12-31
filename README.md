@@ -13,7 +13,7 @@
 
 Hi, I’m Essa, a software engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
-**In a hurry?** [Profile](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. The CV is available by email. The first case study is still being prepared in [#8](https://github.com/essarebano/essarebano.github.io/issues/8).
+**In a hurry?** [Profile](https://essarebano.github.io/about/) and [Projects](https://essarebano.github.io/projects/) are plain, fast pages that work without JavaScript. Find Essa on [LinkedIn](https://www.linkedin.com/in/essarebano/) or request a CV by email.
 
 ## 💡 Why
 
@@ -135,7 +135,7 @@ The live site is version 0.2.0. Version 1.0 is the goal: a desktop with nine app
 | State | Work |
 | --- | --- |
 | ✅ Working | Office, desktop and phone sessions, tiling, Terminal, virtual files, architecture viewer and live wallpaper |
-| ✍️ Waiting for content | [First case study](https://github.com/essarebano/essarebano.github.io/issues/8) |
+| ✍️ Content review | [Portfolio content](https://github.com/essarebano/essarebano.github.io/issues/8) |
 | 📋 Planned | [Shell pipes and scripts](https://github.com/essarebano/essarebano.github.io/issues/13), [System monitor](https://github.com/essarebano/essarebano.github.io/issues/14), [an interactive simulation](https://github.com/essarebano/essarebano.github.io/issues/16) and [checks on real devices](https://github.com/essarebano/essarebano.github.io/issues/17) |
 
 See the [roadmap](docs/portfolio-os/ROADMAP.md), the [changelog](CHANGELOG.md) and [open issues](https://github.com/essarebano/essarebano.github.io/issues).
@@ -167,7 +167,7 @@ As far as the law gives Essa rights in them, personal content, designs and writi
 
 ## 🔒 Privacy
 
-The site has no accounts, analytics or cookies of its own. Your settings, recent commands and guest files stay in your browser. GitHub Pages hosts the site and [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
+The site has no accounts, analytics or cookies of its own. Your settings and guest files stay in your browser. The desktop remembers recognized commands. Standalone Terminal clears its history on reload. GitHub Pages hosts the site and [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
 
 ---
 

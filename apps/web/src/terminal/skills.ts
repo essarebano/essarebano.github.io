@@ -153,6 +153,7 @@ const aliases: Record<string, string[]> = {
   LaunchDarkly: ['launch darkly'],
   'Material UI': ['mui'],
   'Next.js': ['nextjs', 'next js'],
+  'Three.js': ['threejs', 'three js'],
   'Node.js': ['node', 'nodejs', 'node js'],
   'React Testing Library': ['testing library'],
   'Redux Toolkit': ['redux'],
@@ -308,6 +309,13 @@ export function aboutSkills(
         known.every((tool) => answer.plain.includes(tool))
       )
         return say(answer);
+  if (subject && known.length === 1 && known[0] === 'Three.js')
+    return say({
+      plain: 'Yes. Essa uses Three.js to render the 3D office in Portfolio OS.',
+      hammy: 'Three.js renders the 3D office. I keep the chair warm.',
+      mood: 'cozy',
+      next: [ask.projects, ask.list],
+    });
   if (subject && known.length) return say(byName(known, [], groups));
   if (
     wanted === 'skills' &&

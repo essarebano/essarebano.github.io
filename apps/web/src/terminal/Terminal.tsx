@@ -9,6 +9,7 @@ import {
 import { commands, usage, type CommandName } from '@portfolio/shell';
 import { version } from '../../../../package.json';
 import { demoProject, portfolio } from '../portfolio/data';
+import { profiles } from '../portfolio/profiles';
 import { demoCommand } from '../portfolio/demo';
 import { DemoCommand } from '../portfolio/DemoCommand';
 import { guestFiles } from '../adapters/guest-files';
@@ -51,7 +52,6 @@ import { fileCommand, home, isFileCommand, type FileCommand } from './files';
 import {
   Banner,
   CommandOutput,
-  github,
   Highlight,
   isCounting,
   listed,
@@ -905,7 +905,7 @@ export default function Terminal({
             <a className="profile-link" href="/desktop.html">
               Desktop
             </a>
-            <a className="profile-link" href={github}>
+            <a className="profile-link" href={profiles.GitHub}>
               GitHub
             </a>
           </nav>
@@ -1215,6 +1215,7 @@ export default function Terminal({
               {cwd === home ? '~' : cwd}
             </span>
           </div>
+          <span className="scroll-hint">↔ More commands</span>
           <div className="keyboard-hints">
             <span>
               <kbd>↑</kbd> <kbd>↓</kbd> history

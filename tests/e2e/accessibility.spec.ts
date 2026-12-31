@@ -210,7 +210,7 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, `desktop ${id} ${theme}`);
     }
 
-    for (const name of ['About PortfolioOS', 'Portfolio', 'Window', 'View']) {
+    for (const name of ['About Portfolio OS', 'Portfolio', 'Window', 'View']) {
       const trigger = page.getByRole('button', { name, exact: true });
       await trigger.click();
       await expect(page.locator('.menu-panel:popover-open')).toBeVisible();

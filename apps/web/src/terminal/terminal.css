@@ -748,9 +748,8 @@
   display: flex;
   gap: var(--space-1) var(--space-4);
   overflow-x: auto;
-  scrollbar-width: none;
-  /* Fade the edge to show that the row scrolls. */
-  mask-image: linear-gradient(to left, transparent, black 1.5rem);
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) var(--panel);
   padding: 0 clamp(var(--space-3), 2.5cqw, var(--space-6));
   border-top: var(--line-1) solid var(--rule);
   background: var(--panel);
@@ -814,6 +813,10 @@
 .status-path {
   color: var(--text);
 }
+.scroll-hint {
+  display: none;
+  white-space: nowrap;
+}
 .keyboard-hints {
   display: flex;
   gap: var(--space-5);
@@ -859,6 +862,12 @@
   }
 }
 @container (width < 46rem) {
+  .status-bar > :first-child {
+    min-width: 0;
+  }
+  .scroll-hint {
+    display: inline;
+  }
   .keyboard-hints {
     display: none;
   }

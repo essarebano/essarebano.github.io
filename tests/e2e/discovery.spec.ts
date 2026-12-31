@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { parsePortfolio } from '../../apps/web/build/content';
+import { topics } from '../../apps/web/src/terminal/dialogue';
 import { outputMeter } from './output-meter';
 
 // The taskbar entry of the active app minimizes it too, under the same name.
@@ -70,7 +71,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('opens silently inside PortfolioOS and keeps discovery, activation and sound separate', async ({
+test('opens silently inside Portfolio OS and keeps discovery, activation and sound separate', async ({
   page,
 }) => {
   await silence(page);
@@ -297,22 +298,27 @@ test('voiced replies can be skipped without submitting an empty command', async 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   await discover(page);
+  async function skipStackReply() {
+    const show = button(page, 'Show full reply');
+    await expect(show).toBeVisible();
+    await input(page).press('Escape');
+    await expect(show).toHaveCount(0);
+    // While typing, the full text is only available to screen readers.
+    const reply = last(page).locator('.from-companion');
+    await expect(reply.locator('.sr-only')).toHaveCount(0);
+    await expect(reply).toContainText(topics.stack);
+  }
+
   // Silent replies also appear letter by letter and can be skipped.
   await run(page, 'What is this built with?');
-  await expect(button(page, 'Show full reply')).toBeVisible();
-  await input(page).press('Escape');
-  await expect(button(page, 'Show full reply')).toHaveCount(0);
-  await expect(last(page)).toContainText('Storybook for documentation.');
+  await skipStackReply();
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-contexts', /./);
   await button(page, 'Turn sound on').click();
   await expect(html).toHaveAttribute('data-starts', '1');
   await run(page, 'What is this built with?');
   await expect(html).toHaveAttribute('data-starts', '2');
-  await expect(button(page, 'Show full reply')).toBeVisible();
-  await input(page).press('Escape');
-  await expect(button(page, 'Show full reply')).toHaveCount(0);
-  await expect(last(page)).toContainText('Storybook for documentation.');
+  await skipStackReply();
 });
 
 test('Hammy is heard again after the device sleeps', async ({ page }) => {
@@ -508,8 +514,12 @@ const content = parsePortfolio(
 const github = 'https://github.com/essarebano';
 // A section is one sentence until its real entries are published.
 const { CV, Experience, Skills, Projects, email } = content;
+const availability = [
+  'check my current availability? Send me an email with the role and your timeline.',
+  'mailto:' + email,
+] as const;
 const contact = [
-  'The best way to reach Essa is by email: Send me an email.',
+  'Send me an email or find my code on',
   'mailto:' + email,
 ] as const;
 const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
@@ -533,16 +543,21 @@ const unpublished = ['That isn’t published here', '/about/'] as const;
 const questions: [string, readonly [string, string | null]][] = [
   ['contact', contact],
   ['email', contact],
-  ['hire', contact],
+  ['hire', availability],
   ['how can i contact you', contact],
   ['whats your emial', contact],
-  ['are you open to work', contact],
-  ['we are hiring', contact],
+  ['are you open to work', availability],
+  ['Are you open   to work?', availability],
+  ['we are hiring', availability],
+  ['Are you available for hire?', availability],
   ['can we set up a call', contact],
-  ['when can you start', contact],
-  ['send me your linkedin', contact],
+  ['when can you start', availability],
+  [
+    'send me your linkedin',
+    ['LinkedIn', 'https://www.linkedin.com/in/essarebano/'],
+  ],
   ['i have a job for you', contact],
-  ['when could you start', contact],
+  ['when could you start', availability],
   ['touch base about a role', contact],
   ['phone', contact],
   ['links', contact],

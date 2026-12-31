@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Profile and Terminal now link to Essa’s LinkedIn profile. Ask Terminal for “LinkedIn” to go straight to the link.
+- The profile now introduces Essa’s work with TypeScript and React. The project notes explain how to try the shared filesystem.
+- Terminal recognizes Three.js questions, directs availability inquiries to email and explains CV requests, command history and the farewell prompt.
+- Short phones show room settings in two columns. Narrow terminals flag the scrollable command strip. The missing-page policy allows the site’s icons.
+
 - A breeze crosses the Makati park. Trees sway in 3D, leaves drift past the flag, and cloud shadows move across the city. Groups of office windows change after dark. Wet roads reflect headlights and brake lights until the puddles dry.
 
 - Storybook fills its gaps. The start card, quick links, tips, window menu and unsaved text dialog of the desktop have a page. Windows are shown tiled, on a phone, behind another one and after a crash, and Text editor with saved, read-only and missing files. The tables explain each prop of the shared controls. A test fails when a component, or a prop of an exported one, has no story and no stated reason.
