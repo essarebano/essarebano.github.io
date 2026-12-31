@@ -14,6 +14,7 @@ export function useScroll({
   started,
   changes,
   inputRef,
+  fieldRef,
 }: {
   active: boolean;
   embedded: boolean;
@@ -21,7 +22,9 @@ export function useScroll({
   started: boolean;
   /** Whatever makes the transcript longer or shorter, always in this order */
   changes: readonly unknown[];
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Grows with a long line */
+  fieldRef: RefObject<HTMLElement | null>;
 }) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const view = useRef({ atEnd: false, height: 0 });
@@ -55,7 +58,8 @@ export function useScroll({
     }
   }, [started, embedded, active, ...changes]);
 
-  // A phone keyboard changes the height. Stay at the end if the visitor is there.
+  // A phone keyboard or a long line changes the room for the transcript. Stay
+  // at the end if the visitor is there.
   useLayoutEffect(() => {
     const terminal = terminalRef.current!;
     const follow = () => {
@@ -64,6 +68,7 @@ export function useScroll({
     };
     const observer = new ResizeObserver(follow);
     observer.observe(terminal);
+    if (fieldRef.current) observer.observe(fieldRef.current);
     return () => observer.disconnect();
   }, []);
 

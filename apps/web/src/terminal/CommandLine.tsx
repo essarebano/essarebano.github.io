@@ -1,6 +1,4 @@
 import type { KeyboardEventHandler } from 'react';
-import { demoCommand } from '../portfolio/demo';
-import { DemoCommand } from '../portfolio/DemoCommand';
 import { Highlight, Prompt } from './Output';
 import type { usePrompt } from './usePrompt';
 
@@ -26,7 +24,7 @@ export function CommandLine({
   /** The project example is open, and its page decides what has focus. */
   demo: boolean;
   run: (line: string) => void;
-  handleKeys: KeyboardEventHandler<HTMLInputElement>;
+  handleKeys: KeyboardEventHandler<HTMLTextAreaElement>;
   companion?: boolean;
 }) {
   const { input, ghost, menu, edit, inputRef, runRef, fieldRef } = prompt;
@@ -46,17 +44,18 @@ export function CommandLine({
         <div
           className="command-field"
           ref={fieldRef}
-          data-ink={input && input !== demoCommand ? '' : undefined}
+          data-ink={input ? '' : undefined}
         >
-          {input && input !== demoCommand && (
+          {input && (
             <span className="command-ink" aria-hidden="true">
               <Highlight line={input} known={known} />
               <span className="ghost">{ghost}</span>
             </span>
           )}
-          <input
+          <textarea
             ref={inputRef}
             id="command"
+            rows={1}
             data-initial-focus={demo ? undefined : ''}
             name="command"
             autoComplete="off"
@@ -66,14 +65,14 @@ export function CommandLine({
             maxLength={160}
             placeholder="Ask or type a command"
             value={input}
-            onChange={(event) => edit(event.target.value)}
+            onChange={(event) => {
+              // Some phone keyboards send a line break, not an Enter key.
+              const { inputType } = event.nativeEvent as InputEvent;
+              if (/^insert(LineBreak|Paragraph)$/.test(inputType)) run(input);
+              else edit(event.target.value.replace(/\s*\n\s*/g, ' '));
+            }}
             onKeyDown={handleKeys}
           />
-          {input === demoCommand && (
-            <span className="command-preview" aria-hidden="true">
-              <DemoCommand />
-            </span>
-          )}
         </div>
         <button type="submit" className="run-button" ref={runRef}>
           Run<span aria-hidden="true"> ↵</span>

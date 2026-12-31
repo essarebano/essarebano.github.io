@@ -26,6 +26,18 @@ const ask = {
     run: 'Has Essa used monitoring tools?',
   },
   ai: { label: 'Ask about AI', run: 'Does Essa work with AI?' },
+  problem: {
+    label: 'Hear about a hard problem',
+    run: 'What is a hard problem Essa solved?',
+  },
+  banking: {
+    label: 'Ask about the banking app',
+    run: 'What did Essa do on the banking app?',
+  },
+  store: {
+    label: 'Ask about the online store',
+    run: 'What did Essa do for the online store?',
+  },
 } satisfies Record<string, Choice>;
 
 interface Answer {
@@ -55,6 +67,76 @@ const home: Answer = {
   mood: 'cozy',
   next: [ask.projects, ask.contact],
 };
+/** Questions about the work itself, which a list of tools can’t answer. Each
+ * fact is also in content/portfolio.md or in an answer below. */
+const stories: [RegExp, Answer][] = [
+  [
+    /^why (should|would) (i|we|anyone|someone) (hire|choose|pick|interview) (you|essa|him|her|them)$|^what (makes|sets) (you|essa) (apart|different|stand out)$/,
+    {
+      plain:
+        'Essa builds web apps for banking, online stores and email marketing with React and TypeScript, and works in PHP on the back end. Ask about a hard problem, or get in touch by email or LinkedIn.',
+      hammy:
+        'React, TypeScript, PHP, and Essa refills my seeds on time. Get in touch by email or LinkedIn.',
+      mood: 'delighted',
+      next: [ask.problem, ask.contact],
+    },
+  ],
+  [
+    /\b(hard|hardest|difficult|tough|toughest|tricky|trickiest|challenging|complex|interesting|biggest) (technical )?(problem|challenge|bug)s?\b|\bproud(est)?\b(?! of (me|us)\b)|\bperformance\b(?! review)|\b(slow|shopping) carts?\b|^carts?$/,
+    {
+      plain:
+        'Carts of 100 or more items were slow. Essa found out why, then fixed it with Valtio and React Context. Large carts became noticeably faster.',
+      hammy:
+        'Carts of 100 or more items were slow. Essa found out why and fixed it with Valtio and React Context. I carry 100 seeds. Nobody fixed me.',
+      mood: 'energetic',
+      next: [ask.react, ask.store],
+    },
+  ],
+  [
+    /\b(bank(s|ing)?|fintech)\b(?! holidays?)/,
+    {
+      plain:
+        'Essa helped build shared tables and menus for a corporate banking app and documented them in Storybook. This site doesn’t name the company.',
+      hammy:
+        'Shared tables and menus for a corporate banking app, documented in Storybook. I bank seeds. In my cheeks.',
+      mood: 'curious',
+      next: [ask.store, ask.testing],
+    },
+  ],
+  [
+    /\bonline (store|shop)s?\b|\be-?commerce\b/,
+    {
+      plain:
+        'Essa worked on an online store’s new back office, which started in React and moved to TypeScript and Next.js, and looked after its releases to AWS.',
+      hammy:
+        'An online store’s back office, and its releases to AWS. It sold no seeds. I checked.',
+      mood: 'grumpy',
+      next: [ask.aws, ask.banking],
+    },
+  ],
+  [
+    /\bemail marketing\b|\bsubject lines?\b/,
+    {
+      plain:
+        'Essa wrote PHP endpoints for an email marketing platform and built most of a feature that suggests subject lines with AI.',
+      hammy:
+        'PHP endpoints, and most of a feature that suggests subject lines with AI. Mine would all say “Seeds”.',
+      mood: 'energetic',
+      next: [ask.ai, ask.banking],
+    },
+  ],
+  [
+    /^what (have|has|did) (you|essa|he|she|they) (built|build|made|make|done|do|worked on|work on) (at|for) work$|^what (kind|sort) of (work|apps|projects) (do|does|has|have) (you|essa|he|she|they) (do|done|build|built|work on|worked on)$/,
+    {
+      plain:
+        'A corporate banking app, an online store and an email marketing platform, mostly in React and TypeScript.',
+      hammy:
+        'A corporate banking app, an online store and an email marketing platform. And my schedule, badly.',
+      mood: 'grumpy',
+      next: [ask.banking, ask.problem],
+    },
+  ],
+];
 /** What a question can be about. The first match answers. */
 const topics: [RegExp, Answer][] = [
   [
@@ -225,7 +307,12 @@ function named(q: string, groups: Groups) {
     found.add(word[0].toUpperCase() + word.slice(1));
   }
   const known = [...found].filter((name) => listed.includes(name));
-  return { known, missing: [...found].filter((name) => !known.includes(name)) };
+  return {
+    known,
+    missing: [...found].filter((name) => !known.includes(name)),
+    // “react” on its own asks the same as “Does Essa know React?”
+    alone: names.has(q),
+  };
 }
 
 const list = (names: string[], word: string) =>
@@ -236,7 +323,7 @@ const list = (names: string[], word: string) =>
 function byName(known: string[], missing: string[], groups: Groups): Answer {
   if (!known.length)
     return {
-      plain: `${list(missing, 'and')} ${missing.length > 1 ? 'aren’t' : 'isn’t'} on Essa’s list, so I won’t claim it. You can ask Essa by email.`,
+      plain: `${list(missing, 'and')} ${missing.length > 1 ? 'aren’t' : 'isn’t'} on Essa’s list, so I won’t claim it. You can ask Essa by email or on LinkedIn.`,
       hammy: `${list(missing, 'and')}? Not on the list, and I don’t make things up. Essa would know. Send an email.`,
       mood: 'curious',
       next: [ask.list, ask.contact],
@@ -291,14 +378,21 @@ export function aboutSkills(
     )
   )
     return say(employers);
+  const story = stories.find(([test]) => test.test(q));
+  if (story && (isQuestion(input) || q.split(' ').length < 3))
+    return say(story[1]);
   const wanted = intent(input);
   if (/^(contact|resume|github|whoami|help|ls|cat)\b/.test(wanted ?? ''))
     return null;
-  const { known, missing } = named(q, groups);
-  const subject = wanted === 'skills' || aboutEssa.test(q);
+  const { known, missing, alone } = named(q, groups);
+  const subject = alone || wanted === 'skills' || aboutEssa.test(q);
   if (subject && missing.length) return say(byName(known, missing, groups));
   // “Do you use AI?” and “do you test?” ask about the site or the prompt.
-  const person = /\b(essa|he|she|they|experience|skills)\b/.test(q);
+  const person =
+    alone ||
+    /\b(essa|he|she|they|experience|skills|at (work|your job)|professionally)\b/.test(
+      q,
+    );
   const name = person || /^(what|how) about\b/.test(q);
   if (subject && (wanted === 'skills' || name || known.length))
     for (const [test, answer] of topics)

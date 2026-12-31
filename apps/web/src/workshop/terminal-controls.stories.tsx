@@ -76,6 +76,12 @@ export const Completions: Story = {
     <Line start="theme " options={['theme dracula', 'theme nord']} />
   ),
 };
+export const LongLine: Story = {
+  name: 'Long line',
+  render: () => (
+    <Line start="What did you build with React and TypeScript, how did you test it, and which part of it was the hardest to get right for everyone?" />
+  ),
+};
 export const Example: Story = {
   name: 'Project example',
   render: () => <Line start="cat /portfolio/Projects/PortfolioOS.txt" demo />,

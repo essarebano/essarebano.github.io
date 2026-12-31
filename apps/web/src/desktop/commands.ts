@@ -1,5 +1,6 @@
 import type { AppWindow } from '@portfolio/runtime';
-import { repository } from '../portfolio/profiles';
+import { portfolio } from '../portfolio/data';
+import { profiles, repository } from '../portfolio/profiles';
 import { apps, recoveryLink } from './apps';
 import { documentIds, documents, type DocumentId } from './documents';
 import type { Command } from './Palette';
@@ -101,6 +102,22 @@ export function listCommands({
       newTab: true,
     })),
     { group: 'Links', label: 'Back to office', href: '/' },
+    // The group’s name also finds them, so “contact” works as a search.
+    ...(portfolio.email
+      ? [
+          {
+            group: 'Contact',
+            label: 'Send me an email',
+            href: 'mailto:' + portfolio.email,
+          },
+        ]
+      : []),
+    ...Object.entries(profiles).map(([name, href]) => ({
+      group: 'Contact',
+      label: name + ' (new tab)',
+      href,
+      newTab: true,
+    })),
     ...documentIds.map((doc) => ({
       group: 'Architecture documents',
       label: documents[doc],

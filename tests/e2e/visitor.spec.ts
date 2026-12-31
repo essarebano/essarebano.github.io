@@ -124,6 +124,8 @@ for (const width of [320, 390])
       ]);
       await expect(links.getByRole('link')).toHaveText([
         'Profile web page (new tab)',
+        'Send me an email',
+        'LinkedIn (new tab)',
         'GitHub (new tab)',
       ]);
       await page.keyboard.press('Escape');
@@ -208,20 +210,21 @@ test('640px landscape keeps all shortcuts above the fold', async ({ page }) => {
   ).toBeInViewport();
 });
 
-test('the complete demo wraps before editing on a 320px phone', async ({
+test('the complete demo wraps in the prompt on a 320px phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/terminal.html?demo=project');
-  const preview = page.locator('.command-preview');
-  await expect(preview).toHaveText(command);
-  await expect(preview).toBeInViewport({ ratio: 1 });
-  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
   const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await expect(input).toHaveValue(command);
+  await expect(input).toBeInViewport({ ratio: 1 });
+  expect(
+    await input.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true);
   await input.focus();
-  await expect(preview).toBeHidden();
   await input.press('End');
   await input.press('Backspace');
   await expect(input).toHaveValue(command.slice(0, -1));

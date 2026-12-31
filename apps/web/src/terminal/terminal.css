@@ -661,55 +661,64 @@
 .command-field {
   flex: 1;
   min-width: 0;
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
-.command-field input {
-  position: relative;
-  width: 100%;
+/* The colored copy of the line. The field on top keeps the caret, selection
+   and composition native, and only its letters turn transparent. Both wrap the
+   same way, and the copy makes the field as tall as the line needs. */
+.command-field textarea,
+.command-ink {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
   min-height: var(--size-target);
-  padding: var(--space-1-5) 0;
+  padding: max(var(--space-1-5), (var(--size-target) - 1lh) / 2) 0;
+  line-height: var(--leading-m);
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.command-field textarea {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  resize: none;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--text);
   caret-color: var(--pink);
 }
-.command-field input::placeholder {
+.command-field textarea::placeholder {
   color: var(--muted);
 }
-/* The colored copy of the line. The input on top keeps the caret, selection
-   and composition native, and only its letters turn transparent. */
 .command-ink {
-  position: absolute;
-  inset: 0;
-  display: block;
+  position: relative;
   overflow: hidden;
-  align-content: center;
-  white-space: pre;
   pointer-events: none;
 }
-.command-field input,
-.command-ink {
-  font-variant-ligatures: none;
-}
+/* Out of the flow, so a suggestion never moves the word before it. */
 .ghost {
+  position: absolute;
   color: var(--muted);
+  white-space: pre;
 }
-.command-field[data-ink]:not([data-overflow]) input {
+.command-field[data-ink] textarea {
   color: transparent;
 }
-.command-field[data-ink]:not([data-overflow]) input::selection {
+.command-field[data-ink] textarea::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);
   color: transparent;
 }
-.command-field[data-overflow] .command-ink {
-  visibility: hidden;
-}
 @media (forced-colors: active) {
   .command-ink {
-    display: none;
+    visibility: hidden;
   }
-  .command-field[data-ink]:not([data-overflow]) input {
+  .command-field[data-ink] textarea {
     color: CanvasText;
   }
 }
@@ -879,35 +888,6 @@
   }
 }
 
-.command-preview {
-  display: none;
-}
-/* Let visitors read the entire example before running it. The input remains
-   the only interactive element and keeps native selection and IME behavior. */
-@container (width < 30rem) {
-  .command-field:has(.command-preview) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .command-preview,
-  .command-field:has(.command-preview) input {
-    grid-area: 1 / 1;
-    align-self: center;
-  }
-  .command-preview {
-    display: block;
-    white-space: pre-wrap;
-    font-size: var(--type-s);
-    overflow-wrap: anywhere;
-    pointer-events: none;
-  }
-  .command-field input:has(+ .command-preview):not(:focus) {
-    opacity: 0;
-  }
-  .command-field input:focus + .command-preview {
-    visibility: hidden;
-  }
-}
 @container (width < 35rem) {
   .shortcuts {
     padding-left: var(--space-1);
@@ -944,11 +924,11 @@
   .terminal {
     font-size: var(--type-s);
   }
-  .command-field input,
+  .command-field textarea,
   .command-ink {
     font-size: var(--type-m);
   }
-  .command-field input::placeholder {
+  .command-field textarea::placeholder {
     font-size: var(--type-s);
   }
 }
@@ -1003,7 +983,7 @@
   padding-left: var(--space-3);
   border-left: var(--line-2) solid var(--amber);
 }
-/* Hammy sits beside his controls, and shrinks so a phone keeps the reply. */
+/* Hammy is small beside his controls, so the conversation keeps the pane. */
 .companion-panel {
   padding-top: var(--space-2-5);
   border-top: var(--line-1) solid var(--rule);
@@ -1015,27 +995,65 @@
 }
 .companion-panel > .scene {
   flex: none;
+  margin: 0;
+}
+.companion-panel > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.companion-panel > .scene:not(.duel) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+.companion-panel > .scene:not(.duel) .hamster {
+  font-size: 0.1875rem;
+}
+.companion-panel > .scene:not(.duel) .scene-control {
+  position: static;
 }
 @container (width < 30rem) {
-  .companion-panel .hamster {
-    font-size: min(1.25cqw, 0.9vh);
+  .companion-panel > .scene:not(.duel) .hamster {
+    font-size: 0.125rem;
+  }
+  /* One row that scrolls. The buttons come before his progress. */
+  .companion-panel .terminal-choices:first-child {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: var(--space-1);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .companion-panel .terminal-choices:first-child > * {
+    flex: none;
+  }
+  .companion-panel .terminal-choices:first-child > span {
+    order: 1;
   }
   /* A match needs the full width, with the buttons below it. */
   .companion-panel:has(.duel) {
     flex-wrap: wrap;
+  }
+  .companion-panel > .duel + div {
+    flex-basis: 100%;
   }
   .companion-panel .duel :is(.hands, .hamster) {
     font-size: min(1.5cqw, 0.9vh);
   }
   .companion-panel .duel .scene-control {
     position: absolute;
-    margin: 0;
   }
-  /* Below the drawing here, where it would cover him. */
-  .companion-panel .scene-control {
-    position: static;
-    display: block;
-    margin: var(--space-1) auto 0;
+}
+/* A phone keyboard or a small tile leaves little height. The reply gets it. */
+@container (height < 26rem) {
+  .terminal:has(.companion-panel) {
+    padding-bottom: var(--space-2);
+  }
+  .companion-panel {
+    padding-top: var(--space-1);
+  }
+  .companion-panel > .scene:not(.duel) .hamster {
+    font-size: 0.1rem;
   }
 }
 .status-path {

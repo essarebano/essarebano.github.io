@@ -190,9 +190,45 @@ test('logos stay on a light tile in a dark contrast theme', async ({
   );
 });
 
+for (const text of [16, 24, 32])
+  test(`the profile fits a phone with ${text}px text`, async ({
+    page,
+    context,
+  }) => {
+    const device = await context.newCDPSession(page);
+    await device.send('Page.setFontSizes', {
+      fontSizes: { standard: text, fixed: text },
+    });
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/about/');
+      expect(
+        await page.locator('html').evaluate((el) => el.scrollWidth),
+        `${width}px`,
+      ).toBe(width);
+      // The exclamation mark never starts a line of its own.
+      const { name, end } = await page.locator('.hello').evaluate((hello) => {
+        const range = document.createRange();
+        range.selectNode(hello.lastChild!);
+        return {
+          name: [...hello.querySelector('.mark')!.getClientRects()].at(-1)!
+            .bottom,
+          end: range.getBoundingClientRect().bottom,
+        };
+      });
+      expect(Math.abs(name - end), `${width}px`).toBeLessThan(4);
+    }
+  });
+
 test('the email link has only the address filled in', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const route of ['/about/', '/experience/', '/resume/']) {
+  for (const route of [
+    '/about/',
+    '/experience/',
+    '/resume/',
+    '/projects/',
+    '/projects/portfolio-os/',
+  ]) {
     await page.goto(route);
     const main = page.getByRole('main');
     const contact = main.getByRole('link', { name: 'Send me an email' });
@@ -200,7 +236,13 @@ test('the email link has only the address filled in', async ({ page }) => {
       await expect(link).toHaveAttribute('href', 'mailto:' + email);
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    await expect(contact.first()).toBeInViewport({ ratio: 1 });
+    // A project comes first on its own pages.
+    if (!route.startsWith('/projects/'))
+      await expect(contact.first()).toBeInViewport({ ratio: 1 });
+    else
+      await expect(
+        main.getByRole('link', { name: 'LinkedIn' }),
+      ).toHaveAttribute('href', /linkedin\.com/);
     await expect(main).not.toContainText(email!);
   }
 });

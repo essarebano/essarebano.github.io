@@ -2,6 +2,8 @@ import { Button } from '@portfolio/ui';
 import type { AppWindow, SnapTarget } from '@portfolio/runtime';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { touchPointer } from '../media';
+import { portfolio } from '../portfolio/data';
+import { EmailLink } from '../portfolio/Entries';
 import { profiles } from '../portfolio/profiles';
 import type { Operation } from './WindowFrame';
 
@@ -25,6 +27,12 @@ export function PortfolioLinks({
       {menu && (
         <a href="/about/" target="_blank" rel="noopener noreferrer">
           Profile web page (new tab)
+        </a>
+      )}
+      {menu && portfolio.email && <EmailLink email={portfolio.email} />}
+      {menu && (
+        <a href={profiles.LinkedIn} target="_blank" rel="noopener noreferrer">
+          LinkedIn (new tab)
         </a>
       )}
       <a href={profiles.GitHub} target="_blank" rel="noopener noreferrer">

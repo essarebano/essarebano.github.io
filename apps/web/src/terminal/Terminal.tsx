@@ -34,7 +34,7 @@ const clock = (now: Date) =>
   String(now.getMinutes()).padStart(2, '0');
 
 /** Control and C, unless it copies selected text */
-function isCancel(event: KeyboardEvent<HTMLInputElement>) {
+function isCancel(event: KeyboardEvent<HTMLTextAreaElement>) {
   const { selectionStart, selectionEnd } = event.currentTarget;
   return (
     event.ctrlKey &&
@@ -168,6 +168,7 @@ export default function Terminal({
     started: entries.length > 0 || demoRequest > 0,
     changes: [entries, demoRequest, speech.partial, enabled, prompt.menu],
     inputRef,
+    fieldRef: prompt.fieldRef,
   });
 
   /** Adds a line to the history kept in this browser. */
@@ -324,8 +325,10 @@ export default function Terminal({
     prompt.edit('');
   }
 
-  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+  function handleKeys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Safari ends a composition before the Enter that confirmed it.
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+      return;
 
     if (speech.isPlaying() || (enabled && progress?.pending && event.ctrlKey)) {
       const cancel = isCancel(event);
@@ -369,7 +372,7 @@ export default function Terminal({
   function focusFromClick(event: MouseEvent) {
     if (
       event.target instanceof Element &&
-      !event.target.closest('a, button, input') &&
+      !event.target.closest('a, button, textarea') &&
       !window.getSelection()?.toString() &&
       finePointer.matches
     )

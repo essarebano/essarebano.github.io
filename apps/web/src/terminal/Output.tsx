@@ -218,21 +218,14 @@ function Neofetch({ entry }: { entry: Entry }) {
 /** Where to reach Essa, starting with what the visitor asked for. */
 function Contact({ question }: { question: string }) {
   const { email } = portfolio;
-  const wantsLinkedIn = asksLinkedIn(question);
   if (email && asksAvailability(question))
     return (
       <p>
         Want to check my current availability? <EmailLink email={email} /> with
-        the role and your timeline.
-        {wantsLinkedIn && (
-          <>
-            {' '}
-            Find me on <LinkedInLink />.
-          </>
-        )}
+        the role and your timeline, or message me on <LinkedInLink />.
       </p>
     );
-  if (wantsLinkedIn)
+  if (asksLinkedIn(question))
     return (
       <p>
         Find me on <LinkedInLink />.

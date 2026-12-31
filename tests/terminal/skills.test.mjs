@@ -48,6 +48,21 @@ const answers = [
   ['Where has Essa worked?', /doesn’t name companies/],
   ['who do you work for', /doesn’t name companies/],
   ['where are you based', /in the Philippines/],
+  ['react', /main tool/],
+  ['Next.js', /moved to both later/],
+  ['aws', /releases to AWS/],
+  ['graphql', /GraphQL isn’t on/],
+  ['Are you full stack?', /Mainly React and TypeScript, with PHP/],
+  ['How do you use AI at work?', /subject lines/],
+  ['Tell me about a hard problem you solved', /100 or more items/],
+  ['carts', /100 or more items/],
+  ['tell me about performance work', /100 or more items/],
+  ['Tell me about the banking app', /shared tables and menus/i],
+  ['tell me about the online store', /back office/],
+  ['tell me about the email marketing platform', /PHP endpoints/],
+  ['what have you built at work?', /corporate banking app, an online store/],
+  ['What is Essa best at?', /Mainly React and TypeScript/],
+  ['Why should I hire you?', /React.*TypeScript.*PHP.*email or LinkedIn/],
   ['is essa based in Canada?', /in the Philippines/],
 ];
 
@@ -71,6 +86,8 @@ test('skills on its own prints the list, and other subjects stay theirs', () => 
     ['is essa available to work with react', 'contact'],
     ['do you have a CV with your React experience?', 'resume'],
     ['what have you built', 'projects'],
+    ['what did you build?', 'projects'],
+    ['are you hiring?', 'contact'],
   ])
     assert.equal(phrase(line, Skills)?.command, command, line);
   for (const line of [
@@ -90,6 +107,10 @@ test('skills on its own prints the list, and other subjects stay theirs', () => 
     'have you done this before',
     'this was a great experience',
     'does essa know react | cat',
+    'how is the performance of this site?',
+    'are you proud of me?',
+    'I have a hard problem',
+    'the bank called',
   ])
     assert.equal(ask(line), null, line);
 });

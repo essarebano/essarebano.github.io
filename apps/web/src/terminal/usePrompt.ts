@@ -52,7 +52,7 @@ export function usePrompt({
     index: number;
     draft: string;
   } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const runRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<(Completion & { index: number }) | null>(
@@ -61,9 +61,9 @@ export function usePrompt({
   // Escape lets the next Tab leave the prompt, so nobody is trapped in it.
   const releaseTab = useRef(false);
   // Offer a suggestion only where the visitor can see it.
-  const [clipped, setClipped] = useState(false);
+  const [wrapped, setWrapped] = useState(false);
   const ghost =
-    menu || clipped || forcedColors.matches
+    menu || wrapped || forcedColors.matches
       ? ''
       : suggest(input, history, names);
 
@@ -74,21 +74,19 @@ export function usePrompt({
     releaseTab.current = false;
   }
 
-  // The colored copy sits behind the input, so drop it once the input scrolls.
   useLayoutEffect(() => {
     const field = fieldRef.current;
-    const prompt = inputRef.current;
-    if (!field || !prompt) return;
-    const measure = () =>
-      field.toggleAttribute(
-        'data-overflow',
-        prompt.scrollWidth > prompt.clientWidth,
+    if (!field) return;
+    const observer = new ResizeObserver(() => {
+      const { lineHeight, paddingTop } = getComputedStyle(inputRef.current!);
+      setWrapped(
+        field.clientHeight >
+          1.5 * parseFloat(lineHeight) + 2 * parseFloat(paddingTop),
       );
-    measure();
-    const observer = new ResizeObserver(() => setClipped(measure()));
-    observer.observe(prompt);
+    });
+    observer.observe(field);
     return () => observer.disconnect();
-  }, [input]);
+  }, []);
 
   function acceptGhost() {
     edit(input + ghost);
@@ -144,7 +142,12 @@ export function usePrompt({
     }
   }
   /** The keys that edit the line. Terminal takes those that stop something. */
-  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
+  function handleKeys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) event.currentTarget.form!.requestSubmit();
+      return;
+    }
     const { selectionStart, selectionEnd } = event.currentTarget;
     if (event.ctrlKey && !event.altKey && !event.metaKey) {
       if (event.key.toLowerCase() === 'u') {
@@ -175,6 +178,25 @@ export function usePrompt({
     ) {
       event.preventDefault();
       acceptGhost();
+      return;
+    }
+    // As in a shell, these reach the ends of the whole line, not of one row.
+    if (
+      (event.key === 'Home' || event.key === 'End') &&
+      !event.altKey &&
+      !event.metaKey
+    ) {
+      event.preventDefault();
+      const prompt = event.currentTarget;
+      const end = event.key === 'End' ? input.length : 0;
+      // The side of a selection that Shift leaves in place.
+      const anchor =
+        prompt.selectionDirection === 'backward'
+          ? selectionEnd
+          : selectionStart;
+      if (!event.shiftKey) prompt.setSelectionRange(end, end);
+      else if (end < anchor) prompt.setSelectionRange(end, anchor, 'backward');
+      else prompt.setSelectionRange(anchor, end, 'forward');
       return;
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
