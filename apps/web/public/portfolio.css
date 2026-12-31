@@ -1,11 +1,10 @@
 .portfolio-page {
-  background: var(--wallpaper);
-  background-image: radial-gradient(var(--pattern) 0.7px, transparent 0.8px);
-  background-size: 4px 4px;
+  background: var(--wallpaper) var(--dots);
   color: var(--ink);
   font-family: var(--font-text);
   margin: 0;
-  padding: clamp(0.75rem, round(6vw, 1px), 5rem);
+  --margin: clamp(0.75rem, round(6vw, 1px), 5rem);
+  padding: var(--margin);
 }
 .portfolio-page :is(main, .portfolio-header) {
   margin: auto;
@@ -27,11 +26,11 @@
 .portfolio-header a {
   display: inline-flex;
   justify-content: center;
-  min-width: 44px;
+  min-width: var(--size-target);
   align-items: center;
   box-sizing: border-box;
-  min-height: 48px;
-  padding-inline: 0.75rem;
+  min-height: var(--size-l);
+  padding-inline: var(--space-3);
   color: inherit;
   font: var(--lettering-s);
 }
@@ -54,8 +53,8 @@
   background: var(--ink);
 }
 .portfolio {
-  padding: clamp(1rem, round(5%, 1px), 2.5rem);
-  line-height: 1.55;
+  padding: clamp(var(--space-4), round(5%, 1px), var(--space-10));
+  line-height: var(--leading-m);
   overflow-wrap: anywhere;
 }
 .portfolio > :is(h1, h2):first-child {
@@ -71,9 +70,9 @@
 .portfolio .entry-title,
 .portfolio .project-title {
   font-size: var(--type-m);
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 1.25rem 0 0.2rem;
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-s);
+  margin: var(--space-5) 0 var(--space-1);
 }
 .portfolio .project-title {
   margin-top: 0;
@@ -83,25 +82,25 @@
 .portfolio .projects .section-title {
   margin-top: var(--space-6);
   border-bottom: var(--hairline);
-  font: 700 var(--type-m) / 1.5 var(--font-text);
+  font: var(--weight-bold) var(--type-m) / var(--leading-m) var(--font-text);
 }
 .portfolio .section-title + .entry > .entry-title,
 .portfolio .section-title + .entry-title {
-  margin-top: 0.6rem;
+  margin-top: var(--space-2-5);
 }
 .portfolio p {
-  margin: 0.6rem 0;
+  margin: var(--space-2-5) 0;
 }
 .portfolio .entry-detail {
-  margin: 0 0 0.4rem;
+  margin: 0 0 var(--space-1-5);
 }
 .portfolio ul {
-  margin: 0.4rem 0;
-  padding-left: 1.25rem;
+  margin: var(--space-1-5) 0;
+  padding-left: var(--space-5);
   list-style: disc;
 }
 .portfolio li + li {
-  margin-top: 0.35rem;
+  margin-top: var(--space-1-5);
 }
 /* The profile: hello, tools, work and how to get in touch, in one column. */
 .portfolio .avatar {
@@ -111,7 +110,7 @@
   width: 72px;
   height: 72px;
   border: var(--border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--selected);
   font: var(--lettering-m);
 }
@@ -136,7 +135,7 @@
 .portfolio .profile .role {
   max-width: 34rem;
   margin: var(--space-3) 0 var(--space-4);
-  line-height: 1.6;
+  line-height: var(--leading-m);
 }
 /* The logo stays with the first word. The rest of a long name can wrap. */
 .portfolio .named {
@@ -154,7 +153,7 @@
   gap: var(--space-3);
 }
 .portfolio .profile .section-title {
-  margin-top: 2.75rem;
+  margin-top: var(--space-12);
   border: 0;
   padding: 0;
 }
@@ -171,23 +170,23 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  min-height: 2rem;
+  min-height: var(--size-m);
   margin: 0;
-  border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--paper));
-  padding: var(--space-1) 0.625rem;
+  border: var(--line-1) solid color-mix(in srgb, var(--ink) 30%, var(--paper));
+  padding: var(--space-1) var(--space-2-5);
   color: var(--ink);
   background: var(--paper);
   font-size: var(--type-m);
-  line-height: 1.4;
+  line-height: var(--leading-s);
 }
 .portfolio .tags {
-  gap: 0.375rem;
+  gap: var(--space-1-5);
 }
 .portfolio .tags li {
-  gap: 0.375rem;
+  gap: var(--space-1-5);
   min-height: 1.625rem;
   border-color: transparent;
-  padding: 0.125rem var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
   background: var(--hover);
   font-size: var(--type-s);
 }
@@ -199,9 +198,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 48px;
+  min-height: var(--size-l);
   margin-top: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   list-style: none;
 }
@@ -210,8 +209,8 @@
   text-underline-offset: 0.2em;
 }
 .portfolio summary:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: var(--line-2);
 }
 .portfolio summary::-webkit-details-marker {
   display: none;
@@ -232,7 +231,7 @@
   content: '\2212' / '';
 }
 .portfolio .skill-group {
-  margin-bottom: 1.125rem;
+  margin-bottom: var(--space-4);
 }
 .portfolio .skill-group > .entry-title {
   margin: 0;
@@ -244,7 +243,7 @@
 .portfolio .hammy {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: var(--space-3);
   margin-top: var(--space-4);
 }
 .portfolio .hammy img {
@@ -255,7 +254,7 @@
   position: relative;
   margin: 0;
   border: var(--border);
-  padding: var(--space-1) 0.875rem;
+  padding: var(--space-1) var(--space-3);
   background: var(--hover);
 }
 .portfolio .hammy p::before {
@@ -266,21 +265,21 @@
   box-sizing: border-box;
   width: 12px;
   height: 12px;
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--space-1-5));
   border: solid var(--ink);
-  border-width: 0 0 2px 2px;
+  border-width: 0 0 var(--line-2) var(--line-2);
   background: inherit;
   transform: rotate(45deg);
 }
 .portfolio .hammy :is(a, button) {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-target);
 }
 .portfolio .social {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.625rem;
+  gap: var(--space-2-5);
   margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
@@ -294,13 +293,13 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--size-target);
   border: var(--border);
-  padding: 0.375rem 0.875rem;
+  padding: var(--space-1-5) var(--space-3);
 }
 .portfolio a.social-link:not(.action) {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .portfolio .social-link:hover {
@@ -313,20 +312,20 @@
 }
 /* GitHub’s logo is nearly black, so it gets a light disc in the dark theme. */
 .portfolio .social-link .logo {
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--paper);
 }
 .portfolio .projects {
-  margin: 1.25rem 0 0;
+  margin: var(--space-5) 0 0;
   padding: 0;
   list-style: none;
 }
 .portfolio .projects > li {
   border-top: var(--border);
-  padding-top: 0.75rem;
+  padding-top: var(--space-3);
 }
 .portfolio .projects > li + li {
-  margin-top: 1.5rem;
+  margin-top: var(--space-6);
 }
 .portfolio .picture {
   display: block;
@@ -346,7 +345,7 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.875rem;
+  gap: var(--space-3);
   margin: 0;
   border: var(--border);
   padding: var(--space-4);
@@ -357,8 +356,8 @@
 .portfolio .cards > li > img {
   flex: none;
   box-sizing: border-box;
-  width: 48px;
-  height: 48px;
+  width: var(--size-l);
+  height: var(--size-l);
   border: var(--border);
   object-fit: cover;
   object-position: left;
@@ -374,8 +373,8 @@
 .portfolio .cards :is(a, button) {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-block: -0.75rem;
+  min-height: var(--size-target);
+  margin-block: calc(-1 * var(--space-3));
 }
 .portfolio .cards :is(a, button)::after {
   content: '';
@@ -401,8 +400,8 @@
 }
 .portfolio a:focus-visible,
 .portfolio-header a:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: -1px;
+  outline: var(--line-3) solid currentColor;
+  outline-offset: calc(-1 * var(--line-1));
 }
 .portfolio code {
   font-family: var(--font-code);
@@ -411,7 +410,7 @@
 
 .portfolio .demo-command {
   display: block;
-  padding: 0.65rem;
+  padding: var(--space-2-5);
   font-size: var(--type-s);
   user-select: all;
 }
@@ -441,21 +440,21 @@
 .portfolio .standalone {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-target);
 }
 
 /* Two rows. Leaves room for one menu row even when the system font is a wide one. */
 @media (max-width: 520px) {
   .portfolio-page {
-    padding-inline: 0.75rem;
+    padding-inline: var(--space-3);
   }
   .portfolio-header nav {
     width: 100%;
     justify-content: space-between;
-    border-top: 1px solid;
+    border-top: var(--line-1) solid;
   }
   .portfolio-header nav a {
-    padding-inline: 0.6rem;
+    padding-inline: var(--space-2-5);
   }
   /* The name takes its own line. In some fonts it would fit beside the
      greeting, and move the page late. */
@@ -499,8 +498,8 @@
     forced-color-adjust: none;
   }
   .portfolio-page .portfolio-header [aria-current] {
-    outline: 2px solid;
-    outline-offset: -4px;
+    outline: var(--line-2) solid;
+    outline-offset: calc(-1 * var(--space-1));
   }
 }
 

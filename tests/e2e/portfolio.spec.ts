@@ -227,6 +227,10 @@ test('opens both portfolio apps with usable profile and source links', async ({
   );
 });
 
+// Storybook starts its manager and then the story, which takes a busy machine
+// longer than the default five seconds.
+const storybookStart = { timeout: 20_000 };
+
 test('loads Storybook manager and a styled story at the Pages subpath', async ({
   page,
 }) => {
@@ -240,15 +244,19 @@ test('loads Storybook manager and a styled story at the Pages subpath', async ({
   const save = page
     .frameLocator('#storybook-preview-iframe')
     .getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toHaveCSS('background-color', 'rgb(255, 218, 134)');
+  await expect(save).toHaveCSS(
+    'background-color',
+    'rgb(255, 218, 134)',
+    storybookStart,
+  );
   await page.reload();
-  await expect(save).toHaveCSS('min-height', '44px');
+  await expect(save).toHaveCSS('min-height', '44px', storybookStart);
   await page.goto('/storybook/?path=/docs/controls-button--docs');
   await expect(
     page
       .frameLocator('#storybook-preview-iframe')
       .getByRole('heading', { name: 'Button', exact: true }),
-  ).toBeVisible();
+  ).toBeVisible(storybookStart);
   expect(errors).toEqual([]);
 });
 
@@ -257,11 +265,11 @@ test('Storybook opens on an introduction and shows every foundation', async ({
 }) => {
   await page.setViewportSize({ width: 1120, height: 800 });
   await page.goto('/storybook/');
-  await expect(page).toHaveURL(/introduction--welcome$/);
+  await expect(page).toHaveURL(/introduction--welcome$/, storybookStart);
   const preview = page.frameLocator('#storybook-preview-iframe');
   await expect(
     preview.getByRole('heading', { name: 'Portfolio OS' }),
-  ).toBeVisible();
+  ).toBeVisible(storybookStart);
   const index = await (await page.request.get('/storybook/index.json')).json();
   const sections = Object.values<{ title: string }>(index.entries).map(
     ({ title }) => title.split('/')[0],
@@ -281,6 +289,7 @@ test('Storybook opens on an introduction and shows every foundation', async ({
     ['foundations-colors--semantic-pairs', '--paper'],
     ['foundations--type', '--lettering-m'],
     ['foundations--spacing', '--space-4'],
+    ['foundations--sizes-and-lines', '--size-target'],
     ['foundations--frames', '--shadow-lifted'],
     ['foundations--motion', '--motion-fast'],
     ['foundations--logo-and-icons', '16-pixel grid'],

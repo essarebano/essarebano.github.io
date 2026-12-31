@@ -11,12 +11,12 @@
 .desk-status {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   background: var(--paper);
 }
 .desk-menu,
 .desk-status {
-  padding: 0.3rem 1rem;
+  padding: var(--space-1) var(--space-4);
   min-height: 2.8rem;
   justify-content: space-between;
 }
@@ -27,9 +27,9 @@
   row-gap: 0;
   border-bottom: var(--border);
   justify-content: flex-start;
-  padding-inline: max(1rem, env(safe-area-inset-left))
-    max(1rem, env(safe-area-inset-right));
-  padding-top: max(0.3rem, env(safe-area-inset-top));
+  padding-inline: max(var(--space-4), env(safe-area-inset-left))
+    max(var(--space-4), env(safe-area-inset-right));
+  padding-top: max(var(--space-1), env(safe-area-inset-top));
 }
 .desk-menu h1,
 .desk-boot-panel h1 {
@@ -63,8 +63,8 @@
 .desk-menu .menu-trigger:not(:has(.desk-mark))::after {
   content: '';
   display: inline-block;
-  margin: 0 0 2px 6px;
-  border: 4px solid transparent;
+  margin: 0 0 var(--space-0-5) var(--space-1-5);
+  border: var(--space-1) solid transparent;
   border-top-color: currentColor;
   border-bottom: 0;
 }
@@ -105,8 +105,8 @@
 .desk button:focus-visible,
 .desk-settings :is(select, input):focus-visible,
 .desk-frame:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline: var(--line-3) solid var(--focus);
+  outline-offset: calc(-1 * var(--line-3));
 }
 .desk-content {
   grid-row: 3;
@@ -128,8 +128,8 @@
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 24px;
-  height: 24px;
+  width: var(--size-s);
+  height: var(--size-s);
   padding: 0;
   border: 0;
   background: none;
@@ -141,11 +141,11 @@
   right: 0;
   bottom: 0;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  padding: 5px;
+  width: var(--size-s);
+  height: var(--size-s);
+  padding: var(--space-1);
   border: solid var(--ink);
-  border-width: 2px 0 0 2px;
+  border-width: var(--line-2) 0 0 var(--line-2);
   background: var(--paper);
   fill: var(--ink);
   shape-rendering: crispEdges;
@@ -155,7 +155,7 @@
 }
 /* Keep the last hint in Terminal clear of the grip. */
 .desk-frame:has(> .desk-grip) .status-bar {
-  padding-right: 2.25rem;
+  padding-right: var(--space-10);
 }
 /* A maximized window has nothing to resize. */
 .desk-grip:disabled {
@@ -164,20 +164,20 @@
 }
 @media (pointer: coarse) {
   .desk-grip {
-    width: 44px;
-    height: 44px;
+    width: var(--size-target);
+    height: var(--size-target);
   }
 }
 .desk-status {
   justify-content: flex-start;
   flex-wrap: wrap;
-  column-gap: 0.25rem;
+  column-gap: var(--space-1);
   max-height: 38dvh;
   overflow: auto;
   row-gap: 0;
-  padding-inline: max(1rem, env(safe-area-inset-left))
-    max(1rem, env(safe-area-inset-right));
-  padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+  padding-inline: max(var(--space-4), env(safe-area-inset-left))
+    max(var(--space-4), env(safe-area-inset-right));
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
   border-top: var(--border);
   font: var(--lettering-s);
 }
@@ -228,7 +228,7 @@
 }
 @keyframes app-reveal {
   from {
-    opacity: 0.45;
+    opacity: var(--opacity-off);
   }
 }
 .desk-frame:is([data-phase='moving'], [data-phase='resizing']) {
@@ -245,7 +245,7 @@
 .snap-preview {
   position: absolute;
   box-sizing: border-box;
-  border: 3px solid var(--focus);
+  border: var(--line-3) solid var(--focus);
   background: color-mix(in srgb, var(--selected) 55%, transparent);
   pointer-events: none;
 }
@@ -329,18 +329,18 @@
   }
 }
 .geometry-panel {
-  margin: 0.25rem;
+  margin: var(--space-1);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
   background: var(--paper);
   border: var(--hairline);
-  padding: 0.3rem;
+  padding: var(--space-1);
   color: var(--ink);
 }
 .geometry-panel button {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--size-target);
   color: inherit;
   background: var(--paper);
   border: var(--hairline);
@@ -373,8 +373,8 @@
 .desk-boot-panel {
   display: grid;
   justify-items: start;
-  gap: 0.7rem;
-  padding: 1.5rem;
+  gap: var(--space-3);
+  padding: var(--space-6);
   border: var(--border);
   background: var(--paper);
   box-shadow: var(--shadow);
@@ -387,7 +387,7 @@
 .desk-settings {
   max-width: 32rem;
   margin-inline: auto;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .desk-settings :is(select, input) {
@@ -398,9 +398,9 @@
 
 .desk-settings select {
   max-width: 100%;
-  min-height: 2.75rem;
-  margin-block: 0.2rem;
-  padding-inline: 0.45rem;
+  min-height: var(--size-target);
+  margin-block: var(--space-1);
+  padding-inline: var(--space-2);
   border: var(--hairline);
   background: var(--paper);
   color: var(--ink);
@@ -408,12 +408,12 @@
 }
 
 .desk-settings select:disabled {
-  opacity: 0.55;
+  opacity: var(--opacity-off);
 }
 
 .desk-settings p {
   max-width: 48ch;
-  margin-block: 0.5rem;
+  margin-block: var(--space-2);
   font-size: var(--type-s);
 }
 
@@ -434,9 +434,9 @@
   font: var(--lettering-m);
 }
 .desk-dialog {
-  width: min(27rem, 100% - 1.5rem);
-  max-height: calc(100dvh - 1.5rem);
-  padding: 1rem 1.25rem;
+  width: min(27rem, 100% - var(--space-6));
+  max-height: calc(100dvh - var(--space-6));
+  padding: var(--space-4) var(--space-5);
   border: var(--border);
   background: var(--paper);
   color: var(--ink);
@@ -448,25 +448,25 @@
 }
 
 .desk-dialog ul {
-  margin: 0.5rem 0;
-  padding-left: 1.25rem;
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
 }
 
 .desk-dialog li {
-  margin-block: 0.3rem;
+  margin-block: var(--space-1);
 }
 
 .desk-dialog footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .desk-notice:not(:empty) {
   flex-basis: 100%;
-  padding-block: 0.35rem;
+  padding-block: var(--space-1-5);
 }
 
 .desk[data-compact] .command-field input {
@@ -474,8 +474,8 @@
 }
 
 .desk[data-compact] .desk-menu {
-  padding-top: max(0.15rem, env(safe-area-inset-top));
-  padding-bottom: 0.15rem;
+  padding-top: max(var(--space-0-5), env(safe-area-inset-top));
+  padding-bottom: var(--space-0-5);
 }
 /* Full screen needs no frame. The menu bar draws the only line. */
 .desk[data-compact] .desk-frame {
@@ -528,7 +528,7 @@
 @container (height < 16rem) {
   .desk[data-compact][data-keyboard-viewport] {
     & .terminal {
-      padding-block: 0.25rem;
+      padding-block: var(--space-1);
     }
     & .terminal > .terminal-choices,
     & .command-line .prompt > :not(.prompt-symbol) {
@@ -553,13 +553,13 @@
   display: none;
 }
 .desk-status > button {
-  min-height: 44px;
-  margin-inline-end: 0.5rem;
-  padding-inline: 0.6rem;
-  border: 1px solid var(--ink);
+  min-height: var(--size-target);
+  margin-inline-end: var(--space-2);
+  padding-inline: var(--space-2-5);
+  border: var(--line-1) solid var(--ink);
   background: var(--paper);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .desk-menu h1,
 .desk-status nav {
@@ -569,20 +569,20 @@
 }
 .desk-mark {
   display: flex;
-  width: 2rem;
-  height: 2rem;
+  width: var(--size-m);
+  height: var(--size-m);
 }
 .desk-status nav {
   flex-wrap: wrap;
   margin-inline-start: auto;
-  gap: 0 1rem;
+  gap: 0 var(--space-4);
 }
 .desk-status nav :is(a, button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--size-target);
+  min-height: var(--size-target);
   padding: 0;
   border: 0;
   background: none;
@@ -643,13 +643,13 @@
 }
 .desk-start {
   flex: 0 1 23rem;
-  margin: 1.5rem auto;
+  margin: var(--space-6) auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--border);
   background: var(--paper);
   box-shadow: var(--shadow);
   font-size: var(--type-s);
-  line-height: 1.4;
+  line-height: var(--leading-s);
 }
 .desk-start h2 {
   margin: 0;
@@ -658,17 +658,17 @@
 .desk-start div {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.6rem;
+  gap: var(--space-2);
+  margin-block: var(--space-2-5);
 }
 .desk-start p {
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
 }
 /* On the wallpaper, below every window. */
 .desk-tip {
   position: absolute;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: var(--space-6);
+  bottom: var(--space-6);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: start;
@@ -678,15 +678,15 @@
   background: var(--paper);
   box-shadow: var(--shadow);
   font-size: var(--type-s);
-  line-height: 1.4;
+  line-height: var(--leading-s);
 }
 .desk-tip p {
   margin: 0;
 }
 .desk-tip button {
-  width: 44px;
-  height: 44px;
-  margin-top: -0.5rem;
+  width: var(--size-target);
+  height: var(--size-target);
+  margin-top: calc(-1 * var(--space-2));
   border: 0;
   background: none;
   color: inherit;
@@ -699,10 +699,10 @@
   grid-template-columns: repeat(2, 8.75rem);
   grid-auto-rows: max-content;
   gap: var(--space-3) var(--space-1);
-  padding: 1.5rem;
+  padding: var(--space-6);
 }
 .desk-launcher button {
-  scroll-margin-block: 0.5rem;
+  scroll-margin-block: var(--space-2);
 }
 .desk-launcher button:focus-visible {
   background: var(--paper);
@@ -713,7 +713,7 @@
   text-align: left;
 }
 .desk-launcher .app-icon {
-  filter: drop-shadow(2px 2px 0 var(--shade));
+  filter: drop-shadow(var(--shadow-small));
 }
 @media (max-aspect-ratio: 1/1) {
   /* Keep the path of the sun and moon in a narrow view. */
@@ -734,24 +734,24 @@
     auto-fit,
     minmax(min(8.6rem, max(30%, 5.8rem)), 1fr)
   );
-  padding: 1rem 0.45rem;
+  padding: var(--space-4) var(--space-2);
 }
 .desk[data-compact] .desk-start {
   flex: none;
   align-self: center;
-  width: min(24rem, 100% - 1.5rem);
-  margin: 0 auto 1rem;
+  width: min(24rem, 100% - var(--space-6));
+  margin: 0 auto var(--space-4);
 }
 /* The way to the work comes first, above the apps, where there is height. */
 .desk[data-compact] .desk-start:first-child {
-  margin: 0.75rem auto 0;
+  margin: var(--space-3) auto 0;
 }
 @media (max-width: 360px) {
   .desk-status {
-    padding-inline: 0.55rem;
+    padding-inline: var(--space-2);
   }
   .desk-status nav {
-    column-gap: 0.6rem;
+    column-gap: var(--space-2-5);
   }
   .desk-status > span:not([role]) {
     display: none;
@@ -760,10 +760,11 @@
 @media (max-width: 30em) {
   /* In pixels, so larger text keeps the room for itself. */
   .desk-menu {
-    column-gap: 4px;
+    --tight: 4px;
+    column-gap: var(--tight);
   }
   .desk-menu > button:not(.menu-trigger, .palette-button) {
-    padding-inline: 8px;
+    padding-inline: calc(2 * var(--tight));
   }
   .desk-menu h1 {
     gap: var(--space-1);
@@ -773,7 +774,7 @@
 /* One row for seven apps and the count on an iPad Mini held sideways. */
 @media (max-width: 67em) {
   .desk-status > button {
-    margin-inline-end: 0.15rem;
+    margin-inline-end: var(--space-0-5);
   }
 }
 @media (max-width: 40em) {
@@ -789,12 +790,12 @@
 }
 @media (max-width: 30em) {
   .desk-menu .menu-trigger {
-    padding-inline: 4px;
+    padding-inline: var(--tight);
   }
   .desk-menu {
-    padding-block: 0.15rem;
-    padding-inline: max(4px, env(safe-area-inset-left))
-      max(4px, env(safe-area-inset-right));
+    padding-block: var(--space-0-5);
+    padding-inline: max(var(--tight), env(safe-area-inset-left))
+      max(var(--tight), env(safe-area-inset-right));
   }
 }
 /* The menus need the room, sooner with larger text. Screen readers keep the
@@ -808,8 +809,8 @@
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 550px) {
   .desk[data-compact] .desk-launcher {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 0.6rem max(0.35rem, env(safe-area-inset-right)) 0.6rem
-      max(0.35rem, env(safe-area-inset-left));
+    padding: var(--space-2-5) max(var(--space-1-5), env(safe-area-inset-right))
+      var(--space-2-5) max(var(--space-1-5), env(safe-area-inset-left));
   }
   .desk[data-compact] .desk-launcher button {
     padding-inline: 0;
@@ -817,9 +818,9 @@
   .desk[data-compact] .desk-start {
     display: grid;
     grid-template: auto auto / auto 1fr;
-    column-gap: 1.25rem;
-    width: min(38rem, 100% - 1.5rem);
-    padding-block: 0.6rem;
+    column-gap: var(--space-5);
+    width: min(38rem, 100% - var(--space-6));
+    padding-block: var(--space-2-5);
   }
   .desk[data-compact] .desk-start div {
     grid-column: 1;
