@@ -5,12 +5,17 @@ import Architecture from '../desktop/Architecture';
 import { DesktopClock } from '../desktop/DesktopClock';
 import { DiagramPreview } from '../desktop/Diagram';
 import { documentIds, documents, type DocumentId } from '../desktop/documents';
-import { FileExplorer, TextEditor } from '../desktop/FileApps';
+import {
+  FileExplorer,
+  TextEditor,
+  type FileRequest,
+} from '../desktop/FileApps';
 import { Palette, PaletteButton, type Command } from '../desktop/Palette';
 import { Settings } from '../desktop/Settings';
 import type { Preferences, WallpaperView } from '../desktop/storage';
 import { defaultOptions } from '../desktop/wallpaper/options';
 import systemImage from '../../../../docs/portfolio-os/diagrams/system.svg?no-inline';
+import { guestFiles } from './sample/files';
 import { useStill } from './Stage';
 import './workshop.css';
 
@@ -22,10 +27,20 @@ function App({ children }: { children: ReactNode }) {
 const meta = {
   title: 'Desktop/Apps and tools',
   tags: ['!autodocs'],
+  // Their tables are at the end of the page.
+  component: FileExplorer,
+  subcomponents: {
+    TextEditor,
+    Settings,
+    Palette,
+    PaletteButton,
+    Architecture,
+    DiagramPreview,
+  },
   parameters: { controls: { disable: true } },
 } satisfies Meta;
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 export const Clock: Story = {
   render: () => (
@@ -68,7 +83,14 @@ export const CommandPalette: Story = {
 };
 
 /** Settings that only last as long as the story */
-function SampleSettings() {
+function SampleSettings({
+  unsaved,
+  resetting: started,
+}: {
+  unsaved: boolean;
+  resetting: boolean;
+}) {
+  const [resetting, setResetting] = useState(started);
   const [preferences, setPreferences] = useState<Preferences>({
     theme: 'auto',
     reduceMotion: false,
@@ -85,9 +107,14 @@ function SampleSettings() {
       changeWallpaper={setWallpaper}
       options={options}
       changeOptions={(change) => setOptions({ ...options, ...change })}
-      reset={() => Promise.resolve('This sample keeps nothing to reset.')}
-      resetting={false}
-      unsaved={() => false}
+      reset={async () => {
+        setResetting(true);
+        await new Promise((done) => setTimeout(done, 1000));
+        setResetting(false);
+        return 'This sample keeps nothing to reset.';
+      }}
+      resetting={resetting}
+      unsaved={() => unsaved}
     />
   );
 }
@@ -95,30 +122,101 @@ export const SettingsApp: Story = {
   name: 'Settings app',
   render: () => (
     <App>
-      <SampleSettings />
+      <SampleSettings unsaved={false} resetting={false} />
+    </App>
+  ),
+};
+export const SettingsWithUnsavedText: Story = {
+  name: 'Settings with unsaved text',
+  render: () => (
+    <App>
+      <SampleSettings unsaved resetting={false} />
+    </App>
+  ),
+};
+export const SettingsDuringAReset: Story = {
+  name: 'Settings during a reset',
+  render: () => (
+    <App>
+      <SampleSettings unsaved={false} resetting />
     </App>
   ),
 };
 
-export const Files: Story = {
-  render: () => (
-    <App>
-      <FileExplorer open={() => {}} />
-    </App>
-  ),
+const note = '/home/guest/A saved note.txt';
+/** Puts one sample file in My files. */
+const saveNote = async () => {
+  await guestFiles.writeText(note, 'Feed Hammy.\nWater the plant.\n');
 };
-export const Editor: Story = {
-  render: () => (
-    <App>
-      <TextEditor
-        active={false}
-        resetting={false}
-        changed={() => {}}
-        savedForSession={() => {}}
-        busy={() => {}}
-      />
-    </App>
-  ),
+
+function SampleExplorer() {
+  const [last, setLast] = useState('nothing yet');
+  return (
+    <>
+      <App>
+        <FileExplorer
+          open={({ path, existing }) =>
+            setLast((existing ? 'open ' : 'start ') + path)
+          }
+        />
+      </App>
+      <p role="status">Last: {last}</p>
+    </>
+  );
+}
+export const Files: Story = {
+  loaders: [saveNote],
+  render: () => <SampleExplorer />,
+};
+
+/** Text editor with a file that something else asked for */
+function SampleEditor({
+  request,
+  resetting = false,
+}: {
+  request?: FileRequest;
+  resetting?: boolean;
+}) {
+  const [dirty, setDirty] = useState(false);
+  return (
+    <>
+      <App>
+        <TextEditor
+          request={request}
+          active={false}
+          resetting={resetting}
+          changed={setDirty}
+          savedForSession={() => {}}
+          busy={() => {}}
+        />
+      </App>
+      <p role="status">{dirty ? 'Unsaved changes' : 'Nothing to lose'}</p>
+    </>
+  );
+}
+export const Editor: Story = { render: () => <SampleEditor /> };
+const savedFile: FileRequest = { path: note, existing: true };
+export const SavedFile: Story = {
+  name: 'Saved file',
+  loaders: [saveNote],
+  render: () => <SampleEditor request={savedFile} />,
+};
+const siteFile: FileRequest = {
+  path: '/portfolio/README.txt',
+  existing: true,
+};
+export const ReadOnlyFile: Story = {
+  name: 'Read-only file',
+  render: () => <SampleEditor request={siteFile} />,
+};
+const lostFile: FileRequest = { path: '/home/guest/gone.txt', existing: true };
+export const MissingFile: Story = {
+  name: 'Missing file',
+  render: () => <SampleEditor request={lostFile} />,
+};
+export const EditorDuringAReset: Story = {
+  name: 'Editor during a reset',
+  render: () => <SampleEditor resetting />,
 };
 export const Diagram: Story = {
   render: () => (

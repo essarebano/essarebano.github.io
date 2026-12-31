@@ -11,6 +11,7 @@ const meta = {
       },
     },
   },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof FieldRow>;
 export default meta;
 type Story = StoryObj<typeof meta>;

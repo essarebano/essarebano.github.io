@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
-import { Menu, MenuOptions } from './Menu';
+import { Menu } from './Menu';
 const meta = {
   title: 'Desktop/Menu',
   parameters: {
@@ -23,31 +22,38 @@ const meta = {
     ),
   },
   argTypes: {
-    children: { table: { disable: true } },
-    icon: { table: { disable: true } },
+    children: { control: false },
+    icon: { control: false },
   },
 } satisfies Meta<typeof Menu>;
 export default meta;
 export const WindowActions: StoryObj<typeof meta> = { name: 'Window actions' };
 
-function OptionsExample() {
-  const [theme, setTheme] = useState('auto');
-  return (
-    <Menu label="View">
-      <MenuOptions
-        label="Appearance"
-        value={theme}
-        options={[
-          ['auto', 'Auto'],
-          ['light', 'Light'],
-          ['dark', 'Dark'],
-        ]}
-        onChange={setTheme}
-      />
-    </Menu>
-  );
-}
-/** Each option is a toggle button. The tick and aria-pressed mark the current one. */
-export const Options: StoryObj<typeof meta> = {
-  render: () => <OptionsExample />,
+/** The site opens its About menu from the logo. The label still names the button. */
+export const WithAPicture: StoryObj<typeof meta> = {
+  name: 'With a picture',
+  args: {
+    label: 'About this sample',
+    icon: <img src="/favicon.svg" alt="" width="32" height="32" />,
+    children: (
+      <>
+        <p>
+          <strong>A sample menu</strong>
+        </p>
+        <button>Close all windows</button>
+        <a href="#top" target="_self">
+          Back to the top
+        </a>
+      </>
+    ),
+  },
+};
+/** On a phone the button shows the name of the open app, and its label says what it opens. */
+export const WithOtherWords: StoryObj<typeof meta> = {
+  name: 'With other words',
+  args: {
+    label: 'Terminal menu',
+    icon: 'Terminal',
+    children: <button>Close Terminal</button>,
+  },
 };

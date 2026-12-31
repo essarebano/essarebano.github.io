@@ -7,10 +7,17 @@ import {
   defaultOptions,
   type WallpaperOptions,
 } from '../desktop/wallpaper/options';
+import type { Period } from '../daytime';
+import { times } from './office';
 import { useSeen, useStill } from './Stage';
 
 interface Args extends WallpaperOptions {
   view: WallpaperView;
+  theme: 'light' | 'dark';
+  /** The hour in the office, for a visitor who comes from there */
+  arrived?: Period;
+  /** A full-size window hides the picture, so it holds still */
+  covered: boolean;
 }
 /** The wallpaper as the desktop shows it */
 function Scene({
@@ -21,10 +28,22 @@ function Scene({
   event,
   streets,
   christmas,
+  theme,
+  arrived,
+  covered,
 }: Args) {
   const still = useStill();
   const { place, seen } = useSeen<HTMLDivElement>();
-  const key = [time, minutes, weather, event, streets, christmas].join();
+  const key = [
+    time,
+    minutes,
+    weather,
+    event,
+    streets,
+    christmas,
+    theme,
+    arrived,
+  ].join();
   return (
     <div
       ref={place}
@@ -36,10 +55,11 @@ function Scene({
         <Wallpaper
           key={key}
           view={view}
-          theme="light"
+          theme={theme}
+          arrived={arrived}
           options={{ time, minutes, weather, event, streets, christmas }}
           reduced={still}
-          covered={false}
+          covered={covered}
         />
       )}
     </div>
@@ -59,6 +79,8 @@ const meta = {
     time: 'afternoon',
     weather: 'clear',
     event: 'none',
+    theme: 'light',
+    covered: false,
   },
   argTypes: {
     view: { control: 'inline-radio', options: ['3d', '2d', 'gradient'] },
@@ -68,6 +90,8 @@ const meta = {
     event: pick(choices.event),
     streets: pick(choices.streets),
     christmas: pick(choices.christmas),
+    theme: { control: 'inline-radio', options: ['light', 'dark'] },
+    arrived: { control: 'inline-radio', options: times },
   },
 } satisfies Meta<typeof Scene>;
 export default meta;
@@ -92,4 +116,16 @@ export const Marathon: Story = {
 };
 export const Christmas: Story = {
   args: { view: '2d', christmas: 'on', time: 'evening' },
+};
+export const FromTheOffice: Story = {
+  name: 'From the office',
+  args: { view: '2d', time: 'cycle', arrived: 'sunset' },
+};
+export const DarkTheme: Story = {
+  name: 'Dark theme',
+  args: { view: '2d', time: 'cycle', theme: 'dark' },
+};
+export const BehindAWindow: Story = {
+  name: 'Behind a window',
+  args: { view: '2d', time: 'cycle', covered: true },
 };

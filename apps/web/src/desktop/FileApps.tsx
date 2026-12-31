@@ -67,6 +67,7 @@ function FileRow({ entry, choose }: { entry: FileInfo; choose: () => void }) {
 export function FileExplorer({
   open,
 }: {
+  /** Asks for a file in Text editor, or for a new one. */
   open: (request: FileRequest) => void;
 }) {
   const [directory, setDirectory] = useState(projects);
@@ -231,12 +232,17 @@ export function TextEditor({
   savedForSession,
   busy,
 }: {
+  /** The file to open. Without one, the editor starts a new file. */
   request?: FileRequest;
+  /** Holds the text and every save while the desktop is being reset. */
   resetting: boolean;
+  /** Whether Ctrl or Cmd+S belongs here when nothing has focus. */
   active: boolean;
+  /** Says whether there is text to lose. */
   changed: (dirty: boolean) => void;
   /** A save that lasts only until the page is left. */
   savedForSession: () => void;
+  /** Says when a save starts and ends. */
   busy: (busy: boolean) => void;
 }) {
   const [path, setPath] = useState(request?.path ?? home + '/Untitled.txt');

@@ -1,4 +1,4 @@
-import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import { Meta, ArgTypes, Canvas, Controls } from '@storybook/addon-docs/blocks';
 import * as Stories from './desktop-window.stories';
 
 <Meta of={Stories} />
@@ -10,15 +10,39 @@ Every app on the desktop lives in the same kind of window: paper, a dark border 
 The window and its text are samples. Where you leave it is not saved.
 
 <Canvas of={Stories.Floating} sourceState="none" />
-<Controls of={Stories.Floating} />
+<Controls
+  of={Stories.Floating}
+  include={['title', 'text', 'compact', 'tiled']}
+/>
 
 ## What you can change
 
 - **title**: the name in the title bar. It is also part of the name of each button.
 - **text**: what the window holds.
 - **compact**: fills the space, as an app does on a phone.
+- **tiled**: takes its place and size from the layout, not from you.
+
+## More than one
+
+The window in front has a colored title. Press the other one, or move to it with Tab, to swap them.
+
+<Canvas of={Stories.FrontAndBack} sourceState="none" />
+
+In a tiled layout, windows share the space and lose their handles. Windows that cannot all fit take turns.
+
+<Canvas of={Stories.Tiled} sourceState="none" />
+
+## On a phone
+
+An app fills the screen and has no title bar. **Home** in the menu bar takes you back.
 
 <Canvas of={Stories.OnAPhone} sourceState="none" />
+
+## When an app fails
+
+Only its own window shows the problem. The others go on, and the visitor can try again or open the plain page. This sample works on the second try.
+
+<Canvas of={Stories.Crashed} sourceState="none" />
 
 ## How it moves
 
@@ -26,6 +50,7 @@ The window and its text are samples. Where you leave it is not saved.
 - It follows the pointer exactly while you drag it. A deeper shadow shows that you picked it up.
 - Escape during a drag puts it back.
 - Arrow keys move and resize it from its handles, so a mouse is never required.
+- After you minimize it, it comes back out of the button that opens it.
 - With reduced motion, it changes place at once.
 
 ## Use it
@@ -33,5 +58,12 @@ The window and its text are samples. Where you leave it is not saved.
 - `apps/web/src/desktop/WindowFrame.tsx` draws the frame and its handles around any app.
 - `useWindowGesture.ts` handles dragging and resizing, and `useWindowMotion.ts` the animation.
 - `packages/runtime/src/windows.ts` keeps the order, size and state of the windows. It knows nothing about React or the site.
+
+`WindowFrame` keeps no state about its place. The desktop passes everything in.
+
+<ArgTypes
+  of={Stories}
+  exclude={['title', 'text', 'pair', 'tiled', 'crashed']}
+/>
 
 To add an app, register it in `apps.ts` with its first size and its smallest size, then add its content in `main.tsx`. The frame does the rest. For the title bar alone, see <a href="./?path=/docs/desktop-windowtitle--docs" target="_top">WindowTitle</a>.

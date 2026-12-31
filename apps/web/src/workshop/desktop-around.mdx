@@ -1,0 +1,48 @@
+import { ArgTypes, Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as Stories from './desktop-around.stories';
+
+<Meta of={Stories} />
+
+# Around the windows
+
+A desktop is more than its windows. These small parts greet a visitor, point the way to the work and ask before anything is lost.
+
+Nothing here opens an app. The line below each sample says what the desktop is asked to do.
+
+## Start here
+
+The first card on the wallpaper. It names the two things most visitors come for, and says what the less obvious apps do.
+
+<Canvas of={Stories.StartHere} sourceState="none" />
+
+## Quick links
+
+The same links appear in the **Portfolio** menu, and in the status bar while no window is open. The menu has room for one more.
+
+<Canvas of={Stories.QuickLinks} sourceState="none" />
+
+## Desktop tips
+
+Two tips, one at a time. The first waits until a window fills half or all of the screen, and the second until you use Commands. Using Commands early ends both, and so does the close button. They block nothing.
+
+<Canvas of={Stories.DesktopTips} sourceState="none" />
+
+## Window menu
+
+Everything that a drag can do has a menu item too. **Restore size** appears once there is a size to go back to. **Move window…** and **Resize window…** show buttons inside the window.
+
+<Canvas of={Stories.WindowMenu} sourceState="none" />
+
+## Unsaved text
+
+The desktop asks before Text editor drops text. The safe choice comes first, and Escape keeps the text.
+
+<Canvas of={Stories.UnsavedText} sourceState="none" />
+
+## Use it
+
+All of these are in `apps/web/src/desktop/DesktopParts.tsx`. They get data and callbacks, and `main.tsx` does the rest. Add a new part of the desktop there, not in `main.tsx`, so that it can be shown here.
+
+Each one has a tab with its props.
+
+<ArgTypes of={Stories} />

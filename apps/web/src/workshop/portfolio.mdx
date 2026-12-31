@@ -26,6 +26,13 @@ These are the plain pages, for anyone who wants the facts without the tour. They
 <Canvas of={Stories.Project} sourceState="none" />
 <Canvas of={Stories.CaseStudy} sourceState="none" />
 
+## In a window
+
+On the desktop, Profile and Projects show the same text. What opens another app is a button there, and the other links open a new tab. Here the line below says what the button asked for.
+
+<Canvas of={Stories.ProfileWindow} sourceState="none" />
+<Canvas of={Stories.ProjectsWindow} sourceState="none" />
+
 ## The small parts
 
 Dates, jobs, skills, lists and the CV link are drawn by the same parts in three places: the pages, the desktop windows and Terminal.
@@ -41,7 +48,7 @@ The email, CV and demo links are samples as well. Its address reaches nobody, an
 ## Use it
 
 - `content/portfolio.md` is the one source of text for the site. The build checks it and stops at the first mistake.
-- `apps/web/src/portfolio/Article.tsx` arranges a page. It takes the content and a route.
+- `apps/web/src/portfolio/Article.tsx` arranges a page. It takes the content and a route. Set `embedded` for a window, with a callback for each app it can open.
 - `apps/web/src/portfolio/Entries.tsx` has `Heading`, `Bullets`, `Month`, `Period`, `Jobs`, `Logo`, `Tools`, `Skills`, `EmailLink` and `CvLink`.
 - `apps/web/src/portfolio/logos.ts` matches the name of a tool to a file in `apps/web/public/logos/`.
 - `apps/web/src/workshop/sample/portfolio.md` is the made-up person. Keep it clearly fictional.

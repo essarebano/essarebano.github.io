@@ -22,7 +22,7 @@ const meta = {
       </>
     ),
   },
-  argTypes: { children: { table: { disable: true } } },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof AppNotice>;
 export default meta;
 type Story = StoryObj<typeof meta>;

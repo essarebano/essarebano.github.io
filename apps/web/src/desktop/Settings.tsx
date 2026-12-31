@@ -100,14 +100,22 @@ export function Settings({
   resetting,
   unsaved,
 }: {
+  /** Whether the device asks for reduced motion. A visitor can still choose to animate. */
   systemReduced: boolean;
+  /** The theme, motion and window layout. */
   preferences: Preferences;
+  /** Gets only what changed. */
   change: (change: Partial<Preferences>) => void;
+  /** The style of the wallpaper. */
   wallpaper: WallpaperView;
   changeWallpaper: (view: WallpaperView) => void;
+  /** The hour, weather and events of the wallpaper. */
   options: WallpaperOptions;
+  /** Gets only what changed. */
   changeOptions: (change: Partial<WallpaperOptions>) => void;
+  /** Clears what is saved, and returns the sentence to show after it. */
   reset: () => Promise<string>;
+  /** Whether a reset is running, so that it cannot start twice. */
   resetting: boolean;
   /** Whether Text editor holds changes that a reset would lose. */
   unsaved: () => boolean;

@@ -4,6 +4,8 @@
 
 - A breeze crosses the Makati park. Trees sway in 3D, leaves drift past the flag, and cloud shadows move across the city. Groups of office windows change after dark. Wet roads reflect headlights and brake lights until the puddles dry.
 
+- Storybook fills its gaps. The start card, quick links, tips, window menu and unsaved text dialog of the desktop have a page. Windows are shown tiled, on a phone, behind another one and after a crash, and Text editor with saved, read-only and missing files. The tables explain each prop of the shared controls. A test fails when a component, or a prop of an exported one, has no story and no stated reason.
+
 - The office guide lists every file and what it does. Import rules now cover the office’s JavaScript too, and Claude Code loads the same instructions as other coding agents. Both wallpapers share one timetable for the sky, with the same colors as before.
 
 - Padding, margins, gaps, lines, sizes, opacity and timing now come from design tokens, like the colors. Seventy spacing values became one scale of twelve, so some gaps move by a pixel or two. `pnpm check` fails on a loose color or number and names the token to use. See [the token rule](docs/portfolio-os/DESIGN.md#the-token-rule).

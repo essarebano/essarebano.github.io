@@ -15,6 +15,7 @@ import {
   Skills,
   Tools,
 } from '../portfolio/Entries';
+import { useState } from 'react';
 import { logos } from '../portfolio/logos';
 import './workshop.css';
 
@@ -27,6 +28,27 @@ function Page({ route }: { route: string }) {
         <Article content={portfolio} route={route} />
       </main>
     </div>
+  );
+}
+/** The same text inside a desktop window, where links to other apps are buttons */
+function InWindow({ route }: { route: string }) {
+  const [last, setLast] = useState('nothing yet');
+  return (
+    <>
+      <link rel="stylesheet" href="/portfolio.css" precedence="default" />
+      <div className="shop-app">
+        <Article
+          content={portfolio}
+          route={route}
+          embedded
+          onDemo={() => setLast('run the example in Terminal')}
+          onArchitecture={(view) => setLast('open Architecture at ' + view)}
+          onProjects={() => setLast('open Projects')}
+          onTerminal={() => setLast('open Terminal')}
+        />
+      </div>
+      <p role="status">Last: {last}</p>
+    </>
   );
 }
 const [, lighthouse] = portfolio.Projects;
@@ -49,6 +71,16 @@ export const Profile: Story = {};
 export const Projects: Story = { args: { route: '/projects/' } };
 export const Project: Story = { args: { route: projectRoute(lighthouse) } };
 export const CaseStudy: Story = { args: { route: caseStudyRoute(bear) } };
+export const ProfileWindow: Story = {
+  name: 'Profile window',
+  parameters: { controls: { disable: true } },
+  render: () => <InWindow route="/about/" />,
+};
+export const ProjectsWindow: Story = {
+  name: 'Projects window',
+  parameters: { controls: { disable: true } },
+  render: () => <InWindow route="/projects/" />,
+};
 export const ToolLogos: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
@@ -77,6 +109,9 @@ export const Entries: Story = {
       <main>
         <article className="portfolio">
           <Heading level={2}>Heading</Heading>
+          <Heading level={3} className="section-title" id="sample-section">
+            A section that a link can reach
+          </Heading>
           <Bullets items={['A list of plain lines', 'With nothing hidden']} />
           <p>
             One month: <Month value="2024-05" />. A period:{' '}
@@ -101,6 +136,12 @@ export const Entries: Story = {
           <p>
             <CvLink
               cv={{ file: 'sample.pdf', updated: '2024-05', bytes: 84_000 }}
+            />
+          </p>
+          <p>
+            <CvLink
+              cv={{ file: 'sample.pdf', updated: '2024-05', bytes: 2_500_000 }}
+              className="action"
             />
           </p>
           <p>
