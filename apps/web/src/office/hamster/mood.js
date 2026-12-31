@@ -684,7 +684,7 @@ function moodPose(mood, t) {
       ears: 0.1,
       hands: [15, 24, 19],
       reach: 1,
-      hop: 5 * max(0, sin((PI * t) / 260)) * (t < 260),
+      hop: 5 * max(0, sin((PI * t) / 260)) * Number(t < 260),
       eyes: 'wide',
       brow: 'up',
       mouth: 'gasp',
@@ -772,7 +772,7 @@ function moodPose(mood, t) {
       tail: 1,
       tremble: 0.6 * sin(t / 24) * exp(-t / 600),
       kick: 1.5,
-      hop: 7 * max(0, sin((PI * t) / 300)) * (t < 300),
+      hop: 7 * max(0, sin((PI * t) / 300)) * Number(t < 300),
       eyes: 'wide',
       brow: 'up',
       mouth: 'gasp',
@@ -1032,11 +1032,11 @@ export const cells = [
 // Bent walking tracks need a different reach on each side. The loaded
 // return leg always takes the same bend. Keep straight poses for the catalog.
 const bends = new Map();
-for (const [mood, curve] of [
+for (const [mood, curve] of /** @type {[string, number][]} */ ([
   ['walk', 1],
   ['walk', -1],
   ['carrySeeds', 1],
-]) {
+])) {
   bends.set(mood + curve, cells.length);
   cells.push(
     ...cells

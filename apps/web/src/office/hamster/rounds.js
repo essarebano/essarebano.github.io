@@ -2,6 +2,7 @@
 // visitor. Share standing room between objects that live together.
 import { sunlight, sunSpot } from '../sunlight.js';
 import { places } from '../layout.js';
+/** @import { OfficeState } from '../state' */
 
 const desk = [57, 60, 106];
 const consoleTop = [166, 38, 39];
@@ -41,6 +42,7 @@ const stops = {
 
 export const stations = Object.keys(stops);
 
+/** @param {OfficeState} state */
 export function assignment(key, state) {
   const [, , order] = stops[key];
   if (key === 'window' && sunlight(state.time))

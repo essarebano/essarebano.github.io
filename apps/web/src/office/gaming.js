@@ -22,6 +22,7 @@ import {
 } from './pixel';
 import { controller } from './decor';
 import { demoRace } from './race';
+/** @import { OfficeState } from './state' */
 
 export const channelColor = {
   news: '#328bff',
@@ -241,10 +242,10 @@ function reality(t) {
   oval(43, 10, 8, 8, '#fff6d2', ink);
   line([43, 5], [43, 10], ink, 2);
   line([43, 10], [43 + 5 * Math.sin(t), 10 - 5 * Math.cos(t)], '#e44540', 2);
-  for (const [x, apron, skin] of [
+  for (const [x, apron, skin] of /** @type {[number, string, string][]} */ ([
     [21, '#cc3144', '#ffc48d'],
     [66, '#177892', '#ba6850'],
-  ]) {
+  ])) {
     oval(x, 22, 9, 10, ink);
     rect(x - 8, 21, 17, 9, skin);
     for (const dx of [-4, 4]) {
@@ -576,13 +577,17 @@ export function raceView(race) {
   }
 }
 const channels = { news: newscast, reality, series, movie, game: sciFi };
-/** The PS4 plays the race, live or as a demo. The Steam Deck has its own game. */
+/**
+ * The PS4 plays the race, live or as a demo. The Steam Deck has its own game.
+ * @param {OfficeState} state
+ */
 export function program(state, t) {
   if (state.channel === 'game' && state.ps4)
     // The demo keeps running until the visitor presses Start.
     raceView(state.race?.seconds ? state.race : demoRace(t));
   else channels[state.channel](t);
 }
+/** @param {OfficeState} state */
 export function tv(state, t) {
   const mode = state.channel;
   for (let x of [155, 221]) {

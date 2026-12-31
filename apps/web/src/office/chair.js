@@ -149,6 +149,7 @@ export function chair(ctx, sheet, frame, hop = 0, pose = still) {
   const yaw = angle + restYaw;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
+  /** @returns {import('./pixel').Spot} */
   const at = (u, depth, h) => [
     x + u * c + depth * s,
     y - h + sink + (depth * c - u * s) / 2,
@@ -328,6 +329,7 @@ function backrest(at, cosine) {
         rect(...seam(i + (j % 2) * 3, j), 2, 2, '#ffc075');
 }
 
+/** @param {(u: number, depth: number, h: number) => import('./pixel').Spot} at */
 function cushion(at) {
   const pad = padOutline;
   const level = (h) => (u, d) => at(u, d, h);

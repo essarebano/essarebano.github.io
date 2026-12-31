@@ -35,11 +35,11 @@ function book(cover, spine, art) {
 }
 function deck(color, art) {
   shelfBack(color);
-  for (const [x, y, shade] of [
+  for (const [x, y, shade] of /** @type {[number, number, string][]} */ ([
     [23, 17, '#b9a58c'],
     [20, 14, '#e2cfae'],
     [16, 10, '#fff5dc'],
-  ]) {
+  ])) {
     rect(x - 1, y - 1, 40, 70, ink);
     rect(x, y, 38, 68, shade);
   }

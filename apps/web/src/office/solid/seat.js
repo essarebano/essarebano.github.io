@@ -3,11 +3,13 @@ import { hammyAt } from '../hamster/routine';
 import { plushPose } from '../hamster/mood';
 import { group, box, rod, drum, shadow, ball } from './parts';
 import { burst } from './burst';
+/** @import { OfficeState } from '../state' */
 
 const frame = '#30263b',
   chrome = '#74647a',
   fabric = '#624961';
 
+/** @param {OfficeState} state */
 export function seat(root, state, repaint) {
   const shade = shadow(root, 141, 2.4, 115, 83, 76, 0.58);
   const base = group(root, 'chair', 141, 2, 115);

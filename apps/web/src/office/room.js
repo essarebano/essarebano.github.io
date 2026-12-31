@@ -433,7 +433,7 @@ export function windowFrame() {
 export function carpet() {
   const [x, y] = P(142, 1, 125);
   oval(x, y + 2, 108, 54, '#50233b74');
-  for (const [r, col] of [
+  for (const [r, col] of /** @type {[number, string][]} */ ([
     [107, '#662c39'],
     [105, '#ef995a'],
     [102, '#2d5a4c'],
@@ -444,7 +444,7 @@ export function carpet() {
     [79, '#d96349'],
     [67, '#e57b50'],
     [64, '#d96349'],
-  ])
+  ]))
     oval(x, y, r, r / 2, col);
   for (let i = 0; i < 52; i++) {
     let a = (i * Math.PI) / 26,

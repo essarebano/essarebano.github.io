@@ -187,7 +187,8 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 
 | File in `apps/web/src/office/` | Role |
 | --- | --- |
-| `main.js`, `style.css` | The page: its state, controls, login, startup and settings |
+| `main.js`, `style.css` | The page: its controls, login, startup and settings |
+| `state.js` | Everything the room shows, with a type for each part. `pnpm typecheck` checks every office script against it. |
 | `scene.js`, `solid/scene.js` | The 2D room and the 3D room. `scene.js` opens the 3D one, or draws in 2D without WebGL 2. |
 | `layout.js`, `view.js` | The floor plan, then framing, dragging and frame pace for both views |
 | `pixel.js`, `solid/parts.js` | The drawing tools of each view |

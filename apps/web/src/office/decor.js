@@ -24,12 +24,18 @@ export function board() {
   face(f(0, 60), f(53, 60), 60, '#bb6745', '#f4a05c');
   for (let i = 0; i < 400; i++)
     dot(f(rand() * 53, rand() * 60), pick(['#8735406b', '#ffbf7868']));
-  for (const [x, y, w, h, color] of [
+  for (const [
+    x,
+    y,
+    w,
+    h,
+    color,
+  ] of /** @type {[number, number, number, number, string][]} */ ([
     [4, 4, 18, 11, '#ffe179'],
     [29, 5, 20, 24, '#ffedd0'],
     [6, 31, 20, 24, '#ffecc5'],
     [6, 18, 17, 10, '#ffa386'],
-  ]) {
+  ])) {
     face(f(x + 1, y + h + 2), f(x + w + 1, y + h + 2), h, '#793944');
     face(f(x, y + h), f(x + w, y + h), h, color);
     if (h === 24) {
@@ -189,12 +195,12 @@ export function controller(x, y, light = true) {
   line(at(-10, -2), at(-6, -2), ink, 2);
   line(at(-8, -4), at(-8, 0), ink, 2);
   line(at(-3, -3), at(4, -3), '#4b5274', 3);
-  for (let [u, v, col] of [
+  for (let [u, v, col] of /** @type {[number, number, string][]} */ ([
     [10, -4, '#5cb496'],
     [8, -2, '#6e6ab8'],
     [12, -2, '#e54c44'],
     [10, 0, '#438fca'],
-  ])
+  ]))
     dot(at(u, v), col, 2);
 }
 export const pegCenter = P(126, 121, 5);

@@ -1,3 +1,5 @@
+/** @import { OfficeState } from './state' */
+
 // The floor plan and the moving parts of the lounge, shared by both views.
 // x runs along the TV wall, z along the window wall and y points up.
 export const floor = { w: 300, d: 340 };
@@ -57,7 +59,10 @@ const { sin, exp, PI, max, min } = Math;
 export const swing = 2600,
   fluff = 1000;
 const ajar = 0.44;
-/** How far the door is open and how the jacket hanging on it sways. */
+/**
+ * How far the door is open and how the jacket hanging on it sways.
+ * @param {OfficeState} state
+ */
 export function doorPose({ door, reduceMotion }, now) {
   const t = now - door.since;
   if (reduceMotion || t >= swing)
@@ -69,12 +74,15 @@ export function doorPose({ door, reduceMotion }, now) {
     sway: 0.24 * sin(t / 150) * exp(-t / 850) * min(1, t / 120),
   };
 }
-/** Height of a pillow's hop and its squash after someone fluffs the couch. */
+/**
+ * Height of a pillow's hop and its squash after someone fluffs the couch.
+ * @param {OfficeState} state
+ */
 export function fluffPose({ fluffed, reduceMotion }, now, index = 0) {
   const t = now - fluffed - index * 90;
   if (reduceMotion || !(t > 0) || t >= fluff - 270) return { hop: 0, puff: 1 };
   return {
-    hop: 11 * max(0, sin((PI * t) / 330)) * (t < 330),
+    hop: 11 * max(0, sin((PI * t) / 330)) * Number(t < 330),
     puff: 1 + 0.2 * sin(t / 55) * exp(-t / 190),
   };
 }

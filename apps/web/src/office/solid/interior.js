@@ -3,7 +3,8 @@ import { landscapeView, carpet } from '../room';
 import { cork, floor as size, windowPosts, windowRails } from '../layout';
 import { clockFace } from '../decor';
 import { drawDate } from '../calendar';
-import { rect, start, ink, gold, rand } from '../pixel';
+import { context2d, rect, start, ink, gold, rand } from '../pixel';
+/** @import { OfficeState } from '../state' */
 
 const walnut = '#965044',
   trim = '#683545',
@@ -12,6 +13,7 @@ const walnut = '#965044',
 
 /** The floor, four walls and corner posts. The two far walls are built like the
  * near ones and turned around, in coordinates from the opposite corner. */
+/** @param {OfficeState} state */
 export function interior(root, state) {
   const { w: wide, d: deep } = size;
   const room = group(root);
@@ -124,7 +126,7 @@ export function interior(root, state) {
   const sky = document.createElement('canvas');
   sky.width = 164;
   sky.height = 232;
-  const skyContext = sky.getContext('2d');
+  const skyContext = context2d(sky);
   const view = surface(window, -3, 91, 135, 128, 100, (t, pan, ctx) => {
     start(skyContext, 142);
     landscapeView(state.time, t, pan);
@@ -195,17 +197,23 @@ function plaster(wall, length) {
   ).paint();
 }
 
-export function wall({ north, west }, state) {
+export function wall({ north, west }, /** @type {OfficeState} */ state) {
   // Both were measured from the middle of the corkboard's first place.
   const board = group(north, 'board', cork.x - 42);
   box(board, 42, 109, 3, 60, 66, 6, trim, 1);
   box(board, 42, 109, 6, 56, 62, 2, '#c67a4d');
-  for (const [x, y, w, h, color] of [
+  for (const [
+    x,
+    y,
+    w,
+    h,
+    color,
+  ] of /** @type {[number, number, number, number, string][]} */ ([
     [29, 130, 21, 13, '#ffe787'],
     [29, 115, 19, 11, '#fc8567'],
     [29, 94, 20, 25, cream],
     [55, 125, 21, 25, '#fff5cd'],
-  ]) {
+  ])) {
     const pin = group(board, '', x, y, 7.7);
     pin.rotation.z = x % 2 === 1 && y > 117 ? 0.09 : -0.08;
     box(pin, 0, 0, 0, w, h, 1, color);

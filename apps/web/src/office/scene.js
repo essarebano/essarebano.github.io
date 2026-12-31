@@ -2,6 +2,7 @@ import sheetURL from './hamster/sheet.png';
 import * as T from 'three';
 import { createDiorama } from './solid/scene';
 import {
+  context2d,
   P,
   gradient,
   poly,
@@ -83,7 +84,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   if (gl) return createDiorama(parent, state, canvas, gl, onLost);
   const disposal = new AbortController(),
     { signal } = disposal;
-  const fallback = canvas.getContext('2d');
+  const fallback = context2d(canvas);
   // The room at one pixel to a unit, before it is enlarged for the screen
   const art = document.createElement('canvas');
   const scene = new T.Scene(),
@@ -101,7 +102,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const source = document.createElement('canvas');
     source.width = W;
     source.height = H;
-    const ctx = source.getContext('2d', { willReadFrequently: true });
+    const ctx = context2d(source, { willReadFrequently: true });
     ctx.translate(left, 0);
     const map = new T.CanvasTexture(source);
     map.colorSpace = T.SRGBColorSpace;
@@ -121,6 +122,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       side: building,
       left: -left,
       top: 0,
+      /** @type {{ left: number, top: number, right: number, bottom: number } | null} */
       box: null,
     };
     let cropped = false;
@@ -222,7 +224,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   layer(null, 10, carpet);
   function sunshine(far) {
     if (!sunlight(state.time)) return;
-    const project = ([x, y, z]) => {
+    const project = (/** @type {number[]} */ [x, y, z]) => {
       const point = far ? across({ x, y, z }) : { x, y, z };
       return P(point.x, point.y, point.z);
     };
@@ -693,7 +695,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     art.height = Math.round(viewHeight);
     canvas.width = art.width * enlarge;
     canvas.height = art.height * enlarge;
-    canvas.dataset.enlarged = enlarge;
+    canvas.dataset.enlarged = String(enlarge);
     canvas.style.imageRendering = fits ? 'pixelated' : 'auto';
     move(zoom);
     // Resizing clears the canvas. Fill it before the browser paints.
@@ -769,7 +771,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     return { left: l, top: t, right: r, bottom: b };
   }
   // Trace the sprite once. Later frames only copy the tracing.
-  const tracing = document.createElement('canvas').getContext('2d');
+  const tracing = context2d(document.createElement('canvas'));
   let marked,
     traced = false;
   function highlight(name) {
@@ -868,7 +870,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   // A canvas compositor preserves the same Three.js projection on devices without WebGL 2.
   function render() {
     scene.updateMatrixWorld();
-    const ctx = art.getContext('2d');
+    const ctx = context2d(art);
     ctx.resetTransform();
     ctx.clearRect(0, 0, art.width, art.height);
     ctx.imageSmoothingEnabled = false;

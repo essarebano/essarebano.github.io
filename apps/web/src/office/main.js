@@ -1,5 +1,6 @@
 import './style.css';
 import { createRoom } from './scene';
+import { createState } from './state';
 import {
   tvMode,
   television,
@@ -59,13 +60,16 @@ import { createMessages } from './messages';
 import { createMarkers } from './markers';
 import { createCabinet } from './cabinet';
 import { createGuide } from './guide';
-import { handOver, newCooling, press, shiftOver } from './cooling';
+import { handOver, press, shiftOver } from './cooling';
 import { assignment, stations, landing } from './hamster/rounds';
 import { handleHammy } from './hamster/drag';
 import { sunlight } from './sunlight';
 import { views } from './layout';
 
-const $ = (s) => document.querySelector(s);
+/** @type {(selector: string) => any} */
+const $ = (selector) => document.querySelector(selector);
+/** @type {(selector: string) => NodeListOf<HTMLElement>} */
+const every = (selector) => document.querySelectorAll(selector);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 // A choice made in the room wins over the system setting.
 function reducesMotion() {
@@ -74,30 +78,7 @@ function reducesMotion() {
     ? followsDesktop(readPreferences(), reduced.matches)
     : !animate;
 }
-const initialTime = new Date();
-const period = timeOfDay(initialTime);
-const state = {
-  now: initialTime,
-  reduceMotion: reducesMotion(),
-  time: period,
-  channel: tvMode(period),
-  ps4: false,
-  race: null,
-  deckOn: activity(period) === 'evening',
-  portraitOn: true,
-  sleeping: false,
-  mode: 'auto',
-  // The light bar on the monitor and the standing lamp beside the couch
-  lights: true,
-  lamp: true,
-  cooling: newCooling(),
-  door: { open: false, since: -Infinity },
-  fluffed: -Infinity,
-  playing: false,
-  laptop: false,
-  bagOpen: false,
-  empty: false,
-};
+const state = createState(new Date(), reducesMotion());
 let scene = createRoom($('#scene'), state, readOfficeView(), loseRoom);
 const placement = createPlacement(
   [$('.controls'), $('#look'), $('#ways'), $('#guide')],
@@ -195,17 +176,18 @@ function setLighting(time) {
     sips = 0;
     refreshLabel('coffee');
   }
-  for (const option of document.querySelectorAll('[data-mode]'))
-    option.setAttribute('aria-pressed', option.dataset.mode === state.mode);
+  for (const option of every('[data-mode]'))
+    option.setAttribute(
+      'aria-pressed',
+      String(option.dataset.mode === state.mode),
+    );
   $('#time i').innerHTML = icon(state.time === 'night' ? 'moon' : 'sun');
   document.body.dataset.time = state.time;
   $('#login').dataset.theme = isDarkPeriod(time) ? 'dark' : 'light';
   scene.refresh();
 }
 function icons() {
-  document
-    .querySelectorAll('[data-icon]')
-    .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+  every('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 }
 // Stars twinkle in a few groups. Animating each one separately costs a layer apiece.
 const constellations = Array.from({ length: 6 }, (_, i) => {
@@ -622,7 +604,13 @@ function followMood() {
     }
     scene.restChair();
   }
-  if (station && !state.visit.asked && phase === 'room' && !document.hidden) {
+  if (
+    station &&
+    state.visit &&
+    !state.visit.asked &&
+    phase === 'room' &&
+    !document.hidden
+  ) {
     state.visit.asked = true;
     if (
       !$('#toast').textContent &&
@@ -882,7 +870,9 @@ for (const [key, [x, y]] of Object.entries(targets)) {
       e.preventDefault();
       const choices = availableStops();
       if (!choices.length) return;
-      const at = choices.indexOf(state.work ? 'keyboard' : state.visit?.key);
+      const at = choices.indexOf(
+        state.work ? 'keyboard' : (state.visit?.key ?? ''),
+      );
       const step = e.key === 'ArrowUp' ? 1 : -1;
       messages.clear();
       const index =
@@ -937,7 +927,7 @@ function placeHammy() {
     messages.place();
 }
 function place() {
-  document.body.dataset.facing = scene.facing();
+  document.body.dataset.facing = String(scene.facing());
   messages.place();
   detail.place();
   markers?.place();
@@ -969,14 +959,16 @@ function objectAt(x, y) {
 }
 function activate(key, event) {
   if (phase !== 'room' || state.held) return;
+  const { visit } = state;
   if (
     key &&
+    visit &&
     key === hammyAt(state, performance.now()).station &&
     key !== 'chair' &&
     key !== 'couch'
   ) {
     disturb('thanks');
-    state.visit.done = true;
+    visit.done = true;
     followMood();
   }
   const closesBag = key === 'bag' && state.bagOpen;
@@ -1200,7 +1192,7 @@ function rotate(direction) {
   place();
   audio.chirp(direction > 0 ? 392 : 523, direction > 0 ? 523 : 392);
 }
-for (const button of document.querySelectorAll('[data-turn]'))
+for (const button of every('[data-turn]'))
   button.onclick = () => rotate(Number(button.dataset.turn));
 $('#lookReset').onclick = recenter;
 // Nothing to switch to when the browser could not start the 3D room.
