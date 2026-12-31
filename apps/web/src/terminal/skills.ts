@@ -74,9 +74,9 @@ const stories: [RegExp, Answer][] = [
     /^why (should|would) (i|we|anyone|someone) (hire|choose|pick|interview) (you|essa|him|her|them)$|^what (makes|sets) (you|essa) (apart|different|stand out)$/,
     {
       plain:
-        'Essa builds web apps for banking, online stores and email marketing with React and TypeScript, and works in PHP on the back end. Ask about a hard problem, or send an email about the role.',
+        'Essa builds web apps for banking, online stores and email marketing with React and TypeScript, and works in PHP on the back end. Ask about a hard problem, or get in touch by email or LinkedIn.',
       hammy:
-        'React, TypeScript, PHP, and Essa refills my seeds on time. Send an email about the role.',
+        'React, TypeScript, PHP, and Essa refills my seeds on time. Get in touch by email or LinkedIn.',
       mood: 'delighted',
       next: [ask.problem, ask.contact],
     },
@@ -323,7 +323,7 @@ const list = (names: string[], word: string) =>
 function byName(known: string[], missing: string[], groups: Groups): Answer {
   if (!known.length)
     return {
-      plain: `${list(missing, 'and')} ${missing.length > 1 ? 'aren’t' : 'isn’t'} on Essa’s list, so I won’t claim it. You can ask Essa by email.`,
+      plain: `${list(missing, 'and')} ${missing.length > 1 ? 'aren’t' : 'isn’t'} on Essa’s list, so I won’t claim it. You can ask Essa by email or on LinkedIn.`,
       hammy: `${list(missing, 'and')}? Not on the list, and I don’t make things up. Essa would know. Send an email.`,
       mood: 'curious',
       next: [ask.list, ask.contact],

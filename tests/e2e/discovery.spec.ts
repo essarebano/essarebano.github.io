@@ -515,7 +515,7 @@ const github = 'https://github.com/essarebano';
 // A section is one sentence until its real entries are published.
 const { CV, Experience, Skills, Projects, email } = content;
 const availability = [
-  'check my current availability? Send me an email with the role and your timeline.',
+  'check my current availability? Send me an email with the role and your timeline, or message me on LinkedIn',
   'mailto:' + email,
 ] as const;
 const contact = [

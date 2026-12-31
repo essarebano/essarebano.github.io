@@ -57,7 +57,7 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 
 ## Conversation
 
-Questions about availability invite visitors to email the role and timeline. The answer makes no claim about availability. Three.js, ThreeJS and three js all refer to the 3D office renderer.
+Questions about availability invite visitors to email the role and timeline, or to send a message on LinkedIn. The answer makes no claim about availability. Three.js, ThreeJS and three js all refer to the 3D office renderer.
 
 | Say | Standard prompt | With Hammy open |
 | --- | --- | --- |

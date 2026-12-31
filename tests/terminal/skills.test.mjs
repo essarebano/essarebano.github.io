@@ -62,7 +62,7 @@ const answers = [
   ['tell me about the email marketing platform', /PHP endpoints/],
   ['what have you built at work?', /corporate banking app, an online store/],
   ['What is Essa best at?', /Mainly React and TypeScript/],
-  ['Why should I hire you?', /React.*TypeScript.*PHP.*email/],
+  ['Why should I hire you?', /React.*TypeScript.*PHP.*email or LinkedIn/],
   ['is essa based in Canada?', /in the Philippines/],
 ];
 
