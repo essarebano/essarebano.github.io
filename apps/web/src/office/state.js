@@ -107,3 +107,39 @@ export function createState(now, reduceMotion) {
     empty: false,
   };
 }
+
+/**
+ * What the parts of the page share. Each part takes this object, keeps its own
+ * timers and counters, and finds the others here when something happens.
+ * @typedef {object} Office
+ * @property {OfficeState} state
+ * @property {any} scene the 2D or 3D room on screen
+ * @property {'room' | 'boot' | 'login' | 'leaving'} phase
+ * @property {boolean} byPointer whether the last input was a pointer
+ * @property {string} twice how to describe a double-click on this device
+ * @property {(key: string, text: string) => void} answer beside an object
+ * @property {(text: string) => void} toast near the top of the screen
+ * @property {(key: string) => string} label
+ * @property {(key: string) => void} refreshLabel
+ * @property {(event: any) => HTMLElement | null} opener takes focus back
+ * @property {(key: string | undefined, event: any) => void} activate
+ * @property {() => void} closePanels
+ * @property {() => boolean} isCovered
+ * @property {(open: boolean) => void} setMenu
+ * @property {() => void} recenter
+ * @property {() => void} restoreRoom
+ * @property {ReturnType<typeof import('./beside').createPlacement>} placement
+ * @property {ReturnType<typeof import('./messages').createMessages>} messages
+ * @property {ReturnType<typeof import('./details').createDetail>} detail
+ * @property {ReturnType<typeof import('./arcade').createArcade>} arcade
+ * @property {ReturnType<typeof import('./guide').createGuide>} guide
+ * @property {ReturnType<typeof import('./markers').createMarkers>} [markers]
+ * @property {ReturnType<typeof import('./music').createMusic>} music
+ * @property {ReturnType<typeof import('./appliances').createAppliances>} appliances
+ * @property {ReturnType<typeof import('./computer').createComputer>} computer
+ * @property {ReturnType<typeof import('./hamster/company').createHammy>} hammy
+ * @property {ReturnType<typeof import('./push').createChair>} chair
+ * @property {ReturnType<typeof import('./controls').createControls>} controls
+ * @property {ReturnType<typeof import('./pointer').createPointer>} pointer
+ * @property {ReturnType<typeof import('./entrance').createEntrance>} entrance
+ */

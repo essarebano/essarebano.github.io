@@ -187,8 +187,12 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 
 | File in `apps/web/src/office/` | Role |
 | --- | --- |
-| `main.js`, `style.css` | The page: its controls, login, startup and settings |
-| `state.js` | Everything the room shows, with a type for each part. `pnpm typecheck` checks every office script against it. |
+| `main.js`, `style.css` | The page. It creates each part below, says what selecting an object does, and handles the settings and shortcuts. |
+| `daylight.js`, `stars.js` | The clock and the time of day, and the sky behind the room |
+| `controls.js`, `pointer.js` | The focusable button over each object, and what a mouse or finger does |
+| `entrance.js` | The way through the monitor to login and the desktop, and back |
+| `appliances.js`, `computer.js`, `music.js` | What switches on and off: lamps, cooling, TV and door, the desk screens, and sound |
+| `state.js`, `page.js` | Everything the room shows and what the parts of the page share, with types that `pnpm typecheck` checks, and the lookups of page elements |
 | `scene.js`, `solid/scene.js` | The 2D room and the 3D room. `scene.js` opens the 3D one, or draws in 2D without WebGL 2. |
 | `layout.js`, `view.js` | The floor plan, then framing, dragging and frame pace for both views |
 | `pixel.js`, `solid/parts.js` | The drawing tools of each view |
@@ -198,7 +202,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `decor.js`, `calendar.js` | The corkboard, clock, shelf and pegboard, and the date on the paper calendar |
 | `lounge.js`, `solid/lounge.js` | The couch, plant, table, lamp, cabinet, bench, door, aircon and fan |
 | `screens.js`, `gaming.js` | What the monitors show, and the TV stand, consoles and TV programs |
-| `chair.js`, `solid/seat.js` | The chair and its launch |
+| `chair.js`, `solid/seat.js`, `push.js` | The chair, its launch, and the pushes that build up to it |
 | `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
 | `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
 | `cooling.js` | The rules of the aircon, fan and timer |
@@ -211,6 +215,6 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `icons.js`, `audio.js` | The button icons, and the music and sounds |
 | `hamster/model.js`, `solid/plush.js` | Hammy’s body, and how the 3D room draws it |
 | `hamster/mood.js`, `hamster/routine.js`, `hamster/rounds.js` | His poses, his day, and his stops and orders |
-| `hamster/drag.js` | Petting and dragging him |
+| `hamster/company.js`, `hamster/drag.js` | Where he goes and how he answers a visitor, and petting and dragging him |
 
 A unit test fails when a script is missing from this table.
