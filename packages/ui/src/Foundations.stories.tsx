@@ -46,14 +46,52 @@ export const Type: Story = {
 export const Spacing: Story = {
   render: () => (
     <>
-      {[1, 2, 3, 4, 6, 8].map((step) => (
-        <div key={step} className={row}>
-          <code className="w-32">--space-{step}</code>
+      {[0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12].map((step) => {
+        const token = `--space-${String(step).replace('.', '-')}`;
+        return (
+          <div key={step} className={row}>
+            <code className="w-32">{token}</code>
+            <span className="h-4 bg-ink" style={{ width: `var(${token})` }} />
+            {step * 4}px
+          </div>
+        );
+      })}
+      <p>
+        For padding, margins and gaps. The number counts units of 4px. No other
+        amounts, or the unit tests fail.
+      </p>
+    </>
+  ),
+};
+
+export const SizesAndLines: Story = {
+  name: 'Sizes and lines',
+  render: () => (
+    <>
+      {[
+        ['--size-s', '24px', 'A small icon or row'],
+        ['--size-m', '32px', 'An icon beside a label'],
+        ['--size-target', '44px', 'The least a finger can hit'],
+        ['--size-l', '48px', 'A header row or a small picture'],
+      ].map(([token, size, use]) => (
+        <div key={token} className={row}>
+          <code className="w-32">{token}</code>
           <span
-            className="h-4 bg-ink"
-            style={{ width: `var(--space-${step})` }}
+            className="bg-selected"
+            style={{ width: `var(${token})`, height: `var(${token})` }}
           />
-          {step * 4}px
+          {size}. {use}
+        </div>
+      ))}
+      {[
+        ['--line-1', '1px', 'A rule inside a frame'],
+        ['--line-2', '2px', 'A border'],
+        ['--line-3', '3px', 'The ring around what has the keyboard'],
+      ].map(([token, size, use]) => (
+        <div key={token} className={row}>
+          <code className="w-32">{token}</code>
+          <span className="w-32 bg-ink" style={{ height: `var(${token})` }} />
+          {size}. {use}
         </div>
       ))}
     </>
@@ -95,6 +133,7 @@ function MotionSample() {
       {[
         ['--motion-fast', '120ms', 'Feedback on a press'],
         ['--motion', '180ms', 'Something changes place'],
+        ['--motion-slow', '300ms', 'Something arrives'],
       ].map(([token, time, use]) => (
         <div key={token} className="py-3">
           <div

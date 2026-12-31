@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { findStrays } from './token-rule.mjs';
 
-const read = (path) =>
-  readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const read = (path) => readFileSync(root + path, 'utf8');
 const tokens = read('packages/ui/src/tokens.css');
 const values = (selector) => {
   const at = tokens.indexOf(selector + ' {');
@@ -35,37 +37,78 @@ test('every surface loads the shared tokens', () => {
     assert.ok(read(file).includes(line), file);
 });
 
-// Drawings keep colors of their own: the office sky, the landscape behind login,
-// Hammy and Terminal's themes. The login clock is the one larger size.
-const drawn = /#sky|#scene|\[data-time=.*#login|data-terminal-theme|\.hamster/;
-test('surfaces take their colors and type sizes from the tokens', () => {
-  const strays = [];
-  for (const file of [
-    'apps/web/src/index.css',
-    'apps/web/src/office/style.css',
-    'apps/web/src/terminal/terminal.css',
-    'apps/web/src/terminal/facts.css',
-    'apps/web/src/desktop/desktop.css',
-    'apps/web/src/desktop/architecture.css',
-    'apps/web/src/desktop/file-apps.css',
-    'apps/web/src/desktop/palette.css',
-    'apps/web/public/portfolio.css',
-    'apps/web/public/404.css',
-    'packages/ui/src/styles.css',
+test('stylesheets take colors, spacing and other shared numbers from tokens', () => {
+  const sheets = globSync('{apps,packages}/**/*.css', {
+    cwd: root,
+    exclude: (path) => /node_modules|dist/.test(path),
+  }).map((file) => file.replaceAll('\\', '/'));
+  assert.ok(sheets.length > 10);
+  const strays = sheets
+    .filter((file) => file !== 'packages/ui/src/tokens.css')
+    .flatMap((file) =>
+      findStrays(read(file), tokens).map((stray) => `${file}:${stray}`),
+    );
+  assert.deepEqual(strays, []);
+});
+
+test('the token rule catches a loose value and says what to use', () => {
+  const find = (css) => findStrays(css, tokens);
+  for (const [css, message] of [
+    ['a { padding: 0 12px; }', '1 a { padding: 12px } Use --space-3.'],
+    ['a { margin: -0.5rem 0; }', '1 a { margin: -0.5rem } Use --space-2.'],
+    ['a { gap: 13px; }', '1 a { gap: 13px } Use --space-3 or --space-4.'],
+    [
+      'a { color: #192633; }',
+      '1 a { color: #192633 } Use --icon-edge or --ink.',
+    ],
+    ['a { --mine: #123; }', '1 a { --mine: #123 } Use a color token.'],
+    [
+      'a { background: white; }',
+      '1 a { background: white } Use a color token.',
+    ],
+    ['a { width: 44px; }', '1 a { width: 44px } Use --size-target.'],
+    ['a { border: 2px solid; }', '1 a { border: 2px } Use --line-2.'],
+    ['a { border-radius: 4px; }', '1 a { border-radius: 4px } Use --radius.'],
+    ['a { font-size: 1rem; }', '1 a { font-size: 1rem } Use --type-m.'],
+    ['a { font: 700 1em / 1.5 x; }', '1 a { font: 1em } Use --type-m.'],
+    ['a { font: 600 x; }', '1 a { font: 600 } Use --weight-strong.'],
+    ['a { font: x / 1.5 y; }', '1 a { font: 1.5 } Use --leading-m.'],
+    ['a { line-height: 1.4; }', '1 a { line-height: 1.4 } Use --leading-s.'],
+    ['a { opacity: 0.55; }', '1 a { opacity: 0.55 } Use --opacity-off.'],
+    ['a { transition: all 0.18s; }', '1 a { transition: 0.18s } Use --motion.'],
+    ['a { z-index: 3; }', '1 a { z-index: 3 } Use --layer-game.'],
+    // Inside a query, and nested in another rule
+    ['@media (x) {\n a { gap: 8px } }', '2 a { gap: 8px } Use --space-2.'],
+    ['a {\n & b { gap: 8px; } }', '2 & b { gap: 8px } Use --space-2.'],
+    // A path is not the start of a comment.
+    [
+      "@source './*.tsx'; a { gap: 8px; } /**/",
+      '1 a { gap: 8px } Use --space-2.',
+    ],
+    ['a { color: var(--inc); }', '1 a { color: var(--inc) } No such token.'],
   ])
-    for (const [, selector, rules] of read(file)
-      .replace(/\/\*[^]*?\*\//g, '')
-      .matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const name = selector.trim();
-      const literal =
-        !drawn.test(name) && /#[\da-f]{3,8}\b|\brgba?\(/i.exec(rules)?.[0];
-      const size =
-        name !== '#login time' &&
-        /font(?:-size)?: (?:\w+ )?(?:clamp\()?[\d.]+(?:rem|px|em)[^;]*/.exec(
-          rules,
-        )?.[0];
-      if (literal || size) strays.push([file, name, literal || size]);
-    }
+    assert.equal(find(css)[0], message);
+  for (const css of [
+    'a { padding: 0 var(--space-3) env(safe-area-inset-bottom) 2ch; }',
+    'a { margin: calc(-1 * var(--space-2)) auto; }',
+    'a { /* 12px #fff */ width: min(34rem, 100%); }',
+    // A number of its own gets a name of its own.
+    'a { --tight: 6px; padding: var(--tight); }',
+    // Drawings keep palettes of their own, by name.
+    '#sky { --glint: #cba9f7; color: var(--glint); }',
+  ])
+    assert.deepEqual(find(css), [], css);
+});
+
+test('components take sizes and colors from the tokens too', () => {
+  const strays = [];
+  for (const file of globSync('{packages/ui,apps/web}/src/**/*.tsx', {
+    cwd: root,
+  }))
+    for (const [match] of read(file).matchAll(
+      /\b[\w-]+-\[-?(?:[\d.]+(?:px|rem|ms)|#[\da-f]+)\]|style=\{\{[^}]*(?:'[^']*\d(?:px|rem)|'#)[^}]*\}\}/gi,
+    ))
+      strays.push(`${file}: ${match}`);
   assert.deepEqual(strays, []);
 });
 
