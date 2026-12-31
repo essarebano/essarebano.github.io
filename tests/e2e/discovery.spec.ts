@@ -70,7 +70,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('opens silently inside PortfolioOS and keeps discovery, activation and sound separate', async ({
+test('opens silently inside Portfolio OS and keeps discovery, activation and sound separate', async ({
   page,
 }) => {
   await silence(page);
@@ -508,8 +508,12 @@ const content = parsePortfolio(
 const github = 'https://github.com/essarebano';
 // A section is one sentence until its real entries are published.
 const { CV, Experience, Skills, Projects, email } = content;
+const availability = [
+  'check my current availability? Send me an email with the role and your timeline.',
+  'mailto:' + email,
+] as const;
 const contact = [
-  'The best way to reach Essa is by email: Send me an email.',
+  'Send me an email or find my code on',
   'mailto:' + email,
 ] as const;
 const cv = [typeof CV === 'string' ? CV : 'Download CV', '/resume/'] as const;
@@ -533,16 +537,21 @@ const unpublished = ['That isn’t published here', '/about/'] as const;
 const questions: [string, readonly [string, string | null]][] = [
   ['contact', contact],
   ['email', contact],
-  ['hire', contact],
+  ['hire', availability],
   ['how can i contact you', contact],
   ['whats your emial', contact],
-  ['are you open to work', contact],
-  ['we are hiring', contact],
+  ['are you open to work', availability],
+  ['Are you open   to work?', availability],
+  ['we are hiring', availability],
+  ['Are you available for hire?', availability],
   ['can we set up a call', contact],
-  ['when can you start', contact],
-  ['send me your linkedin', contact],
+  ['when can you start', availability],
+  [
+    'send me your linkedin',
+    ['LinkedIn', 'https://www.linkedin.com/in/essarebano/'],
+  ],
   ['i have a job for you', contact],
-  ['when could you start', contact],
+  ['when could you start', availability],
   ['touch base about a role', contact],
   ['phone', contact],
   ['links', contact],

@@ -6,7 +6,7 @@ Software Engineer
 
 ## Intro
 
-A software engineer based in the Philippines. I like building stuff, especially web apps with React.
+I’m a software engineer based in the Philippines. I build web apps for banking, online stores and email marketing with TypeScript and React.
 
 ## Contact
 
@@ -47,6 +47,7 @@ I moved older marketing screens to React and TypeScript, and used PHP to connect
 I found why carts of 100 or more items were slow, then fixed it with Valtio and React Context. Large carts became noticeably faster.
 
 - React
+- Three.js
 - Next.js
 - Redux Toolkit
 - TanStack Query
@@ -153,19 +154,15 @@ I keep my work history off this site. Send me an email and I’ll share my CV.
 
 I don’t post my CV here. Send me an email and I’ll share it.
 
-## Case studies
-
-My first one is on its way.
-
 ## Projects
 
 ### Portfolio OS
 
 Slug: portfolio-os
-Summary: A small desktop that runs in your browser. Open Architecture to explore the design decisions, or read a bundled project file in Terminal.
+Summary: A browser desktop with movable windows, a file editor and a terminal that answers questions about my work. Open Architecture to see how the apps share files.
 Source: https://github.com/essarebano/essarebano.github.io
 Image: portfolio-os.webp
 Tools: React, TypeScript, Three.js, Tailwind CSS, Vite, Storybook, Playwright
 Alt: The desktop on a sunny day, with app icons and a Start here panel over a pixel-art view of Makati
 
-The full case study is in preparation.
+The 3D office uses Three.js. On the desktop, File explorer, Text editor and Terminal share a virtual filesystem. You can save a note in one app and read it in another.

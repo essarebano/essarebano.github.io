@@ -47,7 +47,7 @@ test('pages stay out of the sitemap only while their text is on the way', () => 
   // Neither is published. Visitors ask for the CV by email.
   assert.match(content.Experience, /Send me an email/);
   assert.match(content.CV, /Send me an email/);
-  assert.equal(typeof content.caseStudies, 'string');
+  assert.equal(content.caseStudies, undefined);
   assert.doesNotMatch(sitemap(content), /case-studies/);
   assert.deepEqual(placeholderRoutes(content), ['/experience/', '/resume/']);
   for (const route of placeholderRoutes(content))

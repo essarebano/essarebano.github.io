@@ -55,6 +55,8 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 
 ## Conversation
 
+Questions about availability invite visitors to email the role and timeline. The answer makes no claim about availability. Three.js, ThreeJS and three js all refer to the 3D office renderer.
+
 | Say | Standard prompt | With Hammy open |
 | --- | --- | --- |
 | “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |

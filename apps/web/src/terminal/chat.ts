@@ -110,7 +110,7 @@ const depth: Record<Topic, { lines: string[]; next: Choice[] }> = {
   privacy: {
     lines: [
       'There is no analytics and no AI service. Replies come from rules in the page, and nothing you type is sent anywhere.',
-      'Preferences, recent commands and guest files stay in this browser’s storage.',
+      'This browser stores preferences and guest files. The desktop also remembers recognized commands. Standalone Terminal forgets its history on reload.',
     ],
     next: [go.files, go.source],
   },
@@ -138,7 +138,7 @@ const topicTests: [Topic, RegExp][] = [
   ],
   [
     'stack',
-    /\b(stack|built|made with|technolog(y|ies)|react|typescript|vite|tailwind|storybook|zustand|frameworks?|librar(y|ies)|architecture|how does (this|it) work|code|(what|which) (tech|tools|(programming )?languages?) (do|does|did) (you|essa) use)\b/,
+    /\b(stack|built|made with|technolog(y|ies)|react|typescript|three[. ]?js|vite|tailwind|storybook|zustand|frameworks?|librar(y|ies)|architecture|how does (this|it) work|code|(what|which) (tech|tools|(programming )?languages?) (do|does|did) (you|essa) use)\b/,
   ],
   ['files', /\b(files?|folders?|directory|directories|filesystem|storage)\b/],
   [

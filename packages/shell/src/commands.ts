@@ -3,7 +3,7 @@ export const commands = {
   whoami: 'Meet Essa',
   projects: 'Browse project notes',
   skills: 'Read the skills summary',
-  experience: 'Read the work history',
+  experience: 'Find out how to request my CV',
   resume: 'Check for the CV',
   contact: 'Find a way to get in touch',
   github: 'Find Essa on GitHub',
@@ -13,7 +13,7 @@ export const commands = {
   tree: 'Draw a directory as a tree',
   pwd: 'Show the current directory',
   man: 'Read the manual for a command',
-  history: 'List recent commands',
+  history: 'List recent commands (standalone history clears on reload)',
   echo: 'Print text and session variables',
   date: 'Show your local date and time',
   neofetch: 'Show a summary of this system',
@@ -23,7 +23,7 @@ export const commands = {
   play: 'Play a short game',
   banner: 'Replay the welcome banner',
   clear: 'Clear the terminal',
-  exit: 'Leave the current session',
+  exit: 'Say goodbye and return to the prompt',
 } as const;
 export type CommandName = keyof typeof commands;
 

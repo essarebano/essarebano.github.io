@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Profile and Terminal now link to Essa’s LinkedIn profile. Ask Terminal for “LinkedIn” to go straight to the link.
+- The profile now introduces Essa’s work with TypeScript and React. The project notes explain how to try the shared filesystem.
+- Terminal recognizes Three.js questions, directs availability inquiries to email and explains CV requests, command history and the farewell prompt.
+- Short phones show room settings in two columns. Narrow terminals flag the scrollable command strip. The missing-page policy allows the site’s icons.
+
 - Storybook now plays Hammy’s four gaits at quarter speed. Pause on a paw landing and turn the 3D model while the sprite follows. The room also has a replayable sunbath.
 
 - Hammy’s shoulders and haunches now move with his paws in both office views. His nose stays steadier as he walks, and his feet stay planted through more of each turn.

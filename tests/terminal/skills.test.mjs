@@ -20,6 +20,10 @@ const answers = [
   ['what tech do you use', /Mainly React and TypeScript/],
   ['are you a full stack developer', /Mainly React and TypeScript/],
   ['Does Essa know React?', /main tool/],
+  ['Do you use Three.js?', /Three\.js.*3D office/],
+  ['Do you know ThreeJS?', /Three\.js.*3D office/],
+  ['What is your experience with three js?', /Three\.js.*3D office/],
+  ['Do you use Three.js and React?', /Three\.js and React/],
   ['any experience with react?', /main tool/],
   ['What about TypeScript and Next.js?', /moved to both later/],
   ['Can Essa do back-end work?', /in PHP/],
@@ -106,7 +110,7 @@ test('an answer never claims a tool that is not published', () => {
       .filter((text) => !/isn’t|Not on|but not|, no\./.test(text))
       .join(' ')
       .match(
-        /\b(React Testing Library|Elastic Beanstalk|Claude Code|Next\.js|[A-Z]\w*(DB|Script|Unit)|Playwright|Vitest|Jest|Datadog|Axiom|LaunchDarkly|Codex|EC2|AWS|PHP)\b/g,
+        /\b(React Testing Library|Elastic Beanstalk|Claude Code|Three\.js|Next\.js|[A-Z]\w*(DB|Script|Unit)|Playwright|Vitest|Jest|Datadog|Axiom|LaunchDarkly|Codex|EC2|AWS|PHP)\b/g,
       ),
   ))
     assert.ok(tools.includes(name), name);

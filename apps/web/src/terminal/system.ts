@@ -89,10 +89,11 @@ export function manual(name: string, role: string): Printed {
       next: recovery,
     };
   const command = page as CommandName;
+  const description = commands[command];
   return {
     output: [
       'NAME',
-      '       ' + command + ' - ' + commands[command].toLowerCase(),
+      `       ${command} - ${description[0].toLowerCase()}${description.slice(1)}`,
       '',
       'SYNOPSIS',
       '       ' + (usage[command] ?? command),
@@ -185,7 +186,7 @@ export function habit(input: string): Printed | null {
   const line = input.trim().toLowerCase();
   if (isQuestion(input) || remark.test(line)) return null;
   if (line === 'uname' || line === 'uname -a')
-    return { output: 'PortfolioOS browser, a desktop in a web page' };
+    return { output: 'Portfolio OS browser, a desktop in a web page' };
   const match = habits.find(([test]) => test.test(line));
   return match ? { output: match[1], error: true, next: match[2] } : null;
 }

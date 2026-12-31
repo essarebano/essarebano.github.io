@@ -5,6 +5,7 @@ import {
   demoSlug,
   projectRoute,
 } from '../src/portfolio/demo.ts';
+import { profiles } from '../src/portfolio/profiles.ts';
 import type { Content } from './content.ts';
 
 export const origin = 'https://essarebano.github.io';
@@ -144,7 +145,7 @@ export function personData({ name, Role }: Content, route: string) {
     name,
     jobTitle: Role,
     url: origin + '/',
-    sameAs: ['https://github.com/essarebano'],
+    sameAs: Object.values(profiles),
   }).replaceAll('<', '\\u003c');
 }
 

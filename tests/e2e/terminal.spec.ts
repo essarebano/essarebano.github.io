@@ -53,6 +53,80 @@ for (const entry of ['standalone', 'desktop']) {
       }
     });
 
+    test('directs availability questions to email and keeps general contact links', async ({
+      page,
+    }) => {
+      const { log } = terminal(page);
+      for (const line of [
+        'Are you open   to work?',
+        'Is Essa available for hire?',
+        'When could you start?',
+      ]) {
+        await run(page, line);
+        const reply = log.locator('.output').last();
+        await expect(reply).toContainText('current availability');
+        await expect(
+          reply.getByRole('link', { name: 'Send me an email' }),
+        ).toHaveAttribute('href', /^mailto:/);
+      }
+      await run(page, 'contact');
+      await expect(log.locator('.output').last()).toContainText(
+        'github.com/essarebano',
+      );
+      const linkedIn = log
+        .locator('.output')
+        .last()
+        .getByRole('link', { name: /LinkedIn/ });
+      await expect(linkedIn).toHaveAttribute(
+        'href',
+        'https://www.linkedin.com/in/essarebano/',
+      );
+      for (const prompt of ['LinkedIn', 'What is your LinkedIn profile?']) {
+        await run(page, prompt);
+        await expect(log.locator('.output').last()).toContainText(
+          'Find me on LinkedIn',
+        );
+        await expect(linkedIn).toHaveAttribute(
+          'href',
+          'https://www.linkedin.com/in/essarebano/',
+        );
+        await expect(linkedIn).toHaveAttribute('target', '_blank');
+      }
+      await run(page, 'Are you open to work and what is your LinkedIn?');
+      await expect(linkedIn).toBeVisible();
+      await expect(
+        log.locator('.output').last().locator('a[href^="mailto:"]'),
+      ).toBeVisible();
+    });
+
+    test('reload keeps recognized commands only on the desktop', async ({
+      page,
+    }) => {
+      await run(page, 'pwd');
+      const { log } = terminal(page);
+      await expect(log).toContainText('/home/guest');
+      await page.reload();
+      await run(page, 'history');
+      const history = log.locator('.file-output').last();
+      await expect(history).toContainText('history');
+      if (entry === 'desktop') await expect(history).toContainText('pwd');
+      else await expect(history).not.toContainText('pwd');
+    });
+
+    test('explains the office stack and session behavior', async ({ page }) => {
+      const { log } = terminal(page);
+      for (const [question, expected] of [
+        ['Do you use three js?', 'Three.js to render the 3D office'],
+        ['What is this built with?', 'Three.js for the 3D office'],
+        ['man experience', 'request my CV'],
+        ['man exit', 'return to the prompt'],
+        ['help', 'standalone history clears on reload'],
+      ]) {
+        await run(page, question);
+        await expect(log.locator('.output').last()).toContainText(expected);
+      }
+    });
+
     test('projects, skills and experience share the portfolio previews', async ({
       page,
     }) => {
@@ -69,7 +143,7 @@ for (const entry of ['standalone', 'desktop']) {
       ).toBeVisible();
       await expect(skills.locator('img')).toHaveCount(0);
       await expect(log.locator('.output')).toHaveText([
-        'Portfolio OS · A small desktop that runs in your browser. Open Architecture to explore the design decisions, or read a bundled project file in Terminal. /projects/portfolio-os/ (new tab)',
+        'Portfolio OS · A browser desktop with movable windows, a file editor and a terminal that answers questions about my work. Open Architecture to see how the apps share files. /projects/portfolio-os/ (new tab)',
         /^What I build with:React · TypeScript.*\/about\/ \(new tab\)$/,
         'I keep my work history off this site. Send me an email and I’ll share my CV. /experience/ (new tab)',
       ]);
@@ -693,4 +767,17 @@ test('the status bar shows a whole project path', async ({ page }) => {
   const path = page.locator('.status-path');
   await expect(path).toHaveText('/portfolio/Projects');
   expect(await path.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test('a narrow terminal advertises scrolling and reaches the last shortcut', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/terminal.html');
+  await expect(page.getByText('↔ More commands')).toBeVisible();
+  const last = page
+    .locator('.shortcuts')
+    .getByRole('button', { name: 'clear', exact: true });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
 });

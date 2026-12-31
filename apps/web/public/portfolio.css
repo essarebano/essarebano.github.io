@@ -288,8 +288,7 @@
 .portfolio .social li {
   margin: 0;
 }
-.portfolio .social-link,
-.portfolio .social-soon {
+.portfolio .social-link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -305,11 +304,6 @@
 }
 .portfolio .social-link:hover {
   background: var(--hover);
-}
-.portfolio .social-soon {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--ink) 55%, var(--paper));
-  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
 /* GitHub’s logo is nearly black, so it gets a light disc in the dark theme. */
 .portfolio .social-link .logo {
@@ -515,7 +509,7 @@
     box-shadow: none;
   }
   .portfolio-page .portfolio-header,
-  .portfolio :is(.demo, .more, .hammy, .social-soon, summary) {
+  .portfolio :is(.demo, .more, .hammy, summary) {
     display: none;
   }
   /* Paper has nothing to press, so the full list shows. */

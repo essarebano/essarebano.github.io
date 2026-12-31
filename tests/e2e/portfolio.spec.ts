@@ -10,6 +10,11 @@ const { email } = parsePortfolio(
 
 test.describe('direct Pages entry points', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 625 } });
+  test('the unpublished article has no public route', async ({ request }) => {
+    expect((await request.get('/case-studies/portfolio-os/')).status()).toBe(
+      404,
+    );
+  });
   test('serve real documents, including on nested refresh', async ({
     page,
   }) => {
@@ -21,6 +26,10 @@ test.describe('direct Pages entry points', () => {
       ['/resume/', 'CV'],
     ]) {
       expect((await page.goto(route))?.status()).toBe(200);
+      await expect(page.locator('a[href*="case-studies"]')).toHaveCount(0);
+      await expect(page.getByRole('main')).not.toContainText(
+        /case stud(?:y|ies)/i,
+      );
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(
         page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link'),
@@ -68,8 +77,18 @@ test('the profile greets, shows the stack and tags the project', async ({
   for (const width of [320, 390, 700, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/about/');
-    await expect(main).toContainText('A software engineer based in the Phil');
+    await expect(main).toContainText(
+      'I’m a software engineer based in the Phil',
+    );
     await expect(main.locator('.tools').first()).toContainText('ReactTypeScr');
+    await page.evaluate(() => document.fonts.ready);
+    const rows = await page
+      .locator('.portfolio-header nav a')
+      .evaluateAll(
+        (links) =>
+          new Set(links.map((link) => link.getBoundingClientRect().top)).size,
+      );
+    expect(rows, `${width}px menu`).toBe(1);
     // The full stop stays on the line of the last word.
     const line = await main.locator('.role').evaluate((role) => {
       const bottom = (node: Node) => {
@@ -96,7 +115,7 @@ test('the profile greets, shows the stack and tags the project', async ({
   await expect(
     main
       .getByRole('listitem')
-      .filter({ hasText: 'A small desktop that runs in your browser.' })
+      .filter({ hasText: 'A browser desktop with movable windows' })
       .getByRole('list', { name: 'Built with' })
       .getByRole('listitem'),
   ).toHaveText([
@@ -111,15 +130,21 @@ test('the profile greets, shows the stack and tags the project', async ({
   expect(errors).toEqual([]);
 });
 
-test('sections without content promise little and link nowhere', async ({
+test('the profile shows contact links without a teaser and keeps the CV private', async ({
   page,
 }) => {
   await page.goto('/about/');
   const main = page.getByRole('main');
-  await expect(main).toContainText('Case studiesMy first one is on its way.');
+  await expect(
+    main.getByRole('heading', { name: 'Get in touch' }),
+  ).toBeVisible();
   await expect(main).toContainText('Want my CV? Just ask.');
-  await expect(main.getByText('LinkedIn, soon')).toBeVisible();
-  await expect(page.getByRole('link', { name: /LinkedIn|CV/ })).toHaveCount(0);
+  await expect(main).not.toContainText('LinkedIn, soon');
+  await expect(page.getByRole('link', { name: /CV/ })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/essarebano/',
+  );
   await expect(main.getByRole('heading', { name: 'Experience' })).toHaveCount(
     0,
   );
@@ -207,6 +232,14 @@ test('opens both portfolio apps with usable profile and source links', async ({
       name: 'GitHub (new tab)',
     }),
   ).toHaveAttribute('target', '_blank');
+  const linkedIn = page.locator('#window-profile').getByRole('link', {
+    name: 'LinkedIn (new tab)',
+  });
+  await expect(linkedIn).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/essarebano/',
+  );
+  await expect(linkedIn).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Ask in the Terminal' }).click();
   await expect(page.locator('#window-terminal')).toBeVisible();
   await (await closeControl(page, 'Terminal')).click();
@@ -411,4 +444,17 @@ test('the demo file adds to the project page and ends with a next step', async (
   await expect(
     page.getByRole('link', { name: 'How this file is read (new tab)' }),
   ).toBeVisible();
+});
+
+test('a short phone shows every room setting without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Room settings' }).click();
+  const menu = page.locator('#lighting');
+  await expect(menu.getByRole('button')).toHaveCount(12);
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  expect(await menu.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
 });

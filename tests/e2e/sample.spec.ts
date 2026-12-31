@@ -262,6 +262,9 @@ test('no sample text or file is in the production build', () => {
   const lines = (path: string) =>
     readFileSync(resolve(root, path), 'utf8')
       .split('\n')
+      // Level-two headings are shared schema labels, even when an optional
+      // section is absent from the public profile. Keep all article titles.
+      .filter((line) => !/^##\s/.test(line))
       .map((line) => line.replace(/^(#+|-|[A-Z][a-z]+:)?\s+/, '').trim());
   const real = lines('content/portfolio.md');
   const sample = lines('tests/sample/portfolio.md').filter(

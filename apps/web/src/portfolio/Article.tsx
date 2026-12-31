@@ -19,6 +19,7 @@ import {
   Skills,
   Tools,
 } from './Entries.tsx';
+import { profiles } from './profiles.ts';
 
 /** The articles, once there are any. Until then the section is one sentence. */
 export const articles = ({ caseStudies }: Content) =>
@@ -302,7 +303,7 @@ function Profile({
       {text}
     </Heading>
   );
-  const github = 'https://github.com/essarebano';
+  const SocialLink = embedded ? NewTab : 'a';
   return (
     <div className="profile">
       <span className="avatar" aria-hidden="true">
@@ -461,21 +462,13 @@ function Profile({
         </p>
       )}
       <ul className="social" role="list">
-        <li>
-          {embedded ? (
-            <NewTab href={github} className="social-link">
-              <Logo name="GitHub" /> GitHub
-            </NewTab>
-          ) : (
-            <a className="social-link" href={github}>
-              <Logo name="GitHub" /> GitHub
-            </a>
-          )}
-        </li>
-        {/* Not a link until there is an address to open. */}
-        <li className="social-soon">
-          <Logo name="LinkedIn" /> LinkedIn, soon
-        </li>
+        {Object.entries(profiles).map(([name, href]) => (
+          <li key={name}>
+            <SocialLink href={href} className="social-link">
+              <Logo name={name} /> {name}
+            </SocialLink>
+          </li>
+        ))}
       </ul>
     </div>
   );
