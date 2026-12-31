@@ -9,7 +9,7 @@
 [![Code license: MIT](https://img.shields.io/badge/code%20license-MIT-blue)](#-license)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)
 
-[![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and Hammy, a round tricolor hamster, sleeps on his back on the chair. A button reads Start computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
+[![A pixel-art home office in 3D on a bright morning. Two monitors show a website and code, the TV plays the news, and Hammy, a round tricolor hamster, sleeps on his back on the chair. The top corner reads Essa, Software Engineer. Buttons at the bottom open the profile, the projects or the computer.](docs/portfolio-os/evidence/readme/office.webp)](https://essarebano.github.io/)
 
 Hi, I’m Essa, a software engineer. This is my portfolio, built as a place you can walk into. Start in the office, switch on the computer and you land on a working desktop with windows, apps and a terminal that talks back.
 
@@ -26,7 +26,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 <table>
   <tr>
     <td width="50%"><img src="docs/portfolio-os/evidence/readme/desktop.webp" alt="The desktop on a sunny morning. Seven app icons and a card that says Start here sit over a pixel-art view of Makati with towers, a busy avenue, a train station and a park." /></td>
-    <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Projects, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
+    <td width="50%"><img src="docs/portfolio-os/evidence/readme/windows.webp" alt="Three tiled windows in the dark theme: Projects with a tag for each technology, Terminal showing a file tree, and Architecture explaining how the desktop works." /></td>
   </tr>
   <tr>
     <td><strong>A living wallpaper.</strong> A miniature Makati runs through a whole day in five minutes, with traffic, floods and street events.</td>
@@ -34,7 +34,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
   </tr>
   <tr>
     <td><img src="docs/portfolio-os/evidence/readme/terminal.webp" alt="The Terminal with a text globe that spells ESSA, a file tree, and an answer to the question What is this built with?" /></td>
-    <td align="center"><img src="docs/portfolio-os/evidence/readme/phone-desktop.webp" width="45%" alt="The desktop launcher on a phone-size screen, with app icons and a Start here card over the Makati wallpaper." /> <img src="docs/portfolio-os/evidence/readme/phone-terminal.webp" width="45%" alt="The Terminal on a phone-size screen, with Tab and arrow keys in a strip at the bottom." /></td>
+    <td align="center"><img src="docs/portfolio-os/evidence/readme/phone-desktop.webp" width="45%" alt="The desktop launcher on a phone-size screen, with a Start here card above the app icons, over the Makati wallpaper." /> <img src="docs/portfolio-os/evidence/readme/phone-terminal.webp" width="45%" alt="The Terminal on a phone-size screen, with Tab and arrow keys in a strip at the bottom." /></td>
   </tr>
   <tr>
     <td><strong>A terminal that talks.</strong> Run commands, ask a question or play a game. Replies come from local rules, not an AI service.</td>
@@ -44,7 +44,7 @@ What began as an interactive terminal is growing into Portfolio OS, a small comp
 
 ### Meet Hammy
 
-<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, running around the rug, and sitting on the chair with his back to us, facing the desk." /></p>
+<p><img src="docs/portfolio-os/evidence/readme/hammy.webp" width="560" alt="Four views of the office: Hammy asleep on his back on the chair, watching TV, padding across the rug in the evening, and sunbathing by the window with his eyes closed." /></p>
 
 Hammy is the round, rosy-cheeked hamster who runs the office. He sleeps through the morning, watches TV in the afternoon and does laps on all fours in the evening. His shoulders reach with his front paws and his haunches push him forward. Watch him follow a scent across the rug, pack both cheeks and carry the seeds to his hiding spot. He returns to dig them up on his next lap. After a scratch in the afternoon he stretches out flat for a break. Tap him for a scratch or drag him to an object in 2D or 3D. Drop him on the keyboard to see him work, or take him to the robot for orders. In **Room settings**, choose **Call Hammy** to see his nose twitch, **Give seeds** to watch him fill both cheeks, or **Sunbathe** to watch him relax by the window.
 
@@ -54,7 +54,7 @@ In Storybook, open **Hammy → The hamster → Stride by stride** to compare the
 
 - **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
 - **On the desktop**, press Ctrl or Cmd+K to reach any app, window, theme, layout or document. Open Settings to change the hour, start an event or flood the avenue outside.
-- **In Terminal**, run `help`, ask “What is this built with?” or choose **Browse projects** and follow the files.
+- **In Terminal**, run `help`, ask “What is this built with?” or “Does Essa know React?”, or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
 
 Each part has its own guide: the [office](docs/portfolio-os/OFFICE.md), [desktop](docs/portfolio-os/DESIGN.md), [wallpaper](docs/portfolio-os/WALLPAPER.md) and [Terminal](docs/portfolio-os/TERMINAL.md).
