@@ -1,5 +1,10 @@
 /** An indeterminate activity indicator for a pending application chunk. */
-export function AppLoading({ title }: { title: string }) {
+export function AppLoading({
+  title,
+}: {
+  /** The app that is opening. It finishes the sentence “Opening …”. */
+  title: string;
+}) {
   return (
     <div
       role="status"

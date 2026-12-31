@@ -1,11 +1,18 @@
 import type { ComponentProps } from 'react';
 interface Props {
+  /** The name of the window. It is also part of the name of each button. */
   title: string;
+  /** Whether this is the window in front. */
   active: boolean;
+  /** Turns Maximize into Restore, and takes the title out of the tab order. */
   maximized?: boolean;
+  /** Attributes and handlers for a title that moves the window. Without them the title is plain text. */
   move?: ComponentProps<'button'>;
+  /** Maximizes the window, or restores its size. Leave it out when the size is fixed. */
   maximize?: () => void;
+  /** Leave it out when Home takes its place. */
   minimize?: () => void;
+  /** Every window can close. */
   close: () => void;
 }
 

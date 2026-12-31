@@ -16,6 +16,29 @@ const meta = {
   args: { children: 'Save' },
   argTypes: {
     tone: { control: 'select', options: ['neutral', 'primary', 'danger'] },
+    // A native button takes many more. These are the ones the site uses.
+    children: { description: 'The text. Say what the button does.' },
+    type: {
+      control: 'inline-radio',
+      options: ['button', 'submit'],
+      description: 'Set submit on the button that sends a form.',
+      table: { defaultValue: { summary: 'button' } },
+    },
+    disabled: {
+      control: 'boolean',
+      description: 'For an action that is not possible now. It loses focus.',
+    },
+    'aria-disabled': {
+      control: 'boolean',
+      description:
+        'For an action that is already running. The button keeps focus, and its handler has to ignore the press.',
+    },
+    'aria-pressed': {
+      control: 'boolean',
+      description:
+        'Marks the current choice in a row of buttons. The app that uses it draws the mark, as File explorer does.',
+    },
+    onClick: { control: false, description: 'Runs on a press.' },
   },
 } satisfies Meta<typeof Button>;
 export default meta;
@@ -26,6 +49,32 @@ export const Danger: Story = {
   args: { children: 'Discard changes', tone: 'danger' },
 };
 export const Disabled: Story = { args: { disabled: true } };
+
+function SubmitExample() {
+  const [status, setStatus] = useState('');
+  const saving = status === 'Saving…';
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (saving) return;
+        setStatus('Saving…');
+        setTimeout(() => setStatus('Saved.'), 1500);
+      }}
+    >
+      <label className="flex flex-wrap items-center gap-2">
+        File name
+        <input className="min-h-11" defaultValue="Untitled.txt" />
+        <Button tone="primary" type="submit" aria-disabled={saving}>
+          Save
+        </Button>
+      </label>
+      <p role="status">{status}</p>
+    </form>
+  );
+}
+/** Enter in the field sends the form too. While it saves, aria-disabled keeps the focus on the button. This example saves nothing. */
+export const Submit: Story = { render: () => <SubmitExample /> };
 
 function ResetExample() {
   const [status, setStatus] = useState('');
