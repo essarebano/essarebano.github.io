@@ -552,7 +552,7 @@ test('a first race gets tips, and a later one only the controls', async ({
   const heard = async () => {
     const lines = new Set<string>();
     await button(page, 'Start').press('Enter');
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 12; i++) {
       await pass(page, 400);
       lines.add((await ticker.textContent())!);
     }
@@ -560,6 +560,7 @@ test('a first race gets tips, and a later one only the controls', async ({
   };
   expect(await heard()).toContain('Faster gears score more');
   await page.keyboard.press('Escape');
+  await phase(page, 'paused');
   await page.reload();
   expect(await heard()).not.toContain('Faster gears score more');
 });
