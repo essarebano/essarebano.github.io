@@ -79,7 +79,8 @@ for (const [device, x, y] of [
       ).toBeVisible();
     await page.clock.resume();
     await expect(page.getByRole('heading', { name: 'Guest' })).toBeVisible();
-    await expect(page.locator('input')).toHaveCount(0);
+    // Login asks for nothing. The race behind it has a gear lever.
+    await expect(page.locator('input:visible')).toHaveCount(0);
     await page.getByRole('link', { name: 'Continue as guest' }).click();
     await expect(page).toHaveURL('/desktop.html');
     await expect(skip).toHaveCount(0);
