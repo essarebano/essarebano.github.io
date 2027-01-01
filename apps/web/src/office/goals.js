@@ -5,17 +5,18 @@
 import { lapOf, legCount, rivals, scoreOf } from './race.js';
 
 /** A race can only reach one of the next three, and two in all, so that they
- * last. */
-const open = 3;
+ * last. After a few races without any, one more opens up. */
+const few = 3;
+const openFor = (dry) => (dry < few ? 3 : 4);
 const most = 2;
 
 /** What counts towards the goals in one race. */
 export const newTally = () => ({
   coins: 0,
-  bolts: 0,
   jumps: 0,
   streak: 0,
   checkpoints: 0,
+  bends: 0,
   holds: 0,
   hearts: 0,
   hits: 0,
@@ -29,8 +30,8 @@ export const newTally = () => ({
 
 const counters = {
   coin: 'coins',
-  bolt: 'bolts',
   cleared: 'checkpoints',
+  bend: 'bends',
   hold: 'holds',
   heart: 'hearts',
   hit: 'hits',
@@ -66,33 +67,33 @@ const pass = (least) => (tally) => beaten(tally) >= least;
 const goals = [
   ['Collect 10 coins', some('coins', 10)],
   ['Reach the Beach', (_, { arrivals }) => arrivals >= 3],
-  ['Make 2 close passes in a row', some('streak', 2)],
+  ['2 close passes in a row', some('streak', 2)],
   ['Jump over a car', some('jumps', 1)],
-  ['Clear a checkpoint', some('checkpoints', 1)],
+  ['Take a sharp bend cleanly', some('bends', 1)],
   ['Start lap 2', lap(2)],
-  ['Catch 5 blue bolts', some('bolts', 5)],
+  ['Clear a checkpoint', some('checkpoints', 1)],
   ['Pass 5 rivals', pass(5)],
   ['Win a bronze medal', medal(0)],
   ['Win a heart back', some('hearts', 1)],
-  ['Make 5 close passes in a row', some('streak', 5)],
-  ['Drive 2 whole legs in gear 5 or 6', some('fast', 2)],
+  ['5 close passes in a row', some('streak', 5)],
+  ['Two whole legs in gear 5+', some('fast', 2)],
   ['Collect 50 coins', some('coins', 50)],
-  ['Reach lap 2 without a crash', unhurt(2)],
+  ['Reach lap 2 unhurt', unhurt(2)],
   ['Pass Bert twice', ({ passed }) => passed.Bert >= 2],
   ['Start lap 3', lap(3)],
   ['Jump over 3 cars', some('jumps', 3)],
   ['Keep a rival behind you', some('holds', 1)],
   ['Win a silver medal', medal(1)],
-  ['Clear 3 checkpoints', some('checkpoints', 3)],
+  ['Take 10 sharp bends cleanly', some('bends', 10)],
   [
     'Pass all six rivals',
     ({ passed }) => Object.keys(passed).length === Object.keys(rivals).length,
   ],
-  ['Make 8 close passes in a row', some('streak', 8)],
-  ['Drive a whole lap in gear 5 or 6', some('fast', legCount)],
+  ['8 close passes in a row', some('streak', 8)],
+  ['A whole lap in gear 5+', some('fast', legCount)],
   ['Start lap 5', lap(5)],
   ['Pass 20 rivals', pass(20)],
-  ['Reach lap 3 without a crash', unhurt(3)],
+  ['Reach lap 3 unhurt', unhurt(3)],
   ['Jump over 6 cars', some('jumps', 6)],
   ['Collect 150 coins', some('coins', 150)],
   ['Win a gold medal', medal(2)],
@@ -102,10 +103,11 @@ const missing = (done) =>
   goals.map((_, i) => i).filter((i) => !((done >> i) & 1));
 
 /** Every goal reached by now. `before` are those from earlier races.
+ * `dry` is how many races in a row reached none.
  * @param {number} before @param {number} done @param {Tally} tally */
-export function reach(before, done, tally, race) {
+export function reach(before, done, tally, race, dry = 0) {
   let left = most - (missing(before).length - missing(done).length);
-  for (const i of missing(before).slice(0, open))
+  for (const i of missing(before).slice(0, openFor(dry)))
     if (left > 0 && !((done >> i) & 1) && goals[i][1](tally, race)) {
       done |= 1 << i;
       left--;
@@ -116,10 +118,13 @@ export function reach(before, done, tally, race) {
 export const fresh = (now, before) =>
   goals.filter((_, i) => ((now & ~before) >> i) & 1).map(([name]) => name);
 /** What to try next, for the cover. */
-export function nextGoal(done) {
+export function openGoals(done, dry = 0) {
   const left = missing(done);
   const { length } = goals;
-  return left.length
-    ? `Goal ${length - left.length + 1} of ${length} · ${goals[left[0]][0]}`
-    : `All ${length} goals reached`;
+  return {
+    title: left.length
+      ? `Next goals · ${length - left.length} of ${length} done`
+      : `All ${length} goals reached`,
+    names: left.slice(0, openFor(dry)).map((i) => goals[i][0]),
+  };
 }

@@ -215,8 +215,30 @@ function rearview(race, light) {
 }
 /** Which of two lamps is on. Each one flashes less than once a second. */
 const flashes = (race) => race.seconds % 1.3 < 0.65;
+/** Boards on the outside of a sharp bend that point the way. */
+function arrows(race, view, z, way) {
+  for (let i = 4; i >= 0; i--) {
+    const { lane, y } = view.project(z - 0.5 + i * 0.25);
+    if (z - 0.5 + i * 0.25 < 0) continue;
+    const s = lane / 54;
+    const x = 174 + offset(race, view, z - 0.5 + i * 0.25) - way * lane * 1.9;
+    const top = y - (view.flat ? 24 : 46) * s;
+    rect(x - s, top, 2 * s, y - top, ink);
+    rect(x - 12 * s, top, 24 * s, 24 * s, gold);
+    for (const u of [-7, 2])
+      poly(
+        [
+          [x + way * u * s, top + 4 * s],
+          [x + way * (u + 7) * s, top + 12 * s],
+          [x + way * u * s, top + 20 * s],
+        ],
+        ink,
+      );
+  }
+}
 /** The banner over a checkpoint. */
-function gate(race, view, { z }) {
+function gate(race, view, { z, bend }) {
+  if (bend) return arrows(race, view, z, bend);
   const { lane, y } = view.project(z);
   const x = 174 + offset(race, view, z);
   const top = y - (view.flat ? 0.5 : 1.28) * lane,
@@ -363,12 +385,12 @@ export function paintRace(
   if (flat) gantry(race, view);
   const { news } = race;
   if (news?.points && race.seconds < news.at + 0.7) {
-    // The award rises from the car.
-    const at = y - 52 - (still ? 0 : (race.seconds - news.at) * 16);
-    // A longer streak is worth more, and looks it.
+    // The award drops behind the car, where it hides nothing that matters.
+    const at = still ? 1 : Math.min(1, (race.seconds - news.at) * 6);
     const { points, streak = 1 } = news;
-    const size = streak > 4 ? 3 : 2;
-    tag('+' + points + (streak > 1 ? ' X' + streak : ''), x, at - 6, size);
+    const text = '+' + points + (streak > 1 ? ' X' + streak : '');
+    const aside = Math.max(40, Math.min(308, x));
+    tag(text, aside, base + 10 + at * 8, 2);
   }
   if (race.over) {
     for (let i = 0; i < 12; i++) {

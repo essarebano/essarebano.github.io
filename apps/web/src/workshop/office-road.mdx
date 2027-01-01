@@ -20,12 +20,16 @@ The race shuffles these with the six rivals, so they come in a different order e
 - `police chase`: a getaway car and the police come from behind and go around Hammy.
 - `jeepney fiesta`: two lanes full of jeepneys with flags on their roofs, from the second lap. The gap between them moves over once.
 - `motorcade`: a VIP with police in front and behind, from the third lap.
+- `carabao crossing`: a herd in no hurry, from the fourth lap. Go around two, then two more.
+- `sharp bend`: yellow arrows on the outside. It isn’t shuffled. It comes every other leg, and pays extra in gear 3 or lower.
 
 <Canvas of={Stories.RoadWorks} sourceState="none" />
 <Canvas of={Stories.Checkpoint} sourceState="none" />
 <Canvas of={Stories.PoliceChase} sourceState="none" />
 <Canvas of={Stories.JeepneyFiesta} sourceState="none" />
 <Canvas of={Stories.Motorcade} sourceState="none" />
+<Canvas of={Stories.CarabaoCrossing} sourceState="none" />
+<Canvas of={Stories.SharpBend} sourceState="none" />
 
 ## A rival
 
@@ -50,7 +54,7 @@ Every leg has its own weather. Mist is most common in the mountains.
 
 ## The map
 
-The red arrow is Hammy and the green dot is the next stopover. `J` is a jam, `W` road works, `P` a police checkpoint and `F` a jeepney fiesta. A gold dot is a rival. The number is the distance to the nearest sign or stopover, whose color is in the square.
+The red arrow is Hammy and the green dot is the next stopover. `J` is a jam, `W` road works, `P` a police checkpoint, `F` a jeepney fiesta, `C` a carabao crossing and `B` a sharp bend. A gold dot is a rival. The number is the distance to the nearest sign or stopover, whose color is in the square.
 
 <Canvas of={Stories.Map} sourceState="none" />
 

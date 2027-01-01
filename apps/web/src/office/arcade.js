@@ -6,7 +6,7 @@ import { raceView } from './highway';
 import { icon } from './icons';
 import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
-import { beaten, count, fresh, newTally, nextGoal, reach } from './goals';
+import { beaten, count, fresh, newTally, openGoals, reach } from './goals';
 import { createRadio } from './radio';
 import {
   advance,
@@ -42,6 +42,7 @@ const sounds = {
   hold: [523, 784],
   notice: [523, 523],
   cleared: [784, 1047],
+  bend: [784, 1047],
   speeding: [990, 660],
   coin: [988, 1319],
   heart: [659, 1319],
@@ -133,7 +134,6 @@ export function createArcade(element, { time, camera: view, music }) {
     worth = readout('worth'),
     plate = readout('cheer'),
     recap = readout('recap'),
-    goalText = readout('goal'),
     speedText = readout('speed'),
     nitroText = readout('charge'),
     keyLabel = readout('keyLabel'),
@@ -154,6 +154,8 @@ export function createArcade(element, { time, camera: view, music }) {
     // What counts towards the goals, and which of them are reached by now.
     tally = newTally(),
     reached = saved.goals,
+    // Races in a row without a new goal.
+    dry = 0,
     previous,
     request;
   // The rim turns by fractions of a degree. The race gets whole ones.
@@ -177,14 +179,14 @@ export function createArcade(element, { time, camera: view, music }) {
     cheer = text;
     cheerLeft = 1600;
     audio.fanfare();
-    announce(text.replace('\n', ' '));
+    announce(text);
   }
   /** Looks for a new best score and for goals reached since the last look. */
   function follow(race) {
-    const now = reach(saved.goals, reached, tally, race);
+    const now = reach(saved.goals, reached, tally, race, dry);
     const [goal] = fresh(now, reached);
     reached = now;
-    if (goal) celebrate('Goal!\n' + goal);
+    if (goal) celebrate('Goal! ' + goal);
     else if (!record && saved.score && scoreOf(race) > saved.score) {
       record = true;
       celebrate('New best score!');
@@ -275,7 +277,9 @@ export function createArcade(element, { time, camera: view, music }) {
       const { next, km } = route(race);
       destination(next + '\n' + km.toFixed(1) + ' km');
       const news = raceMessage(race);
-      ticker(news || (newcomer && tips[Math.floor(quiet / 2500)]) || hint);
+      // By then he knows how to drive.
+      const help = race.seconds < 20 ? hint : '';
+      ticker(news || (newcomer && tips[Math.floor(quiet / 2500)]) || help);
     }
     score(scoreOf(race));
     best(saved.score);
@@ -322,7 +326,14 @@ export function createArcade(element, { time, camera: view, music }) {
         { paused: 'Paused', over: record ? 'New best!' : 'Game Over' }[phase] ??
           'Skyway HEX',
       );
-      goalText(nextGoal(reached));
+      const next = openGoals(reached, dry);
+      find('goal').replaceChildren(
+        ...[next.title, ...next.names].map((text) => {
+          const line = document.createElement('span');
+          line.textContent = text;
+          return line;
+        }),
+      );
       button.textContent = phase === 'paused' ? 'Resume' : 'Play again';
     }
     announce(message);
@@ -384,7 +395,9 @@ export function createArcade(element, { time, camera: view, music }) {
   function crash(t) {
     const focused = element.contains(document.activeElement);
     const before = saved.score;
+    const { goals } = saved;
     saved = { score: save(session.run), goals: reached };
+    dry = reached === goals ? dry + 1 : 0;
     run('crash', 'Crash!');
     const spin = (now) => {
       const past = now - t;
@@ -433,7 +446,7 @@ export function createArcade(element, { time, camera: view, music }) {
         '.' +
         (medal ? ' ' + medal + '.' : '') +
         ' ' +
-        nextGoal(reached) +
+        Object.values(openGoals(reached, dry)).flat().join('. ') +
         '.',
     );
     if (focused) button.focus({ preventScroll: true });

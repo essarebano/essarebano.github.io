@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { rules } from '../../apps/web/src/office/rules.js';
 import {
   advance,
+  bend,
   createClock,
   cruise,
   district,
@@ -294,8 +295,8 @@ test('each lap brings more, and fewer hearts', () => {
     advance(race);
     return race;
   };
-  const cards = [0, 1, 2].map((lap) => on(lap).deck.length + 1);
-  assert.deepEqual(cards, [12, 14, 16]);
+  const cards = [0, 1, 2, 3].map((lap) => on(lap).deck.length + 1);
+  assert.deepEqual(cards, [12, 14, 16, 18]);
   // Two lanes of jeepneys, with a gap that moves over once.
   const fiesta = next('fiesta');
   advance(fiesta);
@@ -311,6 +312,17 @@ test('each lap brings more, and fewer hearts', () => {
   const motorcade = next('motorcade');
   until(motorcade, () => motorcade.cars.some(({ rival }) => rival), 0);
   assert.match(raceMessage(motorcade), /VIP/);
+  // Carabaos leave one lane, and then the one beside it.
+  const herd = next('crossing');
+  advance(herd);
+  const [first, second] = [0, 2].map((i) =>
+    [-1, 0, 1].find(
+      (lane) => !herd.cars.slice(i, i + 2).some((car) => car.lane === lane),
+    ),
+  );
+  assert.equal(Math.abs(first - second), 1);
+  until(herd, () => herd.notices[0]?.z < 1.6, first);
+  assert.match(raceMessage(herd), /^Carabao crossing!/);
   const arrival = empty({
     arrivals: 4,
     distance: 5 * legLength - 0.001,
@@ -620,7 +632,7 @@ test('close passes pay more in a row, and a wide berth pays nothing', () => {
     ]);
     assert.equal(race.bonus, before + points);
   }
-  assert.match(raceMessage(race), /Close one! \+200 · 8 in a row/);
+  assert.match(raceMessage(race), /Close one! \+320 · 8 in a row/);
   race.cars = [];
   drive(race, rules.streak.seconds);
   assert.equal(pass(race, 0.7)[0].streak, 1);
@@ -861,7 +873,7 @@ test('a traffic jam slows Hammy down and its gap moves by one lane at most', () 
     for (const { jam, lane, z } of race.cars)
       if (jam && z > 2.3)
         gaps.set(race.spawned, [...(gaps.get(race.spawned) ?? []), lane]);
-    return !race.notices.length;
+    return !race.notices.some(({ what }) => what === 'jam');
   });
   const open = [...gaps.values()].map((taken) =>
     [-1, 0, 1].find((lane) => !taken.includes(lane)),
@@ -888,10 +900,77 @@ test('road works close one side, and a cone only slows Hammy down', () => {
   const safe = structuredClone(race);
   until(race, () => race.over, side);
   assert.ok(Math.abs(race.distance + barrier.z - at) < 1e-6);
-  const events = until(safe, () => !safe.notices.length, side * 0.3);
+  const events = until(
+    safe,
+    () => !safe.notices.some(({ what }) => what === 'works'),
+    side * 0.3,
+  );
   assert.ok(events.some(({ drop }) => drop === 'cone'));
   assert.equal(raceMessage(safe).includes('undefined'), false);
   assert.equal(safe.over, false);
+});
+
+test('a sharp bend pays by the gear Hammy slows down from', () => {
+  // In third from the start, down from sixth in time, and not at all.
+  const through = (gear, later, leg = 1) => {
+    const race = empty({
+      arrivals: leg - 1,
+      distance: leg * legLength - 0.01,
+      gear,
+      calm: 99,
+      nextRow: 99,
+    });
+    race.pace = cruise(race);
+    const ahead = () => race.notices.find(({ what }) => what === 'bend');
+    until(race, () => ahead()?.z < 1.6);
+    assert.match(raceMessage(race), /^Sharp bend! Gear 3 or lower$/);
+    const { z, side } = ahead();
+    shift(race, later);
+    const turn = bend(race.distance + z) * side;
+    const events = until(race, (_, seen) =>
+      seen.some(({ type }) => type === 'bend' || type === 'wide'),
+    );
+    return { ...events.at(-1), turn, side, message: raceMessage(race) };
+  };
+  const { bend: each } = rules.points;
+  const [, , third, , , sixth] = rules.gearPoints;
+  const calm = through(3, 3);
+  assert.equal(calm.points, Math.round(each * third));
+  assert.equal(calm.message, 'Clean bend! +' + calm.points);
+  const late = through(6, 3);
+  assert.equal(late.points, Math.round(each * sixth));
+  const fast = through(6, 6);
+  assert.equal(fast.type, 'wide');
+  assert.equal(fast.points, 0);
+  assert.equal(fast.message, 'Too fast for the bend!');
+  // The arrows point the way the road turns, and the next one turns back.
+  const back = through(3, 3, 3);
+  assert.equal(calm.side, -back.side);
+  for (const { turn } of [calm, back]) assert.ok(turn > 0.6, 'turns ' + turn);
+  // At the last levels every gear still has a speed of its own.
+  const top = { ...newRace(), arrivals: 40, distance: 165 };
+  for (let gear = 2; gear <= 6; gear++)
+    assert.ok(cruise(top, gear) > cruise(top, gear - 1) + 0.05);
+});
+
+test('whoever jumps over a row lands in a lane that stays open', () => {
+  let ramps = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const race = newRace({ seed });
+    race.calm = 99;
+    while (race.rows < 24) {
+      race.safe = 1;
+      const { rows } = race;
+      advance(race);
+      if (race.rows === rows || race.rows % 4 !== 3) continue;
+      const [ramp] = race.items.filter(({ ramp }) => ramp).slice(-1);
+      const row = race.cars.filter(({ z }) => z > ramp.z + 0.4);
+      assert.ok(row.length);
+      assert.ok(row.every(({ lane }) => lane !== ramp.lane));
+      ramps++;
+    }
+  }
+  assert.ok(ramps > 100);
 });
 
 test('a checkpoint pays whoever slows down, and the police chase the others', () => {
@@ -925,7 +1004,8 @@ test('a checkpoint pays whoever slows down, and the police chase the others', ()
       (_, seen) => types(seen).includes(type),
       rows[0][0],
     );
-    const points = type === 'cleared' ? rules.points.checkpoint : 0;
+    // Braking earns what the gear before was worth.
+    const points = type === 'cleared' ? rules.points.checkpoint * 1.3 : 0;
     assert.ok(events.some((event) => event.type === type));
     assert.ok(race.bonus >= bonus + points);
     if (!points) assert.equal(race.rematch.rival, 'Police');

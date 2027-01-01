@@ -45,6 +45,14 @@ export const JeepneyFiesta: Story = {
 export const Motorcade: Story = {
   args: { sight: 'motorcade', time: 'sunset' },
 };
+export const CarabaoCrossing: Story = {
+  name: 'Carabao crossing',
+  args: { sight: 'carabao crossing', area: 'rice fields' },
+};
+export const SharpBend: Story = {
+  name: 'Sharp bend',
+  args: { sight: 'sharp bend', area: 'mountains', time: 'morning' },
+};
 export const Rival: Story = { args: { sight: 'Joy', area: 'beach' } };
 export const Pickups: Story = {
   args: { sight: 'pickups', area: 'beach', hearts: 2 },
@@ -74,6 +82,8 @@ export const Map: StoryObj<RoadMap> = {
         'road works',
         'checkpoint',
         'jeepney fiesta',
+        'carabao crossing',
+        'sharp bend',
       ],
     },
     away: { control: { type: 'range', min: 0.05, max: 0.6, step: 0.05 } },

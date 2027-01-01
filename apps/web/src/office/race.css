@@ -343,7 +343,11 @@
   color: var(--cream);
 }
 .goal {
+  display: grid;
   color: var(--brand-light);
+}
+.goal span + span {
+  color: var(--cream);
 }
 /* Above the switch that turns it on */
 .silence {
@@ -351,9 +355,15 @@
   right: var(--space-1-5);
   bottom: calc(var(--size-target) + var(--space-3));
 }
-/* A low road has no room for it. Play again stays clear of the edge. */
+/* A low road has no room for it all. Play again stays clear of the edge. */
+@container (max-width: 420px) {
+  .goal span:nth-child(n + 4) {
+    display: none;
+  }
+}
 @container (max-width: 320px) {
   .recap,
+  .goal span:first-child:not(:only-child),
   .silence {
     display: none;
   }
@@ -657,7 +667,8 @@
   min-width: 0;
   container-type: inline-size;
 }
-/* Under the hearts, where the driver already looks */
+/* What the gear multiplies points by, under the hearts where the driver already
+   looks. Screen readers hear this and the good news elsewhere. */
 #race [data-race='worth'] {
   position: absolute;
   left: 2%;
@@ -678,7 +689,6 @@
   line-height: var(--dial-leading);
   text-align: center;
   text-wrap: balance;
-  white-space: pre-line;
   color: var(--brand-ink);
   background: var(--brand);
   border: var(--border);

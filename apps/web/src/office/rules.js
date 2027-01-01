@@ -11,20 +11,22 @@ export const rules = Object.freeze({
   version: 2,
   // A close pass pays more for each one in a row, up to `streak.most`.
   // Keeping a rival from overtaking pays once, and so does a checkpoint.
-  // `gearPoints` multiplies all of these, except for the checkpoint.
+  // `gearPoints` multiplies all of these. For a checkpoint and a sharp bend it
+  // is the gear he slows down from, so braking late is worth it.
   points: Object.freeze({
     distance: 100,
     arrival: 100,
-    close: 25,
+    close: 40,
     // For flying over a car from a ramp, on top of the close pass, and over a
     // rival.
-    jump: 100,
-    flyover: 250,
+    jump: 250,
+    flyover: 500,
     hold: 50,
     // For every rival that is left behind, and for each coin.
     rival: 100,
     coin: 10,
     checkpoint: 300,
+    bend: 300,
   }),
   // What each gear multiplies points by, once the car has reached its speed.
   gearPoints: Object.freeze([1, 1.3, 1.6, 2, 2.4, 2.8]),
@@ -45,14 +47,15 @@ export const rules = Object.freeze({
   // Cruising speed of each gear in km/h, and what full pressure adds.
   gears: Object.freeze([80, 98, 116, 134, 151, 168]),
   rush: 16,
-  // Every leg after the first seven adds a little more, up to a limit. No gear
-  // goes faster than `top`, so the low ones are no place to hide. After the leg
-  // `end`, all of them go `faster` with each leg, until nobody can keep up.
+  // Every leg after the first seven adds a little more, up to a limit. Sixth
+  // gear never goes faster than `top`, and each one below it stops `spread`
+  // earlier, so that a gear always makes a difference. After the leg `end`, all of them go `faster` with each leg, until nobody can keep up.
   later: Object.freeze({
     legs: 7,
     rush: 6,
     most: 120,
     top: 240,
+    spread: 12,
     end: 40,
     faster: 3,
   }),
@@ -74,6 +77,9 @@ export const rules = Object.freeze({
   // Above the limit the police at a checkpoint give chase. First gear always
   // stays below it by this much, in km/h.
   checkpoint: Object.freeze({ limit: 110, spare: 8 }),
+  // One sharp bend every so many legs pays whoever takes it in this gear or a
+  // lower one.
+  bends: Object.freeze({ every: 2, gear: 3 }),
   // Rows of ordinary traffic before the first rival or event, then between two:
   // at least `rows`, and up to `spread` minus one more. Each lap takes one of
   // the `rows` away. From the lap `crowded`, a fight follows every row and no

@@ -643,6 +643,7 @@ const events = {
   'police chase': ['pursuit', ahead(0.3, 0.6)],
   'jeepney fiesta': ['fiesta', noticed(0.3)],
   motorcade: ['motorcade', vip],
+  'carabao crossing': ['crossing', noticed(0.3)],
 };
 for (const name of Object.keys(rivals)) events[name] = [name, ahead(0.3, 0.5)];
 const drops = ['cone', ...Object.values(rivals).map(({ drop }) => drop)];
@@ -667,6 +668,8 @@ const displays = {
     })),
   },
 };
+// The boards point into the bend that the road takes there.
+displays['sharp bend'] = { items: [{ gate: true, bend: 1, lane: 0, z: 0.9 }] };
 export const sights = [...Object.keys(displays), ...Object.keys(events)];
 export const areas = ['city', 'rice fields', 'town', 'beach', 'mountains'];
 
@@ -710,6 +713,8 @@ const signs = {
   'road works': 'works',
   checkpoint: 'checkpoint',
   'jeepney fiesta': 'fiesta',
+  'carabao crossing': 'crossing',
+  'sharp bend': 'bend',
 };
 export const mapSize = { width: spot.wide + 2, height: spot.tall + 2 };
 /** The map alone. `away` is how far ahead the sign is, in legs. */

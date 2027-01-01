@@ -57,7 +57,8 @@ export function cruise(race, gear = race.gear) {
   const aim =
     gears[gear - 1] + rush * difficulty(race) + Math.min(later.most, more);
   const beyond = Math.max(0, race.arrivals - later.end) * later.faster;
-  return (Math.min(later.top, aim) + beyond) / 180;
+  const top = later.top - later.spread * (6 - gear);
+  return (Math.min(top, aim) + beyond) / 180;
 }
 /** The gear whose speed the car has reached, so that shifting up just before
  * an award earns nothing more. */
@@ -73,6 +74,15 @@ const ahead = (race) => ({
   // Hammy may still shift up before he gets there.
   top: cruise(race, 6),
 });
+/** Where the road turns most to one side on a leg, from its start. It is never
+ * near the line, so the sign and the stopover stay apart. */
+function tightest(leg, side) {
+  const turn = (z) => side * bend(leg * legLength + z);
+  let at = 0.4;
+  for (let z = at; z < legLength - 0.8; z += 0.1)
+    if (turn(z) > turn(at)) at = z;
+  return at;
+}
 /** The speed limit of a checkpoint that joins the road now. */
 const limitOf = (race) =>
   Math.max(
@@ -143,6 +153,8 @@ export const newRace = ({
   deck: [],
   jam: 0,
   gap: 0,
+  // Where a jump from the last ramp ends.
+  landing: null,
   // The first row is already on its way when the race starts.
   nextRow: 0.88 - view,
   spawned: 0,
@@ -192,7 +204,11 @@ const noticed = ({ what, side, limit }) =>
       ? 'Road works! Keep ' + (side > 0 ? 'left' : 'right')
       : what === 'fiesta'
         ? 'Jeepney fiesta! Stay in the gap'
-        : 'Checkpoint! Stay under ' + limit + ' km/h';
+        : what === 'crossing'
+          ? 'Carabao crossing! Go around'
+          : what === 'bend'
+            ? 'Sharp bend! Gear 3 or lower'
+            : 'Checkpoint! Stay under ' + limit + ' km/h';
 const verbs = { brake: 'brake', straddle: 'take', swipe: 'swipe' };
 // The police are many, and a rival is one.
 const does = (rival, verb) =>
@@ -240,10 +256,13 @@ export function raceMessage(race) {
         ? 'Wang-wang! Let the VIP through'
         : 'Police chase! Let them through';
   // Long ones are said once. The others tell him what to do until the end.
-  const notice = race.notices.find(
-    ({ z, what, heard }) =>
-      z < sight && !((what === 'jam' || what === 'fiesta') && heard > 2.5),
-  );
+  const [notice] = race.notices
+    .filter(
+      ({ z, what, heard }) =>
+        z < sight && !((what === 'jam' || what === 'fiesta') && heard > 2.5),
+    )
+    // The next one first, and then whatever he is in the middle of.
+    .sort((a, b) => Number(a.z <= 0) - Number(b.z <= 0) || a.z - b.z);
   if (notice?.z > 0) return noticed(notice);
   const shown = news?.type === 'arrival' ? 1.15 : 0.7;
   if (news && race.seconds < news.at + shown) {
@@ -253,6 +272,8 @@ export function raceMessage(race) {
       return (rival ? rival + '’s ' + drop : 'A ' + drop) + '! Slowing down';
     if (type === 'heart') return 'A heart! ' + race.lives + ' now';
     if (type === 'cleared') return 'Checkpoint cleared! +' + points;
+    if (type === 'bend') return 'Clean bend! +' + points;
+    if (type === 'wide') return 'Too fast for the bend!';
     if (type === 'speeding') return 'Too fast! Here come the police';
     if (type === 'scrape') return 'Scraped! Steady now';
     if (type === 'close')
@@ -316,7 +337,7 @@ function turn(race, travel) {
 /**
  * What just happened, for sounds, messages and points. `car` is its number.
  * @typedef {object} RaceEvent
- * @property {'bolt' | 'ramp' | 'pothole' | 'block' | 'pass' | 'close' | 'scrape' | 'overtake' | 'hold' | 'throw' | 'horn' | 'siren' | 'notice' | 'cleared' | 'speeding' | 'litter' | 'arrival' | 'coin' | 'heart' | 'hit' | 'crash'} type
+ * @property {'bolt' | 'ramp' | 'pothole' | 'block' | 'pass' | 'close' | 'scrape' | 'overtake' | 'hold' | 'throw' | 'horn' | 'siren' | 'notice' | 'cleared' | 'speeding' | 'bend' | 'wide' | 'litter' | 'arrival' | 'coin' | 'heart' | 'hit' | 'crash'} type
  * @property {number} [car]
  * @property {string} [rival]
  * @property {number} [leg]
@@ -366,13 +387,25 @@ export function advance(race) {
     // What lies on the road stays there. It flies along with its rival first.
     item.z -= lies(item) ? travel : gain;
     if (item.flying) item.flying = Math.max(0, item.flying - tick / throwTime);
+    // What he drives when he sees the sign is what the sign pays.
+    if (item.gate && item.z < sight)
+      item.most = Math.max(item.most ?? 1, race.worth);
     if (item.z > 0) continue;
     if (item.gate) {
-      const slow = speed(race) * 180 <= item.limit;
-      const points = slow ? rules.points.checkpoint : 0;
+      const { bend, limit, most } = item;
+      // The sign names a gear, so nitro makes no difference in a bend.
+      const slow = bend
+        ? race.gear <= rules.bends.gear &&
+          race.pace <= cruise(race, rules.bends.gear) * 1.03
+        : speed(race) * 180 <= limit;
+      const pay = bend ? rules.points.bend : rules.points.checkpoint;
+      const points = slow ? Math.round(pay * most) : 0;
       race.bonus += points;
-      if (!slow) race.rematch = { rival: 'Police' };
-      events.push({ type: slow ? 'cleared' : 'speeding', points });
+      if (bend) events.push({ type: slow ? 'bend' : 'wide', points });
+      else {
+        if (!slow) race.rematch = { rival: 'Police' };
+        events.push({ type: slow ? 'cleared' : 'speeding', points });
+      }
       continue;
     }
     const width = item.drop === 'cone' ? 0.3 : 0.48;
@@ -465,6 +498,15 @@ export function advance(race) {
       rules.points.arrival + Math.max(0, Math.min(most, early * each)),
     );
     events.push({ type: 'arrival', leg: ++race.arrivals, points });
+    if (race.arrivals % rules.bends.every) {
+      // On the next leg, so the sign is up in time. First one way, then the
+      // other.
+      const leg = race.arrivals + 1;
+      const side = race.arrivals % (2 * rules.bends.every) === 1 ? 1 : -1;
+      const z = tightest(leg, side) + leg * legLength - race.distance;
+      race.items.push({ gate: true, bend: side, lane: 0, z });
+      race.notices.push({ what: 'bend', z, long: 0, side });
+    }
   }
   for (const event of events)
     if (
@@ -505,6 +547,8 @@ const reported = new Set([
   'hold',
   'cleared',
   'speeding',
+  'bend',
+  'wide',
   'hit',
   'heart',
 ]);

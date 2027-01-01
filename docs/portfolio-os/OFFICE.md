@@ -135,7 +135,7 @@ The map on the right shows the road ahead, as it bends. It reaches a little furt
 | --- | --- |
 | Red arrow | Hammy |
 | Green dot | The next stopover |
-| J, W, P or F | A traffic jam, road works, a police checkpoint or a jeepney fiesta, as soon as it is on the road |
+| J, W, P, F, C or B | A traffic jam, road works, a police checkpoint, a jeepney fiesta, a carabao crossing or a sharp bend, as soon as it is on the road |
 | Gold dot | A rival, also behind you. Police are blue. |
 | Number below | Kilometres to the nearest of these. The square has its color. |
 
@@ -147,10 +147,11 @@ Every few rows of traffic, something happens. The race shuffles the six rivals w
 | --- | --- | --- |
 | Traffic jam | Rows of slow cars with their brake lights on. Your top speed drops to 84 km/h. | Follow the coins from gap to gap. |
 | Road works | A crew mends potholes behind barriers and cones, with a roller | Keep to the side that the line below the road names. |
-| Checkpoint | A blue banner, barriers and a police car | Cross it below the limit in the line below the road for 300 points, whatever your gear. The limit starts at 110 km/h and rises with the traffic, so first gear always stays below it. If you are faster, a police car comes after you. |
+| Checkpoint | A blue banner, barriers and a police car | Cross it below the limit in the line below the road for 300 points, times the gear you slow down from. The limit starts at 110 km/h and rises with the traffic, so first gear always stays below it. If you are faster, a police car comes after you. |
 | Police chase | A getaway car and a police car come up from behind | Stay out of their way. They go around you. |
 | Jeepney fiesta, from lap 2 | Two lanes full of jeepneys | Stay in the gap. It moves over once, and the coins show where. |
 | Motorcade, from lap 3 | A VIP with police in front and behind | Let them through. |
+| Carabao crossing | From the fourth lap, two carabaos at a time with egrets on their backs | Go around the first two, then the next two. The gap moves over by one lane. |
 
 A gold marker with a name singles out a rival. Each has a vehicle that no other traffic has, and its own pace, line and way to fight. Some wait ahead and some come up from behind, honk and overtake. Stay in front of one that wants past for 50 points. Each one you leave behind pays 100.
 
@@ -178,22 +179,24 @@ The sky starts in the Office’s selected time of day. Morning, day, sunset and 
 
 Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
 
-A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car counts as a close pass and pays 100 points on top, or 250 for a rival. Coins lead through the gaps and pay 10 points each.
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car counts as a close pass and pays 250 points on top, or 500 for a rival. The lane you land in stays open at the next row of traffic. Coins lead through the gaps and pay 10 points each.
 
 Clipping the corner or the side of a car only scrapes it. That costs speed, nitro and your streak. A second knock within two and a half seconds costs a heart.
 
-Pass within a fifth of a lane of a car, or leave its lane at the last moment, for a close pass. It earns 25 points, and each one within five seconds of the last earns 25 more, up to 200.
+Pass within a fifth of a lane of a car, or leave its lane at the last moment, for a close pass. It earns 40 points, and each one within five seconds of the last earns 40 more, up to 320.
 
-Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more. Checkpoints always pay the same.
+Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more.
+
+A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late.
 
 | Gear | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Speed at the start, in km/h | 80 | 98 | 116 | 134 | 151 | 168 |
 | Points | ×1 | ×1.3 | ×1.6 | ×2 | ×2.4 | ×2.8 |
 
-There are three medals: bronze at 15,000 points, silver at 40,000 and gold at 80,000. There are also 30 goals, from collecting ten coins to starting an eighth lap. The title and Game Over show the next one. A race can reach any of the next three, and two in all. They stay reached when the rules change. Your best score stays in view while you drive. Passing it, or reaching a goal, shows on a gold plate over the mirror.
+There are three medals: bronze at 15,000 points, silver at 40,000 and gold at 80,000. There are also 30 goals, from collecting ten coins to starting an eighth lap. The title and Game Over list the next three, or two on a phone. A race can reach any of those three, and two in all. After three races without one, a fourth opens up. They stay reached when the rules change. Your best score stays in view while you drive. Passing it, or reaching a goal, shows on a gold plate over the mirror.
 
-Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. No gear goes faster than 240 km/h, with or without nitro. From the fourth lap no row leaves two lanes open, and fights follow each other closely. After 40 legs the road keeps getting 3 km/h faster with each one, until nobody can keep up. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
+Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. Sixth gear never goes faster than 240 km/h, with or without nitro, and each gear below it stops 12 km/h earlier. From the fourth lap no row leaves two lanes open, and fights follow each other closely. After 40 legs the road keeps getting 3 km/h faster with each one, until nobody can keep up. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |
@@ -212,7 +215,7 @@ Turn the **Start** key to launch in first gear. It turns past On to Start, shake
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones play the same track, and share their volume and the mute button on this device. The volume buttons leave sound effects alone.
 
-The line below the road shows the controls. Until you have a best score it also gives five short tips, while there is no other news.
+The line below the road shows the controls for the first 20 seconds. Until you have a best score it also gives five short tips, while there is no other news.
 
 A lost heart comes before any other news, and then the lane a rival is about to block. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
 

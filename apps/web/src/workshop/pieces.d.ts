@@ -154,7 +154,13 @@ export function drawScene(
 export interface RoadMap {
   area: string;
   sign:
-    'nothing' | 'traffic jam' | 'road works' | 'checkpoint' | 'jeepney fiesta';
+    | 'nothing'
+    | 'traffic jam'
+    | 'road works'
+    | 'checkpoint'
+    | 'jeepney fiesta'
+    | 'carabao crossing'
+    | 'sharp bend';
   away: number;
   rival: boolean;
 }

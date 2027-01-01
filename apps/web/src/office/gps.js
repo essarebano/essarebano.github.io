@@ -30,6 +30,8 @@ const signs = {
   works: ['#ff9a3d', 'W'],
   checkpoint: ['#3f7bff', 'P'],
   fiesta: ['#b25cff', 'F'],
+  crossing: ['#8d7a5c', 'C'],
+  bend: ['#d79a1e', 'B'],
 };
 
 export function gps(race) {

@@ -624,12 +624,19 @@ test('a new best is news once, and goals outlast new rules', async ({
   const best = page.locator('[data-race=best]');
   await pauseClock(page);
   await page.goto('/race.html');
-  await expect(goal).toHaveText('Goal 1 of 30 · Collect 10 coins');
+  await expect(goal).toContainText('Next goals · 0 of 30 done');
+  await expect(goal).toContainText('Collect 10 coins');
   // A score from other rules does not count, and the goals do.
   await keep({ rules: 1, score: 9000, goals: 3 });
   await page.reload();
   await expect(best).toHaveText('0');
-  await expect(goal).toHaveText('Goal 3 of 30 · Make 2 close passes in a row');
+  await expect(goal).toContainText('Next goals · 2 of 30 done');
+  for (const name of [
+    '2 close passes in a row',
+    'Jump over a car',
+    'Take a sharp bend cleanly',
+  ])
+    await expect(goal.getByText(name)).toBeVisible();
 
   await keep({ rules: 2, score: 60, goals: 2 ** 30 - 1 });
   await page.reload();
@@ -764,7 +771,9 @@ for (const view of ['overhead', 'chase'])
     await pass(page, 1000);
     const end = await score();
     await expect(status).toHaveText(
-      new RegExp(`^Game over. You scored ${end}. Goal \\d+ of 30 · `),
+      new RegExp(
+        `^Game over. You scored ${end}. Next goals · \\d+ of 30 done\\. `,
+      ),
     );
     await expect(page.locator('[data-race=recap]')).toHaveText(/, level \d+/);
     await expect(title).toHaveText('Game Over');

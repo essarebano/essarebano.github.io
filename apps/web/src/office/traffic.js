@@ -16,6 +16,7 @@ export const fixed = new Set([
   'roller',
   'post',
   'patrol',
+  'carabao',
 ]);
 /** Lanes between two centers that still touch. */
 export const reach = (kind) =>
@@ -510,6 +511,29 @@ const happenings = {
     race.nextRow += 1.8 + apart(level);
     return cars;
   },
+  /** From the fourth lap: a herd of carabaos in no hurry. Go around the first
+   * two, then the next two. */
+  crossing(race, level) {
+    race.nextRow += clear;
+    warn(race, 'crossing', 0.8);
+    const open = choose(race, 'rivals', 3) - 1;
+    const next = open ? 0 : choose(race, 'rivals', 2) ? 1 : -1;
+    const cars = [];
+    for (const [gap, later] of [
+      [open, 0],
+      [next, 0.8],
+    ]) {
+      race.items.push({
+        lane: gap,
+        z: view + race.nextRow + later,
+        coin: true,
+      });
+      for (const lane of lanes)
+        if (lane !== gap) cars.push(car(race, lane, 'carabao', later));
+    }
+    race.nextRow += 0.8 + apart(level);
+    return cars;
+  },
   /** From the third lap: a VIP with the police in front and behind. */
   motorcade(race, level) {
     const cars = ['Police', 'VIP', 'Police'].map((who) =>
@@ -532,7 +556,10 @@ function queue(race, level) {
 }
 /** One or two cars side by side. A lane always stays open. */
 function ordinary(race, level, lap) {
-  const open = choose(race, 'traffic', lanes.length);
+  // Whoever jumps over a row lands in a lane that stays open.
+  const any = choose(race, 'traffic', lanes.length);
+  const open = race.landing === null ? any : race.landing + 1;
+  race.landing = null;
   const blocked = lanes.filter((_, i) => i !== open);
   const { start, rows, laps } = race.rules.lives;
   const busy = lap >= race.rules.encounter.crowded;
@@ -541,8 +568,10 @@ function ordinary(race, level, lap) {
   // Ramps lead over traffic. Bolts reward taking the open lane.
   race.rows++;
   const z = view + race.nextRow;
-  if (race.rows % 4 === 2)
+  if (race.rows % 4 === 2) {
+    race.landing = blocked[0];
     race.items.push({ lane: blocked[0], z: z - 0.22, ramp: true });
+  }
   if (race.rows % 4 === 1) {
     // A heart takes the place of a bolt now and then, if one is missing.
     const due = race.rows === race.heartRow;
@@ -574,7 +603,7 @@ export function row(race, level, { lap, limit, top }) {
   const more = choose(race, 'rivals', spread);
   race.calm = lap < crowded ? Math.max(0, rows - lap) + more : 1;
   // Six rivals and six events, so neither stays away for long. Each of the
-  // next two laps adds more.
+  // next three laps adds more.
   if (!race.deck.length)
     race.deck = [
       ...Object.keys(rivals),
@@ -586,6 +615,7 @@ export function row(race, level, { lap, limit, top }) {
       'works',
       ...(lap < 1 ? [] : ['fiesta', 'pursuit']),
       ...(lap < 2 ? [] : ['fiesta', 'motorcade']),
+      ...(lap < 3 ? [] : ['crossing', 'crossing']),
     ];
   const at = choose(race, 'rivals', race.deck.length);
   const [card] = race.deck.splice(at, 1);

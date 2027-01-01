@@ -5,7 +5,7 @@ import {
   count,
   fresh,
   newTally,
-  nextGoal,
+  openGoals,
   reach,
 } from '../../apps/web/src/office/goals.js';
 import { newRace } from '../../apps/web/src/office/race.js';
@@ -20,11 +20,15 @@ const except = (...numbers) =>
 test('goals are reached one by one and stay reached', () => {
   let tally = newTally();
   assert.equal(reach(0, 0, tally, at(0)), 0);
-  assert.equal(nextGoal(0), 'Goal 1 of 30 · Collect 10 coins');
+  assert.deepEqual(openGoals(0), {
+    title: 'Next goals · 0 of 30 done',
+    names: ['Collect 10 coins', 'Reach the Beach', '2 close passes in a row'],
+  });
   for (let i = 0; i < 10; i++) add(tally, { type: 'coin' });
   const one = reach(0, 0, tally, at(0));
   assert.deepEqual(fresh(one, 0), ['Collect 10 coins']);
-  assert.equal(nextGoal(one), 'Goal 2 of 30 · Reach the Beach');
+  assert.equal(openGoals(one).title, 'Next goals · 1 of 30 done');
+  assert.equal(openGoals(one).names[0], 'Reach the Beach');
   // The next race counts from nothing, and keeps what was reached.
   tally = newTally();
   assert.equal(reach(one, one, tally, at(0)), one);
@@ -40,9 +44,15 @@ test('a race reaches two of the next three goals at most', () => {
   assert.equal(reach(0, done, tally, at(9)), done);
   const more = reach(done, done, tally, at(3));
   assert.deepEqual(fresh(more, done), [
-    'Make 2 close passes in a row',
+    '2 close passes in a row',
     'Jump over a car',
   ]);
+  // After three races without any, one more opens up.
+  const stuck = { ...newTally(), jumps: 1 };
+  assert.equal(reach(0, 0, stuck, at(0), 2), 0);
+  assert.equal(openGoals(0, 2).names.length, 3);
+  assert.deepEqual(fresh(reach(0, 0, stuck, at(0), 3), 0), ['Jump over a car']);
+  assert.equal(openGoals(0, 3).names[3], 'Jump over a car');
 });
 
 test('rivals, jumps, close passes and brave legs count', () => {
@@ -77,7 +87,7 @@ test('every goal can be reached, and the last one says so', () => {
   const race = { ...at(35), gear: 6, earned: 80000 };
   const names = ['Toto', 'Bert', 'Kamote', 'Joy', 'Nico', 'Zigzag'];
   for (let i = 0; i < 150; i++) {
-    for (const type of ['coin', 'bolt', 'cleared', 'heart', 'hold', 'arrival'])
+    for (const type of ['coin', 'bend', 'cleared', 'heart', 'hold', 'arrival'])
       add(tally, { type }, race);
     add(tally, many, race);
     for (const rival of names) add(tally, { type: 'pass', rival }, race);
@@ -87,5 +97,8 @@ test('every goal can be reached, and the last one says so', () => {
     assert.equal(reach(before, before, tally, race), all, 'goal ' + number);
     assert.equal(reach(before, before, newTally(), at(0)), before);
   }
-  assert.equal(nextGoal(all), 'All 30 goals reached');
+  assert.deepEqual(openGoals(all), {
+    title: 'All 30 goals reached',
+    names: [],
+  });
 });

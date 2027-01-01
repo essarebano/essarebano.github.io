@@ -39,6 +39,7 @@ export const RoadRoller: Story = {
   args: { racer: 'roller' },
 };
 export const Barrier: Story = { args: { racer: 'barrier' } };
+export const Carabao: Story = { args: { racer: 'carabao' } };
 export const FromAbove: Story = {
   name: 'From above',
   args: { racer: 'bus', view: 'overhead' },

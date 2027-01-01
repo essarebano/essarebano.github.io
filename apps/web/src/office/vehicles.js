@@ -350,6 +350,26 @@ export const models = {
     block(12, 34, 36.4, 0.18, 0.66, '#ffb52e');
     lamps(8, 31.6, 2.4, 2, amber, 0.2);
   },
+  /** On its way across the road, with an egret on its back. */
+  carabao({ solid, mark }) {
+    for (const u of [-14, -9, 6, 11])
+      solid(u, u + 4, 0, 9, 0.1, 0.2, '#5f555d');
+    solid(-17, 15, 8, 23, 0, 0.34, '#857a80', [2, 0.04, 0.04]);
+    mark(-15, 9, 28, 3, '#6f646b');
+    solid(13, 23, 12, 22, 0, 0.22, '#978b90', [1, 0, 0]);
+    mark(20, 12, 3, 4, '#d8cfdc');
+    mark(18, 17, 2, 2, ink);
+    mark(-19, 9, 2, 12, '#5f555d');
+    // Long horns that sweep back.
+    for (const [u, h, w] of [
+      [14, 22, 3],
+      [9, 24, 6],
+      [5, 26, 5],
+    ])
+      mark(u, h, w, 2.4, '#fff4cf');
+    solid(-7, -3, 23, 29, 0.1, 0.16, white);
+    mark(-3, 27, 3, 1.4, amber, 0.1);
+  },
   motorcycle(parts, color) {
     rider(parts, 0, color, color, '#3f4a78');
   },

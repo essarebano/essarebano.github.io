@@ -23,10 +23,12 @@ The race felt off. Three causes stood out when it was driven and measured:
 - Rivals fight in different ways, and events such as jams, road works, checkpoints and police chases come between them. They are cards in a shuffled deck, drawn from the seed. So everybody meets all of them, in a different order each time.
 - A run has three hearts. A crash costs one and nothing can hit Hammy for a moment after. This replaces the rule that a crash ends the run.
 - Each gear multiplies points, from 1 to 2.8. The multiplier follows the speed the car has reached, so nobody gains by shifting up just before an award.
+- Every other leg has a signed sharp bend that pays in gear 3 or lower. It and a checkpoint pay by the gear a driver slows down from. Without them, staying in sixth gear beat every plan that used the gearbox. For the same reason each gear keeps a top speed of its own. Before, gears 3 to 6 all ended at 240 km/h, and only the sixth was paid for it.
+- The lane behind a ramp stays open at the next row. Jumping used to cost more races than it earned.
 - The road keeps getting faster until level 27 or so, and hearts get rarer. Top speed is then 240 km/h, also with nitro, because above that the next gap can close too fast for anyone. That holds until level 40. From there it rises again and the road wins, as in old arcade games. So every run ends, and a bold one scores more than a timid one.
 - A rival shows its red stripe for 0.4 seconds before it moves. Without that, a hard brake at top speed left 0.28 seconds from the stripe to the crash, which is less than most people need to react.
 - The speed limit of a checkpoint rises with first gear, so everyone can obey it at any level.
-- Each of the first two laps adds new events, so there is a reason to see them.
+- Each of the first three laps brings new events to the next one, so there is a reason to see them.
 - Thirty goals give each run something to try besides the score. They are one number next to the best score on the device, and nothing nags about them.
 - A map shows the next stopover and events. It is drawn in the picture like the mirror, so it needs no space on the page.
 - A light knock is a scrape, and a close pass earns points. The rules are now version 2, so best scores start again.
@@ -34,11 +36,12 @@ The race felt off. Three causes stood out when it was driven and measured:
 ## Results
 
 - A short press of 160 to 200 ms moves the car about one lane.
-- A careful driver lost no heart in 60 minutes at top speed, and clipped one car. So every row, fight and event can be passed.
-- Simulated drivers of four skill levels, with reaction times from 200 to 500 ms, each drove 16 runs per gear. At every level of skill sixth gear scored more than fourth, and fourth more than first. Median runs took 109 to 354 seconds, and nine in ten ended within 401. Nobody has measured real visitors.
+- A careful driver lost no heart in 100 minutes at top speed. So every row, fight and event can be passed.
+- Simulated drivers of four skill levels, with reaction times from 200 to 500 ms, each drove 18 runs per plan. On average sixth gear scored more than fourth, and fourth more than first. Slowing down for the signs beat staying in sixth gear by 19% to 29%, except for beginners, who gained 5%. Median runs took 113 to 415 seconds, and nine in ten ended within 449. Nobody has measured real visitors.
+- Looking for ramps raised the average score by 4% and 7%.
 - From the red stripe to contact, no rival left less than 0.66 seconds in 3,024 fights at nine levels and in all gears.
 - Drawing a picture takes a median of 2.2 ms in the chase view and 1.3 ms in the overhead view, up from 0.7 and 0.4 ms. This was measured in Node without a browser. A display at 60 Hz allows 16.7 ms.
-- The race page downloads more, so its limit goes from 40 to 53 KiB. [Testing](../portfolio-os/TESTING.md#homepage-download-budget) has the last measurement.
+- The race page downloads more, so its limit goes from 40 to 54 KiB. [Testing](../portfolio-os/TESTING.md#homepage-download-budget) has the last measurement.
 
 ## Consequences
 
