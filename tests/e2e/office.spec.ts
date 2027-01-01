@@ -589,6 +589,29 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   ).toBeVisible();
 });
 
+// Playwright keeps no page in memory here, as some browsers don't.
+test('the way back from the race starts the office again where no page is kept', async ({
+  page,
+}) => {
+  await useCanvasFallback(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const ps4 = page.locator('[data-object=ps4]');
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await page.getByRole('button', { name: 'Lower radio volume' }).click();
+  await page.getByRole('link', { name: 'Back to the office' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(ps4).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#room')).not.toHaveClass(/zoom/);
+  // The room works, and so does a second trip.
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await expect(page.locator('[data-race=volume]')).toHaveText('Vol 9');
+});
+
 test('the TV cycles through broadcasts and only includes the game with power', async ({
   page,
 }) => {

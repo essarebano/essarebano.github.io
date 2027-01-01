@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { outputMeter } from './output-meter';
 
-// Playwright turns off the cache that brings the office back as it was.
+// The full browser can bring the office back as it was, once Playwright no
+// longer turns that off. The small headless build that other tests use can't.
 test.use({
+  channel: 'chromium',
   launchOptions: {
     executablePath: process.env.CHROMIUM_PATH || undefined,
     ignoreDefaultArgs: ['--disable-back-forward-cache'],
