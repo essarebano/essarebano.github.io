@@ -144,6 +144,11 @@ const availability = new RegExp(
 );
 export const asksAvailability = (line: string) =>
   availability.test(normalize(line));
+// Remote work and time zones depend on the visitor’s own hours. Pay, permits
+// and past jobs are other questions, even when they mention remote work.
+const schedule =
+  /^(?!(have|has|did) )(?!.*\b(salary|compensation|rates?|visa|sponsorship|permit|authori[sz](ed|ation)|eligible|right to work|(web)?site|page|terminal)\b)(?=.*\b(essa|you|your|he|his|she|her|they|their)\b).*\b(remote(ly)?|time ?zones?)\b|^((what('?s| is| are| about)|tell me about) )?(the )?(remote work|time ?zones?)( please)?$/;
+export const asksSchedule = (line: string) => schedule.test(normalize(line));
 export const asksLinkedIn = (line: string) =>
   /\blinked ?in\b/.test(normalize(line));
 
@@ -201,6 +206,7 @@ const workPatterns: [CommandName, RegExp][] = [
     'github',
     /\b(github|git hub|source code|repo|repository|open source|(see|show me|view|read) (your|essa's) code|code (samples?|examples?))\b/,
   ],
+  ['contact', schedule],
 ];
 
 // Bare headings, and the same words asked for politely.

@@ -20,6 +20,7 @@ import {
   starters,
   unpublished,
   wantsGame,
+  wayOut,
   type Choice,
   type Game,
   type Reply,
@@ -143,6 +144,8 @@ export function createConversation() {
     if (skill) return answer(skill);
     const personal = unpublished(submitted, enabled);
     if (personal) return answer(personal);
+    const leaving = wayOut(submitted, enabled);
+    if (leaving) return answer(leaving);
 
     const [first] = /^\S+/.exec(submitted)!;
     const typo = isQuestion(submitted) ? null : correction(submitted, names);

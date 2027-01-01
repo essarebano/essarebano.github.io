@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { asksAvailability } from '../../apps/web/src/terminal/dialogue.ts';
+import {
+  asksAvailability,
+  asksSchedule,
+} from '../../apps/web/src/terminal/dialogue.ts';
 import { test } from 'node:test';
 import {
   accepts,
@@ -359,5 +362,33 @@ test('only a question about time or openness gets the availability reply', () =>
   ]) {
     assert.equal(phrase(line)?.command, 'contact', line);
     assert.ok(!asksAvailability(line), line);
+  }
+});
+
+test('remote work and time zones lead to an email about the schedule', () => {
+  for (const line of [
+    'Can you work remotely?',
+    'What timezone are you in?',
+    'Does Essa work remotely?',
+    'do you work in other time zones',
+    'are you remote?',
+    'remote work',
+    'time zone',
+  ]) {
+    assert.equal(phrase(line)?.command, 'contact', line);
+    assert.ok(asksSchedule(line), line);
+    assert.ok(!asksAvailability(line), line);
+  }
+  // Pay, permits, the past, the clock and this site are other questions.
+  for (const line of [
+    'what is your remote salary?',
+    'are you authorized to work remotely in the UK?',
+    'have you worked remotely?',
+    'which time zone is the clock in?',
+    'does your site use my time zone?',
+    'I lost the remote',
+  ]) {
+    assert.ok(!asksSchedule(line), line);
+    assert.notEqual(phrase(line)?.command, 'contact', line);
   }
 });

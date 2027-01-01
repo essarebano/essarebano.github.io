@@ -518,6 +518,10 @@ const availability = [
   'check my current availability? Send me an email with the role and your timeline, or message me on LinkedIn',
   'mailto:' + email,
 ] as const;
+const schedule = [
+  'Send me an email with your location and preferred hours so we can discuss the schedule.',
+  'mailto:' + email,
+] as const;
 const contact = [
   'Send me an email or find my code on',
   'mailto:' + email,
@@ -599,6 +603,11 @@ const questions: [string, readonly [string, string | null]][] = [
   ['do you need visa sponsorship', unpublished],
   ['notice period', unpublished],
   ['education', unpublished],
+  ['Can you work remotely?', schedule],
+  ['What timezone are you in?', schedule],
+  ['Do you use GitHub Actions?', said('GitHub Actions')],
+  ['Where can I find your GitHub?', source],
+  ['How do I exit?', said('close the Terminal window')],
   ['do you have references', unpublished],
 ];
 

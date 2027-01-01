@@ -1,3 +1,4 @@
+import { commands } from '@portfolio/shell';
 import type { ArtName } from './art.ts';
 import type { Duel, Hand } from './hands-art.ts';
 import { isQuestion, normalize, topics, type Mood } from './dialogue.ts';
@@ -746,6 +747,32 @@ export function unpublished(input: string, companion = false): Reply | null {
     text: 'That isn’t published here, and I’d rather not guess. These pages have what is.',
     links: ['/about/'],
     next: [go.contact, go.experience, go.projects],
+  };
+}
+
+/** “How do I exit?” asks for the way out. Only the command itself leaves. */
+export function wayOut(input: string, companion = false): Reply | null {
+  if (
+    !/^(how (do|can|would|should) (i|you|we) |how to )(exit|quit|leave|close|log ?(out|off)|get out( of)?)( (this|the|your|it|here))?( (terminal|shell|session|window|page|tab|(web)?site|app))?$/.test(
+      normalize(input),
+    )
+  )
+    return null;
+  const { exit } = commands;
+  return {
+    text: `Type exit ${
+      companion
+        ? 'and I’ll go for a nap'
+        : 'to ' + exit[0].toLowerCase() + exit.slice(1)
+    }. To leave, close the Terminal window or the browser tab.`,
+    mood: 'sleepy',
+    next: [
+      {
+        label: companion ? 'Let Hammy nap' : 'Turn off the lights',
+        run: 'exit',
+      },
+      go.help,
+    ],
   };
 }
 

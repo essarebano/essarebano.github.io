@@ -229,7 +229,7 @@ const topics: [RegExp, Answer][] = [
 const aliases: Record<string, string[]> = {
   'Ant Design': ['antd'],
   'Ember.js': ['ember'],
-  'GitHub Actions': ['github action'],
+  'GitHub Actions': ['github action', 'git hub actions'],
   'Java (JSP)': ['java', 'jsp'],
   JavaScript: ['js'],
   LaunchDarkly: ['launch darkly'],
@@ -381,7 +381,8 @@ export function aboutSkills(
   const story = stories.find(([test]) => test.test(q));
   if (story && (isQuestion(input) || q.split(' ').length < 3))
     return say(story[1]);
-  const wanted = intent(input);
+  // The name of this tool is not a request for the GitHub profile.
+  const wanted = intent(input.replace(/\bgit ?hub actions?\b/gi, 'CI'));
   if (/^(contact|resume|github|whoami|help|ls|cat)\b/.test(wanted ?? ''))
     return null;
   const { known, missing, alone } = named(q, groups);
