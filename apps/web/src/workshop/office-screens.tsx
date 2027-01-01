@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { isDarkPeriod } from '../daytime';
 import page from '../../index.html?raw';
 import portraitUrl from '../office/hamster/portrait.png';
-import styles from '../office/style.css?inline';
+import roomStyles from '../office/style.css?inline';
+import raceStyles from '../office/race.css?inline';
 import {
   cardSize,
   collection,
@@ -37,7 +38,7 @@ const about: Record<Screen, string> = {
 
 // The office styles a whole page. Here they stay inside one box, so the box
 // takes the place of the document, the body and the window.
-const boxed = styles
+const boxed = (roomStyles + raceStyles)
   .replace(/:root\b/g, ':host')
   .replace(/(^|[\s,}(])body(?=[\s,.:[{])/g, '$1.page')
   .replace(/(\d)(?:d|s|l)?v([wh])\b/g, '$1cq$2')

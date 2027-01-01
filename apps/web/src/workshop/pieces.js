@@ -23,7 +23,8 @@ import {
 } from '../office/hamster/mood';
 import { hammyAt, pushed, startVisit } from '../office/hamster/routine';
 import { cardHeight, cardWidth, shelves } from '../office/collection';
-import { raceView, wheelView, gaugeView } from '../office/highway';
+import { raceView } from '../office/highway';
+import { wheelView, gaugeView } from '../office/dash';
 import { newRace, demoRace } from '../office/race';
 import * as shell from '../office/solid/interior';
 import * as work from '../office/solid/workstation';

@@ -131,7 +131,7 @@ export function createState(now, reduceMotion) {
  * @property {ReturnType<typeof import('./beside').createPlacement>} placement
  * @property {ReturnType<typeof import('./messages').createMessages>} messages
  * @property {ReturnType<typeof import('./details').createDetail>} detail
- * @property {ReturnType<typeof import('./arcade').createArcade>} arcade
+ * @property {ReturnType<typeof import('./game').createGame>} arcade
  * @property {ReturnType<typeof import('./guide').createGuide>} guide
  * @property {ReturnType<typeof import('./markers').createMarkers>} [markers]
  * @property {ReturnType<typeof import('./music').createMusic>} music

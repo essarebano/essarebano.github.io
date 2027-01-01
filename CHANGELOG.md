@@ -16,6 +16,8 @@
 
 - Hold and turn the wheel to steer Hammy between lanes. Align the gold stripe to go straight. The new dashboard shows speed and boost, with Pause at the top right.
 
+- The homepage loads the race’s controls and styles only when you open the game. If they cannot load, the office says so.
+
 - Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter as your score climbs.
 
 - Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.

@@ -42,6 +42,8 @@ test('a first visit to the homepage stays within its download budget', async ({
   const total = [...loaded.values()].reduce((sum, bytes) => sum + bytes, 0);
   // The office must load without waiting for the desktop.
   expect(files.join()).not.toContain('desktop');
+  // The race brings its own controls when it opens.
+  expect(files.join()).not.toContain('arcade');
   expect(total, files.join('\n')).toBeLessThanOrEqual(homepageBudget);
 });
 

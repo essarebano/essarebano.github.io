@@ -148,7 +148,7 @@ The radio power button plays or pauses **After Hours**. Turning it on also enabl
 
 Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
 
-`race.js` holds the rules, `arcade.js` the controls, `highway.js` the vehicles and instruments, `skyway.js` the road and weather, and `roadside.js` the scenery and lighting. `gaming.js` scales the picture onto the TV.
+`race.js` holds the rules, `arcade.js` the controls, `dash.js` the wheel and gauges, `highway.js` the vehicles, `skyway.js` the road and weather, and `roadside.js` the scenery and lighting. `gaming.js` scales the picture onto the TV. `game.js` loads the controls, the instruments and `race.css` when the first race opens, so they are not part of the first visit.
 
 ### Hammy and the chair
 
@@ -226,7 +226,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
 | `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
 | `cooling.js` | The rules of the aircon, fan and timer |
-| `race.js`, `arcade.js`, `highway.js`, `skyway.js`, `roadside.js` | The racing rules, controls and pixel art for both cameras |
+| `race.js`, `game.js`, `arcade.js`, `dash.js`, `highway.js`, `skyway.js`, `roadside.js` | The racing rules, controls and pixel art for both cameras |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

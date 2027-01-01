@@ -623,6 +623,42 @@ test('the TV cycles through broadcasts and only includes the game with power', a
   await channel('reality');
 });
 
+test('closing a race that is still loading keeps it closed', async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/assets/arcade-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  const ps4 = page.locator('[data-object=ps4]');
+  const asked = page.waitForRequest('**/assets/arcade-*.js');
+  await ps4.press('Enter');
+  await asked;
+  await page.keyboard.press('Escape');
+  const loaded = page.waitForResponse('**/assets/arcade-*.js');
+  arrive();
+  await (await loaded).finished();
+  // A second try opens it once.
+  await expect(race).toBeHidden();
+  await ps4.press('Enter');
+  await expect(race).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(race).toBeHidden();
+  await expect(ps4).toBeFocused();
+});
+
+test('the office says so when the race cannot load', async ({ page }) => {
+  await page.route('**/assets/arcade-*.js', (route) => route.abort());
+  await page.goto('/');
+  await page.locator('[data-object=ps4]').press('Enter');
+  await expect(page.locator('#toast')).toContainText('Race unavailable');
+  await expect(page.getByRole('region', { name: 'Racing game' })).toBeHidden();
+});
+
 for (const view of ['2d', '3d'])
   test(`the PS4 plays a race that ends in a crash in ${view}`, async ({
     page,

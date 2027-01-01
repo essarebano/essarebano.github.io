@@ -1,5 +1,7 @@
+import './race.css';
 import * as audio from './audio';
-import { gaugeView, raceView, wheelView } from './highway';
+import { gaugeView, wheelView } from './dash';
+import { raceView } from './highway';
 import { context2d, start } from './pixel';
 import {
   advance,
@@ -212,7 +214,6 @@ export function createArcade(element, state, repaint) {
       preventScroll: true,
     });
   }
-  /** Returns whether the game was open, so Escape does one thing at a time. */
   function close(restore = false) {
     if (element.hidden) return false;
     run('closed', '');
