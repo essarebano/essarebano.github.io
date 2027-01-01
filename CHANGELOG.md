@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a slow connection, **Profile**, **Projects** and **Start computer** show at once on the homepage and stay where they are when the room appears. They used to start in the middle of the screen and jump. [#66](https://github.com/essarebano/essarebano.github.io/issues/66)
 - Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.
 - The Terminal prompt stays in view when you scroll back down and type straight away, also after a long scroll and while Safari is still scrolling.
 - Terminal answers “Do you use GitHub Actions?” as a question about a tool, explains how to exit, and invites an email about your location and hours when you ask about remote work or time zones.

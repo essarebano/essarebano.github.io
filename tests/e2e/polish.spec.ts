@@ -240,7 +240,7 @@ test('the desktop leads back to the office', async ({ page }) => {
   await page.goto('/desktop.html');
   await button(page, 'About Portfolio OS').click();
   await page.getByRole('link', { name: 'Back to office' }).click();
-  // The URL changes before the office module replaces the fallback links.
+  // The URL changes before the office module takes over the link.
   await page.waitForURL('/', { waitUntil: 'load' });
   await expect(button(page, 'Start computer')).toBeVisible();
 });

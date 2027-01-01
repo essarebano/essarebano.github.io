@@ -302,13 +302,34 @@ footer button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: auto;
-  padding: 0 var(--space-4);
-  color: inherit;
   text-decoration: none;
+  touch-action: manipulation;
 }
 #ways a:hover {
   filter: brightness(1.16);
+}
+#ways a:active {
+  translate: 0 2px;
+}
+#ways .panel {
+  height: auto;
+  padding: 0 var(--space-4);
+  color: inherit;
+}
+/* The script draws the icons. Their space is kept until then. */
+#enter i {
+  flex: none;
+  width: var(--size-s);
+}
+/* Only the name and the ways in, until the rest works. */
+#room[data-loading] :is(.controls, footer),
+#room[data-loading] > :not(header, footer) {
+  visibility: hidden;
+}
+@media (scripting: none) {
+  #room i {
+    display: none;
+  }
 }
 .brand,
 .controls,
@@ -323,8 +344,9 @@ footer button {
   text-shadow: var(--line-2) var(--line-2) var(--ink);
   user-select: none;
 }
-.brand svg {
+.brand :is(i, svg) {
   width: var(--size-l);
+  aspect-ratio: 1;
 }
 .brand > span {
   display: grid;
@@ -535,7 +557,7 @@ header:has(#guide:not([hidden])) ~ footer .hint {
 #lighting button:focus-visible,
 body:is([data-time='morning'], [data-time='day'])
   :is(#hotspots, header, footer)
-  button:focus-visible,
+  :is(button, #enter):focus-visible,
 #detail :focus-visible {
   outline-color: var(--focus);
   box-shadow: 0 0 0 calc(var(--line-2) + var(--line-3)) var(--cream);
@@ -750,10 +772,10 @@ body:is([data-time='morning'], [data-time='day'])
   #ways {
     gap: var(--space-2-5);
   }
-  #ways a {
+  #ways .panel {
     padding: 0 var(--space-3);
   }
-  .brand svg {
+  .brand :is(i, svg) {
     width: var(--size-m);
   }
   .controls {
@@ -840,7 +862,7 @@ body:is([data-time='morning'], [data-time='day'])
   #ways {
     gap: var(--space-2);
   }
-  #ways a {
+  #ways .panel {
     padding: 0 var(--space-2);
   }
   .primary {
@@ -883,24 +905,6 @@ body:is([data-time='morning'], [data-time='day'])
   image-rendering: pixelated;
 }
 
-#fallback {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  background: var(--plum-shade);
-}
-#fallback h1 {
-  margin: 0 var(--space-3) var(--space-3);
-  font: var(--lettering-l);
-}
-#fallback p {
-  margin: 0 var(--space-3) var(--space-3);
-}
-#fallback a {
-  color: inherit;
-  padding: var(--space-3);
-}
 #boot {
   display: flex;
   background: var(--plum-shade);
@@ -1156,10 +1160,10 @@ body.reduce-motion #sky::after {
   #ways {
     flex-wrap: wrap;
   }
-  #ways a {
+  #ways .panel {
     flex-basis: 30%;
   }
-  #ways button {
+  #ways .primary {
     flex-basis: 100%;
   }
   footer {
