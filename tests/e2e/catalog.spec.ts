@@ -194,13 +194,13 @@ test('the race panel stands like the race on a wide screen', async ({
     '/storybook/iframe.html?viewMode=story&id=office-screens-and-panels--race-panel',
   );
   const road = page.locator('[data-race=screen]');
-  const wheel = page.locator('[data-race=wheel]');
+  const gears = page.locator('.shifter');
   await expect(road).toBeVisible();
   await expect
     .poll(async () => {
       const [left, right] = [
         (await road.boundingBox())!,
-        (await wheel.boundingBox())!,
+        (await gears.boundingBox())!,
       ];
       return right.x - left.x - left.width;
     })

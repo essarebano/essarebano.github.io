@@ -68,7 +68,8 @@ function markup(screen: Screen, time: Time) {
   for (const spot of parsed.querySelectorAll<HTMLElement>('[data-icon]'))
     spot.innerHTML = icon(spot.dataset.icon!);
   if (race) {
-    find('[data-race="ticker"]').textContent = '← → Steer · ↑ ↓ Shift gears';
+    find('[data-race="ticker"]').textContent =
+      '← → Steer · ↑ ↓ Shift · Esc Pause';
     find('noscript').remove();
     return find('#race').outerHTML;
   }

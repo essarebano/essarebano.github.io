@@ -19,7 +19,6 @@ import {
   speed,
   cruise,
   shift,
-  merge,
 } from './race';
 /** @import { RaceLook } from './highway' */
 /** @import { Period } from './state' */
@@ -64,9 +63,20 @@ const keyTurn = 5,
   keyReturn = 9,
   selfCenter = 6;
 const shiftKeys = { arrowup: 1, w: 1, arrowdown: -1, s: -1 };
-const hint = matchMedia('(pointer: coarse)').matches
-  ? 'Hold a side to steer · Slide to shift'
-  : '← → Steer · ↑ ↓ Shift gears';
+const touch = matchMedia('(pointer: coarse)').matches;
+const hint = touch
+  ? 'Hold ← → to steer · ↑ ↓ to shift'
+  : '← → Steer · ↑ ↓ Shift · Esc Pause';
+// For a first race: four seconds each, counted while nothing else is said.
+const tips = [
+  'Faster gears score more',
+  'Sharp bend? Shift down',
+  'Three crashes end the race',
+  'Blue bolts give you nitro',
+  'Red stripe? Leave that lane',
+];
+const cranking = 780; // Milliseconds until the engine runs: --motion-loop.
+const nudge = 180; // How long a press without a finger steers.
 const steerKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
 
 /**
@@ -110,6 +120,9 @@ export function createArcade(element, { time, camera: view, music }) {
   const cover = find('cover');
   const camera = find('camera');
   const wheel = find('wheel');
+  const pads = [...find('pads').children];
+  const faster = find('faster'),
+    slower = find('slower');
   const announce = readout('status'),
     ticker = readout('ticker'),
     destination = readout('destination'),
@@ -141,6 +154,11 @@ export function createArcade(element, { time, camera: view, music }) {
   // Held steering keys and fingers on the road, each with its side. The last
   // one pressed is in charge.
   let held = [];
+  // Time left until the engine catches, whether this is a first race, and how
+  // long nothing else has been said in it.
+  let crank = 0,
+    newcomer = false,
+    quiet = 0;
 
   function turn(degrees) {
     rim = Math.max(-90, Math.min(90, degrees));
@@ -157,11 +175,21 @@ export function createArcade(element, { time, camera: view, music }) {
   }
   /** Hold one side until the same key or finger lets go. */
   function press(source, side) {
+    release(source);
     held.push({ source, side });
+    showHeld();
     if (grip === undefined) turn(rim + side * 10);
   }
-  const release = (source) =>
-    (held = held.filter((other) => other.source !== source));
+  function release(source) {
+    held = held.filter((other) => other.source !== source);
+    showHeld();
+  }
+  function showHeld() {
+    const side = held.at(-1)?.side;
+    pads.forEach((pad, i) =>
+      pad.toggleAttribute('data-held', side === 2 * i - 1),
+    );
+  }
   function selectGear(value) {
     if (!running) return;
     shift(session.run, value);
@@ -172,26 +200,24 @@ export function createArcade(element, { time, camera: view, music }) {
     const race = session.run;
     const kmh = race.ticks && !race.over ? Math.round(speed(race) * 180) : 0;
     speedText(kmh);
-    speedDial(kmh);
+    // The needles sweep once while the engine starts. The numbers stay true.
+    const sweep = crank && Math.sin((Math.PI * crank) / cranking);
+    speedDial(Math.round(sweep * 240) || kmh);
     const nitro = race.over
       ? 0
       : Math.ceil((100 * race.boost) / race.rules.boost.seconds);
     nitroText(nitro + '%');
-    nitroDial(nitro);
+    nitroDial(Math.round(sweep * 100) || nitro);
     const { angle } = race;
-    const signal =
-      Math.abs(angle) <= 5
-        ? merge(race) > 0 && race.ticks > 0
-          ? 'left'
-          : ''
-        : angle < 0
-          ? 'left'
-          : 'right';
+    const signal = Math.abs(angle) <= 5 ? '' : angle < 0 ? 'left' : 'right';
     if (element.dataset.signal !== signal) element.dataset.signal = signal;
     if (shownGear !== race.gear) {
       shownGear = race.gear;
       gear.value = find('knob').textContent = String(race.gear);
       find('knob').style.setProperty('--gear-index', String(race.gear - 1));
+      // A disabled button would lose its focus on the way.
+      faster.setAttribute('aria-disabled', String(race.gear === 6));
+      slower.setAttribute('aria-disabled', String(race.gear === 1));
     }
     if (angle === shownAngle) return;
     shownAngle = angle;
@@ -213,7 +239,8 @@ export function createArcade(element, { time, camera: view, music }) {
     if (running) {
       const { next, km } = route(race);
       destination(next + '\n' + km.toFixed(1) + ' km');
-      ticker(raceMessage(race) || hint);
+      const news = raceMessage(race);
+      ticker(news || (newcomer && tips[Math.floor(quiet / 4000) - 1]) || hint);
     }
     const points = scoreOf(race);
     bestScore = Math.max(bestScore, points);
@@ -226,7 +253,8 @@ export function createArcade(element, { time, camera: view, music }) {
     element.dataset.phase = phase;
     ignition.disabled = phase !== 'start' && phase !== 'over';
     keyLabel(ignition.disabled ? 'On' : 'Start');
-    gear.disabled = !running;
+    for (const control of [gear, faster, slower, ...pads])
+      control.disabled = !running;
     button.hidden = phase !== 'over' && phase !== 'paused';
     ignition.setAttribute(
       'aria-label',
@@ -234,12 +262,15 @@ export function createArcade(element, { time, camera: view, music }) {
     );
     wheel.setAttribute('aria-disabled', String(!running));
     if (!running) {
+      crank = 0;
       audio.engine(null);
       held = [];
+      showHeld();
       if (grip !== undefined && wheel.hasPointerCapture(grip))
         wheel.releasePointerCapture(grip);
       grip = undefined;
     }
+    element.toggleAttribute('data-crank', crank > 0);
     cancelAnimationFrame(request);
     previous = undefined;
     if (running) request = requestAnimationFrame(frame);
@@ -256,13 +287,22 @@ export function createArcade(element, { time, camera: view, music }) {
       writeRaceBest(version, savedScore);
     }
     announce(message);
-    ticker(message);
+    ticker(phase === 'paused' ? hint : message);
     element.dataset.running = running;
   }
   function frame(t) {
     const race = session.run;
-    const ticks = clock.due((t - (previous ?? t)) / 1000);
+    const passed = t - (previous ?? t);
     previous = t;
+    if (crank) {
+      crank = Math.max(0, crank - passed);
+      if (!crank) element.removeAttribute('data-crank');
+      paint();
+      request = requestAnimationFrame(frame);
+      return;
+    }
+    const ticks = clock.due(passed / 1000);
+    if (!raceMessage(race)) quiet += passed;
     for (let i = 0; i < ticks; i++) {
       followKeys();
       for (const { type } of advance(race)) {
@@ -272,7 +312,8 @@ export function createArcade(element, { time, camera: view, music }) {
     }
     paint();
     // Shifting up drops the revs, and shifting down makes the engine howl.
-    audio.engine(race.over ? null : Math.min(1.3, speed(race) / cruise(race)));
+    const revs = race.seconds < 0.4 ? 1.3 : speed(race) / cruise(race);
+    audio.engine(race.over ? null : Math.min(1.3, revs));
     if (race.over) crash(t);
     else request = requestAnimationFrame(frame);
   }
@@ -332,11 +373,17 @@ export function createArcade(element, { time, camera: view, music }) {
       still: reducesMotion(),
       impact: 0,
     };
+    newcomer = !savedScore;
+    quiet = 0;
     updateCamera();
   }
   function drive() {
     if (session.run.over) reset();
-    audio.chirp(392, 784);
+    // Only the first start takes a moment. Another try goes at once.
+    if (element.dataset.phase === 'start' && !session.still) {
+      crank = cranking;
+      audio.crank();
+    } else audio.chirp(392, 784);
     radio.start();
     run('driving', 'Go!');
     pauseButton.focus({ preventScroll: true });
@@ -352,6 +399,8 @@ export function createArcade(element, { time, camera: view, music }) {
   element.addEventListener('pointerup', (event) => {
     if (event.isPrimary || event.pointerType !== 'touch') return;
     const pressed = event.target.closest('button');
+    // These follow the finger itself, below.
+    if (pressed?.closest('.drive')) return;
     const lifted = document.elementFromPoint(event.clientX, event.clientY);
     if (pressed?.contains(lifted)) pressed.click();
   });
@@ -386,18 +435,45 @@ export function createArcade(element, { time, camera: view, music }) {
         if (event.pointerId === grip) grip = undefined;
       };
 
-  // The road is the larger target: hold its left or right half to steer.
-  const screen = find('screen');
-  screen.onpointerdown = (event) => {
-    if (!running || event.button !== 0) return;
-    const { left, width } = screen.getBoundingClientRect();
-    screen.setPointerCapture(event.pointerId);
-    press(event.pointerId, event.clientX < left + width / 2 ? -1 : 1);
-  };
-  screen.onpointerup =
-    screen.onpointercancel =
-    screen.onlostpointercapture =
-      (event) => release(event.pointerId);
+  // Hold the left or right half of the road, or of the two arrows. A thumb can
+  // slide from one side to the other.
+  for (const area of [find('screen'), find('pads')]) {
+    const sideOf = (event) => {
+      const { left, width } = area.getBoundingClientRect();
+      return event.clientX < left + width / 2 ? -1 : 1;
+    };
+    area.onpointerdown = (event) => {
+      if (!running || event.button !== 0) return;
+      area.setPointerCapture(event.pointerId);
+      press(event.pointerId, sideOf(event));
+    };
+    area.onpointermove = (event) => {
+      const mine = held.find(({ source }) => source === event.pointerId);
+      if (mine && mine.side !== sideOf(event))
+        press(event.pointerId, sideOf(event));
+    };
+    area.onpointerup =
+      area.onpointercancel =
+      area.onlostpointercapture =
+        (event) => release(event.pointerId);
+  }
+  // A key or a screen reader presses without a pointer, and without a length.
+  const pressed = (event) => event.detail === 0 && running;
+  pads.forEach((pad, i) => {
+    pad.onclick = (event) => {
+      if (!pressed(event)) return;
+      press(pad, 2 * i - 1);
+      setTimeout(() => release(pad), nudge);
+    };
+  });
+  for (const [paddle, step] of [
+    [faster, 1],
+    [slower, -1],
+  ]) {
+    const shiftOnce = () => selectGear(session.run.gear + step);
+    paddle.onpointerdown = (event) => event.button === 0 && shiftOnce();
+    paddle.onclick = (event) => pressed(event) && shiftOnce();
+  }
 
   document.addEventListener('keydown', (event) => {
     // Escape does one thing at a time: pause, then go back to the office.
@@ -415,6 +491,7 @@ export function createArcade(element, { time, camera: view, music }) {
     } else if (key === 'home') {
       event.preventDefault();
       held = [];
+      showHeld();
       turn(0);
     } else if (steerKeys[key]) {
       event.preventDefault();
@@ -437,6 +514,9 @@ export function createArcade(element, { time, camera: view, music }) {
     document.body.classList.toggle('reduce-motion', session.still);
   }
   onMotionChange(followMotion);
+  find('prompt').textContent = touch
+    ? 'Tap the key to start'
+    : 'Press Enter to start';
   reset();
   followMotion();
   run('start', hint);

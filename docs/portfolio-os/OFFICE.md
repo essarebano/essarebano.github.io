@@ -189,18 +189,23 @@ Traffic speeds up, rows get closer and more rows block two lanes over the first 
 | Input | Steering |
 | --- | --- |
 | Keyboard | Hold ← or →, A or D to turn. A short press of about 0.18 seconds moves one lane. Tap to fine-tune. Home centers the wheel at once. |
+| The two arrows, with a finger or mouse | Hold one. Slide to the other without letting go. |
 | Road, with a finger or mouse | Hold the left or right half of the road. |
 | Wheel, with a finger or mouse | Hold the rim and turn it. The gold stripe shows the angle. |
 
 The wheel returns to the center when you let go, as in a real car. With the wheel centered, the car settles into the nearest lane. In a high gear a sharp bend pushes harder than that, so steer against it or shift down. A five-degree [dead zone](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.7/manual/Processors.html#axis-deadzone) on either side helps you hold a straight line.
 
-The speedometer reads km/h. The nitro gauge counts down from 100% while a lightning bolt is active. The gauges sit above the wheel. The amber arrows follow the steering direction and cancel when you center the wheel.
+The speedometer reads km/h. The nitro gauge counts down from 100% while a lightning bolt is active. The arrow of the side you steer to blinks amber.
 
-Turn the **Start** key on the left to launch in first gear. Hammy signals left and eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Drag the lever up or down, tap a gear, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed, from 68 to 168 km/h at the start. With sound on, the engine’s note follows the revs. Traffic difficulty adds up to 16 km/h to each target.
+The left thumb steers and the right one shifts. In portrait the dashboard sits at the bottom of the screen. On a screen wider than tall it surrounds the road, with the wheel on the left and the gears on the right. Nothing on it moves when the race starts, pauses or ends.
+
+Turn the **Start** key to launch in first gear. It turns past On to Start, shakes while the engine turns over and springs back when it catches. The needles sweep meanwhile. This takes 0.8 seconds before the first race only. Hammy eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Press **Faster** or **Slower**, tap a number on the strip, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed, from 68 to 168 km/h at the start. With sound on, the engine’s note follows the revs. Traffic difficulty adds up to 16 km/h to each target.
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones play the same track, and share their volume and the mute button on this device. The volume buttons leave sound effects alone.
 
-The line below the road names the lane a rival is about to block before any other news. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand. On a screen wider than tall, the dashboard stands beside the road and leaves it as much space as there is.
+The line below the road shows the controls. Until you have a best score it also gives five short tips, while there is no other news.
+
+It names the lane a rival is about to block before any other news. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
 
 Use **Pause** at the top right and **Resume** in the center. After the last crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus. Escape pauses too, and a second Escape goes back to the office, as the cross at the top left and the browser’s Back do. Browsers that keep the last page bring the office back as you left it. In others it starts fresh. The title, Pause and Game Over screens have a sound button. Your best score stays on this device until the rules change. The Steam Deck keeps its own game.
 

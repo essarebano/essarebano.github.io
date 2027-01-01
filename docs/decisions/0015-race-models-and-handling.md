@@ -14,7 +14,8 @@ The race felt off. Three causes stood out when it was driven and measured:
 ## Decision
 
 - The wheel returns to the center when nobody holds it. Small angles do little, a slow car crosses the road slowly, and a centered car settles into the nearest lane. A bend pushes with the square of the speed, so only high gears run wide. This replaces the rule that the wheel holds its angle.
-- Holding the left or right half of the road steers, because a thumb there does not cover the wheel or the gears.
+- The left thumb steers and the right one shifts, each with buttons of at least 53 by 56 px on a phone. Before, each gear was about 20 px of a lever, and in landscape one thumb had to steer and shift. Only at 480 px wide are the arrows 46 px. The key keeps a place of its own, so nothing moves when the race starts.
+- Holding the left or right half of the road steers too, because a thumb there does not cover the wheel or the gears.
 - A vehicle is a list of plain solids in `vehicles.js`. Both cameras project the same list. There is no WebGL, in line with [ADR 0013](0013-race-in-ticks.md).
 - The art names the colors of a clear noon, and `tone.js` turns them into the color at this hour and distance.
 - Each rival has a model and something to drop. Litter only slows the car, so the rule that one lane always stays open still holds for everything that can end a run.

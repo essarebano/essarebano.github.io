@@ -236,7 +236,7 @@ test('reduced motion holds the dashboard still', async ({ page }) => {
   await page.goto('/race.html');
   for (const part of ['#race', '#race .blinker.left'])
     await expect(page.locator(part)).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.ignition svg')).toHaveCSS(
+  await expect(page.locator('.ignition .key')).toHaveCSS(
     'transition-property',
     'none',
   );
@@ -333,13 +333,39 @@ test('the race takes held keys, a second finger and one key press at a time', as
   // A key that is let go lets the wheel return to the center.
   await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
 
+  const gear = page.getByRole('slider', { name: 'Gear' });
   await page.keyboard.press('4');
-  await expect(page.getByRole('slider', { name: 'Gear' })).toHaveValue('4');
+  await expect(gear).toHaveValue('4');
+  // One press of a button is one gear, with a pointer or the keyboard.
+  const faster = button(page, 'Faster, shift up');
+  await faster.click();
+  await expect(gear).toHaveValue('5');
+  await faster.press('Enter');
+  await expect(gear).toHaveValue('6');
+  await expect(faster).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Slower, shift down').click();
+  await expect(gear).toHaveValue('5');
+  // A number on the strip is that gear.
+  const strip = (await gear.boundingBox())!;
+  await page.mouse.click(
+    strip.x + (strip.width * 1.5) / 6,
+    strip.y + strip.height / 2,
+  );
+  await expect(gear).toHaveValue('2');
 
   // Holding a side of the road steers too.
   const road = (await page.locator('[data-race=screen]').boundingBox())!;
   await page.mouse.move(road.x + road.width * 0.8, road.y + road.height * 0.6);
   await page.mouse.down();
+  await expect(wheel).toHaveAttribute('aria-valuenow', '90');
+  await page.mouse.up();
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+  // So do the two arrows, and a finger can slide from one to the other.
+  const pad = (await button(page, 'Steer left').boundingBox())!;
+  await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+  await page.mouse.down();
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.mouse.move(pad.x + pad.width * 1.5, pad.y + pad.height / 2);
   await expect(wheel).toHaveAttribute('aria-valuenow', '90');
   await page.mouse.up();
   await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
@@ -350,13 +376,25 @@ test('the race takes held keys, a second finger and one key press at a time', as
     const box = (await locator.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    touchPoints: { x: number; y: number; id: number }[],
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  // One thumb steers while the other shifts, one gear for each tap.
+  const left = { ...(await center(button(page, 'Steer left'))), id: 1 };
+  const up = { ...(await center(button(page, 'Faster, shift up'))), id: 2 };
+  await touch('touchStart', [left]);
+  for (const value of ['3', '4']) {
+    await touch('touchStart', [left, up]);
+    await touch('touchEnd', [up]);
+    await expect(gear).toHaveValue(value);
+  }
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await touch('touchEnd', []);
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
   const hub = await center(wheel);
   const thumb = { x: hub.x, y: hub.y - 50, id: 1 };
   const finger = { ...(await center(button(page, 'Pause'))), id: 2 };
-  const touch = (
-    type: 'touchStart' | 'touchEnd',
-    touchPoints: (typeof thumb)[],
-  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await touch('touchStart', [thumb]);
   await touch('touchStart', [thumb, finger]);
   await touch('touchEnd', [finger]);
@@ -413,7 +451,117 @@ test('the dashboard fits every screen and gives the road the rest', async ({
     ).toEqual([0, 0]);
     const road = (await page.locator('[data-race=screen]').boundingBox())!;
     expect(road.width, size).toBeGreaterThanOrEqual(least);
+    // Large targets, with a thumb for steering and one for shifting.
+    const boxes = [];
+    for (const [name, wide, high] of [
+      ['Start', 80, 80],
+      ['Steer left', width === 480 ? 44 : 53, 56],
+      ['Steer right', width === 480 ? 44 : 53, 56],
+      ['Faster, shift up', 56, 56],
+      ['Slower, shift down', 56, 56],
+    ] as const) {
+      await expect(button(page, name), size).toBeInViewport({ ratio: 1 });
+      const box = (await button(page, name).boundingBox())!;
+      expect(box.width, name + ' ' + size).toBeGreaterThanOrEqual(wide);
+      expect(box.height, name + ' ' + size).toBeGreaterThanOrEqual(high);
+      boxes.push(box);
+    }
+    const [, , right, faster] = boxes;
+    expect(right.x + right.width, size).toBeLessThanOrEqual(faster.x);
+    if (width > height) {
+      expect(right.x + right.width, size).toBeLessThanOrEqual(road.x);
+      expect(faster.x, size).toBeGreaterThanOrEqual(road.x + road.width);
+    }
   }
+});
+
+test('nothing on the dashboard moves when the race starts or pauses', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const places = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '.ignition, .drive > *, .dial, [data-race=camera], [data-race=screen]',
+        ),
+      ].map((part) => {
+        const { x, y, width, height } = part.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round).join();
+      }),
+    );
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    const before = await places();
+    await button(page, 'Start').press('Enter');
+    await page.clock.runFor(300);
+    expect(await places()).toEqual(before);
+    await page.clock.runFor(1500);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await phase(page, 'paused');
+    expect(await places()).toEqual(before);
+  }
+});
+
+test('the key turns the engine over before the first race, and only then', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const score = page.locator('[data-race=score]');
+  const key = page.locator('.ignition .key');
+  await expect(page.getByText('to start')).toBeVisible();
+  await button(page, 'Start').press('Enter');
+  await expect(button(page, 'Ignition on')).toBeDisabled();
+  await expect(key).toHaveCSS('animation-name', 'ignite');
+  await page.clock.runFor(600);
+  await expect(score).toHaveText('0');
+  await page.clock.runFor(700);
+  await expect(key).toHaveCSS('animation-name', 'none');
+  await expect(score).not.toHaveText('0');
+  // Back from a pause the engine still runs.
+  await page.keyboard.press('Escape');
+  await button(page, 'Resume').press('Enter');
+  await expect(key).toHaveCSS('animation-name', 'none');
+  // Pausing while it cranks is fine too.
+  await page.reload();
+  await button(page, 'Start').press('Enter');
+  await page.clock.runFor(200);
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await button(page, 'Resume').press('Enter');
+  await page.clock.runFor(500);
+  await expect(score).not.toHaveText('0');
+});
+
+test('a first race gets tips, and a later one only the controls', async ({
+  page,
+}) => {
+  // The same race each time, with a quiet start.
+  await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const ticker = page.locator('[data-race=ticker]');
+  const heard = async () => {
+    const lines = new Set<string>();
+    await button(page, 'Start').press('Enter');
+    for (let i = 0; i < 30; i++) {
+      await pass(page, 400);
+      lines.add((await ticker.textContent())!);
+    }
+    return [...lines];
+  };
+  expect(await heard()).toContain('Faster gears score more');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  expect(await heard()).not.toContain('Faster gears score more');
 });
 
 test('the best score stays on this device, for the same rules', async ({
@@ -483,7 +631,8 @@ for (const view of ['overhead', 'chase'])
     await page.clock.runFor(300);
     expect(await score()).toBe(0);
     await page.keyboard.press('Enter');
-    await page.clock.runFor(500);
+    // The key takes 0.8 seconds.
+    await page.clock.runFor(1200);
     const early = await score();
     expect(early).toBeGreaterThan(0);
     await expect(page.locator('[data-race=destination]')).toHaveText(

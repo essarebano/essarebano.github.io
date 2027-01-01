@@ -316,6 +316,15 @@ export function hum(kind) {
   air = { kind, gain, sources: [noise, motor] };
 }
 
+/** The key clicks, the starter turns the engine over and it catches. */
+export function crank() {
+  if (!startAudio()) return;
+  tone(880, 0, 0.05, 0.05, 'triangle');
+  for (let i = 0; i < 6; i++)
+    tone(i % 2 ? 98 : 131, 0.24 + i * 0.07, 0.08, 0.07, 'sawtooth');
+  tone(165, 0.66, 0.5, 0.07, 'sawtooth');
+}
+
 let motor;
 /** The car in the race: 0 idles, 1 is a full rev and null turns it off. It
  * never starts sound by itself, because it does not follow a tap. */

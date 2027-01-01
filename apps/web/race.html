@@ -42,7 +42,7 @@
         <div class="race-cover" data-race="cover">
           <h2 data-race="title">Skyway HEX</h2>
           <span class="subtitle" data-race="subtitle">Hammy’s Expressway</span>
-          <span class="key-hint">Turn the key to start</span>
+          <span class="key-hint" data-race="prompt">Turn the key to start</span>
           <button data-race="start" hidden>Play again</button>
           <button data-race="sound" aria-label="Unmute sound">
             <i data-icon="mute"></i>
@@ -52,9 +52,9 @@
       <!-- The line changes all the time. Screen readers hear only the news. -->
       <p data-race="ticker" aria-hidden="true"></p>
       <span class="sr-only" data-race="status" role="status"></span>
+      <!-- The left thumb steers and the right one shifts. -->
       <div class="dashboard">
         <div class="cluster">
-          <i class="blinker left" aria-hidden="true"></i>
           <div class="dial">
             <canvas
               width="121"
@@ -68,6 +68,71 @@
             <small aria-hidden="true">120</small>
             <small aria-hidden="true">180</small>
           </div>
+          <button class="ignition" data-race="ignition" aria-label="Start">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path
+                fill="#161226"
+                d="M22 2H42V5H48V9H52V13H55V19H58V39H55V45H52V49H48V53H42V56H22V53H16V49H12V45H9V39H6V19H9V13H12V9H16V5H22Z"
+              />
+              <path
+                fill="#a6a2bb"
+                d="M23 4H41V7H47V11H50V15H53V21H56V37H53V43H50V47H47V51H41V54H23V51H17V47H14V43H11V37H8V21H11V15H14V11H17V7H23Z"
+              />
+              <path
+                fill="#ebe8ec"
+                d="M23 4H41V6H23ZM17 7H23V9H17ZM14 11H16V15H14ZM11 15H13V21H11Z"
+              />
+              <path
+                fill="#332e4a"
+                d="M25 10H39V13H44V17H48V22H50V36H48V41H44V45H39V48H25V45H20V41H16V36H14V22H16V17H20V13H25Z"
+              />
+              <!-- Off, On and Start -->
+              <path
+                fill="#161226"
+                transform="rotate(-50 32 29)"
+                d="M31 5H33V9H31Z"
+              />
+              <path fill="#0f8f6a" d="M31 5H33V9H31Z" />
+              <path
+                fill="#ff4f5e"
+                transform="rotate(50 32 29)"
+                d="M31 5H33V9H31Z"
+              />
+              <g class="key">
+                <path
+                  fill="#161226"
+                  d="M26 17H38V20H41V23H44V35H41V38H38V41H26V38H23V35H20V23H23V20H26Z"
+                />
+                <path
+                  fill="#5b566e"
+                  d="M27 19H37V22H40V25H42V33H40V36H37V39H27V36H24V33H22V25H24V22H27Z"
+                />
+                <path fill="#ffd34f" d="M31 12H33V19H31Z" />
+                <path fill="#161226" d="M29 21H35V40H29Z" />
+                <path
+                  fill="#ebe8ec"
+                  d="M30 25H34V27H33V29H34V31H33V33H34V41H30Z"
+                />
+                <path
+                  fill="#161226"
+                  d="M26 37H38V39H42V43H44V55H42V59H38V61H26V59H22V55H20V43H22V39H26Z"
+                />
+                <path
+                  fill="#e2574c"
+                  d="M27 39H37V41H40V44H42V54H40V57H37V59H27V57H24V54H22V44H24V41H27Z"
+                />
+                <path
+                  fill="#ff8a7a"
+                  d="M27 39H37V41H27ZM24 41H27V44H24ZM22 44H24V48H22Z"
+                />
+                <path
+                  fill="#fff4cf"
+                  d="M30 43H31V46H29V43ZM33 43H35V46H33ZM26 46H28V49H26ZM36 46H38V49H36ZM30 48H34V50H36V53H28V50H30Z"
+                />
+              </g>
+            </svg>
+            <span data-race="keyLabel">Start</span>
+          </button>
           <div class="dial">
             <canvas
               width="121"
@@ -81,30 +146,8 @@
             <small aria-hidden="true">50</small>
             <small aria-hidden="true">75</small>
           </div>
-          <i class="blinker right" aria-hidden="true"></i>
         </div>
         <div class="drive">
-          <button
-            class="ignition"
-            data-race="ignition"
-            aria-label="Start"
-            title="Turn the key to start"
-          >
-            <span class="barrel"
-              ><svg viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#161226" d="M17 4H31V29H17Z" />
-                <path fill="#a6a2bb" d="M20 7H28V28H20Z" />
-                <path fill="#ebe8ec" d="M20 7H23V27H20Z" />
-                <path
-                  fill="#151524"
-                  d="M11 19H37V23H40V40H36V44H12V40H8V23H11Z"
-                />
-                <path fill="#5b566e" d="M12 23H36V39H12Z" />
-                <path fill="#9894ad" d="M12 23H36V26H12Z" />
-                <path fill="#151524" d="M17 31H31V36H17Z" /></svg
-            ></span>
-            <span data-race="keyLabel">Start</span>
-          </button>
           <canvas
             width="97"
             height="97"
@@ -117,18 +160,26 @@
             aria-valuenow="0"
             tabindex="0"
           ></canvas>
-
-          <label class="shifter">
-            <span>Gear</span>
+          <div class="steer" data-race="pads">
+            <button aria-label="Steer left">
+              <i class="blinker left"></i>
+            </button>
+            <button aria-label="Steer right">
+              <i class="blinker right"></i>
+            </button>
+          </div>
+          <div class="shifter">
+            <button data-race="faster" aria-label="Faster, shift up">
+              <i class="blinker up"></i>Faster
+            </button>
             <span class="gate">
               <span class="marks" aria-hidden="true"
-                ><b>6</b><b>5</b><b>4</b><b>3</b><b>2</b><b>1</b></span
+                ><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b></span
               >
               <input
                 type="range"
                 aria-label="Gear"
-                aria-description="Slide up or down or use Up and Down or W and S to shift, or press 1 to 6. Left and Right steer. Home centers the wheel."
-                aria-orientation="vertical"
+                aria-description="Use Up and Down or W and S to shift, or press 1 to 6. Left and Right steer. Home centers the wheel."
                 min="1"
                 max="6"
                 value="1"
@@ -137,7 +188,10 @@
               />
               <strong data-race="knob" aria-hidden="true">1</strong>
             </span>
-          </label>
+            <button data-race="slower" aria-label="Slower, shift down">
+              <i class="blinker down"></i>Slower
+            </button>
+          </div>
         </div>
       </div>
       <div class="car-radio" role="group" aria-label="Car radio">
