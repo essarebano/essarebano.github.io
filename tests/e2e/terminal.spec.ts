@@ -974,17 +974,19 @@ test('someone reading older replies is not thrown to the end', async ({
     // still goes up.
     pane.scrollTop = pane.scrollHeight;
     await settle();
-    pane.lastElementChild!.insertAdjacentHTML(
-      'afterend',
-      '<div style="height: 60px"></div>',
-    );
+    const atEnd = end();
+    const extra = document.createElement('div');
+    extra.style.height = '60px';
+    pane.append(extra);
     await settle();
+    const added = end() - atEnd;
     const up = await scroll(-4);
-    return { grown, down, left, up };
+    return { grown, down, left, added, up };
   });
   expect(moves.grown).toBeGreaterThan(500);
   expect.soft(moves.down, 'scrolling down').toBeCloseTo(400, 0);
   expect.soft(moves.left, 'left to read').toBeGreaterThan(100);
+  expect(moves.added).toBeCloseTo(60, 0);
   expect.soft(moves.up, 'a small step up').toBeCloseTo(-4, 0);
 });
 
