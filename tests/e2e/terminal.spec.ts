@@ -967,7 +967,8 @@ test('someone reading older replies is not thrown to the end', async ({
     pane.style.width = '340px';
     await settle();
     const grown = end() - before;
-    const down = await scroll(290);
+    // Past where the end used to be, and still far from where it is.
+    const down = await scroll(400);
     const left = end() - pane.scrollTop;
     // Text can also grow without the prompt or a command. A small step up
     // still goes up.
@@ -977,13 +978,14 @@ test('someone reading older replies is not thrown to the end', async ({
       'afterend',
       '<div style="height: 60px"></div>',
     );
+    await settle();
     const up = await scroll(-4);
     return { grown, down, left, up };
   });
-  expect(moves.grown).toBeGreaterThan(100);
-  expect(moves.down).toBeCloseTo(290, 0);
-  expect(moves.left).toBeGreaterThan(100);
-  expect(moves.up).toBeCloseTo(-4, 0);
+  expect(moves.grown).toBeGreaterThan(500);
+  expect.soft(moves.down, 'scrolling down').toBeCloseTo(400, 0);
+  expect.soft(moves.left, 'left to read').toBeGreaterThan(100);
+  expect.soft(moves.up, 'a small step up').toBeCloseTo(-4, 0);
 });
 
 test('pasted lines join up and Shift+Enter runs the command', async ({
