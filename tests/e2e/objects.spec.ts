@@ -192,7 +192,9 @@ for (const view of views) {
       page,
     }) => {
       await page.setViewportSize(size);
+      // A message closes by itself, which a slow machine could be too late for.
       await page.clock.install({ time: morning });
+      await page.clock.pauseAt(new Date(2026, 5, 1, 9, 0, 1));
       await open(page, view);
       // Announce each answer once, through the one status region.
       await page.evaluate(() => {

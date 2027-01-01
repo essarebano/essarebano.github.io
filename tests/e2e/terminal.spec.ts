@@ -743,10 +743,12 @@ test('returning to Terminal in a small tile shows its prompt', async ({
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   for (const name of ['Profile', 'Projects', 'Terminal'])
     await page.getByRole('button', { name: 'Open ' + name }).click();
+  // Terminal loads on demand, and one that opens now starts at the welcome.
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  await expect(input).toBeVisible();
   await page.getByRole('button', { name: 'Focus Settings' }).click();
   await page.getByLabel('Window layout').selectOption('tiled');
   await page.getByRole('button', { name: 'Focus Terminal' }).click();
-  const input = page.getByRole('textbox', { name: 'Terminal command' });
   await expect(input).toBeFocused();
   await expect(input).toBeInViewport({ ratio: 1 });
   // It holds after the window was read from the top and left again.

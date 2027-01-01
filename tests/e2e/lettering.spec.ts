@@ -297,6 +297,9 @@ for (const adjust of [92, 94, 95])
         await page.waitForFunction(() => document.readyState !== 'loading');
         if (path === '/desktop.html')
           await expect(page.locator('.desk-launcher')).toBeVisible();
+        // Its start screen has a heading too, until the script arrives.
+        if (path === '/terminal.html')
+          await expect(page.locator('.masthead')).toBeVisible();
         const before = await boxes();
         deliver();
         await expect.poll(font).toBe('loaded');
