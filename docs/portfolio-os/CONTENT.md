@@ -107,7 +107,7 @@ node apps/web/node_modules/vite/bin/vite.js apps/web --config tests/sample/vite.
 
 `/experience/` and `/resume/` say how to ask, for shared links and Terminal. While their section is a plain sentence, the build keeps them out of the menu and the sitemap and marks them `noindex`. Adding entries publishes them.
 
-`pnpm share-art` redraws the preview image and icons in `apps/web/public/`. After a release, paste a link into two apps and record the result on [#67](https://github.com/essarebano/essarebano.github.io/issues/67).
+`pnpm share-art` redraws the preview image and icons in `apps/web/public/`. After a release, check the link preview on LinkedIn and record the result on [#67](https://github.com/essarebano/essarebano.github.io/issues/67).
 
 ## Owner checklist
 
