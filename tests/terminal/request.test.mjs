@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { asksAvailability } from '../../apps/web/src/terminal/dialogue.ts';
+import {
+  asksAvailability,
+  asksSchedule,
+} from '../../apps/web/src/terminal/dialogue.ts';
 import { test } from 'node:test';
 import {
   accepts,
@@ -359,5 +362,47 @@ test('only a question about time or openness gets the availability reply', () =>
   ]) {
     assert.equal(phrase(line)?.command, 'contact', line);
     assert.ok(!asksAvailability(line), line);
+  }
+});
+
+test('remote work and time zones lead to an email about the schedule', () => {
+  for (const line of [
+    'Can you work remotely?',
+    'What timezone are you in?',
+    'Does Essa work remotely?',
+    'do you work in other time zones',
+    'are you remote?',
+    'can you work remotely from Europe?',
+    'can you overlap with US time zones?',
+    'what is your time zone?',
+    'do you do remote work',
+    'remote work',
+    'time zone',
+  ]) {
+    assert.equal(phrase(line)?.command, 'contact', line);
+    assert.ok(asksSchedule(line), line);
+    assert.ok(!asksAvailability(line), line);
+  }
+  // Pay, permits, the past, the clock and this site are other questions.
+  for (const line of [
+    'what is your remote salary?',
+    'are you authorized to work remotely in the UK?',
+    'have you worked remotely?',
+    'which time zone is the clock in?',
+    'does your site use my time zone?',
+    'I lost the remote',
+    'how do you handle time zones in JavaScript?',
+    'how much do you charge for remote work',
+    'what is your notice period for remote roles',
+    'do you have references from remote jobs',
+    'do you have a degree, and can you work remotely?',
+    'what was your last remote job',
+    'are you willing to relocate or work remotely?',
+    'what timezone does your clock use',
+    'can you control my tv remote',
+    'are you even remotely human?',
+  ]) {
+    assert.ok(!asksSchedule(line), line);
+    assert.notEqual(phrase(line)?.command, 'contact', line);
   }
 });

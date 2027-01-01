@@ -49,6 +49,11 @@ const answers = [
   ['who do you work for', /doesn’t name companies/],
   ['where are you based', /in the Philippines/],
   ['react', /main tool/],
+  ['Do you use GitHub Actions?', /has GitHub Actions, under Cloud/],
+  ['Have you used GitHub Actions?', /has GitHub Actions, under Cloud/],
+  ['how do you handle time zones in JavaScript?', /list has JavaScript/],
+  ['GitHub Actions', /has GitHub Actions, under Cloud/],
+  ['Do you use GitHub Actions and CircleCI?', /GitHub Actions and CircleCI/],
   ['Next.js', /moved to both later/],
   ['aws', /releases to AWS/],
   ['graphql', /GraphQL isn’t on/],
@@ -88,6 +93,10 @@ test('skills on its own prints the list, and other subjects stay theirs', () => 
     ['what have you built', 'projects'],
     ['what did you build?', 'projects'],
     ['are you hiring?', 'contact'],
+    ['Where can I find your GitHub?', 'github'],
+    ['github', 'github'],
+    ['where are your GitHub Actions workflows?', 'github'],
+    ['can I see your GitHub and GitHub Actions?', 'github'],
   ])
     assert.equal(phrase(line, Skills)?.command, command, line);
   for (const line of [

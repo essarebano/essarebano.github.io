@@ -9,6 +9,7 @@ import {
   playGame,
   startGame,
   unpublished,
+  wayOut,
 } from '../../apps/web/src/terminal/chat.ts';
 import { intent } from '../../apps/web/src/terminal/dialogue.ts';
 import {
@@ -159,6 +160,34 @@ test('questions about Essa without a published answer say so', () => {
   assert.equal(unpublished('is your site based on React?'), null);
   assert.equal(unpublished('are you in charge?'), null);
   assert.equal(unpublished('do you charge your phone?'), null);
+});
+
+test('asking how to exit explains it, and other exits stay theirs', () => {
+  for (const line of [
+    'How do I exit?',
+    'how to quit',
+    'how can I close this window?',
+    'How do I leave the terminal?',
+    'how do i log out',
+    'how do I exit from here please',
+    'how do I log out of this session',
+    'how do I sign out',
+  ]) {
+    const { text, next } = wayOut(line);
+    // The same words as the manual.
+    assert.match(text, /say goodbye and return to the prompt/, line);
+    assert.match(text, /close the Terminal window or the browser tab/, line);
+    assert.equal(next[0].run, 'exit');
+    assert.match(wayOut(line, true).text, /nap.*close the Terminal window/);
+  }
+  for (const line of [
+    'exit',
+    'quit',
+    'how do I exit vim?',
+    'how do i leave a message?',
+    'how do I close the office door?',
+  ])
+    assert.equal(wayOut(line), null, line);
 });
 
 test('games keep their place, accept an answer and can be left', () => {

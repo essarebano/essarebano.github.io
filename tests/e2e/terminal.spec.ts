@@ -117,6 +117,9 @@ for (const entry of ['standalone', 'desktop']) {
       const { log } = terminal(page);
       for (const [question, expected] of [
         ['Do you use three js?', 'Three.js to render the 3D office'],
+        ['Do you use GitHub Actions?', 'GitHub Actions, under Cloud'],
+        ['Have you used GitHub Actions?', 'GitHub Actions, under Cloud'],
+        ['How do I exit?', 'close the Terminal window or the browser tab'],
         ['What is this built with?', 'Three.js for the 3D office'],
         ['man experience', 'request my CV'],
         ['man exit', 'return to the prompt'],
@@ -825,61 +828,166 @@ test('a long line grows the prompt instead of hiding its start', async ({
   await expect(page.locator('.entry')).toHaveCount(1);
 });
 
-test('the prompt stays in view when it wraps right after a scroll', async ({
+for (const entry of ['standalone', 'desktop'])
+  for (const up of [4, 200])
+    test(`the prompt stays in view when it grows right after a ${up}px scroll, ${entry}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      if (entry === 'standalone') await page.goto('/terminal.html');
+      else {
+        await page.goto('/desktop.html');
+        await page
+          .getByRole('button', { name: 'Terminal', exact: true })
+          .click();
+      }
+      const { input } = terminal(page);
+      for (const line of ['help', 'help']) {
+        await input.fill(line);
+        await input.press('Enter');
+      }
+      await expect(page.locator('.entry')).toHaveCount(2);
+      // The browser reports a scroll a moment later. The line can wrap, or a
+      // phone keyboard can take some height, before that.
+      const hidden = await input.evaluate(
+        async (el: HTMLTextAreaElement, up) => {
+          const pane = el.closest<HTMLElement>('.terminal')!;
+          const run = pane.querySelector('.run-button')!;
+          const setValue = Object.getOwnPropertyDescriptor(
+            HTMLTextAreaElement.prototype,
+            'value',
+          )!.set!;
+          const type = (text: string) => {
+            setValue.call(el, text);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          };
+          const frame = () =>
+            new Promise((done) => requestAnimationFrame(done));
+          const task = () => new Promise((done) => setTimeout(done));
+          const settle = async () => {
+            for (let i = 0; i < 3; i++) await frame();
+          };
+          const toEnd = () => (pane.scrollTop = pane.scrollHeight);
+          const shrink = () => (pane.style.marginBottom = '120px');
+          const question =
+            'What does Essa do at work, and which tools does he use to build this portfolio? Can you explain how the desktop works?';
+          // Safari glides to where the end was when the scroll began.
+          const glide = async () => {
+            const goal = pane.scrollHeight - pane.clientHeight;
+            pane.scrollTop = goal - up / 2;
+            await settle();
+            type(question);
+            await settle();
+            pane.scrollTop = goal;
+          };
+          const hidden: Record<string, number> = {};
+          for (const [name, grow] of [
+            ['typed', () => type(question)],
+            ['keyboard', shrink],
+            // A short scroll never leaves the end, so nothing glides back.
+            ...(up > 8 ? ([['glide', glide]] as const) : []),
+          ] as const)
+            for (let tasks = 0; tasks < 6; tasks++) {
+              type('');
+              pane.style.marginBottom = '';
+              await settle();
+              toEnd();
+              await settle();
+              pane.scrollTop -= up;
+              await settle();
+              if (name !== 'glide') toEnd();
+              for (let i = 0; i < tasks; i++) await task();
+              await grow();
+              await settle();
+              const edge = pane.getBoundingClientRect().bottom;
+              // How far the last line and Run reach below the pane.
+              for (const [part, box] of [
+                ['line', el],
+                ['Run', run],
+              ] as const)
+                hidden[`${name}, ${part}`] = Math.max(
+                  hidden[`${name}, ${part}`] ?? 0,
+                  box.getBoundingClientRect().bottom - edge,
+                );
+              hidden[`${name}, end`] = Math.max(
+                hidden[`${name}, end`] ?? 0,
+                pane.scrollHeight - pane.clientHeight - pane.scrollTop,
+              );
+            }
+          type('');
+          pane.style.marginBottom = '';
+          await settle();
+          toEnd();
+          await settle();
+          return hidden;
+        },
+        up,
+      );
+      for (const [what, below] of Object.entries(hidden))
+        expect(below, what).toBeLessThan(1);
+      // Someone who scrolls up to read is still left there.
+      const pane = page.locator('.terminal');
+      await pane.evaluate((el) => (el.scrollTop -= 200));
+      await page.waitForTimeout(100);
+      const top = () => pane.evaluate((el) => el.scrollTop);
+      const reading = await top();
+      await input.evaluate((el: HTMLTextAreaElement) => {
+        el.parentElement!.style.minHeight = '8rem';
+      });
+      await page.waitForTimeout(100);
+      expect(await top()).toBe(reading);
+    });
+
+test('someone reading older replies is not thrown to the end', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 664 });
+  await page.setViewportSize({ width: 700, height: 500 });
   await page.goto('/terminal.html');
-  const input = page.getByRole('textbox', { name: 'Terminal command' });
-  for (const line of ['help', 'help']) {
-    await input.fill(line);
-    await input.press('Enter');
-  }
+  const { input } = terminal(page);
+  for (const line of ['help', 'help']) await run(page, line);
   await expect(page.locator('.entry')).toHaveCount(2);
-  // The browser reports a scroll a moment later. A line can wrap before that.
-  const left = await input.evaluate(async (el: HTMLTextAreaElement) => {
-    const pane = el.closest('.terminal')!;
-    const setValue = Object.getOwnPropertyDescriptor(
-      HTMLTextAreaElement.prototype,
-      'value',
-    )!.set!;
-    const type = (text: string) => {
-      setValue.call(el, text);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
-    const task = () => new Promise((done) => setTimeout(done));
+  const moves = await input.evaluate(async (el) => {
+    const pane = el.closest<HTMLElement>('.terminal')!;
     const settle = async () => {
-      for (let i = 0; i < 3; i++) await frame();
+      for (let i = 0; i < 3; i++)
+        await new Promise((done) => requestAnimationFrame(done));
     };
-    const gaps = [];
-    for (let tasks = 0; tasks < 6; tasks++) {
-      type('');
-      pane.scrollTop = pane.scrollHeight;
+    const scroll = async (by: number) => {
+      const from = pane.scrollTop;
+      pane.scrollTop += by;
       await settle();
-      pane.scrollTop -= 4;
-      await settle();
-      pane.scrollTop = pane.scrollHeight;
-      for (let i = 0; i < tasks; i++) await task();
-      type('What does Essa do at work, and which tools?');
-      await settle();
-      gaps.push(pane.scrollHeight - pane.clientHeight - pane.scrollTop);
-    }
-    return Math.max(...gaps);
+      return pane.scrollTop - from;
+    };
+    const end = () => pane.scrollHeight - pane.clientHeight;
+    pane.scrollTop = pane.scrollHeight;
+    await settle();
+    await scroll(-300);
+    // A narrower window wraps the text again, so the end moves far down.
+    const before = end();
+    pane.style.width = '340px';
+    await settle();
+    const grown = end() - before;
+    // Past where the end used to be, and still far from where it is.
+    const down = await scroll(400);
+    const left = end() - pane.scrollTop;
+    // Text can also grow without the prompt or a command. A small step up
+    // still goes up.
+    pane.scrollTop = pane.scrollHeight;
+    await settle();
+    const atEnd = end();
+    const extra = document.createElement('div');
+    extra.style.height = '60px';
+    pane.append(extra);
+    await settle();
+    const added = end() - atEnd;
+    const up = await scroll(-4);
+    return { grown, down, left, added, up };
   });
-  expect(left).toBeLessThan(1);
-  // Someone who scrolls up to read is still left there.
-  await page.locator('.terminal').evaluate((pane) => {
-    pane.scrollTop -= 200;
-  });
-  await page.waitForTimeout(100);
-  const top = () => page.locator('.terminal').evaluate((el) => el.scrollTop);
-  const reading = await top();
-  await input.evaluate((el: HTMLTextAreaElement) => {
-    el.parentElement!.style.minHeight = '8rem';
-  });
-  await page.waitForTimeout(100);
-  expect(await top()).toBe(reading);
+  expect(moves.grown).toBeGreaterThan(500);
+  expect.soft(moves.down, 'scrolling down').toBeCloseTo(400, 0);
+  expect.soft(moves.left, 'left to read').toBeGreaterThan(100);
+  expect(moves.added).toBeCloseTo(60, 0);
+  expect.soft(moves.up, 'a small step up').toBeCloseTo(-4, 0);
 });
 
 test('pasted lines join up and Shift+Enter runs the command', async ({

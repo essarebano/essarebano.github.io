@@ -49,7 +49,7 @@ The words wait for the reveal, but a screen reader gets the result at once. The 
 | `!!` | Repeats the last line |
 | `ll`, `la`, `..`, `cd..`, `cls`, `cv`, `about`, `quit` | Aliases |
 
-A long line wraps and the prompt grows with it, so its start stays in view. Enter runs the line, with Shift too, and a pasted line break becomes a space. Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves little height, Hammy shows only his buttons, and then the choices and the prompt’s name step aside too, so the end of the last reply stays above the prompt. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
+A long line wraps and the prompt grows with it, so its start stays in view. The prompt follows the end of the transcript, also when you scroll back down and type before the scroll settles. Scroll up to read, and editing the line leaves your place alone. Enter runs the line, with Shift too, and a pasted line break becomes a space. Known commands turn green as you type. A failed command shows its status beside the time. A typo such as `hlep` offers the closest command. Familiar tools such as `git`, `vim` and `sudo` get a short, honest reply and never claim to change anything. On touch screens the strip starts with **Tab**, **↑** and **↓** keys. A full-screen app on a phone shows those keys only while the on-screen keyboard is open, in place of the commands. When the keyboard leaves little height, Hammy shows only his buttons, and then the choices and the prompt’s name step aside too, so the end of the last reply stays above the prompt. They return when the keyboard closes. Tapping a button doesn’t open the on-screen keyboard over the answer, except **cat**, which needs a path typed. When the button you tapped goes away, focus moves to the line that ran, so a screen reader keeps its place just before the reply.
 
 The transcript is a live log. A reply that is typed letter by letter, or waits for a throw, is in the log once from the start, so a screen reader reads it once.
 
@@ -57,7 +57,7 @@ The transcript is a live log. A reply that is typed letter by letter, or waits f
 
 ## Conversation
 
-Questions about availability invite visitors to email the role and timeline, or to send a message on LinkedIn. The answer makes no claim about availability. Three.js, ThreeJS and three js all refer to the 3D office renderer.
+Questions about availability invite visitors to email the role and timeline, or to send a message on LinkedIn. The answer makes no claim about availability. Questions about remote work and time zones invite an email with the visitor’s location and preferred hours. GitHub Actions is a tool on the list, and “GitHub” alone still opens the profile. Three.js, ThreeJS and three js all refer to the 3D office renderer.
 
 | Say | Standard prompt | With Hammy open |
 | --- | --- | --- |
@@ -66,6 +66,8 @@ Questions about availability invite visitors to email the role and timeline, or 
 | “react”, “are you full stack”, “how do you use AI at work”, “what is Essa best at”, “why should I hire you” | The same kind of answer. The name of a tool is enough, unless it is also a command. | The same facts in his own words |
 | “tell me about a hard problem”, “the banking app”, “the online store”, “what have you built at work” | What Essa did there, from the published text, and two next steps | The same facts in his own words |
 | “expected salary”, “notice period”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
+| “Can you work remotely?”, “what timezone are you in” | Links to an email about the schedule | Same answer |
+| “How do I exit?” | Explains `exit` in the words of its manual page, and how to close the window or tab. Only the command itself leaves. | The same, with a nap for Hammy |
 | “What is this built with?” then “Tell me more” | Goes a level deeper each time, then suggests where to go next | His own explanation. “Tell me more” asks for a clue. |
 | “hello”, “I’m tired”, “tell me a joke” | Short, neutral replies that vary | Replies in character with a mood, a moving face and a voice |
 | “rock paper scissors”, “knock knock”, “give me a riddle”, “guess the number” | Plays over several turns. Say “stop” or ask about something else to leave. “Yes” or “another” plays again. | Same games, with voice and [its own drawing](#games) |

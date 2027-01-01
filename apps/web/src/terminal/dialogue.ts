@@ -144,6 +144,25 @@ const availability = new RegExp(
 );
 export const asksAvailability = (line: string) =>
   availability.test(normalize(line));
+// Remote work and time zones depend on the visitor’s own hours. Only these
+// shapes ask about them. “Time zones in JavaScript” is about a skill, and pay
+// or a past remote job is another question.
+const schedule = new RegExp(
+  '^(' +
+    [
+      '(can|could|do|does|would|will|are|is) WHO (be )?((able|willing|open|happy) to )?work(ing)? ((fully|completely|100%) )?remote(ly)?( (from|in|for) .+)?',
+      '(do|does|can|would|will) WHO (do|offer|prefer|accept|take) (fully )?remote (work|jobs?|roles?)',
+      '(are|is) WHO (fully )?remote',
+      '(can|could|do|does|would|will) WHO (work|overlap) (in|with|across) (\\S+ ){0,3}time ?zones?',
+      "(what('?s| is)|which is) (your|essa's|his|her|their) time ?zone",
+      '(in )?(what|which) time ?zone (are|is|do|does) WHO( (work|live|based|located|working))?( in)?( now)?',
+      "((what('?s| is| are| about)|tell me about) )?((the|your|essa's) )?(remote work|time ?zones?)",
+    ]
+      .join('|')
+      .replaceAll('WHO', '(you|essa|he|she|they)') +
+    ')( please)?$',
+);
+export const asksSchedule = (line: string) => schedule.test(normalize(line));
 export const asksLinkedIn = (line: string) =>
   /\blinked ?in\b/.test(normalize(line));
 
@@ -201,6 +220,7 @@ const workPatterns: [CommandName, RegExp][] = [
     'github',
     /\b(github|git hub|source code|repo|repository|open source|(see|show me|view|read) (your|essa's) code|code (samples?|examples?))\b/,
   ],
+  ['contact', schedule],
 ];
 
 // Bare headings, and the same words asked for politely.

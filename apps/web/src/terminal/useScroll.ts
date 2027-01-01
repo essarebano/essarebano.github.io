@@ -7,6 +7,8 @@ import {
 } from 'react';
 import { finePointer } from '../media';
 
+const endOf = (pane: Element) => pane.scrollHeight - pane.clientHeight;
+
 /** Keeps the end of the transcript, and the visitor’s place in it, in view. */
 export function useScroll({
   active,
@@ -27,7 +29,10 @@ export function useScroll({
   fieldRef: RefObject<HTMLElement | null>;
 }) {
   const terminalRef = useRef<HTMLDivElement>(null);
-  const view = useRef({ atEnd: false, height: 0, top: 0 });
+  // `end` is the furthest the pane scrolled before the prompt last grew. A
+  // scroll is reported late, and Safari’s glides to where the end was when it
+  // began, so reaching that place still counts as reaching the end.
+  const view = useRef({ atEnd: false, width: 0, height: 0, top: 0, end: 0 });
   const pressed = useRef<Element | null>(null);
 
   function toEnd() {
@@ -35,7 +40,11 @@ export function useScroll({
     terminal.scrollTop = terminal.scrollHeight;
     view.current.atEnd = true;
     view.current.top = terminal.scrollTop;
+    view.current.end = endOf(terminal);
   }
+
+  const reachedEnd = (pane: Element) =>
+    pane.scrollTop > Math.min(view.current.end, endOf(pane)) - 8;
 
   // Coming back focuses the prompt when there is a mouse, so a small tile
   // has to show it, even below a welcome that no command has followed yet.
@@ -51,7 +60,12 @@ export function useScroll({
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
-    if (!terminal || !active) return;
+    if (!terminal) return;
+    if (!active) {
+      // Text that arrives meanwhile is still to be read, so the end moves on.
+      view.current.end = endOf(terminal);
+      return;
+    }
     // Open at the first line of the welcome, then follow the prompt.
     if (started) toEnd();
     // Narrow windows scroll the host pane instead of the transcript.
@@ -65,8 +79,25 @@ export function useScroll({
   useLayoutEffect(() => {
     const terminal = terminalRef.current!;
     const follow = () => {
-      view.current.height = terminal.clientHeight;
-      if (view.current.atEnd) toEnd();
+      const { atEnd, width, height, top, end } = view.current;
+      const { clientWidth, clientHeight, scrollTop } = terminal;
+      Object.assign(view.current, { width: clientWidth, height: clientHeight });
+      // A hidden window has no size, and says nothing about the visitor.
+      if (!clientHeight) return;
+      // The visitor may have scrolled down without a report yet. A new width
+      // wraps the text again, and a window that was hidden starts over, so the
+      // old end means nothing then.
+      const comparable = clientWidth === width && height > 0 && end > 0;
+      if (atEnd || (comparable && scrollTop > top && reachedEnd(terminal)))
+        toEnd();
+      else if (
+        !comparable ||
+        clientHeight !== height ||
+        endOf(terminal) < end
+      ) {
+        view.current.top = scrollTop;
+        view.current.end = endOf(terminal);
+      }
     };
     const observer = new ResizeObserver(follow);
     observer.observe(terminal);
@@ -92,15 +123,18 @@ export function useScroll({
   return {
     terminalRef,
     onScroll({ currentTarget: pane }: UIEvent<HTMLElement>) {
-      const { height, top } = view.current;
+      const { width, height, top } = view.current;
+      // A new size can scroll it too. Only the visitor lets go of the end.
+      if (pane.clientHeight !== height || pane.clientWidth !== width) return;
       view.current.top = pane.scrollTop;
-      // A new height can scroll it too. Only the visitor lets go of the end.
-      if (pane.clientHeight !== height) return;
-      if (pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8)
-        view.current.atEnd = true;
-      // This event comes late, so a line may have grown below the end by now.
-      // Moving up is what tells a visitor from that.
-      else if (pane.scrollTop < top) view.current.atEnd = false;
+      const nearEnd = pane.scrollTop > endOf(pane) - 8;
+      if (nearEnd) view.current.atEnd = true;
+      else if (pane.scrollTop < top) {
+        view.current.atEnd = false;
+        view.current.end = endOf(pane);
+      }
+      // The end has moved on since this scroll down began.
+      else if (reachedEnd(pane)) toEnd();
     },
     onClickCapture({ target }: MouseEvent<HTMLElement>) {
       pressed.current = (target as Element).closest('button');

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Terminal prompt stays in view when you scroll back down and type straight away, also after a long scroll and while Safari is still scrolling.
+- Terminal answers “Do you use GitHub Actions?” as a question about a tool, explains how to exit, and invites an email about your location and hours when you ask about remote work or time zones.
 - Hammy takes far less room in Terminal, so the last reply stays above the prompt, even over a phone keyboard. He returns to full size for rock paper scissors.
 - A long line in Terminal wraps and the prompt grows, so you can read all of what you type. It stays in view when a line wraps while the transcript scrolls.
 - Terminal answers the name of a tool on its own, and questions about a hard problem, the banking app, the online store and why to hire Essa. Replies about work lead to LinkedIn as well as email. “How do you use AI at work?” and “Are you full stack?” are about Essa, not this site.

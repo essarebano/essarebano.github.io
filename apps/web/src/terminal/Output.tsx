@@ -6,7 +6,12 @@ import { EmailLink } from '../portfolio/Entries';
 import { profiles } from '../portfolio/profiles';
 import { artNames, gallery, isArt, say, type ArtName } from './art';
 import type { Choice } from './chat';
-import { asksAvailability, asksLinkedIn, type Mood } from './dialogue';
+import {
+  asksAvailability,
+  asksLinkedIn,
+  asksSchedule,
+  type Mood,
+} from './dialogue';
 import { Facts } from './Facts';
 import { home, type FileResult } from './files';
 import { Hands } from './Hands';
@@ -223,6 +228,13 @@ function Contact({ question }: { question: string }) {
       <p>
         Want to check my current availability? <EmailLink email={email} /> with
         the role and your timeline, or message me on <LinkedInLink />.
+      </p>
+    );
+  if (email && asksSchedule(question))
+    return (
+      <p>
+        <EmailLink email={email} /> with your location and preferred hours so we
+        can discuss the schedule.
       </p>
     );
   if (asksLinkedIn(question))
