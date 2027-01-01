@@ -37,6 +37,13 @@ export function tvMode(time) {
   return 'game';
 }
 export const television = P(193, 70, 18);
+/** The picture on the TV, as the camera moves in on it */
+export const broadcast = {
+  x: television[0],
+  y: television[1],
+  w: 87,
+  h: 48,
+};
 export const handheld = P(109, 51, 29);
 export const consoleCenter = P(168, 22, 50);
 
@@ -494,14 +501,14 @@ function sciFi(t) {
 
 const channels = { news: newscast, reality, series, movie, game: sciFi };
 /**
- * The PS4 plays the race. Its pictures arrive with the game, so until then the
- * TV shows the Steam Deck's own game.
+ * The PS4 shows a demo of the race. Its pictures arrive when it is switched on,
+ * and until then the TV shows the Steam Deck's own game.
  * @param {OfficeState} state
  */
 export function program(state, t) {
-  const { raceFeed } = state;
-  if (state.channel === 'game' && state.ps4 && raceFeed)
-    display(0, 0, 348, 192, 0, () => raceFeed(state, t), 0.25);
+  const { demo } = state;
+  if (state.channel === 'game' && state.ps4 && demo)
+    display(0, 0, 348, 192, 0, () => demo(state.time, t), 0.25);
   else channels[state.channel](t);
 }
 /** @param {OfficeState} state */

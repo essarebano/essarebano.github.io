@@ -4,6 +4,9 @@ import { control } from './page';
 import { activity } from './screens';
 /** @import { Office } from './state' */
 
+/** The longest time between two taps that count as one double-tap, in ms */
+export const doubleTap = 480;
+
 /** The screens on the desk: what they show, and when they sleep.
  * @param {Office} office */
 export function createComputer(office) {
@@ -86,7 +89,7 @@ export function createComputer(office) {
   }
   function startMonitor(event) {
     const now = performance.now();
-    const second = now - monitorTap <= 480;
+    const second = now - monitorTap <= doubleTap;
     monitorTap = now;
     // The click that wakes the screen also counts as the first of two.
     if (state.sleeping) return wake('computer');

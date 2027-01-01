@@ -49,6 +49,10 @@ export function createControls(office, targets) {
       button.style.top = v + 'px';
     }
   }
+  // A held Enter would turn the console on and go straight on into the race.
+  $('#hotspots').addEventListener('keydown', (event) => {
+    if (event.repeat && event.key === 'Enter') event.preventDefault();
+  });
   for (const [key, [x, y]] of Object.entries(targets)) {
     const btn = document.createElement('button');
     btn.dataset.object = key;

@@ -52,7 +52,7 @@ In Storybook, open **Hammy → The hamster → Stride by stride** to compare the
 
 ### Things to try
 
-- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to [race with Hammy in Skyway HEX](docs/portfolio-os/OFFICE.md#the-racing-game). Outmaneuver a rival on each 15 km leg through rice fields, church towns, beaches and mountain roads. Earn 100 bonus points at each landmark. Switch on the car radio to hear After Hours.
+- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or turn on the PS4 and double-tap it to [race with Hammy in Skyway HEX](docs/portfolio-os/OFFICE.md#the-racing-game). You can also [go straight to the race](https://essarebano.github.io/race.html). Outmaneuver a rival on each 15 km leg through rice fields, church towns, beaches and mountain roads. Earn 100 bonus points at each landmark. Switch on the car radio to hear After Hours.
 - **On the desktop**, press Ctrl or Cmd+K to reach any app, window, theme, layout or document. Open Settings to change the hour, start an event or flood the avenue outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or “Does Essa know React?”, or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.
@@ -126,7 +126,7 @@ pnpm start
 | Run everything before review | `pnpm verify` |
 | Inspect the production site and Storybook | `pnpm build`, then `pnpm preview` |
 
-The office is at `/`, the desktop at `/desktop.html` and the standalone Terminal at `/terminal.html`. Next, read the [workflow guide](docs/WORKFLOW.md) or find a document in the [documentation map](docs/README.md). Coding agents start with [AGENTS.md](AGENTS.md).
+The office is at `/`, the desktop at `/desktop.html`, the race at `/race.html` and the standalone Terminal at `/terminal.html`. Next, read the [workflow guide](docs/WORKFLOW.md) or find a document in the [documentation map](docs/README.md). Coding agents start with [AGENTS.md](AGENTS.md).
 
 ## 🗺️ Status
 

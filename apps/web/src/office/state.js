@@ -19,9 +19,8 @@ import { activity } from './screens';
  * @property {string} channel on the TV
  * @property {number} [channelSince]
  * @property {boolean} ps4 whether the console is on
- * @property {Session | null} race the game on the TV, while someone plays
- * @property {((state: OfficeState, t: number) => void) | null} raceFeed draws
- *   the race for the TV, once the game has loaded
+ * @property {typeof import('./demo').demo | null} demo draws the race for the TV,
+ *   once the console has been on
  * @property {boolean} deckOn the handheld in its dock
  * @property {boolean} portraitOn the second monitor
  * @property {boolean} sleeping whether the screens sleep
@@ -48,14 +47,6 @@ import { activity } from './screens';
  * @property {number} [botheredAt]
  * @property {number} [exploredAt]
  * @property {number} [fedAt]
- */
-
-/**
- * One visit to the racing game.
- * @typedef {object} RaceVisit
- * @property {ReturnType<typeof import('./race').newRace>} run
- * @property {boolean} driving The room holds still meanwhile.
- * @typedef {RaceVisit & import('./highway').RaceLook} Session
  */
 
 /**
@@ -102,8 +93,7 @@ export function createState(now, reduceMotion) {
     reduceMotion,
     channel: tvMode(time),
     ps4: false,
-    race: null,
-    raceFeed: null,
+    demo: null,
     deckOn: activity(time) === 'evening',
     portraitOn: true,
     sleeping: false,
@@ -125,7 +115,7 @@ export function createState(now, reduceMotion) {
  * @typedef {object} Office
  * @property {OfficeState} state
  * @property {any} scene the 2D or 3D room on screen
- * @property {'room' | 'boot' | 'login' | 'leaving'} phase
+ * @property {'room' | 'boot' | 'login' | 'leaving' | 'race'} phase
  * @property {boolean} byPointer whether the last input was a pointer
  * @property {string} twice how to describe a double-click on this device
  * @property {(key: string, text: string) => void} answer beside an object
@@ -142,7 +132,7 @@ export function createState(now, reduceMotion) {
  * @property {ReturnType<typeof import('./beside').createPlacement>} placement
  * @property {ReturnType<typeof import('./messages').createMessages>} messages
  * @property {ReturnType<typeof import('./details').createDetail>} detail
- * @property {ReturnType<typeof import('./game').createGame>} arcade
+ * @property {ReturnType<typeof import('./game').createGame>} game
  * @property {ReturnType<typeof import('./guide').createGuide>} guide
  * @property {ReturnType<typeof import('./markers').createMarkers>} [markers]
  * @property {ReturnType<typeof import('./music').createMusic>} music

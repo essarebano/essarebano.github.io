@@ -284,7 +284,13 @@ for (const adjust of [92, 94, 95])
         }),
       );
     for (const width of [1440, 480, 412, 390, 360, 320])
-      for (const path of [...pages, '/', '/desktop.html', '/terminal.html']) {
+      for (const path of [
+        ...pages,
+        '/',
+        '/desktop.html',
+        '/terminal.html',
+        '/race.html',
+      ]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path, { waitUntil: 'commit' });
         await expect.poll(font).toBe('loading');

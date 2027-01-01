@@ -149,11 +149,6 @@ test('scans the office and its open panels', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-view', '2d');
   await scan(page, 'office 2D');
 
-  await page.locator('[data-object=ps4]').press('Enter');
-  await expect(page.locator('#race')).toBeVisible();
-  await scan(page, 'office race');
-  await page.keyboard.press('Escape');
-
   await page.locator('[data-object=board]').press('Enter');
   await expect(page.locator('#detail.note')).toBeVisible();
   await scan(page, 'office note');
@@ -162,6 +157,20 @@ test('scans the office and its open panels', async ({ page }) => {
   await page.locator('[data-object=robot]').press('Enter');
   await expect(page.getByRole('link', { name: 'Open Projects' })).toBeVisible();
   await scan(page, 'office door');
+});
+
+test('scans the race before, during and after a drive', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/race.html');
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await expect(start).toBeFocused();
+  await scan(page, 'race title');
+  await start.press('Enter');
+  await expect(page.locator('#race')).toHaveAttribute('data-phase', 'driving');
+  await scan(page, 'race');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await scan(page, 'race paused');
 });
 
 test('scans login by day and by night', async ({ page }) => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Skyway HEX has its own page at `/race.html`, with a link you can share. Turn on the PS4 in the office, then double-tap it or the TV to zoom through the screen and play. Back, Escape and the cross return to the office as you left it, in browsers that keep the last page. The road fills the screen, with the dashboard beside it in landscape. Your best score and the music volume are saved on your device.
+
 - Six drivers challenge Hammy in Skyway HEX. Bait a rival into blocking your lane, then slip past. A sign counts down each 15 km leg. Arrivals award 100 points and raise the difficulty until it reaches its cap.
 
 - Skyway HEX now passes city towers, rice fields, church towns, beaches and mountain passes. Look for fruit vendors and commuters at bus stops. The sky starts in the Office light and cycles through a full day every two minutes of driving.
@@ -16,11 +18,11 @@
 
 - Hold and turn the wheel to steer Hammy between lanes. Align the gold stripe to go straight. The new dashboard shows speed and boost, with Pause at the top right.
 
-- The homepage loads the race only when you open it, which makes a first visit 10 KiB smaller. On a slow connection the office says that the race is loading. If it cannot load, the office says so.
+- The homepage no longer loads the race, which makes a first visit 9 KiB smaller.
 
-- Skyway HEX runs smoothly on slower devices. The room behind it holds still while Hammy drives. The race now behaves the same on every display, whether it refreshes 30 or 144 times a second.
+- Skyway HEX runs smoothly on slower devices. The race now behaves the same on every display, whether it refreshes 30 or 144 times a second.
 
-- In the race you can press Pause, the camera or the radio with one finger while another holds the wheel. Letting go of one arrow key returns to the one you still hold, and a held Enter no longer starts and pauses in turn. Messages stay on one line, so the wheel stays put on small phones. Room settings stays in reach on tablets.
+- In the race you can press Pause, the camera or the radio with one finger while another holds the wheel. Letting go of one arrow key returns to the one you still hold, and a held Enter no longer starts and pauses in turn. Messages stay on one line, so the wheel stays put on small phones.
 
 - Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter the farther you drive.
 

@@ -29,7 +29,9 @@ test('both themes set the same colors, and system is the dark one', () => {
 test('every surface loads the shared tokens', () => {
   for (const [file, line] of [
     ['apps/web/src/index.css', "@import '@portfolio/ui/tokens.css';"],
-    ['apps/web/src/office/style.css', "@import '@portfolio/ui/tokens.css';"],
+    ['apps/web/src/office/base.css', "@import '@portfolio/ui/tokens.css';"],
+    ['apps/web/src/office/style.css', "@import './base.css';"],
+    ['apps/web/src/office/race.css', "@import './base.css';"],
     ['apps/web/build/pages.tsx', 'href="/tokens.css"'],
     ['apps/web/public/404.html', 'href="/404-tokens.css"'],
     ['packages/ui/.storybook/preview.tsx', "import '../src/tokens.css';"],

@@ -43,7 +43,7 @@ test('a first visit to the homepage stays within its download budget', async ({
   // The office must load without waiting for the desktop.
   expect(files.join()).not.toContain('desktop');
   // The race brings its own controls and pictures when it opens.
-  expect(files.join()).not.toContain('arcade');
+  expect(files.join()).not.toMatch(/\/(race|highway|demo)-/);
   expect(total, files.join('\n')).toBeLessThanOrEqual(homepageBudget);
 });
 
@@ -68,30 +68,24 @@ async function weigh(page: Page, scripts: Iterable<string>) {
   return bytes;
 }
 
-test('opening the race downloads at most 24 KiB', async ({ page }) => {
-  // The 3D room may still be fetching Hammy's model when the race opens.
-  await page.addInitScript(() =>
-    localStorage.setItem('portfolio.office.view.v1', '"2d"'),
-  );
-  await page.goto('/', { waitUntil: 'networkidle' });
+test('the race downloads at most 40 KiB', async ({ page }) => {
   const files = new Map<string, number>();
   const pending: Promise<void>[] = [];
-  page.on('response', (response) => {
-    if (!['script', 'stylesheet'].includes(response.request().resourceType()))
-      return;
+  page.on('response', (response) =>
     pending.push(
       response.body().then((body) => {
-        files.set(new URL(response.url()).pathname, gzipSync(body).length);
+        const { pathname } = new URL(response.url());
+        // GitHub Pages sends a font as it is.
+        const bytes = pathname.endsWith('.woff2') ? body : gzipSync(body);
+        files.set(pathname, bytes.length);
       }),
-    );
-  });
-  await page.locator('[data-object=ps4]').press('Enter');
-  const race = page.getByRole('region', { name: 'Racing game' });
-  await expect(race.getByRole('button', { name: 'Start' })).toBeFocused();
+    ),
+  );
+  await page.goto('/race.html', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
   await Promise.all(pending);
-  expect(files.size).toBeGreaterThan(0);
   const total = [...files.values()].reduce((sum, bytes) => sum + bytes, 0);
-  expect(total, [...files].join('\n')).toBeLessThanOrEqual(24 * 1024);
+  expect(total, [...files].join('\n')).toBeLessThanOrEqual(40 * 1024);
 });
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({

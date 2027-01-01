@@ -1,15 +1,15 @@
-import './race.css';
-import page from './race.html?raw';
+import { readRaceBest, writeRaceBest } from '../desktop/storage';
 import * as audio from './audio';
 import { gaugeView, wheelView } from './dash';
 import { createFramebuffer } from './framebuffer';
 import { raceView } from './highway';
 import { icon } from './icons';
+import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
+import { createRadio } from './radio';
 import {
   advance,
   createClock,
-  demoRace,
   glimpse,
   route,
   raceMessage,
@@ -20,15 +20,9 @@ import {
   shift,
   merge,
 } from './race';
-/** @import { OfficeState } from './state' */
+/** @import { RaceLook } from './highway' */
+/** @import { Period } from './state' */
 /** @import { RaceEvent } from './race' */
-
-/** What the TV shows: the race, or a demo until the visitor turns the key.
- * @param {OfficeState} state */
-export function raceFeed({ race, time }, t) {
-  if (race?.run.ticks) raceView(race.run, time, race);
-  else raceView(demoRace(t), time);
-}
 
 /** @type {Partial<Record<RaceEvent['type'], [number, number]>>} */
 const sounds = {
@@ -45,13 +39,18 @@ const hint = matchMedia('(pointer: coarse)').matches
   : '← → Steer · ↑ ↓ Shift · Home centers';
 const steerKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
 
-// A close-up of the TV for playing the race. It sits over the room without
-// blocking it, and the TV shows the same race.
-/** @param {OfficeState} state */
-export function createArcade(element, state, repaint) {
-  element.innerHTML = page;
+/**
+ * The controls, the instruments and the road of the race on its page.
+ * @param {any} element
+ * @param {object} start
+ * @param {Period} start.time the light on the road
+ * @param {RaceLook['camera']} start.camera
+ * @param {boolean} start.music whether the radio comes on with the engine
+ */
+export function createArcade(element, { time, camera: view, music }) {
   for (const spot of element.querySelectorAll('[data-icon]'))
     spot.innerHTML = icon(spot.dataset.icon);
+  /** @type {(name: string) => any} */
   const find = (name) => element.querySelector('[data-race=' + name + ']');
   /** Changes the page only when the value does. */
   function readout(name) {
@@ -94,14 +93,17 @@ export function createArcade(element, state, repaint) {
     nitroDial = instrument('fuel', (value) => gaugeView(value, true)),
     rimPicture = instrument('wheel', wheelView);
 
-  /** @type {import('./state').Session} */
-  let session;
+  const radio = createRadio(find, music);
+
+  /** The race, and how the visitor looks at it.
+   * @type {{ run: ReturnType<typeof newRace> } & RaceLook} */
+  let session = { run: newRace(), camera: view };
   let clock = createClock();
   let running = false,
-    bestScore = 0,
+    savedScore = readRaceBest(session.run.rules.version),
+    bestScore = savedScore,
     previous,
-    request,
-    opener;
+    request;
   // The rim turns by fractions of a degree. The race gets whole ones.
   let rim = 0;
   let grip, lastAngle;
@@ -157,9 +159,8 @@ export function createArcade(element, state, repaint) {
 
   function paint() {
     const race = session.run;
-    session.still = state.reduceMotion;
     start(ctx);
-    raceView(running ? glimpse(race, clock.rest()) : race, state.time, session);
+    raceView(running ? glimpse(race, clock.rest()) : race, time, session);
     dashboard();
     if (running) {
       const { next, km } = route(race);
@@ -171,9 +172,9 @@ export function createArcade(element, state, repaint) {
     score(points);
     best(bestScore);
   }
-  /** @param {'start' | 'driving' | 'paused' | 'over' | 'closed'} phase */
+  /** @param {'start' | 'driving' | 'paused' | 'over'} phase */
   function run(phase, message) {
-    running = session.driving = phase === 'driving';
+    running = phase === 'driving';
     element.dataset.phase = phase;
     ignition.disabled = phase !== 'start' && phase !== 'over';
     keyLabel(ignition.disabled ? 'On' : 'Start');
@@ -199,6 +200,12 @@ export function createArcade(element, state, repaint) {
       title({ paused: 'Paused', over: 'Game Over' }[phase] ?? 'Skyway HEX');
       button.textContent = phase === 'paused' ? 'Resume' : 'Play again';
     }
+    if (!running && bestScore > savedScore) {
+      // Another tab may have saved a better one in the meantime.
+      const { version } = session.run.rules;
+      savedScore = bestScore = Math.max(bestScore, readRaceBest(version));
+      writeRaceBest(version, savedScore);
+    }
     announce(message);
     ticker(message);
     element.dataset.running = running;
@@ -222,8 +229,7 @@ export function createArcade(element, state, repaint) {
     const focused = element.contains(document.activeElement);
     run('over', 'Game over. You scored ' + scoreOf(session.run) + '.');
     if (focused) button.focus({ preventScroll: true });
-    repaint();
-    if (state.reduceMotion) return;
+    if (session.still) return;
     const spin = (now) => {
       const impact = (session.impact = Math.min(1, (now - t) / 380));
       paint();
@@ -236,61 +242,37 @@ export function createArcade(element, state, repaint) {
     const focused = element.contains(document.activeElement);
     run('paused', 'Paused');
     if (focused) button.focus({ preventScroll: true });
-    repaint();
   }
   function updateCamera() {
     const next = session.camera === 'overhead' ? '3D' : '2D';
     camera.textContent = next;
     camera.setAttribute('aria-label', 'Switch race to ' + next);
     paint();
-    repaint();
   }
   camera.onclick = () => {
     session.camera = session.camera === 'overhead' ? 'chase' : 'overhead';
     updateCamera();
   };
   function reset() {
-    const view = document.body.dataset.view === '2d' ? 'overhead' : 'chase';
     clock = createClock();
     rim = 0;
     session = {
       run: newRace({ launch: true, seed: Math.floor(Math.random() * 2 ** 32) }),
-      camera: state.race?.camera ?? view,
-      driving: false,
+      camera: session.camera,
+      still: reducesMotion(),
       impact: 0,
     };
-    state.race = session;
     updateCamera();
-  }
-  function open(from) {
-    if (element.hidden) {
-      element.hidden = false;
-      opener = from;
-      reset();
-      run('start', hint);
-    }
-    (cover.hidden ? pauseButton : button.hidden ? ignition : button).focus({
-      preventScroll: true,
-    });
-  }
-  function close(restore = false) {
-    if (element.hidden) return false;
-    run('closed', '');
-    element.hidden = true;
-    state.race = null;
-    repaint();
-    if (restore) opener?.focus({ preventScroll: true });
-    return true;
   }
   function drive() {
     if (session.run.over) reset();
     audio.chirp(392, 784);
+    radio.start();
     run('driving', 'Go!');
     pauseButton.focus({ preventScroll: true });
   }
   ignition.onclick = button.onclick = drive;
   pauseButton.onclick = pause;
-  find('close').onclick = () => close(true);
   // Focus moves between Start and Pause. A held Enter would press both in turn.
   element.addEventListener('keydown', (event) => {
     if (event.repeat && event.key === 'Enter') event.preventDefault();
@@ -335,6 +317,13 @@ export function createArcade(element, state, repaint) {
       };
 
   document.addEventListener('keydown', (event) => {
+    // Escape does one thing at a time: pause, then go back to the office.
+    if (event.key === 'Escape') {
+      if (event.repeat) return;
+      if (running) pause();
+      else find('close').click();
+      return;
+    }
     if (!running || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     if (shiftKeys[key]) {
@@ -361,5 +350,14 @@ export function createArcade(element, state, repaint) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
-  return { open, close, pause };
+  function followMotion() {
+    session.still = reducesMotion();
+    document.body.classList.toggle('reduce-motion', session.still);
+  }
+  onMotionChange(followMotion);
+  reset();
+  followMotion();
+  run('start', hint);
+  // Ready for Enter.
+  ignition.focus({ preventScroll: true });
 }

@@ -1,18 +1,57 @@
-/* The race and its dashboard. They load with the controls, when a race opens.
-   The open cabinet shares the frame and the bar of buttons in style.css. */
+@import './base.css';
+
+/* The race and its dashboard fill a page of their own. */
 #race {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  --tall: 100dvh;
+  --wide: 100vw;
+  max-height: var(--tall);
+  overflow: auto;
+  /* Clear of notches, rounded corners and the home bar */
+  padding: max(var(--space-1-5), env(safe-area-inset-top))
+    max(var(--space-1-5), env(safe-area-inset-right))
+    max(var(--space-1-5), env(safe-area-inset-bottom))
+    max(var(--space-1-5), env(safe-area-inset-left));
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   --dial-leading: 1;
   --cover-size: 1.75rem;
   --cover-max: 4rem;
   --wheel: clamp(118px, 22dvh, 194px);
   --dial: clamp(76px, 14dvh, 132px);
-  --panel: min(
-    696px,
-    100vw - var(--space-6),
-    (100dvh - var(--wheel) - var(--dial) - 205px - var(--headroom, 0px)) * 87 /
-      48
+  /* The road takes what the dashboard leaves, in the shape of its picture. */
+  width: min(
+    var(--wide),
+    max(250px, (var(--tall) - var(--wheel) - var(--dial) - 196px) * 87 / 48)
   );
-  width: var(--panel);
+  /* The office fades to black before the race arrives. */
+  animation: power-on var(--motion-slow) ease-out;
+}
+@keyframes power-on {
+  from {
+    opacity: 0;
+  }
+}
+#race button:focus-visible,
+#race a:focus-visible {
+  outline-offset: var(--line-2);
+}
+.race-bar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-target);
+  height: var(--size-target);
+  color: inherit;
+  background: var(--plum);
+  border: var(--border);
+}
+.race-bar a:hover {
+  filter: brightness(1.16);
 }
 #race .race-bar {
   gap: var(--space-1);
@@ -31,8 +70,7 @@
   letter-spacing: 0;
 }
 #race [data-race='pause'] {
-  width: 22%;
-  min-width: 64px;
+  width: clamp(64px, 22%, 132px);
 }
 /* The padded binnacle and the stereo share the same dark trim. */
 .dashboard,
@@ -422,13 +460,16 @@
     display: none;
   }
 }
-@media (max-height: 580px) and (min-width: 440px) {
-  #race:not([hidden]) {
-    --wheel: clamp(116px, 100dvh - 202px, 178px);
-    --dial: clamp(70px, 23dvh, 118px);
-    width: min(100vw - var(--space-6), (100dvh - 178px) * 87 / 48 + 300px);
+/* A screen wider than tall has room for the dashboard beside the road. */
+@media (max-height: 580px) and (min-width: 440px),
+  (min-aspect-ratio: 5/4) and (min-width: 440px) {
+  #race {
+    --wheel: clamp(116px, var(--tall) - 202px, 194px);
+    --dial: clamp(70px, var(--tall) * 0.23, 132px);
+    --beside: min(42%, 292px);
+    width: min(var(--wide), (var(--tall) - 160px) * 87 / 48 + 312px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) min(42%, 292px);
+    grid-template-columns: minmax(0, 1fr) var(--beside);
     column-gap: var(--space-2);
     align-items: center;
   }
@@ -442,10 +483,10 @@
     height: min(var(--wheel), 148px);
   }
 }
-@media (max-height: 580px) and (max-width: 439px) {
+@media (min-height: 581px) and (min-aspect-ratio: 5/4) and (min-width: 440px) {
   #race {
-    max-height: 98dvh;
-    overflow: auto;
+    --beside: min(36%, 400px);
+    width: min(var(--wide), (var(--tall) - 160px) * 87 / 48 + 420px);
   }
 }
 #race canvas {
@@ -534,8 +575,41 @@
   background: var(--brand);
   color: var(--brand-ink);
 }
-@media (max-height: 420px) {
+/* Sound has its switch here because a race leaves no finger for it. */
+.race-cover [data-race='sound'] {
+  position: absolute;
+  right: var(--space-1-5);
+  bottom: var(--space-1-5);
+  min-width: var(--size-target);
+  color: inherit;
+  background: var(--plum);
+  box-shadow: none;
+}
+.race-cover [data-race='sound']:hover {
+  background: var(--plum-light);
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #race {
+    --wheel: clamp(116px, 19dvh, 194px);
+    --dial: clamp(72px, 12dvh, 132px);
+  }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-height: 420px) {
   #race p {
-    margin: var(--space-1) 0;
+    margin-block: var(--space-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #race {
+    animation: none;
+  }
+}
+/* An unscaled 4K screen or a TV across the room. Twice the size keeps every
+   pixel of the lettering whole. */
+@media (min-width: 3000px) and (min-height: 1600px) {
+  #race {
+    zoom: 2;
+    --tall: 50dvh;
+    --wide: 50vw;
   }
 }

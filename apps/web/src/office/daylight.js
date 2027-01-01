@@ -50,9 +50,7 @@ export function createDaylight(office) {
 
     const time = state.mode === 'auto' ? timeOfDay(now) : state.mode;
     if (time !== state.time) setLighting(time);
-    // The second hand is not worth a picture of the whole room during a race.
-    else if (dateChanged || !state.race?.driving)
-      office.scene.refreshClock(dateChanged);
+    else office.scene.refreshClock(dateChanged);
   }
   function setLighting(time) {
     const workspace = activity(time);

@@ -23,7 +23,8 @@ flowchart LR
 
 | Page | Starts at | Loads later |
 | --- | --- | --- |
-| `/` | `apps/web/index.html` → `src/office/main.js` | Hammy’s 3D model. The office scene ships with the page. |
+| `/` | `apps/web/index.html` → `src/office/main.js` | Hammy’s 3D model, and the demo of the race when the PS4 is on. The office scene ships with the page. |
+| `/race.html` | `apps/web/race.html` → `src/office/race-page.js` | Nothing |
 | `/desktop.html` | `apps/web/desktop.html` → `src/desktop/main.tsx` | Portfolio, Terminal, Architecture and the 3D wallpaper |
 | `/terminal.html` | `apps/web/terminal.html` → `src/terminal/main.tsx` | The voice worker, when speech is on |
 | `/about/`, `/experience/`, `/projects/`, `/projects/portfolio-os/`, `/resume/` | `apps/web/build/pages.tsx` | Nothing. These pages need no JavaScript. |
@@ -119,13 +120,14 @@ The browser keeps these versioned records in localStorage. Each name starts with
 | `preferences.v2` | Theme, motion choice and window layout |
 | `geometry.v1.<app>` | One app’s floating position and size |
 | `wallpaper.view.v1`, `wallpaper.options.v1` | Wallpaper style, and its time, weather, events, streets and decorations |
-| `office.view.v1`, `office.motion.v1`, `office.muted.v1` | 2D or 3D room, room motion and sound |
+| `office.view.v1`, `office.motion.v1`, `office.muted.v1`, `office.volume.v1` | 2D or 3D room, room motion, sound and music volume |
+| `office.race.v1` | The best score in the race and the version of its rules |
 | `office.guest.v1`, `office.marked.v1` | That you have continued as a guest, and that the office has pointed out what to touch |
 | `office.guided.v1`, `desktop.guided.v1` | That you have finished or closed the first-visit tips |
 | `terminal.history.v1` | The most recent 100 recognized desktop commands, up to 160 characters each |
 | `terminal.discovery.v1`, `terminal.voice.v1`, `terminal.theme.v1` | Companion progress, muted voice and color theme |
 
-Session storage holds two flags, `portfolio.boot.v1` and `essa-session`, so the startup screens show once per tab. `portfolio.arrival.v1` carries the hour of the office to the desktop and is removed when read. Guest files live in the `portfolio.guest-files` IndexedDB database.
+Session storage holds two flags, `portfolio.boot.v1` and `essa-session`, so the startup screens show once per tab. `portfolio.arrival.v1` carries the hour of the office to the desktop and is removed when read. `portfolio.race.v1` does the same for the race, and says whether music was playing. Guest files live in the `portfolio.guest-files` IndexedDB database.
 
 The desktop writes at the end of a geometry gesture, on a keyboard adjustment, on a preference change or on command submission so an immediate reload can recover the update. When a read or write fails, the desktop reports it and uses in-memory state. A record is read again before each use, so another tab’s change is kept: choosing a layout never undoes a theme chosen elsewhere, and open tabs follow a new preference at once. For any other record the last write wins. Leaving the page asks first while a file is saved for the session only. Natural questions, drafts and transcripts stay in memory. The standalone Terminal keeps its history in memory only.
 

@@ -1,7 +1,9 @@
 import {
   leaveArrival,
+  leaveForRace,
   markBooted,
   readOfficeGuest,
+  takeRaceArrival,
   writeOfficeGuest,
 } from '../desktop/storage';
 import morning from '../desktop/still/morning.png?no-inline';
@@ -10,15 +12,19 @@ import sunset from '../desktop/still/sunset.png?no-inline';
 import night from '../desktop/still/night.png?no-inline';
 import { setDissolve } from '../dissolve';
 import * as audio from './audio';
-import { $ } from './page';
+import { $, control } from './page';
 /** @import { Office } from './state' */
 
-/** The way from the room through the monitor to login and the desktop, and back.
+/** The ways out of the room and back: through the monitor to login and the
+ * desktop, and through the TV to the race.
  * @param {Office} office */
 export function createEntrance(office) {
   const { state, messages, guide, placement } = office;
   let animation, bootTimer;
-  function zoom(inward, done) {
+  // What led to the race, and gets the focus back
+  let player = 'ps4';
+  /** @param {'computer' | 'tv'} screen */
+  function zoom(inward, screen, done) {
     const start = performance.now();
     function tick(t) {
       const p = state.reduceMotion
@@ -26,8 +32,8 @@ export function createEntrance(office) {
         : Math.min(1, Math.max(0, (t - start) / (inward ? 900 : 660)));
       const eased = p * p * (3 - 2 * p);
       const amount = inward ? eased : 1 - eased;
-      office.scene.move(amount);
-      // Ease the active screen to black just before the startup chime.
+      office.scene.move(amount, screen);
+      // Ease the active screen to black before the next one takes over.
       $('#scene').style.setProperty(
         '--blackout',
         Math.max(0, (amount - 0.82) / 0.18),
@@ -53,12 +59,15 @@ export function createEntrance(office) {
     $('#login').hidden = false;
     focusNext('#loginButton');
   }
-  // Fetch what comes next during the zoom. The build lists the desktop's files
-  // in an inert template, which is empty after the first call.
+  // Fetch what comes next during the zoom. The build lists the files of each
+  // page in an inert template, which is empty after the first call.
+  function fetchPage(name) {
+    const files = $('#' + name + '-files');
+    if (files) document.head.append(files.content);
+  }
   function fetchDesktop() {
     new Image().src = { morning, day, sunset, night }[state.time];
-    const files = $('#desktop-files');
-    if (files) document.head.append(files.content);
+    fetchPage('desktop');
   }
   // Stop everything the room is doing before another screen takes over.
   function leaveRoom() {
@@ -66,6 +75,7 @@ export function createEntrance(office) {
     clearTimeout(bootTimer);
     office.computer.stopIdle();
     office.computer.forgetTap();
+    office.game.forgetTap();
     office.closePanels();
     audio.hum(null);
     office.setMenu(false);
@@ -98,11 +108,33 @@ export function createEntrance(office) {
     }
     $('#skip').hidden = false;
     focusNext('#skip');
-    zoom(true, () => {
+    zoom(true, 'computer', () => {
       $('#boot').hidden = false;
       audio.boot();
       bootTimer = setTimeout(login, 400);
     });
+  }
+  /** @param {'ps4' | 'gamepad' | 'tv'} key */
+  function play(key) {
+    if (office.phase !== 'room') return;
+    player = key;
+    office.pointer.cancel();
+    guide.close();
+    office.phase = 'race';
+    const music = state.playing && !audio.muted;
+    leaveRoom();
+    fetchPage('race');
+    function go() {
+      leaveForRace(state.time, music);
+      location.assign('./race.html');
+      // Nobody should wait in the dark. The race still opens when it arrives.
+      bootTimer = setTimeout(() => {
+        if (office.phase === 'race') showOffice('Still loading');
+      }, 4000);
+    }
+    if (state.reduceMotion) return go();
+    audio.chirp(330, 660);
+    zoom(true, 'tv', go);
   }
   // The desktop has its own short boot for direct visits. Skip it after the office.
   function desktopAddress() {
@@ -110,8 +142,12 @@ export function createEntrance(office) {
     setDissolve(!state.reduceMotion);
     return './desktop.html' + (markBooted() ? '' : '#office');
   }
-  function showOffice() {
+  /** Back to the room, from the screen that the visitor left through
+   * @param {string} [news] what the PS4 says about it */
+  function showOffice(news) {
     cancelAnimationFrame(animation);
+    clearTimeout(bootTimer);
+    const screen = office.phase === 'race' ? 'tv' : 'computer';
     office.phase = 'leaving';
     $('#room').hidden = false;
     $('#scene').hidden = false;
@@ -127,13 +163,22 @@ export function createEntrance(office) {
       office.restoreRoom();
       audio.hum(state.cooling.running);
       office.computer.resetIdle();
-      focusNext('#enter');
+      // An object shows its label with the focus, which a tap did not ask for.
+      if (screen === 'computer') focusNext('#enter');
+      else if (!office.byPointer) control(player).focus();
+      if (news) office.answer('ps4', news);
     }
     if (state.reduceMotion) ready();
-    else zoom(false, ready);
+    else zoom(false, screen, ready);
   }
   // Login owns one history entry. Every way back pops it, so none pile up.
   function back() {
+    // The race has a page of its own, and this one is still here.
+    if (office.phase === 'race') {
+      window.stop();
+      takeRaceArrival();
+      return showOffice();
+    }
     if (office.phase !== 'login') return;
     office.phase = 'leaving';
     history.back();
@@ -174,7 +219,9 @@ export function createEntrance(office) {
   $('.back').onclick = back;
   window.addEventListener('popstate', followHistory);
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) followHistory();
+    if (!event.persisted) return;
+    if (office.phase === 'race') showOffice();
+    else followHistory();
   });
-  return { enter, login, back, followHistory };
+  return { enter, play, login, back, followHistory };
 }
