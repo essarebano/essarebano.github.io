@@ -610,6 +610,29 @@ test('a better score from another tab stays', async ({ page }) => {
   ).toMatchObject({ score: 9000 });
 });
 
+test('a screen reader hears what lies ahead, also during a fight', async ({
+  page,
+}) => {
+  // In this race Toto attacks just as the sign for a bend comes up.
+  await page.addInitScript(() => (Math.random = () => 84 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  const status = race(page).getByRole('status');
+  await status.evaluate((element) => {
+    const heard = ((window as unknown as { heard: string[] }).heard = []);
+    new MutationObserver(() =>
+      (heard as string[]).push(element.textContent),
+    ).observe(element, { childList: true, characterData: true, subtree: true });
+  });
+  await pass(page, 24000);
+  const heard = await page.evaluate(
+    () => (window as unknown as { heard: string[] }).heard,
+  );
+  expect(heard.join('\n')).toContain('Toto blocks right!');
+  expect(heard.join('\n')).toContain('Sharp bend! Gear 3 or lower');
+});
+
 test('a new best is news once, and goals outlast new rules', async ({
   page,
 }) => {

@@ -84,11 +84,38 @@ function tightest(leg, side) {
   return at;
 }
 /** The speed limit of a checkpoint that joins the road now. */
-const limitOf = (race) =>
-  Math.max(
-    race.rules.checkpoint.limit,
-    Math.ceil((cruise(race, 1) * 180 + race.rules.checkpoint.spare) / 10) * 10,
+const limitOf = (race) => {
+  const { gear, spare } = race.rules.checkpoint;
+  return Math.ceil((cruise(race, gear) * 180 + spare) / 10) * 10;
+};
+/** Whether he drives slowly enough for a sharp bend or a checkpoint. A bend
+ * names a gear, so nitro makes no difference there. */
+const slowFor = (race, { what, limit }) =>
+  what === 'bend'
+    ? race.gear <= race.rules.bends.gear &&
+      race.pace <= cruise(race, race.rules.bends.gear) * 1.03
+    : speed(race) * 180 <= limit;
+/** The next bend or checkpoint, from the moment that traffic comes into view. */
+const nextLimit = (race) =>
+  race.notices
+    .filter(
+      ({ what, z }) =>
+        (what === 'bend' || what === 'checkpoint') && z > 0 && z < view,
+    )
+    .sort((a, b) => a.z - b.z)[0];
+/** What it asks for. No other news hides it. */
+export function demand(race) {
+  const next = nextLimit(race);
+  return (
+    next && {
+      text:
+        next.what === 'bend'
+          ? 'GEAR ' + race.rules.bends.gear
+          : 'MAX ' + next.limit,
+      met: slowFor(race, next),
+    }
   );
+}
 
 export function shift(race, gear) {
   if (!race.over && Number.isInteger(gear))
@@ -197,11 +224,13 @@ export function route(race) {
 }
 
 const sight = 1.7; // How far ahead Hammy hears about what is coming.
-const noticed = ({ what, side, limit }) =>
+/** Says what lies ahead.
+ * @param {{ what?: string, side?: number, limit?: number }} notice */
+export const noticed = ({ what, side, limit }) =>
   what === 'jam'
     ? 'Traffic jam! Find the gaps'
     : what === 'works'
-      ? 'Road works! Keep ' + (side > 0 ? 'left' : 'right')
+      ? 'Road works! Keep ' + (side === 1 ? 'left' : 'right')
       : what === 'fiesta'
         ? 'Jeepney fiesta! Stay in the gap'
         : what === 'crossing'
@@ -246,7 +275,7 @@ export function raceMessage(race) {
       '!' +
       line
     );
-  if (blocker?.chasing && blocker.z < 0)
+  if (blocker?.chasing && blocker.z < 0 && !demand(race))
     return blocker.end
       ? name +
           (blocker.rival === 'Police' ? ' are' : ' is') +
@@ -346,6 +375,8 @@ function turn(race, travel) {
  * @property {boolean} [jumped] over the car, and not past it
  * @property {string} [drop]
  * @property {string} [what] what a notice is about
+ * @property {number} [side] where the road works are, or the way of a bend
+ * @property {number} [limit] the speed limit at a checkpoint
  */
 
 /**
@@ -375,6 +406,9 @@ export function advance(race) {
   race.worth = rules.gearPoints[reached(race) - 1];
   race.earned += travel * rules.points.distance * race.worth;
   race.boost = Math.max(0, race.boost - tick);
+  // Whoever has slowed down for a checkpoint is not pushed past it by nitro.
+  const { limit } = nextLimit(race) ?? {};
+  if (limit && race.pace * 180 <= limit) race.boost = 0;
   const gain = closing(race, travel, tick);
   race.air = Math.max(0, race.air - gain / flight);
   race.bump = Math.max(0, race.bump - tick);
@@ -388,16 +422,12 @@ export function advance(race) {
     item.z -= lies(item) ? travel : gain;
     if (item.flying) item.flying = Math.max(0, item.flying - tick / throwTime);
     // What he drives when he sees the sign is what the sign pays.
-    if (item.gate && item.z < sight)
+    if (item.gate && item.z < view)
       item.most = Math.max(item.most ?? 1, race.worth);
     if (item.z > 0) continue;
     if (item.gate) {
       const { bend, limit, most } = item;
-      // The sign names a gear, so nitro makes no difference in a bend.
-      const slow = bend
-        ? race.gear <= rules.bends.gear &&
-          race.pace <= cruise(race, rules.bends.gear) * 1.03
-        : speed(race) * 180 <= limit;
+      const slow = slowFor(race, { what: bend && 'bend', limit });
       const pay = bend ? rules.points.bend : rules.points.checkpoint;
       const points = slow ? Math.round(pay * most) : 0;
       race.bonus += points;
@@ -471,11 +501,11 @@ export function advance(race) {
   );
   arrive(race, gain, events);
   for (const notice of race.notices) {
-    const { what } = notice;
+    const { what, side, limit } = notice;
     notice.z -= what === 'jam' || what === 'fiesta' ? gain : travel;
     if (notice.z > sight) continue;
     // The first events of a race are this close from the start.
-    if (!notice.heard) events.push({ type: 'notice', what });
+    if (!notice.heard) events.push({ type: 'notice', what, side, limit });
     notice.heard = (notice.heard ?? 0) + tick;
   }
   race.notices = race.notices.filter(({ z, long }) => z > -long);

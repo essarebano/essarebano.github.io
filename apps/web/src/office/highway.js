@@ -12,7 +12,7 @@ import {
   star,
 } from './pixel.js';
 import { lighting, verge } from './roadside.js';
-import { bikes, district, height, bend, merge } from './race.js';
+import { bikes, demand, district, height, bend, merge } from './race.js';
 import {
   cameras,
   fogAt,
@@ -383,6 +383,25 @@ export function paintRace(
   }
   if (!drawn) drawDriver();
   if (flat) gantry(race, view);
+  const asked = demand(race);
+  if (asked) {
+    // Below the multiplier, and as bright at night. It turns green once he is
+    // slow enough.
+    const { text, met } = asked;
+    const color = met ? 'rgb(73,224,145)' : 'rgb(255,187,53)';
+    rect(7, 98, 78, 19, color);
+    rect(9, 100, 74, 15, ink);
+    if (!met)
+      poly(
+        [
+          [11, 104],
+          [19, 104],
+          [15, 111],
+        ],
+        color,
+      );
+    write(text, 53, 107, color, 2);
+  }
   const { news } = race;
   if (news?.points && race.seconds < news.at + 0.7) {
     // The award drops behind the car, where it hides nothing that matters.

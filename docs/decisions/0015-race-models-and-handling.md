@@ -27,7 +27,8 @@ The race felt off. Three causes stood out when it was driven and measured:
 - The lane behind a ramp stays open at the next row. Jumping used to cost more races than it earned.
 - The road keeps getting faster until level 27 or so, and hearts get rarer. Top speed is then 240 km/h, also with nitro, because above that the next gap can close too fast for anyone. That holds until level 40. From there it rises again and the road wins, as in old arcade games. So every run ends, and a bold one scores more than a timid one.
 - A rival shows its red stripe for 0.4 seconds before it moves. Without that, a hard brake at top speed left 0.28 seconds from the stripe to the crash, which is less than most people need to react.
-- The speed limit of a checkpoint rises with first gear, so everyone can obey it at any level.
+- A checkpoint and a bend both ask for third gear, so there is one rule to learn. The limit of a checkpoint rises with that gear, and nitro ends for whoever has slowed down. Before, nitro caused most of the misses.
+- What they ask for stands in the picture. The line below the road is shared with rivals, who hid it from every second driver.
 - Each of the first three laps brings new events to the next one, so there is a reason to see them.
 - Thirty goals give each run something to try besides the score. They are one number next to the best score on the device, and nothing nags about them.
 - A map shows the next stopover and events. It is drawn in the picture like the mirror, so it needs no space on the page.
@@ -37,7 +38,8 @@ The race felt off. Three causes stood out when it was driven and measured:
 
 - A short press of 160 to 200 ms moves the car about one lane.
 - A careful driver lost no heart in 100 minutes at top speed. So every row, fight and event can be passed.
-- Simulated drivers of four skill levels, with reaction times from 200 to 500 ms, each drove 18 runs per plan. On average sixth gear scored more than fourth, and fourth more than first. Slowing down for the signs beat staying in sixth gear by 19% to 29%, except for beginners, who gained 5%. Median runs took 113 to 415 seconds, and nine in ten ended within 449. Nobody has measured real visitors.
+- Simulated drivers of four skill levels, with reaction times from 200 to 500 ms, each drove 18 runs per plan. On average sixth gear scored more than fourth, and fourth more than first. Slowing down for the signs beat staying in sixth gear by 5% to 31%. Median runs took 113 to 415 seconds, and nine in ten ended within 449. Nobody has measured real visitors.
+- A simulated driver who needs 0.8 seconds to react, and 0.25 for each gear, makes at least 98% of the bends and 86% of the checkpoints at levels 2, 10, 28 and 40.
 - Looking for ramps raised the average score by 4% and 7%.
 - From the red stripe to contact, no rival left less than 0.66 seconds in 3,024 fights at nine levels and in all gears.
 - Drawing a picture takes a median of 2.2 ms in the chase view and 1.3 ms in the overhead view, up from 0.7 and 0.4 ms. This was measured in Node without a browser. A display at 60 Hz allows 16.7 ms.

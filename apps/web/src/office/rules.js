@@ -74,9 +74,9 @@ export const rules = Object.freeze({
   scrape: Object.freeze({ overlap: 0.17, seconds: 2.5, speed: 0.7 }),
   // Nobody drives faster than this through a traffic jam, in km/h.
   jam: Object.freeze({ speed: 84 }),
-  // Above the limit the police at a checkpoint give chase. First gear always
-  // stays below it by this much, in km/h.
-  checkpoint: Object.freeze({ limit: 110, spare: 8 }),
+  // Above the limit the police at a checkpoint give chase. This gear always
+  // stays below it by this much, in km/h. It is the gear for a bend too.
+  checkpoint: Object.freeze({ gear: 3, spare: 8 }),
   // One sharp bend every so many legs pays whoever takes it in this gear or a
   // lower one.
   bends: Object.freeze({ every: 2, gear: 3 }),

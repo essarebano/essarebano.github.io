@@ -14,6 +14,7 @@ import {
   glimpse,
   route,
   raceMessage,
+  noticed,
   newRace,
   placeOf,
   scoreOf,
@@ -53,7 +54,6 @@ const spoken = new Set([
   'arrival',
   'horn',
   'siren',
-  'notice',
   'speeding',
   'hit',
   'heart',
@@ -357,6 +357,7 @@ export function createArcade(element, { time, camera: view, music }) {
       return;
     }
     const ticks = clock.due(passed / 1000);
+    const heard = new Set();
     if (!raceMessage(race)) quiet += passed;
     cheerLeft -= passed;
     for (let i = 0; i < ticks; i++) {
@@ -365,7 +366,9 @@ export function createArcade(element, { time, camera: view, music }) {
         const { type } = event;
         count(tally, event, race);
         if (sounds[type]) audio.chirp(...sounds[type]);
-        if (spoken.has(type)) announce(raceMessage(race));
+        // Two things at once are both heard.
+        if (type === 'notice') heard.add(noticed(event));
+        else if (spoken.has(type)) heard.add(raceMessage(race));
         if (type !== 'hit' && type !== 'crash') continue;
         audio.thud(type === 'crash' ? 2 : 1);
         if (session.still) continue;
@@ -373,6 +376,7 @@ export function createArcade(element, { time, camera: view, music }) {
         navigator.vibrate?.(type === 'crash' ? 120 : 60);
       }
     }
+    if (heard.size) announce([...heard].join('. '));
     if (ticks) follow(race);
     paint();
     // Shifting up drops the revs, and shifting down makes the engine howl.

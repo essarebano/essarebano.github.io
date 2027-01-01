@@ -147,7 +147,7 @@ Every few rows of traffic, something happens. The race shuffles the six rivals w
 | --- | --- | --- |
 | Traffic jam | Rows of slow cars with their brake lights on. Your top speed drops to 84 km/h. | Follow the coins from gap to gap. |
 | Road works | A crew mends potholes behind barriers and cones, with a roller | Keep to the side that the line below the road names. |
-| Checkpoint | A blue banner, barriers and a police car | Cross it below the limit in the line below the road for 300 points, times the gear you slow down from. The limit starts at 110 km/h and rises with the traffic, so first gear always stays below it. If you are faster, a police car comes after you. |
+| Checkpoint | A blue banner, barriers and a police car | Cross it below the limit in the line below the road for 300 points, times the gear you slow down from. The limit starts at 130 km/h and rises with the traffic, so third gear always stays below it. Nitro ends once you have slowed down. If you are faster, a police car comes after you. |
 | Police chase | A getaway car and a police car come up from behind | Stay out of their way. They go around you. |
 | Jeepney fiesta, from lap 2 | Two lanes full of jeepneys | Stay in the gap. It moves over once, and the coins show where. |
 | Motorcade, from lap 3 | A VIP with police in front and behind | Let them through. |
@@ -187,7 +187,7 @@ Pass within a fifth of a lane of a car, or leave its lane at the last moment, fo
 
 Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more.
 
-A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late.
+A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late. A gold badge below the hearts says what the next one asks for, and turns green once you are slow enough. Nothing else takes its place.
 
 | Gear | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -4,6 +4,7 @@ import { rules } from '../../apps/web/src/office/rules.js';
 import {
   advance,
   bend,
+  demand,
   createClock,
   cruise,
   district,
@@ -211,10 +212,10 @@ test('the hardest level leaves one lane open and a checkpoint to clear', () => {
       assert.equal(race.lives, 3, `seed ${seed} at ${race.seconds}`);
     }
   }
-  // First gear stays below the limit at every level, also across a new one.
+  // Third gear stays below the limit at every level, also across a new one.
   for (let arrivals = 0; arrivals <= 40; arrivals++) {
     const distance = (arrivals + 0.9) * legLength;
-    const race = next('checkpoint', { arrivals, distance, gear: 1 });
+    const race = next('checkpoint', { arrivals, distance, gear: 3 });
     race.pace = cruise(race);
     const events = until(
       race,
@@ -865,7 +866,8 @@ test('rivals feint, take two lanes, swipe and answer a dodge', () => {
 test('a traffic jam slows Hammy down and its gap moves by one lane at most', () => {
   const race = next('jam', { gear: 6, pace: 1 });
   const events = until(race, () => race.notices[0]?.z < 1.6);
-  assert.deepEqual(events.at(-1), { type: 'notice', what: 'jam' });
+  assert.equal(events.at(-1).type, 'notice');
+  assert.equal(events.at(-1).what, 'jam');
   assert.match(raceMessage(race), /Traffic jam/);
   const gaps = new Map();
   until(race, () => {
@@ -953,6 +955,44 @@ test('a sharp bend pays by the gear Hammy slows down from', () => {
     assert.ok(cruise(top, gear) > cruise(top, gear - 1) + 0.05);
 });
 
+test('what a bend or a checkpoint asks stays in view, whatever else happens', () => {
+  const race = next('checkpoint', { gear: 6, pace: 0.9, boost: 1 });
+  until(race, () => race.notices[0]?.z < 2.4, 0);
+  assert.deepEqual(demand(race), { text: 'MAX 130', met: false });
+  // A rival has the line below the road to itself, and not the picture.
+  race.cars.push({
+    id: 99,
+    rival: 'Nico',
+    z: 1,
+    lane: 0,
+    target: 0,
+    plan: [],
+    patience: 9,
+    kind: 'taxi',
+  });
+  assert.match(raceMessage(race), /^Nico blocks center!/);
+  assert.deepEqual(demand(race), { text: 'MAX 130', met: false });
+  race.cars = [];
+  // Nitro ends once he has slowed down, or it would push him past the limit.
+  race.boost = 1;
+  shift(race, 3);
+  until(race, () => demand(race).met, 0);
+  race.boost = 1;
+  advance(race);
+  assert.equal(race.boost, 0);
+  assert.ok(demand(race).met);
+
+  const bent = empty({
+    gear: 6,
+    notices: [{ what: 'bend', z: 2, long: 0, side: 1 }],
+  });
+  bent.pace = cruise(bent);
+  assert.deepEqual(demand(bent), { text: 'GEAR 3', met: false });
+  shift(bent, 2);
+  until(bent, () => demand(bent).met);
+  assert.equal(demand(empty()), undefined);
+});
+
 test('whoever jumps over a row lands in a lane that stays open', () => {
   let ramps = 0;
   for (let seed = 1; seed <= 30; seed++) {
@@ -980,7 +1020,7 @@ test('a checkpoint pays whoever slows down, and the police chase the others', ()
   ]) {
     const race = next('checkpoint', { gear, pace });
     until(race, () => race.notices[0]?.z < 1.6, 0);
-    assert.match(raceMessage(race), /Checkpoint! Stay under 110 km\/h/);
+    assert.match(raceMessage(race), /Checkpoint! Stay under 130 km\/h/);
     // One lane is open at the first row, and the one beside it at the second.
     const rows = [0, 0.8].map((later) =>
       [-1, 0, 1].filter(
