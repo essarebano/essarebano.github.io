@@ -964,6 +964,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       dirty = true;
     }
   }
+  // Leave time for steering and the close-up while the room is behind it.
+  const backgroundDue = every(1000 / 6);
   function frame(t) {
     request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return;
@@ -974,7 +976,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       Math.abs(targetY - panY) +
       Math.abs(homeShift - shift) / 20;
     if (difference > 0.005) settle(state.reduceMotion ? 1 : blend);
-    if (!state.reduceMotion) animate(t);
+    if (!state.reduceMotion && (!state.race || backgroundDue(t))) animate(t);
     if (dirty) {
       render();
       dirty = false;

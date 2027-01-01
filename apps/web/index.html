@@ -170,28 +170,136 @@
       </section>
       <section id="race" aria-label="Racing game" hidden>
         <div class="race-bar">
-          <span>Score <b data-race="score">0</b></span>
-          <span>Best <b data-race="best">0</b></span>
           <button data-race="close" aria-label="Close game">
             <i data-icon="close"></i>
           </button>
+          <span>Score <b data-race="score">0</b></span>
+          <span>Best <b data-race="best">0</b></span>
+          <button data-race="camera">2D</button>
+          <button data-race="pause" hidden>Pause</button>
         </div>
-        <canvas
-          data-race="screen"
-          width="87"
-          height="48"
-          role="img"
-          aria-label="Your red car on a three-lane highway with traffic ahead"
-        ></canvas>
+        <div class="race-display">
+          <canvas
+            data-race="screen"
+            width="348"
+            height="192"
+            role="img"
+            aria-label="Hammy drives a red convertible through Philippine traffic. Steer into curves and avoid potholes. Collect lightning bolts to boost and take ramps to jump traffic. The top-center mirror shows passing traffic behind you."
+          ></canvas>
+          <span data-race="destination"></span>
+          <div class="race-cover" data-race="cover">
+            <h2 data-race="title">Skyway HEX</h2>
+            <span class="subtitle">Hammy’s Expressway</span>
+            <span class="key-hint">Turn the key to start</span>
+            <button data-race="start" hidden>Play again</button>
+          </div>
+        </div>
         <p data-race="status" role="status"></p>
-        <div class="race-bar">
-          <button data-race="left" aria-label="Move left">
-            <i data-icon="back"></i>
+        <div class="dashboard">
+          <div class="cluster">
+            <i class="blinker left" aria-hidden="true"></i>
+            <div class="dial">
+              <canvas
+                width="121"
+                height="121"
+                data-race="tach"
+                aria-hidden="true"
+              ></canvas>
+              <b data-race="speed">0</b>
+              <span>km/h</span>
+              <small aria-hidden="true">60</small>
+              <small aria-hidden="true">120</small>
+              <small aria-hidden="true">180</small>
+            </div>
+            <div class="dial">
+              <canvas
+                width="121"
+                height="121"
+                data-race="fuel"
+                aria-hidden="true"
+              ></canvas>
+              <b data-race="charge">0%</b>
+              <span>Nitro</span>
+              <small aria-hidden="true">25</small>
+              <small aria-hidden="true">50</small>
+              <small aria-hidden="true">75</small>
+            </div>
+            <i class="blinker right" aria-hidden="true"></i>
+          </div>
+          <div class="drive">
+            <button
+              class="ignition"
+              data-race="ignition"
+              aria-label="Start"
+              title="Turn the key to start"
+            >
+              <span class="barrel"
+                ><svg viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#161226" d="M17 4H31V29H17Z" />
+                  <path fill="#a6a2bb" d="M20 7H28V28H20Z" />
+                  <path fill="#ebe8ec" d="M20 7H23V27H20Z" />
+                  <path
+                    fill="#151524"
+                    d="M11 19H37V23H40V40H36V44H12V40H8V23H11Z"
+                  />
+                  <path fill="#5b566e" d="M12 23H36V39H12Z" />
+                  <path fill="#9894ad" d="M12 23H36V26H12Z" />
+                  <path fill="#151524" d="M17 31H31V36H17Z" /></svg
+              ></span>
+              <span data-race="keyLabel">Start</span>
+            </button>
+            <canvas
+              width="97"
+              height="97"
+              data-race="wheel"
+              role="slider"
+              aria-label="Steering wheel"
+              aria-description="Hold the rim and turn. Line up the gold stripe to go straight. Arrow keys or A and D turn. Home centers."
+              aria-valuemin="-90"
+              aria-valuemax="90"
+              aria-valuenow="0"
+              tabindex="0"
+            ></canvas>
+
+            <label class="shifter">
+              <span>Gear</span>
+              <span class="gate">
+                <span class="marks" aria-hidden="true"
+                  ><b>6</b><b>5</b><b>4</b><b>3</b><b>2</b><b>1</b></span
+                >
+                <input
+                  type="range"
+                  aria-label="Gear"
+                  aria-description="Slide up or down or use Up and Down or W and S to shift. Left and Right steer. Home centers the wheel."
+                  aria-orientation="vertical"
+                  min="1"
+                  max="6"
+                  value="1"
+                  data-race="gear"
+                  disabled
+                />
+                <strong data-race="knob" aria-hidden="true">1</strong>
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="car-radio" role="group" aria-label="Car radio">
+          <button
+            data-race="radio"
+            aria-label="Radio · After Hours"
+            aria-pressed="false"
+            title="Play After Hours and turn sound on"
+          >
+            <i aria-hidden="true"></i>
           </button>
-          <button data-race="start">Start</button>
-          <button data-race="right" aria-label="Move right">
-            <i data-icon="arrow"></i>
-          </button>
+          <div class="station">
+            <span data-race="station">Radio off</span>
+            <span data-race="volume" aria-live="polite" aria-atomic="true"
+              >Vol 10</span
+            >
+          </div>
+          <button data-race="quieter" aria-label="Lower radio volume">−</button>
+          <button data-race="louder" aria-label="Raise radio volume">+</button>
         </div>
       </section>
       <div id="tooltip" hidden></div>

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Six drivers challenge Hammy in Skyway HEX. Bait a rival into blocking your lane, then slip past. A sign counts down each 15 km leg. Arrivals award 100 points and raise the difficulty until it reaches its cap.
+
+- Skyway HEX now passes city towers, rice fields, church towns, beaches and mountain passes. Look for fruit vendors and commuters at bus stops. The sky starts in the Office light and cycles through a full day every two minutes of driving.
+
+- Turn the key in **Skyway HEX** (Hammy’s Expressway) to pull away from a lay-by. The dashboard has automatic turn signals, gauges above the wheel and a six-speed lever. Pause and Game Over each have a centered screen.
+
+- **Skyway HEX** brings Philippine city traffic to the Office race. Steer through bends past jeepneys, tricycles, buses, motorcycles, taxis and private vehicles. Potholes slow Hammy down and cancel nitro. Sun showers, dust, sparks and exhaust trails follow the race in both views.
+
+- Hammy’s dashboard has a speedometer and nitro gauge with moving needles. The radio plays After Hours and has separate volume controls for the music.
+
+- The Office race opens on a title screen. After a crash, Play again sits below Game Over. The rearview mirror shows the traffic you just passed in both camera views.
+
+- Hold and turn the wheel to steer Hammy between lanes. Align the gold stripe to go straight. The new dashboard shows speed and boost, with Pause at the top right.
+
+- Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter as your score climbs.
+
 - Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.
 - The Terminal prompt stays in view when you scroll back down and type straight away, also after a long scroll and while Safari is still scrolling.
 - Terminal answers “Do you use GitHub Actions?” as a question about a tool, explains how to exit, and invites an email about your location and hours when you ask about remote work or time zones.

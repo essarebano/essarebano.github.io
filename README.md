@@ -52,7 +52,7 @@ In Storybook, open **Hammy → The hamster → Stride by stride** to compare the
 
 ### Things to try
 
-- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to race on the TV.
+- **In the office**, turn the room around to find the hobby cabinet, tap the window to change the time of day, push Hammy’s chair or select the gamepad to [race with Hammy in Skyway HEX](docs/portfolio-os/OFFICE.md#the-racing-game). Outmaneuver a rival on each 15 km leg through rice fields, church towns, beaches and mountain roads. Earn 100 bonus points at each landmark. Switch on the car radio to hear After Hours.
 - **On the desktop**, press Ctrl or Cmd+K to reach any app, window, theme, layout or document. Open Settings to change the hour, start an event or flood the avenue outside.
 - **In Terminal**, run `help`, ask “What is this built with?” or “Does Essa know React?”, or choose **Browse projects** and follow the files.
 - **In Architecture**, read the decisions and diagrams behind the site.

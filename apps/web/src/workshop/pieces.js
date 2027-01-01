@@ -23,7 +23,8 @@ import {
 } from '../office/hamster/mood';
 import { hammyAt, pushed, startVisit } from '../office/hamster/routine';
 import { cardHeight, cardWidth, shelves } from '../office/collection';
-import { demoRace } from '../office/race';
+import { raceView, wheelView, gaugeView } from '../office/highway';
+import { newRace, demoRace } from '../office/race';
 import * as shell from '../office/solid/interior';
 import * as work from '../office/solid/workstation';
 import * as solid from '../office/solid/lounge';
@@ -560,8 +561,21 @@ export function drawCard(index, ctx) {
   collection[index].draw();
 }
 
-export const raceSize = { width: 87, height: 48 };
+export const raceSize = { width: 348, height: 192 };
 export function drawRace(ctx, now) {
   start(ctx);
-  gaming.raceView(demoRace(now / 1000));
+  raceView(demoRace(now / 1000), 'day');
+}
+
+export function drawIgnition(root, time) {
+  const face = (name) =>
+    start(root.querySelector('[data-race=' + name + ']').getContext('2d'));
+  face('screen');
+  raceView(newRace(true), time);
+  face('wheel');
+  wheelView(0);
+  face('tach');
+  gaugeView(0, false);
+  face('fuel');
+  gaugeView(0, true);
 }

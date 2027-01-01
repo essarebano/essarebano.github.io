@@ -132,3 +132,5 @@ export function createRoom(
   refresh: () => void;
   dispose: () => void;
 };
+
+export function drawIgnition(root: ShadowRoot, time: Time): void;

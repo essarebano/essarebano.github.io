@@ -157,9 +157,16 @@ function bar() {
     tone(f * 2, [0.44, 1.04, 1.63, 2.45][i], 1.3, 0.01, 'sine', bus);
   });
 }
+let musicLevel = 1;
+// Only the music bus follows the stereo. Effects keep their own levels.
+export function setMusicLevel(level) {
+  musicLevel = level;
+  if (timer) bus.gain.setTargetAtTime(level, context.currentTime, 0.03);
+}
 function playBars() {
   clearInterval(timer);
   bus = context.createGain();
+  bus.gain.value = musicLevel;
   bus.connect(master);
   bar();
   // The clock of an interrupted context stands still. Bars added meanwhile

@@ -34,7 +34,7 @@ Only the TV uses the **channel** control.
 
 ## The racing game
 
-This is a real game, shown here in the demo that plays by itself. Traffic fills one or two of three lanes, so there is always a way through. The road gets faster the longer you last.
+The Skyway HEX demo follows Hammy through the city, rice fields, a church town, the coast and the mountains as the light changes. Traffic fills one or two of three lanes, so there is always a way through. The road gets faster the longer you last.
 
 <Canvas of={Stories.RacingGame} sourceState="none" />
 
@@ -48,7 +48,7 @@ Twelve invented things sit on four shelves: books, playing cards, cartridges and
 
 ## Use it
 
-- `apps/web/src/office/gaming.js` draws the TV, its channels, the consoles and the race. `media` in `solid/workstation.js` builds the 3D pieces.
+- `apps/web/src/office/gaming.js` draws the TV, its channels, and the consoles. `highway.js`, `skyway.js` and `roadside.js` draw the race. `media` in `solid/workstation.js` builds the 3D pieces.
 - The pegboard is in `decor.js` for 2D and in `solid/interior.js` for 3D.
 - `race.js` holds the rules of the game with no drawing in it, so they can be tested alone. `arcade.js` holds the controls.
 - `collection.js` holds the cabinet. Each item has a `title`, a `text` and a `draw` function. Add one to a shelf and it shows up here.

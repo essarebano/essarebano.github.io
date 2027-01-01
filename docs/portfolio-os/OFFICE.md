@@ -119,16 +119,36 @@ Visible air drifts from whichever is running and circulates around the room. The
 
 ### The racing game
 
-Select the PS4 or the gamepad to play on a close-up of the TV. [Watch it](evidence/office/race.gif). Traffic fills one or two of three lanes, so one always stays open. The longer you last, the higher the score and the faster the road. Hitting a car ends the game. **Best** lasts until the page closes.
+Select the PS4 or the gamepad to drive Hammy’s convertible in **Skyway HEX**. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror. Hammy’s reactions appear at the top left.
+
+The green sign counts down 15 in-game kilometres to the next landmark. Each leg earns 408 distance points and a 100-point arrival bonus. Only distance changes your location. The bonus raises the score used for traffic density and speed. The five legs repeat after 75 in-game kilometres. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
+
+Once per leg a gold marker singles out a rival. Watch for Toto and his tricycle passenger, Bert’s bus, Kamote on a motorcycle, Joy’s motorcycle taxi, Nico’s taxi and Zigzag’s SUV. The game shuffles the six drivers. Each has a different pace, line and blocking pattern. A rival aims for your lane, then commits to the move. Look for a red stripe in the target lane and steer into another lane. The next traffic row waits long enough to leave a gap.
+
+The sky starts in the Office’s selected time of day. Morning, day, sunset and night each last 30 seconds, including a ten-second transition to the next period. Night brings a crescent moon, lit windows, streetlights and headlights. Pausing freezes the race clock. Switching cameras keeps the same time and location.
+
+Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
+
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. A collision ends the run. **Best** lasts until the page closes.
+
+Traffic speeds up, rows get closer and more rows block two lanes as you approach 3,600 points. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |
-| Keyboard | ← and →, or A and D. One press moves one lane. |
-| Touch or mouse | Tap the left or right half of the screen, or the arrow buttons |
+| Keyboard | Hold ← or →, A or D to turn. Tap to fine-tune. Home centers the wheel. |
+| Touch or mouse | Hold the rim and turn it. Line up the gold stripe with the white mark to straighten out. |
 
-Nothing moves until you choose **Start**, including with reduced motion. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+The wheel holds its angle when released. Re-grip anywhere on the rim to continue turning. Center it just before you reach your line to allow for sideways momentum. A five-degree [dead zone](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.7/manual/Processors.html#axis-deadzone) on either side helps you hold a straight line.
 
-`race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
+The speedometer reads km/h. The nitro gauge counts down from 100% while a lightning bolt is active. The gauges sit above the wheel. The amber arrows follow the steering direction and cancel when you center the wheel.
+
+Turn the **Start** key on the left to launch in first gear. Hammy signals left and eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Drag the lever up or down, tap a gear, or press ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed, from 54 to 164 km/h at the start. Traffic difficulty adds up to 16 km/h to each target.
+
+The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones share the track and volume for this visit. The volume buttons leave sound effects alone.
+
+Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+
+`race.js` holds the rules, `arcade.js` the controls, `highway.js` the vehicles and instruments, `skyway.js` the road and weather, and `roadside.js` the scenery and lighting. `gaming.js` scales the picture onto the TV.
 
 ### Hammy and the chair
 
@@ -206,7 +226,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
 | `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
 | `cooling.js` | The rules of the aircon, fan and timer |
-| `race.js`, `arcade.js` | The rules of the racing game and its close-up |
+| `race.js`, `arcade.js`, `highway.js`, `skyway.js`, `roadside.js` | The racing rules, controls and pixel art for both cameras |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

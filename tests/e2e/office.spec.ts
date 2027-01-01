@@ -644,7 +644,12 @@ for (const view of ['2d', '3d'])
     const ps4 = page.locator('[data-object=ps4]');
     await expect(race).toBeHidden();
     await ps4.press('Enter');
+    const title = race.getByRole('heading');
+    await expect(title).toHaveText('Skyway HEX');
     await expect(button('Start')).toBeFocused();
+    const gear = race.getByRole('slider', { name: 'Gear' });
+    await expect(gear).toBeDisabled();
+    await expect(race.getByText('Hammy’s Expressway')).toBeVisible();
     await expect(page.locator('dialog,[aria-modal=true]')).toHaveCount(0);
     await expect(race).toBeInViewport({ ratio: 1 });
     // Nothing moves before the visitor starts.
@@ -654,24 +659,78 @@ for (const view of ['2d', '3d'])
     await page.clock.runFor(500);
     const early = await score();
     expect(early).toBeGreaterThan(0);
+    await expect(race.locator('[data-race=destination]')).toHaveText(
+      /Rice fields\s+1[45]\.\d km/,
+    );
     await button('Pause').press('Enter');
+    await expect(status).toHaveText('Paused');
+    await expect(title).toHaveText('Paused');
+    await expect(gear).toBeDisabled();
+    const camera = race.locator('[data-race=camera]');
+    await expect(camera).toHaveText(view === '2d' ? '3D' : '2D');
+    await camera.press('Enter');
+    await expect(camera).toHaveText(view.toUpperCase());
     await expect(status).toHaveText('Paused');
     await page.clock.runFor(500);
     expect(await score()).toBe(early);
     await button('Resume').press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(gear).toHaveValue('3');
+    await pass(page, 2100);
     // The other lanes are open, so the race goes on past several cars.
-    await page.keyboard.press('ArrowLeft');
-    await pass(page, 4000);
+    const wheel = race.getByRole('slider', { name: 'Steering wheel' });
+    const box = (await wheel.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2,
+      radius = box.width * 0.4;
+    await page.mouse.move(x, y - radius);
+    await page.mouse.down();
+    await page.mouse.move(x - radius, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
+    await expect(race).toHaveAttribute('data-signal', 'left');
+    await pass(page, 500);
+    await page.mouse.down();
+    await page.mouse.move(x, y - radius, { steps: 5 });
+    await page.mouse.up();
+    await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+    for (let i = 0; i < 14 && (await score()) < 165; i++) await pass(page, 400);
+    await expect(race).toHaveAttribute('data-signal', '');
+    // The first yellow truck has passed on our right. It should now
+    // appear on the right side of the mirror in either camera.
+    const reflected = await race
+      .locator('[data-race=screen]')
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas
+          .getContext('2d')!
+          .getImageData(175, 10, 60, 28).data;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (
+            pixels[i] === 255 &&
+            pixels[i + 1] === 211 &&
+            pixels[i + 2] === 79
+          )
+            return true;
+        return false;
+      });
+    expect(reflected).toBe(true);
     await expect(button('Pause')).toBeVisible();
     expect(await score()).toBeGreaterThan(early);
-    if (test.info().project.name === 'touch') await button('Move right').tap();
-    else await button('Move right').click();
-    await page.keyboard.press('d');
+    await page.keyboard.down('d');
+    await pass(page, 350);
+    await page.keyboard.up('d');
+    await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
+    await expect(race).toHaveAttribute('data-signal', 'right');
     for (let i = 0; i < 10 && (await button('Pause').isVisible()); i++)
       await pass(page, 400);
     const end = await score();
     await expect(status).toHaveText(`Game over. You scored ${end}.`);
+    await expect(title).toHaveText('Game Over');
+    await expect(button('Play again')).toBeVisible();
     await button('Play again').press('Enter');
+    await expect(gear).toHaveValue('1');
+    await expect(title).toBeHidden();
     await page.clock.runFor(100);
     expect(await score()).toBeLessThan(end);
     await expect(race.locator('[data-race=best]')).toHaveText(String(end));
@@ -1586,6 +1645,33 @@ test('the startup chord ends within two seconds', async ({ page }) => {
   const { notes, end } = await heard();
   expect(notes).toBeGreaterThan(0);
   expect(end).toBeLessThanOrEqual(2);
+});
+
+test('the dashboard radio plays Office music and controls its volume', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('[data-object=ps4]').press('Enter');
+  const peak = await outputMeter(page);
+  const radio = page.getByRole('button', { name: 'Radio · After Hours' });
+  const station = page.locator('[data-race=station]');
+  await expect(radio).toHaveAttribute('aria-pressed', 'false');
+  await radio.click();
+  await expect(station).toHaveText('After Hours');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await expect(page.locator('[data-object=music]')).toHaveAccessibleName(
+    'Headphones · Pause music',
+  );
+  await page.getByRole('button', { name: 'Lower radio volume' }).click();
+  await expect(page.locator('[data-race=volume]')).toHaveText('Vol 9');
+  await page.getByRole('button', { name: 'Raise radio volume' }).click();
+  await expect(page.locator('[data-race=volume]')).toHaveText('Vol 10');
+  await radio.click();
+  await expect(station).toHaveText('Radio off');
+  await expect(page.locator('[data-object=music]')).toHaveAccessibleName(
+    'Headphones · Play music',
+  );
 });
 
 test('the headphones turn sound on, say so first and keep the choice', async ({

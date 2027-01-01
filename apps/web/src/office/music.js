@@ -8,12 +8,33 @@ import { $ } from './page';
  * @param {Office} office */
 export function createMusic(office) {
   const { state } = office;
+  const radio = $('[data-race=radio]');
+  const station = $('[data-race=station]');
+  let volume = 10;
+  function updateRadio() {
+    const on = state.playing && !audio.muted;
+    radio.setAttribute('aria-pressed', String(on));
+    radio.title = on
+      ? 'Pause After Hours'
+      : 'Play After Hours and turn sound on';
+    station.textContent = on ? 'After Hours' : 'Radio off';
+  }
+  function adjustVolume(step) {
+    volume = Math.max(1, Math.min(10, volume + step));
+    audio.setMusicLevel(volume / 10);
+    $('[data-race=volume]').textContent = 'Vol ' + volume;
+  }
+  $('[data-race=quieter]').onclick = () => adjustVolume(-1);
+  $('[data-race=louder]').onclick = () => adjustVolume(1);
+  radio.onclick = () => play(true);
+
   function setMuted(muted) {
     audio.mute(muted);
     writeOfficeMuted(muted);
     // Nothing hums until sound is allowed, so catch up with the room.
     audio.hum(muted ? null : state.cooling.running);
     updateSound();
+    updateRadio();
     office.refreshLabel('music');
   }
   function updateSound() {
@@ -24,12 +45,16 @@ export function createMusic(office) {
   }
   function setPlaying(playing) {
     state.playing = playing;
+    updateRadio();
     office.refreshLabel('music');
     office.scene.refresh('music');
   }
-  function play() {
+  function play(fromRadio = false) {
+    const announce = (message) => {
+      if (!fromRadio) office.answer('music', message);
+    };
     // This tap already restarted the music, so it should not pause it again.
-    if (audio.musicReturned()) return office.answer('music', '♫ After Hours');
+    if (audio.musicReturned()) return announce('♫ After Hours');
     // Asking for music also asks for sound, even after an earlier mute.
     // Sound that comes back can restart the music and change state.playing.
     const unmuting = audio.muted;
@@ -37,12 +62,12 @@ export function createMusic(office) {
     if (unmuting) setMuted(false);
     function unavailable() {
       setPlaying(false);
-      office.answer('music', 'Audio unavailable');
+      if (fromRadio) station.textContent = 'No audio';
+      announce('Audio unavailable');
     }
     if (!audio.music(wanted, unavailable)) return unavailable();
     setPlaying(wanted);
-    office.answer(
-      'music',
+    announce(
       wanted
         ? '♫ After Hours' + (unmuting ? ' · Sound on' : '')
         : 'Music paused',
@@ -53,6 +78,7 @@ export function createMusic(office) {
     audio.music(false);
     if (!state.playing) return;
     state.playing = false;
+    updateRadio();
     office.refreshLabel('music');
     if (state.reduceMotion) office.scene.refresh();
   }
@@ -66,5 +92,5 @@ export function createMusic(office) {
   audio.onMusicHeard((heard) => {
     if (state.playing !== heard) setPlaying(heard);
   });
-  return { play, stopMusic };
+  return { play: () => play(), stopMusic };
 }

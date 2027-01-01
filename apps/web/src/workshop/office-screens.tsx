@@ -7,9 +7,8 @@ import {
   cardSize,
   collection,
   drawCard,
-  drawRace,
+  drawIgnition,
   icon,
-  raceSize,
   tipText,
   type Time,
 } from './pieces';
@@ -76,7 +75,9 @@ function markup(screen: Screen, time: Time) {
         shown.querySelector(around)!.remove();
       find(screen === 'race' ? '#race' : '#collection').hidden = false;
     }
-    find('[data-race="status"]').textContent = 'Dodge the traffic';
+    find('#race').dataset.phase = 'start';
+    find('[data-race="status"]').textContent =
+      'Turn rim · Shift ↑ ↓ · Home centers';
     const [first] = collection;
     const shelves = [...new Set(collection.map(({ shelf }) => shelf))];
     find('#collection .tabs').innerHTML = shelves
@@ -104,11 +105,7 @@ export function OfficeScreen({ screen, time }: { screen: Screen; time: Time }) {
       .page { position: absolute; inset: 0; contain: layout paint; }</style>
       <div class="page${still ? ' reduce-motion' : ''}" inert
         data-time="${time}">${html}</div>`;
-    const race = root.querySelector<HTMLCanvasElement>('#race canvas');
-    if (race) {
-      Object.assign(race, raceSize);
-      drawRace(race.getContext('2d')!, 4000);
-    }
+    if (screen === 'race') drawIgnition(root, time);
     const card = root.querySelector<HTMLCanvasElement>('#collection canvas');
     if (card) {
       Object.assign(card, cardSize);
