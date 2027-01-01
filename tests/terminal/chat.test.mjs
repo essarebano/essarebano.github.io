@@ -169,6 +169,9 @@ test('asking how to exit explains it, and other exits stay theirs', () => {
     'how can I close this window?',
     'How do I leave the terminal?',
     'how do i log out',
+    'how do I exit from here please',
+    'how do I log out of this session',
+    'how do I sign out',
   ]) {
     const { text, next } = wayOut(line);
     // The same words as the manual.

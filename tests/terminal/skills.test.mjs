@@ -51,6 +51,7 @@ const answers = [
   ['react', /main tool/],
   ['Do you use GitHub Actions?', /has GitHub Actions, under Cloud/],
   ['Have you used GitHub Actions?', /has GitHub Actions, under Cloud/],
+  ['how do you handle time zones in JavaScript?', /list has JavaScript/],
   ['GitHub Actions', /has GitHub Actions, under Cloud/],
   ['Do you use GitHub Actions and CircleCI?', /GitHub Actions and CircleCI/],
   ['Next.js', /moved to both later/],

@@ -753,7 +753,7 @@ export function unpublished(input: string, companion = false): Reply | null {
 /** “How do I exit?” asks for the way out. Only the command itself leaves. */
 export function wayOut(input: string, companion = false): Reply | null {
   if (
-    !/^(how (do|can|would|should) (i|you|we) |how to )(exit|quit|leave|close|log ?(out|off)|get out( of)?)( (this|the|your|it|here))?( (terminal|shell|session|window|page|tab|(web)?site|app))?$/.test(
+    !/^(how (do|can|would|should) (i|you|we) |how to )(exit|quit|leave|close|(log|sign) ?(out|off)|get out)( (from|of))?( (this|the|your|it|here))?( (terminal|shell|session|window|page|tab|thing|(web)?site|app))?( please)?$/.test(
       normalize(input),
     )
   )

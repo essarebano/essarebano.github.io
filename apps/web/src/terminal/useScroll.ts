@@ -32,7 +32,7 @@ export function useScroll({
   // `end` is the furthest the pane scrolled before the prompt last grew. A
   // scroll is reported late, and Safari’s glides to where the end was when it
   // began, so reaching that place still counts as reaching the end.
-  const view = useRef({ atEnd: false, height: 0, top: 0, end: 0 });
+  const view = useRef({ atEnd: false, width: 0, height: 0, top: 0, end: 0 });
   const pressed = useRef<Element | null>(null);
 
   function toEnd() {
@@ -79,14 +79,25 @@ export function useScroll({
   useLayoutEffect(() => {
     const terminal = terminalRef.current!;
     const follow = () => {
-      const { atEnd, height, top, end } = view.current;
-      view.current.height = terminal.clientHeight;
+      const { atEnd, width, height, top, end } = view.current;
+      const { clientWidth, clientHeight, scrollTop } = terminal;
+      Object.assign(view.current, { width: clientWidth, height: clientHeight });
       // A hidden window has no size, and says nothing about the visitor.
-      if (!terminal.clientHeight) return;
-      const unreported = terminal.scrollTop !== top;
-      if (atEnd || (unreported && reachedEnd(terminal))) toEnd();
-      else if (terminal.clientHeight !== height || endOf(terminal) < end)
+      if (!clientHeight) return;
+      // The visitor may have scrolled down without a report yet. A new width
+      // wraps the text again, and a window that was hidden starts over, so the
+      // old end means nothing then.
+      const comparable = clientWidth === width && height > 0 && end > 0;
+      if (atEnd || (comparable && scrollTop > top && reachedEnd(terminal)))
+        toEnd();
+      else if (
+        !comparable ||
+        clientHeight !== height ||
+        endOf(terminal) < end
+      ) {
+        view.current.top = scrollTop;
         view.current.end = endOf(terminal);
+      }
     };
     const observer = new ResizeObserver(follow);
     observer.observe(terminal);
@@ -112,18 +123,18 @@ export function useScroll({
   return {
     terminalRef,
     onScroll({ currentTarget: pane }: UIEvent<HTMLElement>) {
-      const { height, top } = view.current;
-      // A new height can scroll it too. Only the visitor lets go of the end.
-      if (pane.clientHeight !== height) return;
+      const { width, height, top } = view.current;
+      // A new size can scroll it too. Only the visitor lets go of the end.
+      if (pane.clientHeight !== height || pane.clientWidth !== width) return;
       view.current.top = pane.scrollTop;
-      if (reachedEnd(pane)) {
-        view.current.atEnd = true;
-        // The end has moved on since this scroll began.
-        if (pane.scrollTop <= endOf(pane) - 8) toEnd();
-      } else if (pane.scrollTop < top) {
+      const nearEnd = pane.scrollTop > endOf(pane) - 8;
+      if (nearEnd) view.current.atEnd = true;
+      else if (pane.scrollTop < top) {
         view.current.atEnd = false;
         view.current.end = endOf(pane);
       }
+      // The end has moved on since this scroll down began.
+      else if (reachedEnd(pane)) toEnd();
     },
     onClickCapture({ target }: MouseEvent<HTMLElement>) {
       pressed.current = (target as Element).closest('button');

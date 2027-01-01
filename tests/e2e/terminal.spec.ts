@@ -938,6 +938,54 @@ for (const entry of ['standalone', 'desktop'])
       expect(await top()).toBe(reading);
     });
 
+test('someone reading older replies is not thrown to the end', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.goto('/terminal.html');
+  const { input } = terminal(page);
+  for (const line of ['help', 'help']) await run(page, line);
+  await expect(page.locator('.entry')).toHaveCount(2);
+  const moves = await input.evaluate(async (el) => {
+    const pane = el.closest<HTMLElement>('.terminal')!;
+    const settle = async () => {
+      for (let i = 0; i < 3; i++)
+        await new Promise((done) => requestAnimationFrame(done));
+    };
+    const scroll = async (by: number) => {
+      const from = pane.scrollTop;
+      pane.scrollTop += by;
+      await settle();
+      return pane.scrollTop - from;
+    };
+    const end = () => pane.scrollHeight - pane.clientHeight;
+    pane.scrollTop = pane.scrollHeight;
+    await settle();
+    await scroll(-300);
+    // A narrower window wraps the text again, so the end moves far down.
+    const before = end();
+    pane.style.width = '340px';
+    await settle();
+    const grown = end() - before;
+    const down = await scroll(290);
+    const left = end() - pane.scrollTop;
+    // Text can also grow without the prompt or a command. A small step up
+    // still goes up.
+    pane.scrollTop = pane.scrollHeight;
+    await settle();
+    pane.lastElementChild!.insertAdjacentHTML(
+      'afterend',
+      '<div style="height: 60px"></div>',
+    );
+    const up = await scroll(-4);
+    return { grown, down, left, up };
+  });
+  expect(moves.grown).toBeGreaterThan(100);
+  expect(moves.down).toBeCloseTo(290, 0);
+  expect(moves.left).toBeGreaterThan(100);
+  expect(moves.up).toBeCloseTo(-4, 0);
+});
+
 test('pasted lines join up and Shift+Enter runs the command', async ({
   page,
 }) => {
