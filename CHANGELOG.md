@@ -16,7 +16,11 @@
 
 - Hold and turn the wheel to steer Hammy between lanes. Align the gold stripe to go straight. The new dashboard shows speed and boost, with Pause at the top right.
 
-- The homepage loads the race’s controls and styles only when you open the game. If they cannot load, the office says so.
+- The homepage loads the race only when you open it, which makes a first visit 10 KiB smaller. On a slow connection the office says that the race is loading. If it cannot load, the office says so.
+
+- Skyway HEX runs smoothly on slower devices. The room behind it holds still while Hammy drives. The race now behaves the same on every display, whether it refreshes 30 or 144 times a second.
+
+- In the race you can press Pause, the camera or the radio with one finger while another holds the wheel. Letting go of one arrow key returns to the one you still hold, and a held Enter no longer starts and pauses in turn. Messages stay on one line, so the wheel stays put on small phones. Room settings stays in reach on tablets.
 
 - Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter as your score climbs.
 

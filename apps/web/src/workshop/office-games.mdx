@@ -50,7 +50,7 @@ Twelve invented things sit on four shelves: books, playing cards, cartridges and
 
 - `apps/web/src/office/gaming.js` draws the TV, its channels, and the consoles. `highway.js`, `skyway.js` and `roadside.js` draw the race. `media` in `solid/workstation.js` builds the 3D pieces.
 - The pegboard is in `decor.js` for 2D and in `solid/interior.js` for 3D.
-- `race.js` holds the rules of the game with no drawing in it, so they can be tested alone. `arcade.js` holds the controls.
+- `race.js` holds what happens in the game with no drawing in it, so it can be tested alone. `rules.js` holds its numbers and `arcade.js` the controls.
 - `collection.js` holds the cabinet. Each item has a `title`, a `text` and a `draw` function. Add one to a shelf and it shows up here.
 
 A channel is one function that paints 87 by 48 pixels for a moment in time. Add it to `channels` in `gaming.js`, and give it a glow in `channelColor`.

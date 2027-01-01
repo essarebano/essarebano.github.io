@@ -1,5 +1,5 @@
-import { gradient, rect, poly, oval, line } from './pixel';
-import { daylight, district, districtLength } from './race';
+import { gradient, rect, poly, oval, line } from './pixel.js';
+import { daylight, district, legLength } from './race.js';
 
 const ink = '#241f3b',
   cream = '#fff2cc';
@@ -48,7 +48,7 @@ export function skyline(distance, light) {
   // Let the next horizon rise before the roadside changes.
   const ahead = district(distance + 1);
   const current = district(distance);
-  const blend = Math.max(0, 1 - (districtLength - (distance % districtLength)));
+  const blend = Math.max(0, 1 - (legLength - (distance % legLength)));
   const weight = (name) =>
     (current === name ? 1 - blend : 0) + (ahead === name ? blend : 0);
   const peaks = weight('mountain'),

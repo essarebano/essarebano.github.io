@@ -8,10 +8,11 @@ import { $ } from './page';
  * @param {Office} office */
 export function createMusic(office) {
   const { state } = office;
-  const radio = $('[data-race=radio]');
-  const station = $('[data-race=station]');
+  // The radio in Hammy's car arrives with the race.
+  let radio, station;
   let volume = 10;
   function updateRadio() {
+    if (!radio) return;
     const on = state.playing && !audio.muted;
     radio.setAttribute('aria-pressed', String(on));
     radio.title = on
@@ -24,9 +25,14 @@ export function createMusic(office) {
     audio.setMusicLevel(volume / 10);
     $('[data-race=volume]').textContent = 'Vol ' + volume;
   }
-  $('[data-race=quieter]').onclick = () => adjustVolume(-1);
-  $('[data-race=louder]').onclick = () => adjustVolume(1);
-  radio.onclick = () => play(true);
+  function connectRadio() {
+    radio = $('[data-race=radio]');
+    station = $('[data-race=station]');
+    $('[data-race=quieter]').onclick = () => adjustVolume(-1);
+    $('[data-race=louder]').onclick = () => adjustVolume(1);
+    radio.onclick = () => play(true);
+    updateRadio();
+  }
 
   function setMuted(muted) {
     audio.mute(muted);
@@ -92,5 +98,5 @@ export function createMusic(office) {
   audio.onMusicHeard((heard) => {
     if (state.playing !== heard) setPlaying(heard);
   });
-  return { play: () => play(), stopMusic };
+  return { play: () => play(), stopMusic, connectRadio };
 }

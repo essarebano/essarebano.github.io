@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { isDarkPeriod } from '../daytime';
 import page from '../../index.html?raw';
+import racePage from '../office/race.html?raw';
 import portraitUrl from '../office/hamster/portrait.png';
 import roomStyles from '../office/style.css?inline';
 import raceStyles from '../office/race.css?inline';
@@ -50,6 +51,8 @@ const boxed = (roomStyles + raceStyles)
 /** The part of the office page that a screen shows, without its scripts */
 function markup(screen: Screen, time: Time) {
   const parsed = new DOMParser().parseFromString(page, 'text/html');
+  // The office fills this in when the first race opens.
+  parsed.querySelector('#race')!.innerHTML = racePage;
   const find = <Kind extends HTMLElement = HTMLElement>(selector: string) =>
     parsed.querySelector<Kind>(selector)!;
   for (const spot of parsed.querySelectorAll<HTMLElement>('[data-icon]'))
@@ -78,8 +81,8 @@ function markup(screen: Screen, time: Time) {
       find(screen === 'race' ? '#race' : '#collection').hidden = false;
     }
     find('#race').dataset.phase = 'start';
-    find('[data-race="status"]').textContent =
-      'Turn rim · Shift ↑ ↓ · Home centers';
+    find('[data-race="ticker"]').textContent =
+      '← → Steer · ↑ ↓ Shift · Home centers';
     const [first] = collection;
     const shelves = [...new Set(collection.map(({ shelf }) => shelf))];
     find('#collection .tabs').innerHTML = shelves

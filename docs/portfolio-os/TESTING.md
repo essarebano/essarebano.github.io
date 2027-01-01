@@ -29,15 +29,15 @@ A clean scan is not proof of access. axe cannot judge keyboard order, focus, mos
 | 10. Open each of the seven apps and its menu in both directions. | Every button is easy to hit on the first try and no page scrolls sideways. |
 
 ## Homepage download budget
-A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The race loads its controls and styles when it opens, so they are not part of it either. The last measurement was 253.8 KiB:
+A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The race is not part of it either. Its page, rules, controls, pictures and styles load when it opens, and may take at most 24 KiB. They last took 18.9 KiB. The last measurement of the homepage was 243.5 KiB:
 
 | Files | KiB |
 | --- | --- |
-| Office scripts | 233.1 |
+| Office scripts | 223.9 |
 | Other scripts | 3.2 |
 | Stylesheet | 6.2 |
 | Jersey 10 font | 3.8 |
-| HTML | 4.4 |
+| HTML | 3.1 |
 | Hammy’s portrait in the tips | 2.3 |
 | Tab icon and clouds | 0.9 |
 

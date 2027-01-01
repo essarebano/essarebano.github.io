@@ -20,8 +20,6 @@ import {
   pick,
 } from './pixel';
 import { controller } from './decor';
-import { raceView } from './highway';
-import { demoRace } from './race';
 /** @import { OfficeState } from './state' */
 
 export const channelColor = {
@@ -496,22 +494,14 @@ function sciFi(t) {
 
 const channels = { news: newscast, reality, series, movie, game: sciFi };
 /**
- * The PS4 plays the race, live or as a demo. The Steam Deck has its own game.
+ * The PS4 plays the race. Its pictures arrive with the game, so until then the
+ * TV shows the Steam Deck's own game.
  * @param {OfficeState} state
  */
 export function program(state, t) {
-  if (state.channel === 'game' && state.ps4)
-    // The demo keeps running until the visitor presses Start.
-    display(
-      0,
-      0,
-      348,
-      192,
-      0,
-      () =>
-        raceView(state.race?.seconds ? state.race : demoRace(t), state.time),
-      0.25,
-    );
+  const { raceFeed } = state;
+  if (state.channel === 'game' && state.ps4 && raceFeed)
+    display(0, 0, 348, 192, 0, () => raceFeed(state, t), 0.25);
   else channels[state.channel](t);
 }
 /** @param {OfficeState} state */

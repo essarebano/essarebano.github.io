@@ -964,8 +964,12 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       dirty = true;
     }
   }
-  // Leave time for steering and the close-up while the room is behind it.
-  const backgroundDue = every(1000 / 6);
+  // Drawing the room takes longer than drawing the race. Hold it still while
+  // Hammy drives, and keep it slow while the close-up only covers it.
+  const coveredDue = every(1000 / 6);
+  const due = (t) =>
+    !state.reduceMotion &&
+    (!state.race || (!state.race.driving && coveredDue(t)));
   function frame(t) {
     request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return;
@@ -976,7 +980,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       Math.abs(targetY - panY) +
       Math.abs(homeShift - shift) / 20;
     if (difference > 0.005) settle(state.reduceMotion ? 1 : blend);
-    if (!state.reduceMotion && (!state.race || backgroundDue(t))) animate(t);
+    if (due(t)) animate(t);
     if (dirty) {
       render();
       dirty = false;

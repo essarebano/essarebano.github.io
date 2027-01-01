@@ -1,8 +1,9 @@
 // The close-up and the TV share a 348 × 192 pixel framebuffer.
-import { gradient, line, oval, poly, rect, star } from './pixel';
-import { lighting, verge } from './roadside';
-import { district, height, bend, boostDuration, merge } from './race';
-import { road, project, base, offset, particles } from './skyway';
+import { createFramebuffer } from './framebuffer.js';
+import { gradient, line, oval, poly, rect, star } from './pixel.js';
+import { lighting, verge } from './roadside.js';
+import { bikes, district, height, bend, merge } from './race.js';
+import { road, cameras, base, offset, particles } from './skyway.js';
 
 const ink = '#221936',
   white = '#fff4cf',
@@ -10,6 +11,7 @@ const ink = '#221936',
   gold = '#ffbb35';
 const paint = ['#ffd34f', '#f4f1ff', '#4fd8e8', '#ff9a3d', '#b98bff'];
 const sides = [-1, 1];
+const tall = new Set(['truck', 'jeepney', 'bus', 'suv']);
 const mirrorEntry = -0.15;
 
 function pickup(x, y, size, ramp) {
@@ -52,7 +54,7 @@ function pickup(x, y, size, ramp) {
 
 // Hammy's tricolor coat and pink ears are visible above the seats.
 function car(x, y, s, color, flat, driver, kind = 'sedan') {
-  const truck = ['truck', 'jeepney', 'bus', 'suv'].includes(kind);
+  const truck = tall.has(kind);
   if (kind === 'taxi') color = '#fffbe8';
   const lean = driver ? driver.velocity * 0.46 : 0;
   const part = (u, v, w, h, c) => {
@@ -66,7 +68,7 @@ function car(x, y, s, color, flat, driver, kind = 'sedan') {
       c,
     );
   };
-  if (kind === 'motorcycle' || kind === 'motoTaxi' || kind === 'tricycle') {
+  if (bikes.has(kind) || kind === 'tricycle') {
     const trike = kind === 'tricycle';
     const u = trike ? -7 : 0;
     part(u - 2, -7, 4, 20, ink);
@@ -220,7 +222,13 @@ function car(x, y, s, color, flat, driver, kind = 'sedan') {
     part(d * 9 - 1, 5, 2, 2, '#ffdc75');
     part(d * 7 - 2, 10, 4, 2, ink);
     if (driver?.boost && !driver.over) {
-      part(d * 7 - 2, 12, 4, 6 + (Math.floor(driver.seconds * 37) % 5), cyan);
+      part(
+        d * 7 - 2,
+        12,
+        4,
+        6 + (driver.still ? 2 : Math.floor(driver.seconds * 37) % 5),
+        cyan,
+      );
       part(d * 7 - 1, 12, 2, 5, white);
     }
   }
@@ -312,13 +320,8 @@ function rearview(race, light) {
       oval(x, y, 7 * scale, 2 * scale, ink);
       continue;
     }
-    const truck = ['truck', 'bus', 'jeepney', 'suv'].includes(car.kind);
-    const w = Math.max(
-      2,
-      Math.round(
-        (car.kind === 'motorcycle' || car.kind === 'motoTaxi' ? 4 : 9) * scale,
-      ),
-    );
+    const truck = tall.has(car.kind);
+    const w = Math.max(2, Math.round((bikes.has(car.kind) ? 4 : 9) * scale));
     const h = Math.round((truck ? 16 : 11) * scale);
     const color = car.kind === 'taxi' ? white : paint[car.paint];
     const roof = truck ? 0 : Math.floor(w * 0.3);
@@ -353,17 +356,34 @@ function rearview(race, light) {
   }
 }
 
-export function raceView(race, period) {
+const screen = createFramebuffer(348, 192);
+/**
+ * How a race is shown. None of it changes what happens in the race.
+ * @typedef {object} RaceLook
+ * @property {keyof typeof cameras} [camera]
+ * @property {boolean} [still] for visitors who prefer less motion
+ * @property {number} [impact] how far the crash has played out, from 0 to 1
+ */
+/** @param {RaceLook} [look] */
+export function raceView(race, period, look) {
+  screen.show(() => paintRace(race, period, look));
+}
+/** The picture alone, drawn wherever pixel.js draws. */
+export function paintRace(
+  race,
+  period,
+  /** @type {RaceLook} */ { camera = 'chase', still = false, impact = 0 } = {},
+) {
   const light = lighting(period, race.seconds);
-  road(race, light);
-  const flat = race.overhead;
+  const view = cameras[camera];
+  const { flat, project } = view;
+  road(race, view, light);
   const x =
-    174 + offset(race, 0) + project(0, flat).lane * (race.x + merge(race));
+    174 + offset(race, view, 0) + project(0).lane * (race.x + merge(race));
   const lift = height(race);
-  const hit = race.impact;
   const jolt =
-    race.bump && !race.reduced ? Math.sin(race.bump * 55) * race.bump * 9 : 0;
-  const y = base + jolt - lift * 42 - Math.sin(hit * Math.PI) * 13;
+    race.bump && !still ? Math.sin(race.bump * 55) * race.bump * 9 : 0;
+  const y = base + jolt - lift * 42 - Math.sin(impact * Math.PI) * 13;
   if (light.night > 0) {
     for (const side of sides) {
       const u = x + side * (flat ? 10 : 17);
@@ -383,7 +403,10 @@ export function raceView(race, period) {
   }
   const drawDriver = () => {
     oval(x, base + 10, flat ? 18 : 30, 5, '#19163099');
-    car(x, y, (flat ? 1.15 : 1.88) * (1 + lift * 0.18), '#f22b49', flat, race);
+    car(x, y, (flat ? 1.15 : 1.88) * (1 + lift * 0.18), '#f22b49', flat, {
+      ...race,
+      still,
+    });
   };
   let drawn = false;
   // Road damage stays beneath every vehicle, including after impact.
@@ -397,8 +420,8 @@ export function raceView(race, period) {
       drawDriver();
       drawn = true;
     }
-    const p = project(thing.z, flat);
-    const u = 174 + offset(race, thing.z) + thing.lane * p.lane;
+    const p = project(thing.z);
+    const u = 174 + offset(race, view, thing.z) + thing.lane * p.lane;
     const s = p.lane / 54;
     if (thing.kind === 'pothole') {
       oval(u, p.y, 15 * s, 7 * s, '#df994d', ink);
@@ -413,7 +436,7 @@ export function raceView(race, period) {
       oval(
         u,
         p.y + 10 * s,
-        (thing.kind === 'motorcycle' || thing.kind === 'motoTaxi' ? 6 : 15) * s,
+        (bikes.has(thing.kind) ? 6 : 15) * s,
         4 * s,
         '#19163099',
       );
@@ -430,7 +453,7 @@ export function raceView(race, period) {
           ink,
         );
         if (thing.target !== null && thing.z > 0.54) {
-          const aim = 174 + offset(race, thing.z) + thing.target * p.lane;
+          const aim = 174 + offset(race, view, thing.z) + thing.target * p.lane;
           rect(aim - 10 * s, p.y + 14 * s, 20 * s, 3, '#ff6374');
         }
       }
@@ -440,16 +463,16 @@ export function raceView(race, period) {
   if (race.over) {
     for (let i = 0; i < 12; i++) {
       const angle = i * 2.4;
-      const u = x + Math.cos(angle) * (30 + hit * 18),
-        v = y - 14 + Math.sin(angle) * (18 + hit * 12);
+      const u = x + Math.cos(angle) * (30 + impact * 18),
+        v = y - 14 + Math.sin(angle) * (18 + impact * 12);
       if (i % 2) star(u, v, gold, 4);
-      else oval(u, v, 3 + hit * 3, 3 + hit * 3, '#e6c5b7', ink);
+      else oval(u, v, 3 + impact * 3, 3 + impact * 3, '#e6c5b7', ink);
     }
   } else if (race.boost) {
     rect(258, 36, 82, 10, ink);
-    rect(260, 38, (78 * race.boost) / boostDuration, 6, cyan);
+    rect(260, 38, (78 * race.boost) / race.rules.boost.seconds, 6, cyan);
   }
-  particles(race, x, y);
+  if (!still) particles(race, x, y, impact);
   portrait(race);
   rearview(race, light);
 }

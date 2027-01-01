@@ -42,7 +42,7 @@ test('a first visit to the homepage stays within its download budget', async ({
   const total = [...loaded.values()].reduce((sum, bytes) => sum + bytes, 0);
   // The office must load without waiting for the desktop.
   expect(files.join()).not.toContain('desktop');
-  // The race brings its own controls when it opens.
+  // The race brings its own controls and pictures when it opens.
   expect(files.join()).not.toContain('arcade');
   expect(total, files.join('\n')).toBeLessThanOrEqual(homepageBudget);
 });
@@ -67,6 +67,28 @@ async function weigh(page: Page, scripts: Iterable<string>) {
   }
   return bytes;
 }
+
+test('opening the race downloads at most 24 KiB', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const files = new Map<string, number>();
+  const pending: Promise<void>[] = [];
+  page.on('response', (response) =>
+    pending.push(
+      response.body().then((body) => {
+        files.set(new URL(response.url()).pathname, gzipSync(body).length);
+      }),
+    ),
+  );
+  await page.locator('[data-object=ps4]').press('Enter');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  await expect(race.getByRole('button', { name: 'Start' })).toBeFocused();
+  await Promise.all(pending);
+  const own = [...files].filter(([path]) => path.includes('arcade'));
+  // Its script, with the page and the pictures, and its styles.
+  expect(own.length).toBe(2);
+  const total = own.reduce((sum, [, bytes]) => sum + bytes, 0);
+  expect(total, own.join('\n')).toBeLessThanOrEqual(24 * 1024);
+});
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({
   page,

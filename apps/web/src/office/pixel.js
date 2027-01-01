@@ -32,6 +32,12 @@ export function start(ctx, n = 13) {
   seed = n;
   c.imageSmoothingEnabled = false;
 }
+/** Draw somewhere else from now on. Returns the surface used until now. */
+export function target(next) {
+  const before = c;
+  c = next;
+  return before;
+}
 export const rand = () =>
   (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 export const pick = (arr) => arr[Math.floor(rand() * arr.length)];

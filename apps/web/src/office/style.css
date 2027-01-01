@@ -669,14 +669,19 @@ body:is([data-time='morning'], [data-time='day'])
   -webkit-user-select: none;
 }
 /* Keep the Office settings button reachable above the dashboard. */
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait),
+  (max-width: 1180px) and (min-height: 581px) {
   header ~ #race {
     --headroom: calc(var(--top-edge) + var(--size-target));
-    --wheel: clamp(116px, 19dvh, 194px);
-    --dial: clamp(72px, 12dvh, 132px);
     top: var(--headroom);
     max-height: calc(100dvh - var(--headroom) - var(--space-2));
     overflow: auto;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  header ~ #race {
+    --wheel: clamp(116px, 19dvh, 194px);
+    --dial: clamp(72px, 12dvh, 132px);
   }
   header ~ #race p {
     margin-block: var(--space-1);

@@ -91,11 +91,6 @@
     background: color-mix(in srgb, var(--amber) 32%, var(--plum-edge));
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #race .cluster .blinker {
-    animation: none;
-  }
-}
 .ignition,
 .shifter {
   display: flex;
@@ -426,7 +421,7 @@
     display: none;
   }
 }
-@media (max-height: 580px) and (min-width: 510px) {
+@media (max-height: 580px) and (min-width: 440px) {
   #race:not([hidden]) {
     --wheel: clamp(116px, 100dvh - 202px, 178px);
     --dial: clamp(70px, 23dvh, 118px);
@@ -446,7 +441,7 @@
     height: min(var(--wheel), 148px);
   }
 }
-@media (max-height: 580px) and (max-width: 509px) {
+@media (max-height: 580px) and (max-width: 439px) {
   #race {
     max-height: 98dvh;
     overflow: auto;
@@ -459,13 +454,18 @@
 }
 #race p {
   min-height: 1em;
+  /* A second line would move the wheel under the driver's hand. */
+  overflow: hidden;
+  font-size: clamp(var(--type-xs), 4.2vw, var(--type-m));
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: var(--space-2-5) 0;
   text-align: center;
   color: var(--brand);
 }
-/* Keep the score announcement available without repeating the title. */
+/* The cover already says Game Over. */
 #race[data-phase='over'] p {
-  clip-path: inset(50%);
+  visibility: hidden;
 }
 .race-display {
   position: relative;

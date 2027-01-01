@@ -123,7 +123,7 @@ Visible air drifts from whichever is running and circulates around the room. The
 
 Select the PS4 or the gamepad to drive Hammy’s convertible in **Skyway HEX**. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror. Hammy’s reactions appear at the top left.
 
-The green sign counts down 15 in-game kilometres to the next landmark. Each leg earns 408 distance points and a 100-point arrival bonus. Only distance changes your location. The bonus raises the score used for traffic density and speed. The five legs repeat after 75 in-game kilometres. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
+The green sign counts down 15 in-game kilometres to the next landmark. Each leg earns 408 distance points and a 100-point arrival bonus. Only distance changes your location. Distance and arrivals also set the traffic density and speed. Points do not. The five legs repeat after 75 in-game kilometres. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
 
 Once per leg a gold marker singles out a rival. Watch for Toto and his tricycle passenger, Bert’s bus, Kamote on a motorcycle, Joy’s motorcycle taxi, Nico’s taxi and Zigzag’s SUV. The game shuffles the six drivers. Each has a different pace, line and blocking pattern. A rival aims for your lane, then commits to the move. Look for a red stripe in the target lane and steer into another lane. The next traffic row waits long enough to leave a gap.
 
@@ -133,7 +133,7 @@ Steer into bends to counter the outward drift. Look for jeepneys, tricycles, bus
 
 A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. A collision ends the run. **Best** lasts until the page closes.
 
-Traffic speeds up, rows get closer and more rows block two lanes as you approach 3,600 points. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
+Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |
@@ -148,9 +148,33 @@ Turn the **Start** key on the left to launch in first gear. Hammy signals left a
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones share the track and volume for this visit. The volume buttons leave sound effects alone.
 
-Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+The line below the road names the lane a rival is about to block before any other news. Screen readers hear only those warnings, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
 
-`race.js` holds the rules, `arcade.js` the controls, `dash.js` the wheel and gauges, `highway.js` the vehicles, `skyway.js` the road and weather, and `roadside.js` the scenery and lighting. `gaming.js` scales the picture onto the TV. `game.js` loads the controls, the instruments and `race.css` when the first race opens, so they are not part of the first visit.
+Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows a demo until you start, then the same race. The room holds still while Hammy drives, because drawing it takes longer than drawing the race. It catches up when you pause, crash or close the game. The Steam Deck keeps its own game.
+
+#### How the race is built
+
+`game.js` loads everything about the race when the first one opens, so none of it is part of the first visit. Until then the TV falls back to the Steam Deck's game.
+
+| File | Holds |
+| --- | --- |
+| `rules.js` | The numbers for points, pace and difficulty, with a version. A race keeps the rules it started with. |
+| `race.js` | What happens in a race. No drawing, no page and no clock. |
+| `arcade.js`, `race.html`, `race.css` | Input, the dashboard, messages and sounds |
+| `skyway.js` | The cameras, the road and the weather |
+| `highway.js`, `roadside.js`, `dash.js` | The art: vehicles, scenery and light, wheel and gauges |
+| `framebuffer.js` | Draws with `pixel.js` into memory, then copies one finished picture to the canvas |
+
+A race is plain data. `advance(race)` moves it by one tick, 1/120 of a second, and returns what happened: `bolt`, `ramp`, `pothole`, `block`, `pass`, `arrival` or `crash`. Sounds and announcements follow those events. The same seed, steering angle and gear at every tick always give the same race, whatever the display. So a test can replay one to the last digit, and `JSON.stringify(race)` saves one. Inside `race.js`, use no `Math.random`, no time and no `Math.sin`. Browsers may round `Math.sin` differently, so it has its own `sine`.
+
+What the visitor looks through is not part of the race. `raceView(race, period, look)` takes the camera, reduced motion and the crash effect separately, so switching the camera cannot change the result.
+
+- **A camera** is an entry in `cameras` in `skyway.js`, which maps distance to the picture and back. A view from a new angle needs its own vehicle art.
+- **Points** change in `rules.js`. Raise its `version` with them.
+- **A new event** is pushed in `advance`, then gets a sound in `arcade.js`.
+- **A new input** is set between ticks, like `steer` and `shift`, in whole numbers.
+
+[ADR 0013](../decisions/0013-race-in-ticks.md) has the reasons and measurements.
 
 ### Hammy and the chair
 
@@ -228,7 +252,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
 | `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
 | `cooling.js` | The rules of the aircon, fan and timer |
-| `race.js`, `game.js`, `arcade.js`, `dash.js`, `highway.js`, `skyway.js`, `roadside.js` | The racing rules, controls and pixel art for both cameras |
+| `race.js`, `rules.js`, `game.js`, `arcade.js`, `race.html`, `dash.js`, `highway.js`, `skyway.js`, `roadside.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

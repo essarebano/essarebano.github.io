@@ -19,7 +19,9 @@ import { activity } from './screens';
  * @property {string} channel on the TV
  * @property {number} [channelSince]
  * @property {boolean} ps4 whether the console is on
- * @property {any} race the game on the TV, while someone plays
+ * @property {Session | null} race the game on the TV, while someone plays
+ * @property {((state: OfficeState, t: number) => void) | null} raceFeed draws
+ *   the race for the TV, once the game has loaded
  * @property {boolean} deckOn the handheld in its dock
  * @property {boolean} portraitOn the second monitor
  * @property {boolean} sleeping whether the screens sleep
@@ -46,6 +48,14 @@ import { activity } from './screens';
  * @property {number} [botheredAt]
  * @property {number} [exploredAt]
  * @property {number} [fedAt]
+ */
+
+/**
+ * One visit to the racing game.
+ * @typedef {object} RaceVisit
+ * @property {ReturnType<typeof import('./race').newRace>} run
+ * @property {boolean} driving The room holds still meanwhile.
+ * @typedef {RaceVisit & import('./highway').RaceLook} Session
  */
 
 /**
@@ -93,6 +103,7 @@ export function createState(now, reduceMotion) {
     channel: tvMode(time),
     ps4: false,
     race: null,
+    raceFeed: null,
     deckOn: activity(time) === 'evening',
     portraitOn: true,
     sleeping: false,

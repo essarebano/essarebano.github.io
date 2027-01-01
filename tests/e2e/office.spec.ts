@@ -651,6 +651,140 @@ test('closing a race that is still loading keeps it closed', async ({
   await expect(ps4).toBeFocused();
 });
 
+test('the race takes held keys, a second finger and one key press at a time', async ({
+  page,
+  context,
+}, { project }) => {
+  // The room in 3D would take the time that the race needs here.
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.view.v1', '"2d"'),
+  );
+  await page.goto('/');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  const phase = (name: string) =>
+    expect(race).toHaveAttribute('data-phase', name);
+  const wheel = race.getByRole('slider', { name: 'Steering wheel' });
+  await page.locator('[data-object=ps4]').press('Enter');
+  await expect(race.getByRole('button', { name: 'Start' })).toBeFocused();
+
+  // Focus moves to Pause, which a held Enter must not press as well.
+  await page.keyboard.down('Enter');
+  await phase('driving');
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+  await phase('driving');
+  await page.keyboard.up('Enter');
+
+  // Letting go of one direction goes back to the one still held.
+  await page.keyboard.down('ArrowLeft');
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.keyboard.down('ArrowRight');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
+  await page.keyboard.up('ArrowRight');
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.keyboard.up('ArrowLeft');
+
+  if (project.name !== 'touch') return;
+  const cdp = await context.newCDPSession(page);
+  const center = async (locator: typeof wheel) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const hub = await center(wheel);
+  const thumb = { x: hub.x, y: hub.y - 50, id: 1 };
+  const finger = {
+    ...(await center(race.getByRole('button', { name: 'Pause' }))),
+    id: 2,
+  };
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    touchPoints: (typeof thumb)[],
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', [thumb]);
+  await touch('touchStart', [thumb, finger]);
+  await touch('touchEnd', [finger]);
+  await phase('paused');
+  await touch('touchEnd', []);
+});
+
+test('the room holds still while Hammy drives', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('portfolio.office.view.v1', '"2d"');
+    // The room clears its canvas once for each picture.
+    const { clearRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.clearRect = function (...area) {
+      const scene = this.canvas.closest<HTMLElement>('#scene');
+      if (scene)
+        scene.dataset.pictures = String(
+          Number(scene.dataset.pictures ?? 0) + 1,
+        );
+      return clearRect.apply(this, area);
+    };
+  });
+  await page.goto('/');
+  /** How often the whole room is drawn in two seconds */
+  const pictures = () =>
+    page.locator('#scene').evaluate(async (scene) => {
+      const before = Number(scene.dataset.pictures);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return Number(scene.dataset.pictures) - before;
+    });
+  await page.locator('[data-object=ps4]').press('Enter');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  await race.getByRole('button', { name: 'Start' }).press('Enter');
+  await expect(race.locator('[data-race=score]')).not.toHaveText('0');
+  // Hammy may move once. The clock and the other screens wait.
+  expect(await pictures()).toBeLessThanOrEqual(2);
+  // It comes back to life as soon as the race stops.
+  await race.getByRole('button', { name: 'Pause' }).press('Enter');
+  expect(await pictures()).toBeGreaterThan(4);
+});
+
+test('the dashboard fits small screens and leaves Room settings in reach', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.view.v1', '"2d"'),
+  );
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.locator('[data-object=ps4]').press('Enter');
+  const race = page.getByRole('region', { name: 'Racing game' });
+  const wheel = race.getByRole('slider', { name: 'Steering wheel' });
+  const ticker = race.locator('[data-race=ticker]');
+  const say = (text: string) =>
+    ticker.evaluate((line, text) => (line.textContent = text), text);
+  await say('Jump!');
+  const before = await wheel.boundingBox();
+  // A longer message must not move the wheel under the driver's hand.
+  await say('Nico blocks center! · Shortcut tayo!');
+  expect(await wheel.boundingBox()).toEqual(before);
+  expect(
+    await ticker.evaluate((line) => line.scrollWidth <= line.clientWidth),
+  ).toBe(true);
+  for (const [width, height] of [
+    [320, 568],
+    [480, 320],
+    [568, 320],
+    [768, 1024],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const size = `${width} × ${height}`;
+    await expect(wheel, size).toBeInViewport({ ratio: 1 });
+    await expect(race.getByRole('button', { name: 'Start' })).toBeInViewport({
+      ratio: 1,
+    });
+    expect(
+      await race.evaluate((panel) => panel.scrollHeight - panel.clientHeight),
+      size,
+    ).toBe(0);
+  }
+  await race.getByRole('button', { name: 'Start' }).press('Enter');
+  await page.locator('#time').click();
+  await expect(race.getByRole('status')).toHaveText('Paused');
+});
+
 test('the office says so when the race cannot load', async ({ page }) => {
   await page.route('**/assets/arcade-*.js', (route) => route.abort());
   await page.goto('/');
@@ -667,8 +801,8 @@ for (const view of ['2d', '3d'])
     test.slow(view === '3d');
     await page.addInitScript((value) => {
       localStorage.setItem('portfolio.office.view.v1', JSON.stringify(value));
-      // Zero sends every car down the right lane.
-      Math.random = () => 0;
+      // Seed 13 starts with an orange truck and then a bus, both on the right.
+      Math.random = () => 13 / 2 ** 32;
     }, view);
     await pauseOfficeClock(page);
     await page.goto('/');
@@ -725,16 +859,18 @@ for (const view of ['2d', '3d'])
     await page.mouse.down();
     await page.mouse.move(x - radius, y, { steps: 5 });
     await page.mouse.up();
+    await pass(page, 50);
     await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
     await expect(race).toHaveAttribute('data-signal', 'left');
     await pass(page, 500);
     await page.mouse.down();
     await page.mouse.move(x, y - radius, { steps: 5 });
     await page.mouse.up();
+    await pass(page, 50);
     await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
-    for (let i = 0; i < 14 && (await score()) < 165; i++) await pass(page, 400);
+    for (let i = 0; i < 14 && (await score()) < 150; i++) await pass(page, 400);
     await expect(race).toHaveAttribute('data-signal', '');
-    // The first yellow truck has passed on our right. It should now
+    // The orange truck has passed on our right. It should now
     // appear on the right side of the mirror in either camera.
     const reflected = await race
       .locator('[data-race=screen]')
@@ -745,8 +881,8 @@ for (const view of ['2d', '3d'])
         for (let i = 0; i < pixels.length; i += 4)
           if (
             pixels[i] === 255 &&
-            pixels[i + 1] === 211 &&
-            pixels[i + 2] === 79
+            pixels[i + 1] === 154 &&
+            pixels[i + 2] === 61
           )
             return true;
         return false;

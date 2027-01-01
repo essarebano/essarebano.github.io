@@ -44,6 +44,7 @@ export function newState({ time = 'day', on = true, still = false } = {}) {
     channel: 'off',
     ps4: false,
     race: null,
+    raceFeed: null,
     deckOn: false,
     portraitOn: true,
     sleeping: false,
@@ -572,7 +573,7 @@ export function drawIgnition(root, time) {
   const face = (name) =>
     start(root.querySelector('[data-race=' + name + ']').getContext('2d'));
   face('screen');
-  raceView(newRace(true), time);
+  raceView(newRace({ launch: true }), time);
   face('wheel');
   wheelView(0);
   face('tach');

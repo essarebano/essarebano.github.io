@@ -67,12 +67,11 @@ const detail = createDetail($('#detail'), placement, state, () => {
   office.controls.mark();
   followBag();
 });
-const arcade = createGame(
-  $('#race'),
-  state,
-  () => office.scene.refresh('tv'),
-  () => answer('ps4', 'Race unavailable'),
-);
+const arcade = createGame($('#race'), state, {
+  repaint: () => office.scene.refresh('tv'),
+  say: (text) => answer('ps4', text),
+  loaded: () => office.music.connectRadio(),
+});
 const cabinet = createCabinet($('#collection'));
 // Tips for a first visit. Room settings can bring them back.
 const guide = createGuide(

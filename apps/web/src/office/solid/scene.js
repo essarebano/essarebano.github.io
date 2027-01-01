@@ -573,8 +573,12 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     programsDue = every(1000 / 6);
     wakingDue = every(1000 / 10);
   });
-  // Leave time for steering and the close-up while the room is behind it.
-  const backgroundDue = every(1000 / 6);
+  // Drawing the room takes longer than drawing the race. Hold it still while
+  // Hammy drives, and keep it slow while the close-up only covers it.
+  const coveredDue = every(1000 / 6);
+  const due = (t) =>
+    !state.reduceMotion &&
+    (!state.race || (!state.race.driving && coveredDue(t)));
   function frame(t) {
     request = requestAnimationFrame(frame);
     if (parent.hidden || document.hidden) return pace.pause();
@@ -596,7 +600,7 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       if (p === 1) turning = null;
       move(zoom);
     } else if (difference > 0.0005) settle(state.reduceMotion ? 1 : blend);
-    if (!state.reduceMotion && (!state.race || backgroundDue(t))) {
+    if (due(t)) {
       // Follow every frame of a push, then ease off as the hamster settles.
       const waking = wakingDue(t);
       const dozing = sleeping(hammyAt(state, performance.now()).mood);

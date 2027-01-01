@@ -1,5 +1,5 @@
 // The instruments in front of the driver. They load with the controls.
-import { line, oval, poly } from './pixel';
+import { line, oval, poly } from './pixel.js';
 
 const ink = '#221936',
   white = '#fff4cf',

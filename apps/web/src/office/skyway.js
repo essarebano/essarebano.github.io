@@ -1,29 +1,56 @@
-import { gradient, line, oval, poly, rect, glyph } from './pixel';
-import { skyline, terrain, verge, roadside } from './roadside';
-import { bend, merge, district, lotLength } from './race';
+import { gradient, line, oval, poly, rect, glyph } from './pixel.js';
+import { skyline, terrain, verge, roadside } from './roadside.js';
+import { bend, merge, district, lotLength } from './race.js';
 const ink = '#221936',
   white = '#fff4cf',
   sides = [-1, 1];
-const horizon = 50,
-  base = 151;
-export { base };
+const horizon = 50;
+export const base = 151;
 
-// Perspective divide for the chase camera. Road stripes use the inverse
-// projection so they move at the same speed as the wheels and pickups.
-export function project(z, overhead) {
-  if (overhead) return { y: base - (320 * z) / (1 + 2.25 * z), lane: 62 };
-  const scale = 1 / (1 + 3.2 * z);
-  return { y: horizon + (base - horizon) * scale, lane: 88 * scale };
-}
+/**
+ * Each camera maps a distance down the road to the picture, and a row of the
+ * picture back to a distance. Road stripes use the way back, so they move at
+ * the same speed as the wheels and pickups. Another camera needs an entry here
+ * and art for its angle.
+ * @typedef {object} Camera
+ * @property {boolean} flat whether it looks straight down at the roofs
+ * @property {number} top the first row with road on it
+ * @property {number} sway how far a bend moves the road
+ * @property {(z: number) => { y: number, lane: number }} project
+ * @property {(y: number) => number} depth
+ */
+/** @type {Record<'chase' | 'overhead', Camera>} */
+export const cameras = {
+  chase: {
+    flat: false,
+    top: horizon + 1,
+    sway: 92,
+    project(z) {
+      const scale = 1 / (1 + 3.2 * z);
+      return { y: horizon + (base - horizon) * scale, lane: 88 * scale };
+    },
+    depth: (y) => ((base - horizon) / (y - horizon) - 1) / 3.2,
+  },
+  overhead: {
+    flat: true,
+    top: 0,
+    sway: 62,
+    project: (z) => ({ y: base - (320 * z) / (1 + 2.25 * z), lane: 62 }),
+    depth(y) {
+      const rise = base - Math.max(43, y);
+      return rise / (320 - 2.25 * rise);
+    },
+  },
+};
 
 // Sample the curve ahead of the bumper. Use the same offset for every
 // road stripe, obstacle and roadside object at a given depth.
-export function offset(race, z) {
+export function offset(race, camera, z) {
   const depth = Math.min(1.25, Math.max(0, z));
   const factor = (depth * depth) / (0.28 + depth * depth);
   return (
-    -merge(race) * project(z, race.overhead).lane * 1.34 +
-    factor * (race.overhead ? 62 : 92) * bend(race.distance + depth * 0.68)
+    -merge(race) * camera.project(z).lane * 1.34 +
+    factor * camera.sway * bend(race.distance + depth * 0.68)
   );
 }
 
@@ -59,17 +86,17 @@ const lots = {
   beach: ['boat', 'palm', 'palm', 'cart', 'boat', 'hut'],
   mountain: ['pine', 'hut', 'pine', 'pine', 'stop', 'pine'],
 };
-function streets(race, light) {
-  const flat = race.overhead;
+function streets(race, camera, light) {
+  const { flat } = camera;
   const phase = race.distance / lotLength;
   let previous;
   for (let i = 5; i >= 0; i--) {
     const index = Math.floor(phase) + i;
     const z = (index - phase) * lotLength;
     if (z < -0.14 || (flat && z > 1.12)) continue;
-    const { lane, y } = project(z, flat);
+    const { lane, y } = camera.project(z);
     const s = flat ? 0.84 / (1 + 1.55 * Math.max(0, z)) : lane / 62;
-    const center = 174 + offset(race, z);
+    const center = 174 + offset(race, camera, z);
     const area = district(index * lotLength + 0.001);
     for (const d of sides) {
       const x = center + d * lane * (1.84 + (d > 0 ? shoulder(race, z) : 0));
@@ -163,16 +190,13 @@ function streets(race, light) {
   }
 }
 
-export function road(race, light) {
-  const flat = race.overhead;
+export function road(race, camera, light) {
+  const { flat } = camera;
   if (!flat) skyline(race.distance, light);
-  for (let y = flat ? 0 : horizon + 1; y < 192; y++) {
-    const rise = base - Math.max(43, y);
-    const z = flat
-      ? rise / (320 - 2.25 * rise)
-      : ((base - horizon) / (y - horizon) - 1) / 3.2;
-    const lane = project(z, flat).lane;
-    const mid = 174 + offset(race, z);
+  for (let y = camera.top; y < 192; y++) {
+    const z = camera.depth(y);
+    const { lane } = camera.project(z);
+    const mid = 174 + offset(race, camera, z);
     const band = Math.floor((race.distance + z) * 14);
     const edge = 1.5 * lane;
     const bay = shoulder(race, z) * lane;
@@ -210,7 +234,7 @@ export function road(race, light) {
         rect(mid + d * lane * 0.89, y, Math.max(1, lane * 0.09), 1, '#403d52');
     }
   }
-  streets(race, light);
+  streets(race, camera, light);
   if (light.night > 0) {
     const shade = 'rgba(10,14,53,' + light.night * 0.47 + ')';
     rect(
@@ -225,8 +249,7 @@ export function road(race, light) {
 
 // Particles use the race clock, never the traffic generator. Pausing also
 // freezes the dust, short sun showers and exhaust sparks.
-export function particles(race, x, y) {
-  if (race.reduced) return;
+export function particles(race, x, y, impact) {
   const t = race.seconds;
   const shower = Math.max(0, Math.sin(race.distance * 0.48 - 1));
   if (shower > 0) rect(0, 0, 348, 192, '#3d588333');
@@ -239,7 +262,7 @@ export function particles(race, x, y) {
   if (race.over) {
     for (let i = 0; i < 24; i++) {
       const a = i * 2.4,
-        r = (8 + race.impact * 42) * (1 + (i % 3) * 0.25);
+        r = (8 + impact * 42) * (1 + (i % 3) * 0.25);
       rect(
         x + Math.cos(a) * r,
         y - 14 + Math.sin(a) * r * 0.6,
