@@ -33,6 +33,12 @@ export const Kamote: Story = { args: { racer: 'Kamote' } };
 export const Nico: Story = { args: { racer: 'Nico', time: 'night' } };
 export const Zigzag: Story = { args: { racer: 'Zigzag' } };
 export const Jeepney: Story = { args: { racer: 'jeepney' } };
+export const Police: Story = { args: { racer: 'police', time: 'night' } };
+export const RoadRoller: Story = {
+  name: 'Road roller',
+  args: { racer: 'roller' },
+};
+export const Barrier: Story = { args: { racer: 'barrier' } };
 export const FromAbove: Story = {
   name: 'From above',
   args: { racer: 'bus', view: 'overhead' },

@@ -131,6 +131,35 @@ export function drawRacer(
   look: Racer,
 ): void;
 
+export const sights: string[];
+export const areas: string[];
+export interface Scene {
+  sight: string;
+  area: string;
+  weather: 'clear' | 'rain' | 'mist';
+  hearts: number;
+  time: Time;
+  view: 'chase' | 'overhead';
+}
+export type SceneRace = { readonly lives: number };
+export function raceScene(
+  scene: Pick<Scene, 'sight' | 'area' | 'weather' | 'hearts'>,
+): SceneRace;
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  now: number,
+  race: SceneRace,
+  look: Pick<Scene, 'time' | 'view'>,
+): void;
+export interface RoadMap {
+  area: string;
+  sign: 'nothing' | 'traffic jam' | 'road works' | 'checkpoint';
+  away: number;
+  rival: boolean;
+}
+export const mapSize: { width: number; height: number };
+export function drawMap(ctx: CanvasRenderingContext2D, map: RoadMap): void;
+
 /** Sends the chair up, and says how many milliseconds that takes */
 export function launchChair(state: OfficeState): number;
 export function blow(state: OfficeState, key?: 'aircon' | 'fan'): void;

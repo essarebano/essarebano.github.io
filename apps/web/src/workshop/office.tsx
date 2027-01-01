@@ -7,15 +7,19 @@ import {
   collection,
   createRoom,
   drawCard,
+  drawMap,
   drawPiece,
   drawRace,
   drawRacer,
+  drawScene,
   icon,
   iconNames,
   landscape,
   launchChair,
+  mapSize,
   newState,
   pieces,
+  raceScene,
   raceSize,
   racerSize,
   roomSize,
@@ -23,6 +27,8 @@ import {
   type OfficeState,
   type PieceId,
   type Racer,
+  type RoadMap,
+  type Scene,
   type Time,
 } from './pieces';
 import { Art, Pair, Side, Turn, useSeen, useStill } from './Stage';
@@ -323,6 +329,46 @@ export function RaceVehicle({ racer, color, view, side, time, empty }: Racer) {
       {...racerSize}
       draw={draw}
       playing={!still && racer === 'Hammy'}
+    />
+  );
+}
+
+/** One moment of the racing game, from the race itself */
+export function RaceRoad({ sight, area, weather, hearts, time, view }: Scene) {
+  const still = useStill();
+  const race = useMemo(
+    () => raceScene({ sight, area, weather, hearts }),
+    [sight, area, weather, hearts],
+  );
+  const draw = useCallback(
+    (context: CanvasRenderingContext2D, now: number) =>
+      drawScene(context, still ? 4000 : now, race, { time, view }),
+    [race, time, view, still],
+  );
+  return (
+    <Art
+      label={`The racing game: ${sight}, ${area}`}
+      {...raceSize}
+      draw={draw}
+      playing={!still}
+      fill={1}
+    />
+  );
+}
+
+/** The map in the corner of the racing game */
+export function RaceMap({ area, sign, away, rival }: RoadMap) {
+  const draw = useCallback(
+    (context: CanvasRenderingContext2D) =>
+      drawMap(context, { area, sign, away, rival }),
+    [area, sign, away, rival],
+  );
+  return (
+    <Art
+      label={`The map of the racing game: ${sign} ahead, ${area}`}
+      {...mapSize}
+      draw={draw}
+      playing={false}
     />
   );
 }

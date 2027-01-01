@@ -232,7 +232,7 @@ What the visitor looks through is not part of the race. `raceView(race, period, 
 - **A vehicle** is a function in `models` in `vehicles.js`, and a rival one in `rivalModels`. Name the colors of a clear noon, because `tone.js` adds the light. The [art catalog](../decisions/0011-art-catalog.md) shows each one.
 - **Points** change in `rules.js`. Raise its `version` with them, and with any change in `race.js` that gives an old seed a different race.
 - **A new kind of news** is pushed in `advance`, then gets a sound in `arcade.js`.
-- **A new event on the road** is a function in `happenings` in `traffic.js`. One lane must stay open and a person must have time to reach it. Give it a sign in `gps.js`.
+- **A new event on the road** is a function in `happenings` in `traffic.js`. One lane must stay open and a person must have time to reach it. Give it a sign in `gps.js` and add it to `events` in `workshop/pieces.js`, which puts it in the art catalog.
 - **A new way to fight** is an entry in a rival’s `moves` or `ends` in `traffic.js`.
 - **A new input** is set between ticks, like `steer` and `shift`, in whole numbers.
 

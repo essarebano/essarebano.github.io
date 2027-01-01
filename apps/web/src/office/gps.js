@@ -10,10 +10,9 @@ import { write } from './vehicles.js';
 const ink = '#221936',
   white = 'rgb(255,244,207)',
   gold = '#ffbb35';
-const left = 282,
-  top = 50,
-  wide = 60,
-  tall = 74;
+/** Where the map is in the picture. */
+export const spot = { left: 282, top: 50, wide: 60, tall: 74 };
+const { left, top, wide, tall } = spot;
 const ahead = 4.7, // A little more than one leg.
   back = 1,
   step = 0.1,

@@ -11,6 +11,7 @@
 - Skyway HEX gives you three hearts instead of one chance, and hearts on the road to win them back. Coins lead through the gaps, and quick legs pay extra. Aim for a bronze, silver or gold medal.
 - Passing close to a car in Skyway HEX earns points, more for each one in a row. Clipping one only costs speed, unless a second knock follows right away. Best scores start again, because the rules changed.
 - The road in Skyway HEX runs through streets of buildings, past guardrails and under a sign at each landmark. The view pans with the bends, far things fade into the sky, and windows, lamps and headlights glow at night. With sound on you hear the engine.
+- The component catalog shows every vehicle, event, pickup and kind of weather in Skyway HEX, and its map, under Office.
 - Skyway HEX has its own page at `/race.html`, with a link you can share. Turn on the PS4 in the office, then double-tap it or the TV to zoom through the screen and play. Back, Escape and the cross return to the office as you left it, in browsers that keep the last page. The road fills the screen, with the dashboard beside it in landscape. Your best score and the music volume are saved on your device.
 
 - Terminal knows **Skyway HEX**. Ask “What games can I play?” or type `play race` for a link to it.
