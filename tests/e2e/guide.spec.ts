@@ -63,6 +63,10 @@ for (const [width, height] of [
     await page.goto('/', { waitUntil: 'commit' });
     const enter = page.locator('#enter');
     await expect(enter).toBeVisible();
+    // The page exists before its stylesheet, but nothing is on the screen yet.
+    await page.waitForFunction(
+      () => performance.getEntriesByName('first-contentful-paint').length,
+    );
     await page.evaluate(() => document.fonts.ready);
     const before = await places();
     expect(before.map(({ name }) => name)).toEqual([

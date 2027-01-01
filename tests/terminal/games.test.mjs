@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  changesSubject,
   gameNames,
   gamePhrase,
   playGame,
+  race,
   startGame,
   wantsGame,
 } from '../../apps/web/src/terminal/chat.ts';
@@ -82,6 +84,34 @@ test('every listed game starts, and plain requests offer them all', () => {
     assert.ok(wantsGame(line.replace('’', "'")), line);
   for (const line of ['', 'with me', 'play music', 'display'])
     assert.ok(!wantsGame(line), line);
+});
+
+test('questions about games and the race lead to Skyway HEX', () => {
+  for (const line of [
+    'Skyway HEX',
+    'How do I play Skyway HEX?',
+    'tell me about the racing game',
+    'play race',
+    'race',
+    'Is there a game?',
+    'what games can I play?',
+  ]) {
+    assert.match(race(line)?.text ?? '', /Skyway HEX/, line);
+    assert.deepEqual(race(line).links, ['/race.html'], line);
+    assert.notEqual(race(line, true).text, race(line).text, line);
+  }
+  // A question leaves another game. A word or two is a guess in it.
+  const game = { kind: 'rps', you: 0, me: 0 };
+  assert.ok(changesSubject(game, 'How do I play Skyway HEX?'));
+  assert.ok(!changesSubject(game, 'race'));
+  for (const line of [
+    'play',
+    'what race are you?',
+    'a race condition',
+    'is this a game to you?',
+    'rock paper scissors',
+  ])
+    assert.equal(race(line), null, line);
 });
 
 test('hands stay fists until the reveal and fill the same grid', () => {
