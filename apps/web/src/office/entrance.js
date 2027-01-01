@@ -149,7 +149,18 @@ export function createEntrance(office) {
     $(selector).focus(office.byPointer ? { focusVisible: false } : undefined);
   }
   $('#skip').onclick = login;
-  $('#enter').onclick = enter;
+  // The page has a link to the desktop here, which works before this script.
+  const start = $('#enter');
+  start.setAttribute('role', 'button');
+  start.onclick = (event) => {
+    event.preventDefault();
+    enter();
+  };
+  start.onkeydown = (event) => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) start.click();
+  };
   $('#loginButton').onclick = (event) => {
     writeOfficeGuest();
     const link = event.currentTarget;

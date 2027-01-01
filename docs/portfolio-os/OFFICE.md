@@ -6,6 +6,8 @@ The interactive homepage at `/`. Its code is in [apps/web/src/office](../../apps
 
 The header says “Essa” and “Software Engineer”, the wording that the owner chose on 25 December 2026. **Profile**, **Projects** and **Start computer** are together, in the header on a large screen and along the bottom on a small one. They come before the objects in the tab order. The professional pages, page titles and search data keep the full name from [portfolio.md](../../content/portfolio.md).
 
+They are in the page from the first paint and stay in the same place when the room arrives. `data-loading` on `#room` hides everything that needs the script until `main.js` is done. Until then, and without JavaScript, **Start computer** is a plain link to the desktop. `entrance.js` then makes it the button that starts the zoom.
+
 ## Tips for a first visit
 
 Hammy gives three tips, one at a time: touch something, look around, start the computer. They sit in a corner, take no focus and block nothing. Doing the thing completes its tip, in any order, and closing them once ends them all. Starting the computer ends them too. **Room settings → Show tips** brings them back. Someone who has already continued as a guest never sees them unasked. The device remembers this in `portfolio.office.guided.v1`. The words follow the input and **Reduce motion**. `guide.js` holds them.

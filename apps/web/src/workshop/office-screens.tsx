@@ -59,6 +59,7 @@ function markup(screen: Screen, time: Time) {
   const id = { startup: 'boot', login: 'login' }[screen as string] ?? 'room';
   const shown = find('#' + id);
   shown.hidden = false;
+  shown.removeAttribute('data-loading');
   find('#login').dataset.theme = isDarkPeriod(time) ? 'dark' : 'light';
   find('#date').textContent = 'Tuesday, December 15';
   find('time').textContent = '10:09';
