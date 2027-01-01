@@ -239,6 +239,7 @@ test('the TV and coffee follow local time without resetting evening choices at n
   page,
 }) => {
   await page.clock.install({ time: new Date(2026, 5, 1, 8) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, 8, 0, 1));
   await page.goto('/');
   const body = page.locator('body');
   const coffee = page.locator('[data-object=coffee]');
@@ -625,6 +626,8 @@ for (const view of ['2d', '3d'])
   test(`the PS4 plays a race that ends in a crash in ${view}`, async ({
     page,
   }) => {
+    // Without a GPU, drawing the race in 3D can take most of a minute.
+    test.slow(view === '3d');
     await page.addInitScript((value) => {
       localStorage.setItem('portfolio.office.view.v1', JSON.stringify(value));
       // Zero sends every car down the right lane.

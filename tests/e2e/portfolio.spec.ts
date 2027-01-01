@@ -372,11 +372,13 @@ test('Storybook opens on an introduction and shows every foundation', async ({
     await page.goto('/storybook/iframe.html?viewMode=story&id=' + story);
     await expect(page.getByText(shown).first()).toBeVisible();
     // The fonts and logo come from the site around the catalog.
-    const missing = await page.evaluate(async () => {
-      await document.fonts.ready;
-      return [...document.images].filter((image) => !image.naturalWidth).length;
-    });
-    expect(missing).toBe(0);
+    await page.evaluate(() => document.fonts.ready);
+    const missing = () =>
+      page.evaluate(
+        () =>
+          [...document.images].filter((image) => !image.naturalWidth).length,
+      );
+    await expect.poll(missing, story).toBe(0);
   }
 });
 

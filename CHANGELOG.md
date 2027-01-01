@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.
 - The Terminal prompt stays in view when you scroll back down and type straight away, also after a long scroll and while Safari is still scrolling.
 - Terminal answers “Do you use GitHub Actions?” as a question about a tool, explains how to exit, and invites an email about your location and hours when you ask about remote work or time zones.
 - Hammy takes far less room in Terminal, so the last reply stays above the prompt, even over a phone keyboard. He returns to full size for rock paper scissors.
