@@ -69,6 +69,10 @@ async function weigh(page: Page, scripts: Iterable<string>) {
 }
 
 test('opening the race downloads at most 24 KiB', async ({ page }) => {
+  // The 3D room may still be fetching Hammy's model when the race opens.
+  await page.addInitScript(() =>
+    localStorage.setItem('portfolio.office.view.v1', '"2d"'),
+  );
   await page.goto('/', { waitUntil: 'networkidle' });
   const files = new Map<string, number>();
   const pending: Promise<void>[] = [];
