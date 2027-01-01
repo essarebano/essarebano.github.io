@@ -13,7 +13,8 @@ import { icon } from './icons';
  * @param {boolean} wanted whether music was playing in the office */
 export function createRadio(find, wanted) {
   const radio = find('radio'),
-    sound = find('sound');
+    sound = find('sound'),
+    silence = find('silence');
   let playing = false;
   let volume;
   /** Take over the sound and the volume, which the office can change. */
@@ -32,6 +33,7 @@ export function createRadio(find, wanted) {
     find('station').textContent = on ? 'After Hours' : 'Radio off';
     find('volume').textContent = 'Vol ' + volume;
     sound.innerHTML = icon(audio.muted ? 'mute' : 'speaker');
+    silence.hidden = !audio.muted;
     sound.title = audio.muted ? 'Unmute sound' : 'Mute sound';
     sound.setAttribute('aria-label', sound.title);
   }

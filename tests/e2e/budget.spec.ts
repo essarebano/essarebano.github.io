@@ -68,7 +68,7 @@ async function weigh(page: Page, scripts: Iterable<string>) {
   return bytes;
 }
 
-test('the race downloads at most 49 KiB', async ({ page }) => {
+test('the race downloads at most 53 KiB', async ({ page }) => {
   const files = new Map<string, number>();
   const pending: Promise<void>[] = [];
   page.on('response', (response) =>
@@ -85,7 +85,7 @@ test('the race downloads at most 49 KiB', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
   await Promise.all(pending);
   const total = [...files.values()].reduce((sum, bytes) => sum + bytes, 0);
-  expect(total, [...files].join('\n')).toBeLessThanOrEqual(49 * 1024);
+  expect(total, [...files].join('\n')).toBeLessThanOrEqual(53 * 1024);
 });
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({

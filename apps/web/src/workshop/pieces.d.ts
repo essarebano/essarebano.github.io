@@ -153,7 +153,8 @@ export function drawScene(
 ): void;
 export interface RoadMap {
   area: string;
-  sign: 'nothing' | 'traffic jam' | 'road works' | 'checkpoint';
+  sign:
+    'nothing' | 'traffic jam' | 'road works' | 'checkpoint' | 'jeepney fiesta';
   away: number;
   rival: boolean;
 }

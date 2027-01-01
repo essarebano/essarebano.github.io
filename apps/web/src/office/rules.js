@@ -9,35 +9,42 @@
  */
 export const rules = Object.freeze({
   version: 2,
-  // A close pass pays more for each one in a row, up to this many.
+  // A close pass pays more for each one in a row, up to `streak.most`.
   // Keeping a rival from overtaking pays once, and so does a checkpoint.
+  // `gearPoints` multiplies all of these, except for the checkpoint.
   points: Object.freeze({
     distance: 100,
     arrival: 100,
-    close: 10,
+    close: 25,
+    // For flying over a car from a ramp.
+    jump: 100,
     hold: 50,
     // For every rival that is left behind, and for each coin.
     rival: 100,
-    coin: 5,
-    checkpoint: 50,
+    coin: 10,
+    checkpoint: 300,
   }),
+  // What each gear multiplies points by, once the car has reached its speed.
+  gearPoints: Object.freeze([1, 1.3, 1.6, 2, 2.4, 2.8]),
   // A leg driven in less than this many seconds pays extra for each of them.
   haste: Object.freeze({ seconds: 10, points: 20, most: 120 }),
-  // Hearts, and how long nothing can hit Hammy after he loses one.
-  lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5 }),
+  // Hearts, and how long nothing can hit Hammy after he loses one. The road
+  // brings one back every so many rows, and after twice as many with each lap.
+  lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5, rows: 36 }),
   medals: Object.freeze([
-    Object.freeze({ name: 'Bronze', points: 5000 }),
-    Object.freeze({ name: 'Silver', points: 15000 }),
-    Object.freeze({ name: 'Gold', points: 30000 }),
+    Object.freeze({ name: 'Bronze', points: 10000 }),
+    Object.freeze({ name: 'Silver', points: 30000 }),
+    Object.freeze({ name: 'Gold', points: 60000 }),
   ]),
-  streak: Object.freeze({ most: 5, seconds: 5 }),
+  streak: Object.freeze({ most: 8, seconds: 5 }),
   // Traffic reaches full pressure after this much distance and arrivals.
   difficulty: Object.freeze({ distance: 1, arrival: 1, full: 36 }),
   // Cruising speed of each gear in km/h, and what full pressure adds.
-  gears: Object.freeze([68, 88, 108, 128, 148, 168]),
+  gears: Object.freeze([80, 98, 116, 134, 151, 168]),
   rush: 16,
-  // Every leg after the first seven adds a little more, up to a limit.
-  later: Object.freeze({ legs: 7, rush: 3, most: 36 }),
+  // Every leg after the first seven adds a little more, up to a limit. No gear
+  // goes faster than `top`, so the low ones are no place to hide.
+  later: Object.freeze({ legs: 7, rush: 6, most: 120, top: 240 }),
   // The traffic drives too, at this many km/h. Hammy closes in on it at the
   // difference, but never at less than this share of his own speed.
   traffic: Object.freeze({ speed: 24, least: 0.4 }),
@@ -53,9 +60,11 @@ export const rules = Object.freeze({
   scrape: Object.freeze({ overlap: 0.17, seconds: 2.5, speed: 0.7 }),
   // Nobody drives faster than this through a traffic jam, in km/h.
   jam: Object.freeze({ speed: 84 }),
-  // Above this speed, in km/h, the police at a checkpoint give chase.
-  checkpoint: Object.freeze({ limit: 100 }),
+  // Above the limit the police at a checkpoint give chase. First gear always
+  // stays below it by this much, in km/h.
+  checkpoint: Object.freeze({ limit: 110, spare: 8 }),
   // Rows of ordinary traffic before the first rival or event, then between two:
-  // at least `rows`, and up to `spread` minus one more.
-  encounter: Object.freeze({ first: 2, rows: 2, spread: 3 }),
+  // at least `rows`, and up to `spread` minus one more. Each lap takes one of
+  // the `rows` away.
+  encounter: Object.freeze({ first: 1, rows: 2, spread: 3 }),
 });

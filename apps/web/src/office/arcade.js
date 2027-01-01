@@ -6,6 +6,7 @@ import { raceView } from './highway';
 import { icon } from './icons';
 import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
+import { count, fresh, newTally, nextGoal, reach } from './goals';
 import { createRadio } from './radio';
 import {
   advance,
@@ -14,6 +15,7 @@ import {
   route,
   raceMessage,
   newRace,
+  placeOf,
   scoreOf,
   steer,
   speed,
@@ -43,8 +45,6 @@ const sounds = {
   speeding: [990, 660],
   coin: [988, 1319],
   heart: [659, 1319],
-  hit: [220, 82],
-  crash: [196, 98],
 };
 // What a screen reader hears. The rest would talk over these.
 const spoken = new Set([
@@ -67,7 +67,8 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const hint = touch
   ? 'Hold ← → to steer · ↑ ↓ to shift'
   : '← → Steer · ↑ ↓ Shift · Esc Pause';
-// For a first race: four seconds each, counted while nothing else is said.
+// For a first race: 2.5 seconds each, counted while nothing else is said. The
+// title has just shown the controls.
 const tips = [
   'Faster gears score more',
   'Sharp bend? Shift down',
@@ -75,6 +76,7 @@ const tips = [
   'Blue bolts give you nitro',
   'Red stripe? Leave that lane',
 ];
+const fall = 620; // Milliseconds to watch a crash before the result shows.
 const cranking = 780; // Milliseconds until the engine runs: --motion-loop.
 const nudge = 180; // How long a press without a finger steers.
 const steerKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
@@ -128,6 +130,9 @@ export function createArcade(element, { time, camera: view, music }) {
     destination = readout('destination'),
     score = readout('score'),
     best = readout('best'),
+    worth = readout('worth'),
+    recap = readout('recap'),
+    goalText = readout('goal'),
     speedText = readout('speed'),
     nitroText = readout('charge'),
     keyLabel = readout('keyLabel'),
@@ -144,8 +149,10 @@ export function createArcade(element, { time, camera: view, music }) {
   let session = { run: newRace(), camera: view };
   let clock = createClock();
   let running = false,
-    savedScore = readRaceBest(session.run.rules.version),
-    bestScore = savedScore,
+    saved = readRaceBest(session.run.rules.version),
+    // What counts towards the goals, and which of them are reached by now.
+    tally = newTally(),
+    reached = saved.goals,
     previous,
     request;
   // The rim turns by fractions of a degree. The race gets whole ones.
@@ -159,6 +166,29 @@ export function createArcade(element, { time, camera: view, music }) {
   let crank = 0,
     newcomer = false,
     quiet = 0;
+  // The picture stands still for a moment after a collision.
+  let hold = 0;
+  // Good news from outside the race itself, and how long it still shows.
+  let cheer = '',
+    cheerLeft = 0,
+    record = false;
+  function celebrate(text) {
+    cheer = text;
+    cheerLeft = 1600;
+    audio.fanfare();
+    announce(text);
+  }
+  /** Looks for a new best score and for goals reached since the last look. */
+  function follow(race) {
+    const now = reach(reached, tally, race);
+    const [goal] = fresh(now, reached);
+    reached = now;
+    if (goal) celebrate('Goal! ' + goal);
+    else if (!record && saved.score && scoreOf(race) > saved.score) {
+      record = true;
+      celebrate('New best score!');
+    }
+  }
 
   function turn(degrees) {
     rim = Math.max(-90, Math.min(90, degrees));
@@ -214,6 +244,10 @@ export function createArcade(element, { time, camera: view, music }) {
     if (shownGear !== race.gear) {
       shownGear = race.gear;
       gear.value = find('knob').textContent = String(race.gear);
+      gear.setAttribute(
+        'aria-valuetext',
+        race.gear + ', points times ' + race.rules.gearPoints[race.gear - 1],
+      );
       find('knob').style.setProperty('--gear-index', String(race.gear - 1));
       // A disabled button would lose its focus on the way.
       faster.setAttribute('aria-disabled', String(race.gear === 6));
@@ -240,14 +274,19 @@ export function createArcade(element, { time, camera: view, music }) {
       const { next, km } = route(race);
       destination(next + '\n' + km.toFixed(1) + ' km');
       const news = raceMessage(race);
-      ticker(news || (newcomer && tips[Math.floor(quiet / 4000) - 1]) || hint);
+      ticker(
+        // Ouch and a lane to leave are more urgent than a compliment.
+        (!/^Ouch|!.* · /.test(news) && cheerLeft > 0 && cheer) ||
+          news ||
+          (newcomer && tips[Math.floor(quiet / 2500)]) ||
+          hint,
+      );
     }
-    const points = scoreOf(race);
-    bestScore = Math.max(bestScore, points);
-    score(points);
-    best(bestScore);
+    score(scoreOf(race));
+    best(saved.score);
+    worth(running ? '×' + race.worth.toFixed(1) : '');
   }
-  /** @param {'start' | 'driving' | 'paused' | 'over'} phase */
+  /** @param {'start' | 'driving' | 'paused' | 'crash' | 'over'} phase */
   function run(phase, message) {
     running = phase === 'driving';
     element.dataset.phase = phase;
@@ -274,17 +313,15 @@ export function createArcade(element, { time, camera: view, music }) {
     cancelAnimationFrame(request);
     previous = undefined;
     if (running) request = requestAnimationFrame(frame);
-    cover.hidden = running;
+    cover.hidden = running || phase === 'crash';
     pauseButton.hidden = !running;
     if (!running) {
-      title({ paused: 'Paused', over: 'Game Over' }[phase] ?? 'Skyway HEX');
+      title(
+        { paused: 'Paused', over: record ? 'New best!' : 'Game Over' }[phase] ??
+          'Skyway HEX',
+      );
+      goalText(nextGoal(reached));
       button.textContent = phase === 'paused' ? 'Resume' : 'Play again';
-    }
-    if (!running && bestScore > savedScore) {
-      // Another tab may have saved a better one in the meantime.
-      const { version } = session.run.rules;
-      savedScore = bestScore = Math.max(bestScore, readRaceBest(version));
-      writeRaceBest(version, savedScore);
     }
     announce(message);
     ticker(phase === 'paused' ? hint : message);
@@ -294,6 +331,11 @@ export function createArcade(element, { time, camera: view, music }) {
     const race = session.run;
     const passed = t - (previous ?? t);
     previous = t;
+    if (hold > 0) {
+      hold -= passed;
+      request = requestAnimationFrame(frame);
+      return;
+    }
     if (crank) {
       crank = Math.max(0, crank - passed);
       if (!crank) element.removeAttribute('data-crank');
@@ -303,13 +345,22 @@ export function createArcade(element, { time, camera: view, music }) {
     }
     const ticks = clock.due(passed / 1000);
     if (!raceMessage(race)) quiet += passed;
+    cheerLeft -= passed;
     for (let i = 0; i < ticks; i++) {
       followKeys();
-      for (const { type } of advance(race)) {
+      for (const event of advance(race)) {
+        const { type } = event;
+        count(tally, event);
         if (sounds[type]) audio.chirp(...sounds[type]);
         if (spoken.has(type)) announce(raceMessage(race));
+        if (type !== 'hit' && type !== 'crash') continue;
+        audio.thud(type === 'crash' ? 2 : 1);
+        if (session.still) continue;
+        hold = type === 'crash' ? 0 : 70;
+        navigator.vibrate?.(type === 'crash' ? 120 : 60);
       }
     }
+    if (ticks) follow(race);
     paint();
     // Shifting up drops the revs, and shifting down makes the engine howl.
     const revs = race.seconds < 0.4 ? 1.3 : speed(race) / cruise(race);
@@ -317,40 +368,78 @@ export function createArcade(element, { time, camera: view, music }) {
     if (race.over) crash(t);
     else request = requestAnimationFrame(frame);
   }
+  /** Keeps the score and the goals. Another tab may have saved better ones. */
+  function save(race) {
+    const { version } = race.rules;
+    const other = readRaceBest(version);
+    const score = Math.max(saved.score, other.score, scoreOf(race));
+    reached |= other.goals;
+    writeRaceBest(version, score, reached);
+    return score;
+  }
+  /** Leaves a moment to see what happened, and to lift a finger that was still
+   * steering, before the result covers the road. */
   function crash(t) {
     const focused = element.contains(document.activeElement);
-    const points = scoreOf(session.run);
-    const { medals } = session.run.rules;
+    const before = saved.score;
+    saved = { score: save(session.run), goals: reached };
+    run('crash', 'Crash!');
+    const spin = (now) => {
+      const past = now - t;
+      if (!session.still)
+        session.impact = Math.max(0, Math.min(1, (past - 120) / 380));
+      paint();
+      if (past < fall) request = requestAnimationFrame(spin);
+      else finish(before, focused);
+    };
+    request = requestAnimationFrame(spin);
+  }
+  function finish(before, focused) {
+    const race = session.run;
+    const points = scoreOf(race);
+    const number = (value) => value.toLocaleString('en');
+    const { medals } = race.rules;
     const won = medals.filter((medal) => points >= medal.points).at(-1);
     const goal = medals.find((medal) => points < medal.points);
+    const medal = won && won.name + ' medal';
+    const short = before > points && number(before - points + 1) + ' to beat';
     subtitle(
       [
-        won && won.name + ' medal',
-        goal &&
-          (goal.points - points).toLocaleString('en') + ' to ' + goal.name,
+        medal,
+        short
+          ? short + ' your best'
+          : goal && number(goal.points - points) + ' to ' + goal.name,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+    const beaten = Object.values(tally.passed).reduce((a, b) => a + b, 0);
+    recap(
+      [
+        placeOf(race.arrivals) + ', level ' + (race.arrivals + 1),
+        beaten && beaten + (beaten > 1 ? ' rivals' : ' rival') + ' passed',
+        tally.streak > 1 && tally.streak + ' close in a row',
       ]
         .filter(Boolean)
         .join(' · '),
     );
     run(
       'over',
-      'Game over. You scored ' +
+      (record ? 'New best score! ' : 'Game over. ') +
+        'You scored ' +
         points +
         '.' +
-        (won ? ' ' + won.name + ' medal.' : ''),
+        (medal ? ' ' + medal + '.' : '') +
+        ' ' +
+        nextGoal(reached) +
+        '.',
     );
     if (focused) button.focus({ preventScroll: true });
-    if (session.still) return;
-    const spin = (now) => {
-      const impact = (session.impact = Math.min(1, (now - t) / 380));
-      paint();
-      if (impact < 1) request = requestAnimationFrame(spin);
-    };
-    request = requestAnimationFrame(spin);
   }
   function pause() {
     if (!running) return;
     const focused = element.contains(document.activeElement);
+    save(session.run);
     run('paused', 'Paused');
     if (focused) button.focus({ preventScroll: true });
   }
@@ -365,6 +454,7 @@ export function createArcade(element, { time, camera: view, music }) {
     updateCamera();
   };
   function reset() {
+    const again = session.run.over;
     clock = createClock();
     rim = 0;
     session = {
@@ -373,7 +463,12 @@ export function createArcade(element, { time, camera: view, music }) {
       still: reducesMotion(),
       impact: 0,
     };
-    newcomer = !savedScore;
+    // The first race starts in first gear. Later ones get going faster.
+    if (again) shift(session.run, 2);
+    tally = newTally();
+    newcomer = !saved.score;
+    record = false;
+    cheerLeft = hold = 0;
     quiet = 0;
     updateCamera();
   }
@@ -480,7 +575,8 @@ export function createArcade(element, { time, camera: view, music }) {
     if (event.key === 'Escape') {
       if (event.repeat) return;
       if (running) pause();
-      else find('close').click();
+      // Not in the moment between a crash and its result.
+      else if (element.dataset.phase !== 'crash') find('close').click();
       return;
     }
     if (!running || event.ctrlKey || event.metaKey || event.altKey) return;

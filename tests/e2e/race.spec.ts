@@ -578,10 +578,11 @@ test('the best score stays on this device, for the same rules', async ({
   const best = page.locator('[data-race=best]');
   await expect(best).toHaveText('0');
   await button(page, 'Start').press('Enter');
-  await expect(best).not.toHaveText('0');
+  const points = page.locator('[data-race=score]');
+  await expect(points).not.toHaveText('0');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
-  const score = (await best.textContent())!;
+  const score = (await points.textContent())!;
   await page.reload();
   await expect(button(page, 'Start')).toBeFocused();
   await expect(best).toHaveText(score);
@@ -590,7 +591,7 @@ test('the best score stays on this device, for the same rules', async ({
 test('a better score from another tab stays', async ({ page }) => {
   await page.goto('/race.html');
   await button(page, 'Start').press('Enter');
-  await expect(page.locator('[data-race=best]')).not.toHaveText('0');
+  await expect(page.locator('[data-race=score]')).not.toHaveText('0');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
   const key = 'portfolio.office.race.v1';
@@ -606,6 +607,56 @@ test('a better score from another tab stays', async ({ page }) => {
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
   ).toMatchObject({ score: 9000 });
+});
+
+test('a new best is news once, and goals outlast new rules', async ({
+  page,
+}) => {
+  await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+  const key = 'portfolio.office.race.v1';
+  const keep = (record: object) =>
+    page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [key, JSON.stringify(record)],
+    );
+  const goal = page.locator('[data-race=goal]');
+  const best = page.locator('[data-race=best]');
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await expect(goal).toHaveText('Goal 1 of 15 · Collect 10 coins');
+  // A score from other rules does not count, and the goals do.
+  await keep({ rules: 1, score: 9000, goals: 3 });
+  await page.reload();
+  await expect(best).toHaveText('0');
+  await expect(goal).toHaveText('Goal 3 of 15 · Make 2 close passes in a row');
+
+  await keep({ rules: 2, score: 60, goals: 2 ** 15 - 1 });
+  await page.reload();
+  await expect(goal).toHaveText('All 15 goals reached');
+  await button(page, 'Start').press('Enter');
+  await page.keyboard.press('6');
+  const ticker = page.locator('[data-race=ticker]');
+  let cheers = 0;
+  let last = '';
+  for (let i = 0; i < 90; i++) {
+    await pass(page, 400);
+    const line = (await ticker.textContent())!;
+    if (line === 'New best score!' && line !== last) cheers++;
+    last = line;
+    // The score to beat does not run away.
+    if (await button(page, 'Pause').isVisible())
+      await expect(best).toHaveText('60');
+  }
+  expect(cheers).toBe(1);
+  await expect(page.locator('[data-race=title]')).toHaveText('New best!');
+  const score = await page.locator('[data-race=score]').textContent();
+  await expect(best).toHaveText(score!);
+  await expect(race(page).getByRole('status')).toHaveText(
+    `New best score! You scored ${score}. All 15 goals reached.`,
+  );
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
+  ).toEqual({ rules: 2, score: Number(score), goals: 2 ** 15 - 1 });
 });
 
 for (const view of ['overhead', 'chase'])
@@ -672,26 +723,27 @@ for (const view of ['overhead', 'chase'])
     await page.mouse.up();
     await pass(page, 300);
     await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
-    for (let i = 0; i < 14 && (await score()) < 210; i++) await pass(page, 400);
     await expect(race(page)).toHaveAttribute('data-signal', '');
-    // The orange truck has passed on our right. It should now
+    // The orange truck passes on our right. It should then
     // appear on the right side of the mirror in either camera.
-    const reflected = await page
-      .locator('[data-race=screen]')
-      .evaluate((canvas: HTMLCanvasElement) => {
-        const pixels = canvas
-          .getContext('2d')!
-          .getImageData(175, 10, 60, 28).data;
-        for (let i = 0; i < pixels.length; i += 4)
-          if (
-            pixels[i] === 255 &&
-            pixels[i + 1] === 154 &&
-            pixels[i + 2] === 61
-          )
-            return true;
-        return false;
-      });
-    expect(reflected).toBe(true);
+    const mirrored = () =>
+      page
+        .locator('[data-race=screen]')
+        .evaluate((canvas: HTMLCanvasElement) => {
+          const pixels = canvas
+            .getContext('2d')!
+            .getImageData(175, 10, 60, 28).data;
+          for (let i = 0; i < pixels.length; i += 4)
+            if (
+              pixels[i] === 255 &&
+              pixels[i + 1] === 154 &&
+              pixels[i + 2] === 61
+            )
+              return true;
+          return false;
+        });
+    for (let i = 0; i < 20 && !(await mirrored()); i++) await pass(page, 200);
+    expect(await mirrored()).toBe(true);
     await expect(button(page, 'Pause')).toBeVisible();
     expect(await score()).toBeGreaterThan(early);
     await page.keyboard.down('d');
@@ -703,11 +755,21 @@ for (const view of ['overhead', 'chase'])
     await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
     for (let i = 0; i < 40 && (await button(page, 'Pause').isVisible()); i++)
       await pass(page, 400);
+    // The crash stays in view for a moment, and nothing can be pressed yet.
+    await phase(page, 'crash');
+    await expect(title).toBeHidden();
+    await expect(button(page, 'Ignition on')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await pass(page, 1000);
     const end = await score();
-    await expect(status).toHaveText(`Game over. You scored ${end}.`);
+    await expect(status).toHaveText(
+      new RegExp(`^Game over. You scored ${end}. Goal \\d+ of 15 · `),
+    );
+    await expect(page.locator('[data-race=recap]')).toHaveText(/, level \d+/);
     await expect(title).toHaveText('Game Over');
     await button(page, 'Play again').press('Enter');
-    await expect(gear).toHaveValue('1');
+    // Another try gets going faster.
+    await expect(gear).toHaveValue('2');
     await expect(title).toBeHidden();
     await page.clock.runFor(100);
     expect(await score()).toBeLessThan(end);

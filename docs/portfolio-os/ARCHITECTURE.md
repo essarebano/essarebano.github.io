@@ -121,7 +121,7 @@ The browser keeps these versioned records in localStorage. Each name starts with
 | `geometry.v1.<app>` | One app’s floating position and size |
 | `wallpaper.view.v1`, `wallpaper.options.v1` | Wallpaper style, and its time, weather, events, streets and decorations |
 | `office.view.v1`, `office.motion.v1`, `office.muted.v1`, `office.volume.v1` | 2D or 3D room, room motion, sound and music volume |
-| `office.race.v1` | The best score in the race and the version of its rules |
+| `office.race.v1` | The best score in the race, the version of its rules and the goals reached |
 | `office.guest.v1`, `office.marked.v1` | That you have continued as a guest, and that the office has pointed out what to touch |
 | `office.guided.v1`, `desktop.guided.v1` | That you have finished or closed the first-visit tips |
 | `terminal.history.v1` | The most recent 100 recognized desktop commands, up to 160 characters each |

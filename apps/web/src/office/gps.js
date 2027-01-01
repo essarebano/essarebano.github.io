@@ -29,6 +29,7 @@ const signs = {
   jam: ['#ff4f5e', 'J'],
   works: ['#ff9a3d', 'W'],
   checkpoint: ['#3f7bff', 'P'],
+  fiesta: ['#b25cff', 'F'],
 };
 
 export function gps(race) {

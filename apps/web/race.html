@@ -25,7 +25,10 @@
         <a data-race="close" href="./" aria-label="Back to the office">
           <i data-icon="close"></i>
         </a>
-        <span>Score <b data-race="score">0</b></span>
+        <span
+          >Score <i data-race="worth" aria-hidden="true"></i
+          ><b data-race="score">0</b></span
+        >
         <span>Best <b data-race="best">0</b></span>
         <button data-race="camera">2D</button>
         <button data-race="pause" hidden>Pause</button>
@@ -43,7 +46,10 @@
           <h2 data-race="title">Skyway HEX</h2>
           <span class="subtitle" data-race="subtitle">Hammy’s Expressway</span>
           <span class="key-hint" data-race="prompt">Turn the key to start</span>
+          <span class="recap" data-race="recap"></span>
+          <span class="goal" data-race="goal"></span>
           <button data-race="start" hidden>Play again</button>
+          <span class="silence" data-race="silence">Sound off</span>
           <button data-race="sound" aria-label="Unmute sound">
             <i data-icon="mute"></i>
           </button>

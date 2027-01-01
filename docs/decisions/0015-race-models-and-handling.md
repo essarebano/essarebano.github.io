@@ -10,6 +10,7 @@ The race felt off. Three causes stood out when it was driven and measured:
 - Every vehicle was drawn from straight behind, and again by hand from above. It stood flat on the road, and the two views did not match.
 - Traffic did not move, so the car seemed to weave between parked cars. All rivals used the models of ordinary traffic, and each one did the same thing once per leg.
 - One crash ended a run, so a slip of the finger threw away everything a visitor had built up.
+- A review with simulated drivers of four skill levels found that staying in first gear scored best for all of them. It lasted so much longer than any braver gear that nothing was worth a risk. The road also stopped getting harder after about two minutes, and a run ended with nothing but a number.
 
 ## Decision
 
@@ -21,6 +22,11 @@ The race felt off. Three causes stood out when it was driven and measured:
 - Each rival has a model and something to drop. Litter only slows the car, so the rule that one lane always stays open still holds for everything that can end a run.
 - Rivals fight in different ways, and events such as jams, road works, checkpoints and police chases come between them. They are cards in a shuffled deck, drawn from the seed. So everybody meets all of them, in a different order each time.
 - A run has three hearts. A crash costs one and nothing can hit Hammy for a moment after. This replaces the rule that a crash ends the run.
+- Each gear multiplies points, from 1 to 2.8. The multiplier follows the speed the car has reached, so nobody gains by shifting up just before an award.
+- The road keeps getting faster until level 27 or so, and hearts get rarer with each lap. So every run ends, and a bold one scores more than a timid one. Top speed is 240 km/h, also with nitro, because above that the next gap can close too fast.
+- The speed limit of a checkpoint rises with first gear, so everyone can obey it at any level.
+- Each of the first two laps adds new events, so there is a reason to see them.
+- Fifteen goals give each run something to try besides the score. They are one number next to the best score on the device, and nothing nags about them.
 - A map shows the next stopover and events. It is drawn in the picture like the mirror, so it needs no space on the page.
 - A light knock is a scrape, and a close pass earns points. The rules are now version 2, so best scores start again.
 
@@ -30,7 +36,7 @@ The race felt off. Three causes stood out when it was driven and measured:
 - A careful driver lost no heart in 90 runs of two minutes in first, third and sixth gear, or in 24 runs of seven minutes in third and fifth. So every row, fight and event can be passed.
 - A simulated driver with a reaction time of 300 ms who now and then freezes for a moment kept going for five minutes in first and third gear. It lasted about 120 seconds while climbing to sixth gear and about 100 seconds in sixth, the fastest way to score. With 450 ms these were about 93 and 58 seconds. Nobody has measured real visitors.
 - Drawing a picture takes a median of 2.2 ms in the chase view and 1.3 ms in the overhead view, up from 0.7 and 0.4 ms. This was measured in Node without a browser. A display at 60 Hz allows 16.7 ms.
-- The race page downloads more, so its limit goes from 40 to 49 KiB. [Testing](../portfolio-os/TESTING.md#homepage-download-budget) has the last measurement.
+- The race page downloads more, so its limit goes from 40 to 53 KiB. [Testing](../portfolio-os/TESTING.md#homepage-download-budget) has the last measurement.
 
 ## Consequences
 

@@ -20,6 +20,7 @@
   user-select: none;
   -webkit-user-select: none;
   --dial-leading: 1;
+  --news: clamp(var(--type-m), 2.6dvh, 28px);
   --cover-size: 1.75rem;
   --cover-max: 4rem;
   --key: clamp(80px, 14dvh, 132px);
@@ -29,7 +30,10 @@
   /* The road takes what the dashboard leaves, in the shape of its picture. */
   width: min(
     var(--wide),
-    max(250px, (var(--tall) - var(--key) - var(--row) - 149px) * 87 / 48)
+    max(
+      250px,
+      (var(--tall) - var(--key) - var(--row) - 133px - var(--news)) * 87 / 48
+    )
   );
   /* The office fades to black before the race arrives. */
   animation: power-on var(--motion-slow) ease-out;
@@ -68,6 +72,7 @@
   padding-bottom: var(--space-1);
 }
 #race .race-bar span {
+  white-space: nowrap;
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -78,6 +83,15 @@
   font-size: var(--type-l);
   line-height: var(--dial-leading);
   letter-spacing: 0;
+}
+/* What the gear multiplies the score by */
+.race-bar [data-race='worth'] {
+  display: inline;
+  font-size: var(--type-xs);
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--brand);
 }
 #race [data-race='pause']:focus-visible {
   outline-offset: calc(-1 * var(--space-1-5));
@@ -308,7 +322,7 @@
   font-size: var(--type-l);
 }
 .key-hint {
-  font-size: var(--type-l);
+  font-size: clamp(var(--type-l), var(--space-1-5) + 1.6cqw, var(--cover-size));
   color: var(--cream);
   background: var(--plum-edge);
   padding: var(--space-1) var(--space-3);
@@ -316,13 +330,42 @@
 .subtitle {
   color: var(--brand);
   text-shadow: var(--line-2) var(--line-2) var(--plum-edge);
-  font-size: clamp(var(--type-m), 4cqw, var(--type-l));
+  font-size: clamp(var(--type-m), var(--space-1-5) + 1.6cqw, var(--cover-size));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 #race:not([data-phase='start']) .key-hint,
+#race:not([data-phase='over']) .recap,
 #race[data-phase='paused'] .subtitle {
   display: none;
+}
+.recap,
+.goal,
+.silence {
+  font-size: clamp(
+    var(--type-xs),
+    var(--space-1-5) + 1.6cqw,
+    var(--cover-size)
+  );
+  line-height: var(--dial-leading);
+  text-align: center;
+  color: var(--cream);
+}
+.goal {
+  color: var(--brand-light);
+}
+/* Above the switch that turns it on */
+.silence {
+  position: absolute;
+  right: var(--space-1-5);
+  bottom: calc(var(--size-target) + var(--space-3));
+}
+/* A low road has no room for it. Play again stays clear of the edge. */
+@container (max-width: 320px) {
+  .recap,
+  .silence {
+    display: none;
+  }
 }
 .dashboard {
   display: grid;
@@ -527,7 +570,7 @@
     --row: clamp(164px, var(--tall) - 172px, 260px);
     width: min(
       var(--wide),
-      (var(--tall) - 148px) * 87 / 48 + 2 * var(--col) + 28px
+      (var(--tall) - 132px - var(--news)) * 87 / 48 + 2 * var(--col) + 28px
     );
     margin-block: auto;
     display: grid;
@@ -603,7 +646,8 @@
   min-height: 1em;
   /* A second line would move the wheel under the driver's hand. */
   overflow: hidden;
-  font-size: clamp(var(--type-xs), 4.2vw, var(--type-m));
+  /* Readable from as far away as the road is */
+  font-size: clamp(var(--type-xs), 4.2vw, var(--news));
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: var(--space-2-5) 0;
@@ -649,7 +693,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  background: color-mix(in srgb, var(--plum-edge) 54%, transparent);
+  background: color-mix(in srgb, var(--plum-edge) 68%, transparent);
 }
 .race-cover h2 {
   margin: 0;

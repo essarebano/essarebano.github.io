@@ -633,12 +633,16 @@ export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
 const noticed = (most) => (race) => race.notices.some(({ z }) => z < most);
 const ahead = (least, most) => (race) =>
   race.cars.some(({ rival, z }) => rival && z > least && z < most);
+const vip = (race) =>
+  race.cars.some(({ rival, z }) => rival === 'VIP' && z > 0.3);
 /** The race's own events, each with its card and when to look. */
 const events = {
   'traffic jam': ['jam', noticed(0.5)],
   'road works': ['works', noticed(0.35)],
   checkpoint: ['checkpoint', noticed(0.9)],
   'police chase': ['pursuit', ahead(0.3, 0.6)],
+  'jeepney fiesta': ['fiesta', noticed(0.3)],
+  motorcade: ['motorcade', vip],
 };
 for (const name of Object.keys(rivals)) events[name] = [name, ahead(0.3, 0.5)];
 const drops = ['cone', ...Object.values(rivals).map(({ drop }) => drop)];
@@ -705,6 +709,7 @@ const signs = {
   'traffic jam': 'jam',
   'road works': 'works',
   checkpoint: 'checkpoint',
+  'jeepney fiesta': 'fiesta',
 };
 export const mapSize = { width: spot.wide + 2, height: spot.tall + 2 };
 /** The map alone. `away` is how far ahead the sign is, in legs. */

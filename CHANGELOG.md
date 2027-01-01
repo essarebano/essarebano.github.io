@@ -4,6 +4,8 @@
 
 - Steering in Skyway HEX no longer runs away. The wheel returns to the center when you let go, a tap makes a small correction and a short press moves one lane. Hold either side of the road to steer with a finger or the mouse, and press 1 to 6 for a gear. Low gears hold their lane in a bend, and high ones run wide.
 - Skyway HEX has a new dashboard. Large arrows under your left thumb steer, and **Faster** and **Slower** under your right one shift. On a wide screen it surrounds the road like a cockpit. The key turns in its lock and starts the engine, and a first race comes with short tips.
+- Courage pays in Skyway HEX. Higher gears multiply your points, close passes and jumps are worth more, and the road keeps getting faster. Fifteen goals and your best score give you something to beat, and the second and third lap bring a jeepney fiesta and a VIP motorcade.
+- Collisions in Skyway HEX have weight: a thump, a short freeze and a buzz on phones that support it. The last crash stays in view before the result.
 - Every vehicle in Skyway HEX is a small 3D model that looks right from behind, from the side and from above. Traffic drives along instead of standing still, and comes into view near the horizon.
 - The six rivals of Skyway HEX have vehicles of their own and drop things that slow you down. Joy’s passenger throws coconuts, Bert’s bus loses a suitcase and Nico’s taxi leaks oil.
 - Rivals in Skyway HEX fight in different ways. They overtake, block, brake, take two lanes, push in from the side, pretend to change lanes and sometimes come back.

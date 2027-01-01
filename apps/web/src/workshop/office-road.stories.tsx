@@ -38,6 +38,13 @@ export const PoliceChase: Story = {
   name: 'Police chase',
   args: { sight: 'police chase', time: 'night', hearts: 2 },
 };
+export const JeepneyFiesta: Story = {
+  name: 'Jeepney fiesta',
+  args: { sight: 'jeepney fiesta', area: 'town' },
+};
+export const Motorcade: Story = {
+  args: { sight: 'motorcade', time: 'sunset' },
+};
 export const Rival: Story = { args: { sight: 'Joy', area: 'beach' } };
 export const Pickups: Story = {
   args: { sight: 'pickups', area: 'beach', hearts: 2 },
@@ -61,7 +68,13 @@ export const Map: StoryObj<RoadMap> = {
   argTypes: {
     sign: {
       control: 'select',
-      options: ['nothing', 'traffic jam', 'road works', 'checkpoint'],
+      options: [
+        'nothing',
+        'traffic jam',
+        'road works',
+        'checkpoint',
+        'jeepney fiesta',
+      ],
     },
     away: { control: { type: 'range', min: 0.05, max: 0.6, step: 0.05 } },
   },

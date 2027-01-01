@@ -123,11 +123,11 @@ Visible air drifts from whichever is running and circulates around the room. The
 
 Tap the PS4 or the gamepad to turn the console on. The TV then shows a demo of **Skyway HEX**. Double-tap the PS4, the gamepad or the TV to zoom through the screen into the race, where you drive Hammy’s convertible. With the keyboard, Enter turns the console on and Enter again plays. The race has its own page at `/race.html`, which you can also open from a link. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view that moves with you and pans with the bends. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror. Hammy’s reactions appear at the top left.
 
-The green sign counts down 15 in-game kilometres to the next landmark. A sign across the road and a checkered line mark the place. Each leg earns 408 distance points and a 100-point arrival bonus, plus 20 points for every second under ten, up to 120. Only distance changes your location. Distance and arrivals also set the traffic density and speed. Points do not. The five legs repeat after 75 in-game kilometres. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
+The green sign counts down 15 in-game kilometres to the next landmark. A sign across the road and a checkered line mark the place. Each leg earns 408 distance points and a 100-point arrival bonus, plus 20 points for every second under ten, up to 120. Your gear multiplies all of it. Only distance changes your location. Distance and arrivals also set the traffic density and speed. Points do not. The five legs make a lap of 75 in-game kilometres, and then repeat. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
 
 Each leg has its own weather. The first is clear, and later ones may bring rain with puddles and lightning, or mist. Trains cross the city, bunting hangs over the town, birds and a plane cross the sky, and fireflies come out at night.
 
-You start with three hearts, shown below Hammy. Driving into a car costs one heart, half your speed and your nitro. Nothing can hit you for the next 2.2 seconds, while Hammy blinks. The third crash ends the run. A heart on the road gives one back. It appears only while one is missing.
+You start with three hearts, shown below Hammy. Driving into a car costs one heart, half your speed and your nitro. Nothing can hit you for the next 2.2 seconds, while Hammy blinks. The third crash ends the run. A heart on the road gives one back. It appears only while one is missing, and half as often with each lap.
 
 The map on the right shows the road ahead, as it bends. It reaches a little further than one leg.
 
@@ -135,20 +135,22 @@ The map on the right shows the road ahead, as it bends. It reaches a little furt
 | --- | --- |
 | Red arrow | Hammy |
 | Green dot | The next stopover |
-| J, W or P | A traffic jam, road works or a police checkpoint, as soon as it is on the road |
+| J, W, P or F | A traffic jam, road works, a police checkpoint or a jeepney fiesta, as soon as it is on the road |
 | Gold dot | A rival, also behind you. Police are blue. |
 | Number below | Kilometres to the nearest of these. The square has its color. |
 
 Traffic drives along at 24 km/h, and Hammy closes in on it at the difference. Cars come into view near the horizon.
 
-Every few rows of traffic, something happens. The race shuffles the six rivals with the four events below, and plays all of them before it shuffles again. Jams and road works come up twice.
+Every few rows of traffic, something happens. The race shuffles the six rivals with the events below, and plays all of them before it shuffles again. Jams and road works come up twice. With each of the first two laps less time passes between them, and new ones join.
 
 | Event | What happens | What to do |
 | --- | --- | --- |
 | Traffic jam | Rows of slow cars with their brake lights on. Your top speed drops to 84 km/h. | Follow the coins from gap to gap. |
 | Road works | A crew mends potholes behind barriers and cones, with a roller | Keep to the side that the line below the road names. |
-| Checkpoint | A blue banner, barriers and a police car | Cross it below 100 km/h for 50 points. If you are faster, a police car comes after you. |
+| Checkpoint | A blue banner, barriers and a police car | Cross it below the limit in the line below the road for 300 points, whatever your gear. The limit starts at 110 km/h and rises with the traffic, so first gear always stays below it. If you are faster, a police car comes after you. |
 | Police chase | A getaway car and a police car come up from behind | Stay out of their way. They go around you. |
+| Jeepney fiesta, from lap 2 | Two lanes full of jeepneys | Stay in the gap. It moves over once, and the coins show where. |
+| Motorcade, from lap 3 | A VIP with police in front and behind | Let them through. |
 
 A gold marker with a name singles out a rival. Each has a vehicle that no other traffic has, and its own pace, line and way to fight. Some wait ahead and some come up from behind, honk and overtake. Stay in front of one that wants past for 50 points. Each one you leave behind pays 100.
 
@@ -176,15 +178,22 @@ The sky starts in the Office’s selected time of day. Morning, day, sunset and 
 
 Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
 
-A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Coins lead through the gaps and pay 5 points each.
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car pays 100 points. Coins lead through the gaps and pay 10 points each.
 
 Clipping the corner or the side of a car only scrapes it. That costs speed, nitro and your streak. A second knock within two and a half seconds costs a heart.
 
-Pass within a fifth of a lane of a car, or leave its lane at the last moment, for a close pass. It earns 10 points, and each one within five seconds of the last earns 10 more, up to 50.
+Pass within a fifth of a lane of a car, or leave its lane at the last moment, for a close pass. It earns 25 points, and each one within five seconds of the last earns 25 more, up to 200.
 
-Game Over names your medal and how far the next one is: bronze at 5,000 points, silver at 15,000 and gold at 30,000. Higher gears score faster and leave less time to react.
+Higher gears leave less time to react, so they multiply points. The number next to the score shows by how much. It follows your speed, so shifting up just before an award earns nothing more. Checkpoints always pay the same.
 
-Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 3 km/h, up to 36. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
+| Gear | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Speed at the start, in km/h | 80 | 98 | 116 | 134 | 151 | 168 |
+| Points | ×1 | ×1.3 | ×1.6 | ×2 | ×2.4 | ×2.8 |
+
+There are three medals: bronze at 10,000 points, silver at 30,000 and gold at 60,000. There are also 15 goals, from collecting ten coins to starting a fifth lap. The title and Game Over show the next one. A goal counts as soon as you reach it, and stays reached when the rules change. Your best score stays in view while you drive, and passing it is news.
+
+Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. No gear goes faster than 240 km/h, with or without nitro. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |
@@ -199,15 +208,15 @@ The speedometer reads km/h. The nitro gauge counts down from 100% while a lightn
 
 The left thumb steers and the right one shifts. In portrait the dashboard sits at the bottom of the screen. On a screen wider than tall it surrounds the road, with the wheel on the left and the gears on the right. Nothing on it moves when the race starts, pauses or ends.
 
-Turn the **Start** key to launch in first gear. It turns past On to Start, shakes while the engine turns over and springs back when it catches. The needles sweep meanwhile. This takes 0.8 seconds before the first race only. Hammy eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Press **Faster** or **Slower**, tap a number on the strip, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed, from 68 to 168 km/h at the start. With sound on, the engine’s note follows the revs. Traffic difficulty adds up to 16 km/h to each target.
+Turn the **Start** key to launch in first gear. It turns past On to Start, shakes while the engine turns over and springs back when it catches. The needles sweep meanwhile. This takes 0.8 seconds before the first race only. Hammy eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Press **Faster** or **Slower**, tap a number on the strip, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed. With sound on, the engine’s note follows the revs. Traffic difficulty adds up to 16 km/h to each target.
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones play the same track, and share their volume and the mute button on this device. The volume buttons leave sound effects alone.
 
 The line below the road shows the controls. Until you have a best score it also gives five short tips, while there is no other news.
 
-It names the lane a rival is about to block before any other news. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
+A lost heart comes before any other news, and then the lane a rival is about to block. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
 
-Use **Pause** at the top right and **Resume** in the center. After the last crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus. Escape pauses too, and a second Escape goes back to the office, as the cross at the top left and the browser’s Back do. Browsers that keep the last page bring the office back as you left it. In others it starts fresh. The title, Pause and Game Over screens have a sound button. Your best score stays on this device until the rules change. The Steam Deck keeps its own game.
+Use **Pause** at the top right and **Resume** in the center. The last crash stays in view for a moment. Then **Game Over** shows your medal, how far you came, what it takes to beat your best and the next goal. **Play again** starts a new run at once, in second gear. The race pauses when the window loses focus. Escape pauses too, and a second Escape goes back to the office, as the cross at the top left and the browser’s Back do. Browsers that keep the last page bring the office back as you left it. In others it starts fresh. The title, Pause and Game Over screens have a sound button. Your best score and your goals stay on this device. A change to the rules resets the score. The Steam Deck keeps its own game.
 
 #### How the race is built
 
@@ -220,6 +229,7 @@ The race is a page of its own, and the office only leads there. `game.js` turns 
 | `traffic.js` | What comes down the road: rows, rivals and how they fight, and the events |
 | `apps/web/race.html`, `race-page.js` | The page, where it starts and the way back |
 | `arcade.js`, `race.css` | Input, the dashboard, messages and sounds |
+| `goals.js` | The goals, and what counts towards them |
 | `radio.js` | The car radio and the sound button |
 | `skyway.js` | The cameras, the road and the weather |
 | `highway.js` | One picture: the road, everything on it in order, the mirror, the hearts and Hammy’s portrait |
@@ -237,6 +247,7 @@ What the visitor looks through is not part of the race. `raceView(race, period, 
 - **A vehicle** is a function in `models` in `vehicles.js`, and a rival one in `rivalModels`. Name the colors of a clear noon, because `tone.js` adds the light. The [art catalog](../decisions/0011-art-catalog.md) shows each one.
 - **Points** change in `rules.js`. Raise its `version` with them, and with any change in `race.js` that gives an old seed a different race.
 - **A new kind of news** is pushed in `advance`, then gets a sound in `arcade.js`.
+- **A goal** is an entry at the end of the list in `goals.js`, with a test that says when it is reached.
 - **A new event on the road** is a function in `happenings` in `traffic.js`. One lane must stay open and a person must have time to reach it. Give it a sign in `gps.js` and add it to `events` in `workshop/pieces.js`, which puts it in the art catalog.
 - **A new way to fight** is an entry in a rival’s `moves` or `ends` in `traffic.js`.
 - **A new input** is set between ticks, like `steer` and `shift`, in whole numbers.
@@ -321,7 +332,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `cooling.js` | The rules of the aircon, fan and timer |
 | `game.js`, `demo.js` | The PS4, and what it shows on the TV |
 | `motion.js`, `base.css` | What the office and the race share: the motion choice and the basic styles |
-| `race-page.js`, `arcade.js`, `radio.js`, `race.css`, `race.js`, `traffic.js`, `rules.js`, `dash.js`, `highway.js`, `gps.js`, `vehicles.js`, `skyway.js`, `roadside.js`, `tone.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
+| `race-page.js`, `arcade.js`, `goals.js`, `radio.js`, `race.css`, `race.js`, `traffic.js`, `rules.js`, `dash.js`, `highway.js`, `gps.js`, `vehicles.js`, `skyway.js`, `roadside.js`, `tone.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

@@ -325,6 +325,32 @@ export function crank() {
   tone(165, 0.66, 0.5, 0.07, 'sawtooth');
 }
 
+/** A collision: a burst of noise and a low thump. */
+export function thud(size = 1) {
+  if (!startAudio()) return;
+  const now = context.currentTime;
+  const length = Math.round(context.sampleRate * 0.15 * size);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++)
+    data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2;
+  const noise = context.createBufferSource(),
+    gain = context.createGain();
+  noise.buffer = buffer;
+  gain.gain.value = 0.16;
+  noise.connect(gain).connect(master);
+  noise.start(now);
+  tone(74, 0, 0.3 * size, 0.24, 'triangle');
+  tone(47, 0.03, 0.4 * size, 0.2);
+}
+/** A new best score or a goal: four notes up. */
+export function fanfare() {
+  if (!startAudio()) return;
+  [523, 659, 784, 1047].forEach((hz, i) =>
+    tone(hz, i * 0.09, i > 2 ? 0.5 : 0.16, 0.09, 'triangle'),
+  );
+}
+
 let motor;
 /** The car in the race: 0 idles, 1 is a full rev and null turns it off. It
  * never starts sound by itself, because it does not follow a tap. */
