@@ -647,6 +647,9 @@ body:is([data-time='morning'], [data-time='day'])
   -webkit-user-select: none;
 }
 #race {
+  --dial-leading: 1;
+  --cover-size: 1.75rem;
+  --cover-max: 4rem;
   --wheel: clamp(118px, 22dvh, 194px);
   --dial: clamp(76px, 14dvh, 132px);
   width: min(
@@ -678,12 +681,12 @@ body:is([data-time='morning'], [data-time='day'])
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  line-height: 1;
+  line-height: var(--dial-leading);
 }
 #race .race-bar b {
   display: block;
   font-size: var(--type-l);
-  line-height: 1.1;
+  line-height: var(--dial-leading);
   letter-spacing: 0;
 }
 #race [data-race='pause'] {
@@ -693,10 +696,10 @@ body:is([data-time='morning'], [data-time='day'])
 /* The padded binnacle and the stereo share the same dark trim. */
 .dashboard,
 .car-radio {
-  --trim: #141324;
-  --chrome: #89829e;
-  --panel: #39374e;
-  --lit: #78ffdc;
+  --trim: var(--plum-edge);
+  --chrome: color-mix(in srgb, var(--plum-light) 65%, var(--cream));
+  --panel: color-mix(in srgb, var(--rule) 60%, var(--plum-shade));
+  --lit: color-mix(in srgb, var(--cyan) 70%, var(--green));
   background: var(--panel);
   border: var(--border);
 }
@@ -711,7 +714,12 @@ body:is([data-time='morning'], [data-time='day'])
   grid-template-columns: 1fr repeat(2, min(var(--dial), 32%)) 1fr;
   gap: var(--space-1);
   padding-block: var(--space-1);
-  background: linear-gradient(90deg, transparent, #151426 24% 76%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--trim) 24% 76%,
+    transparent
+  );
 }
 .drive {
   grid-template-columns: 1fr min(var(--wheel), 48%) 1fr;
@@ -719,7 +727,7 @@ body:is([data-time='morning'], [data-time='day'])
 .blinker {
   width: min(80%, 38px);
   aspect-ratio: 1.4;
-  background: #685663;
+  background: var(--plum-light);
   clip-path: polygon(
     0 50%,
     50% 0,
@@ -735,12 +743,12 @@ body:is([data-time='morning'], [data-time='day'])
 }
 #race[data-running='true'][data-signal='left'] .left,
 #race[data-running='true'][data-signal='right'] .right {
-  background: #ffbc36;
-  animation: indicator 0.76s steps(1) infinite;
+  background: var(--amber);
+  animation: indicator var(--motion-loop) steps(1) infinite;
 }
 @keyframes indicator {
   50% {
-    background: #80523b;
+    background: color-mix(in srgb, var(--amber) 32%, var(--plum-edge));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -755,7 +763,7 @@ body:is([data-time='morning'], [data-time='day'])
   align-items: center;
   gap: var(--space-1);
   text-transform: uppercase;
-  line-height: 1;
+  line-height: var(--dial-leading);
   letter-spacing: 0.06em;
 }
 .ignition {
@@ -767,25 +775,25 @@ body:is([data-time='morning'], [data-time='day'])
   color: var(--lit);
 }
 .barrel {
-  width: clamp(48px, var(--wheel) * 0.45, 80px);
+  width: clamp(var(--size-l), var(--wheel) * 0.45, 80px);
   aspect-ratio: 1;
-  border: 4px solid var(--trim);
-  border-radius: 50%;
+  border: var(--line-3) solid var(--trim);
+  border-radius: var(--radius-round);
   background: radial-gradient(
     circle,
-    #171523 40%,
-    #514a65 41% 57%,
-    #b8b4cb 58% 64%,
-    #756c88 65%
+    var(--trim) 40%,
+    var(--rule) 41% 57%,
+    var(--muted) 58% 64%,
+    var(--chrome) 65%
   );
   box-shadow:
-    0 4px var(--trim),
-    0 0 0 2px currentColor;
+    0 var(--line-3) var(--trim),
+    0 0 0 var(--line-2) currentColor;
 }
 .barrel svg {
   width: 100%;
   transform: rotate(-36deg);
-  transition: transform 0.24s ease-out;
+  transition: transform var(--motion) ease-out;
 }
 .ignition:disabled svg {
   transform: rotate(48deg);
@@ -804,14 +812,14 @@ body:is([data-time='morning'], [data-time='day'])
   border-radius: var(--space-2);
   background: linear-gradient(
     90deg,
-    #262538 0 35%,
-    #55516c 35% 50%,
-    #111122 50% 77%,
-    #55516c 77%
+    var(--terminal) 0 35%,
+    var(--rule) 35% 50%,
+    var(--trim) 50% 77%,
+    var(--rule) 77%
   );
   box-shadow:
-    inset 0 3px #121023,
-    0 2px var(--chrome);
+    inset 0 var(--line-3) var(--trim),
+    0 var(--line-2) var(--chrome);
 }
 .marks {
   position: absolute;
@@ -820,7 +828,7 @@ body:is([data-time='morning'], [data-time='day'])
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 .marks b {
   font-weight: normal;
@@ -839,8 +847,8 @@ body:is([data-time='morning'], [data-time='day'])
   cursor: ns-resize;
 }
 .gate:focus-within {
-  outline: 2px dashed var(--brand);
-  outline-offset: 2px;
+  outline: var(--line-2) dashed var(--brand);
+  outline-offset: var(--line-2);
 }
 .gate strong {
   pointer-events: none;
@@ -849,16 +857,20 @@ body:is([data-time='morning'], [data-time='day'])
   width: 64%;
   height: 26px;
   bottom: calc((100% - 26px) * var(--gear-index, 0) / 5);
-  background: linear-gradient(#a9a6b9 12%, #504d62 12% 67%, #302c43 67%);
-  border: 2px solid var(--trim);
-  border-radius: 5px;
-  box-shadow: 0 3px #110f1f;
+  background: linear-gradient(
+    var(--muted) 12%,
+    var(--rule) 12% 67%,
+    var(--panel) 67%
+  );
+  border: var(--line-2) solid var(--trim);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--line-3) var(--trim);
   text-align: center;
   font: var(--lettering-l);
-  font-size: 1.65rem;
+  font-size: var(--type-l);
   line-height: 21px;
   color: var(--brand);
-  text-shadow: 2px 2px var(--trim);
+  text-shadow: var(--line-2) var(--line-2) var(--trim);
 }
 .key-hint {
   font-size: var(--type-l);
@@ -868,8 +880,8 @@ body:is([data-time='morning'], [data-time='day'])
 }
 .subtitle {
   color: var(--brand);
-  text-shadow: 2px 2px var(--trim, #161526);
-  font-size: clamp(1rem, 4cqw, 1.5rem);
+  text-shadow: var(--line-2) var(--line-2) var(--plum-edge);
+  font-size: clamp(var(--type-m), 4cqw, var(--type-l));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -895,7 +907,7 @@ body:is([data-time='morning'], [data-time='day'])
     linear-gradient(
       var(--chrome) 0 3%,
       var(--panel) 3% 12%,
-      #272439 12% 85%,
+      var(--terminal) 12% 85%,
       var(--panel) 85% 95%,
       var(--trim) 95%
     );
@@ -905,7 +917,7 @@ body:is([data-time='morning'], [data-time='day'])
 #race [data-race='wheel'] {
   touch-action: none;
   cursor: grab;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   outline-offset: var(--line-2);
   filter: drop-shadow(0 var(--space-1) 0 var(--trim));
 }
@@ -920,35 +932,35 @@ body:is([data-time='morning'], [data-time='day'])
   color: var(--brand);
 }
 .dial:nth-child(3) {
-  color: #56fff4;
+  color: var(--cyan);
 }
 .dial span,
 .dial b,
 .dial small {
   position: absolute;
-  line-height: 1;
+  line-height: var(--dial-leading);
   font-weight: var(--weight-normal);
   transform: translate(-50%, -50%);
 }
 .dial b {
   left: 50%;
   top: 69%;
-  font-size: clamp(1.125rem, 22cqw, 2rem);
+  font-size: clamp(var(--type-m), 22cqw, var(--size-m));
 }
 .dial span {
   left: 50%;
   top: 86%;
-  font-size: clamp(0.875rem, 12cqw, 1rem);
+  font-size: clamp(var(--type-s), 12cqw, var(--type-m));
   color: var(--cream);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 .dial small {
-  font-size: 1rem;
+  font-size: var(--type-m);
   top: 37.5%;
   text-shadow:
-    1px 1px var(--trim),
-    -1px -1px var(--trim);
+    var(--line-1) var(--line-1) var(--trim),
+    calc(-1 * var(--line-1)) calc(-1 * var(--line-1)) var(--trim);
   color: var(--cream);
 }
 .dial small:nth-of-type(1) {
@@ -969,7 +981,7 @@ body:is([data-time='morning'], [data-time='day'])
 @container (max-width:96px) {
   .dial span {
     top: 100%;
-    font-size: 1rem;
+    font-size: var(--type-m);
     letter-spacing: 0;
     background: var(--trim);
     padding-inline: var(--space-1);
@@ -996,8 +1008,8 @@ body:is([data-time='morning'], [data-time='day'])
   margin-inline: 8%;
   height: var(--space-8);
   background: repeating-linear-gradient(
-    var(--trim) 0 4px,
-    var(--chrome) 4px 5px,
+    var(--trim) 0 var(--line-3),
+    var(--chrome) var(--line-3) 5px,
     var(--panel) 5px 7px
   );
   border-inline: var(--border);
@@ -1008,12 +1020,16 @@ body:is([data-time='morning'], [data-time='day'])
   font: var(--lettering-m);
   color: var(--cream);
   border: var(--border);
-  background: linear-gradient(#66617e 0 8%, #474562 8% 88%, #272539 88%);
+  background: linear-gradient(
+    var(--plum-light) 0 8%,
+    var(--rule) 8% 88%,
+    var(--terminal) 88%
+  );
 }
 .car-radio [data-race='radio'] {
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--brand);
-  background: #242336;
+  background: var(--terminal);
   box-shadow: inset 0 0 0 var(--space-1) var(--chrome);
 }
 .car-radio [aria-pressed='true'] {
@@ -1022,43 +1038,43 @@ body:is([data-time='morning'], [data-time='day'])
 .car-radio i {
   width: 18px;
   height: 18px;
-  border: 3px solid;
-  border-radius: 50%;
+  border: var(--line-3) solid;
+  border-radius: var(--radius-round);
   position: relative;
 }
 .car-radio i::before {
   content: '';
   position: absolute;
-  left: 4px;
+  left: var(--line-3);
   top: -6px;
-  width: 4px;
+  width: var(--line-3);
   height: 10px;
   background: currentColor;
-  box-shadow: 0 0 0 2px #242336;
+  box-shadow: 0 0 0 var(--line-2) var(--terminal);
 }
 .station {
   display: flex;
   align-items: center;
   justify-content: space-around;
   height: var(--size-target);
-  background: #0b2428;
+  background: color-mix(in srgb, var(--terminal) 90%, var(--green));
   color: var(--lit);
   border: var(--border);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  line-height: 1;
+  line-height: var(--dial-leading);
   font-size: var(--type-l);
   white-space: nowrap;
 }
 .station span + span {
   color: var(--cream);
-  font-size: 1rem;
+  font-size: var(--type-m);
 }
 @media (max-width: 560px), (max-height: 620px) {
   .station {
     flex-direction: column;
     justify-content: center;
-    font-size: 1rem;
+    font-size: var(--type-m);
   }
 }
 @media (max-width: 400px), (max-height: 560px) {
@@ -1144,13 +1160,13 @@ body:is([data-time='morning'], [data-time='day'])
   top: 3%;
   display: block;
   padding: var(--space-1);
-  background: #113e3a;
+  background: color-mix(in srgb, var(--plum-edge) 80%, var(--green));
   border: var(--line-1) solid var(--cream);
-  font-size: clamp(0.75rem, 3.8cqw, 1.25rem);
+  font-size: clamp(var(--type-xs), 3.8cqw, var(--type-l));
   width: 26%;
   white-space: pre-line;
   text-align: center;
-  line-height: 1;
+  line-height: var(--dial-leading);
   text-wrap: balance;
   pointer-events: none;
 }
@@ -1167,8 +1183,8 @@ body:is([data-time='morning'], [data-time='day'])
 .race-cover h2 {
   margin: 0;
   font: var(--lettering-l);
-  font-size: clamp(1.75rem, 10cqw, 4rem);
-  line-height: 1;
+  font-size: clamp(var(--cover-size), 10cqw, var(--cover-max));
+  line-height: var(--dial-leading);
   color: var(--brand-light);
   text-shadow:
     0 var(--space-1) var(--plum-edge),
@@ -1182,7 +1198,7 @@ body:is([data-time='morning'], [data-time='day'])
   box-shadow:
     0 var(--space-1) var(--brand-shade),
     0 var(--space-1-5) var(--plum-edge);
-  font-size: clamp(1.25rem, 4cqw, 1.75rem);
+  font-size: clamp(var(--type-l), 4cqw, var(--cover-size));
 }
 .race-cover button:hover {
   background: var(--brand-light);
