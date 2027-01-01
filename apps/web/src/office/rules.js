@@ -1,7 +1,9 @@
 /**
- * The numbers that decide points, pace and difficulty. A race keeps the rules
- * it started with, so a replay gives the same result. Raise the version with
- * any change to these numbers or to how race.js uses them.
+ * The numbers for points, speed and difficulty. A race keeps the rules it
+ * started with, so a replay gives the same result. Raise the version with any
+ * change to these numbers, and with any other change in race.js that gives an
+ * old seed a different race. Steering, traffic spacing and the rivals' moves
+ * still live there. Move them here once cars or modes need their own.
  *
  * Distances count roadside units. A leg is 4.08 of them, shown as 15 km.
  */

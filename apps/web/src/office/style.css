@@ -669,13 +669,21 @@ body:is([data-time='morning'], [data-time='day'])
   -webkit-user-select: none;
 }
 /* Keep the Office settings button reachable above the dashboard. */
-@media (max-width: 760px) and (orientation: portrait),
-  (max-width: 1180px) and (min-height: 581px) {
+@media (max-width: 1180px) and (orientation: portrait) {
   header ~ #race {
     --headroom: calc(var(--top-edge) + var(--size-target));
     top: var(--headroom);
     max-height: calc(100dvh - var(--headroom) - var(--space-2));
     overflow: auto;
+  }
+}
+/* A landscape screen has room beside the buttons, between them and the name. */
+@media (max-width: 1400px) and (min-height: 581px) and (orientation: landscape) {
+  header ~ #race {
+    --buttons: 336px;
+    --name: 216px;
+    width: min(var(--panel), 100vw - var(--buttons) - var(--name));
+    margin-right: max((100vw - var(--panel)) / 2, var(--buttons));
   }
 }
 @media (max-width: 760px) and (orientation: portrait) {

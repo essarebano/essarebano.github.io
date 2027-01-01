@@ -6,12 +6,13 @@
   --cover-max: 4rem;
   --wheel: clamp(118px, 22dvh, 194px);
   --dial: clamp(76px, 14dvh, 132px);
-  width: min(
+  --panel: min(
     696px,
     100vw - var(--space-6),
     (100dvh - var(--wheel) - var(--dial) - 205px - var(--headroom, 0px)) * 87 /
       48
   );
+  width: var(--panel);
 }
 #race .race-bar {
   gap: var(--space-1);

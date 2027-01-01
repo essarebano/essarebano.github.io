@@ -122,7 +122,7 @@ export const newRace = ({
   distance: 0,
   arrivals: 0,
   bonus: 0,
-  // The latest arrival or pass, for a moment.
+  // The latest arrival or pass, and when it was.
   news: null,
   fleet: [],
   opponents: [],
@@ -139,7 +139,9 @@ export const speed = ({ pace, bump, boost, rules }) =>
   pace * (bump > 0 ? rules.pothole.speed : boost > 0 ? rules.boost.speed : 1);
 /** Whole degrees, so that a recording of the race stays small and exact. */
 export function steer(race, degrees) {
-  if (!race.over) race.angle = Math.round(Math.max(-90, Math.min(90, degrees)));
+  if (race.over || !Number.isFinite(degrees)) return;
+  // Adding zero turns -0 into 0, as saving a race would.
+  race.angle = Math.round(Math.max(-90, Math.min(90, degrees))) + 0;
 }
 
 // Rivals pace the player briefly before committing to a single block.
@@ -248,7 +250,8 @@ export function raceMessage(race) {
       '!' +
       line
     );
-  if (race.news && race.seconds < race.news.until) {
+  const shown = race.news?.type === 'pass' ? 0.7 : 1.15;
+  if (race.news && race.seconds < race.news.at + shown) {
     const { type, rival, leg, points } = race.news;
     return type === 'pass'
       ? 'Passed ' + rival + '!'
@@ -393,10 +396,7 @@ export function advance(race) {
   }
   for (const event of events)
     if (event.type === 'arrival' || (event.type === 'pass' && event.rival))
-      race.news = {
-        ...event,
-        until: race.seconds + (event.type === 'pass' ? 0.7 : 1.15),
-      };
+      race.news = { ...event, at: race.seconds };
   return events;
 }
 const touches = (race, car) => Math.abs(car.lane - race.x) < reach(car.kind);

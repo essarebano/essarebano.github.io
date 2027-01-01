@@ -22,7 +22,7 @@
 
 - In the race you can press Pause, the camera or the radio with one finger while another holds the wheel. Letting go of one arrow key returns to the one you still hold, and a held Enter no longer starts and pauses in turn. Messages stay on one line, so the wheel stays put on small phones. Room settings stays in reach on tablets.
 
-- Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter as your score climbs.
+- Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter the farther you drive.
 
 - On a slow connection, **Profile**, **Projects** and **Start computer** show at once on the homepage and stay where they are when the room appears. They used to start in the middle of the screen and jump. [#66](https://github.com/essarebano/essarebano.github.io/issues/66)
 - Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.

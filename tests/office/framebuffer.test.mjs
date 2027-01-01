@@ -36,6 +36,9 @@ test('rectangles are clipped, mixed and faded like on a canvas', () => {
   for (const [i, value] of colorAt(pixels, 12).entries())
     assert.ok(Math.abs(value - [136, 144, 152, 255][i]) <= 1);
   assert.deepEqual(colorAt(pixels, 13), [16, 32, 48, 255]);
+  // Only the formats that the art uses. Anything else would draw a wrong color.
+  for (const style of ['red', 'hsl(1,2%,3%)', 'rgb(1 2 3)'])
+    assert.throws(() => picture.draw(() => rect(0, 0, 1, 1, style)), /cannot/);
   picture.draw(() =>
     rect(0, 0, 4, 4, gradient(0, 0, 0, 4, ['#000', '#ffffff'])),
   );

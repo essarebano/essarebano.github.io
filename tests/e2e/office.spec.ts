@@ -762,12 +762,15 @@ test('the dashboard fits small screens and leaves Room settings in reach', async
   expect(
     await ticker.evaluate((line) => line.scrollWidth <= line.clientWidth),
   ).toBe(true);
-  for (const [width, height] of [
-    [320, 568],
-    [480, 320],
-    [568, 320],
-    [768, 1024],
-    [1024, 768],
+  // The last number is the least that the road may shrink to.
+  for (const [width, height, least] of [
+    [320, 568, 220],
+    [480, 320, 240],
+    [568, 320, 290],
+    [768, 1024, 650],
+    [1024, 768, 440],
+    [1200, 900, 540],
+    [1280, 720, 435],
   ]) {
     await page.setViewportSize({ width, height });
     const size = `${width} × ${height}`;
@@ -779,6 +782,10 @@ test('the dashboard fits small screens and leaves Room settings in reach', async
       await race.evaluate((panel) => panel.scrollHeight - panel.clientHeight),
       size,
     ).toBe(0);
+    const road = (await race.locator('[data-race=screen]').boundingBox())!;
+    expect(road.width, size).toBeGreaterThanOrEqual(least);
+    // Phones in landscape have no room for both.
+    if (height > 580) await page.locator('#time').click({ trial: true });
   }
   await race.getByRole('button', { name: 'Start' }).press('Enter');
   await page.locator('#time').click();

@@ -14,7 +14,7 @@ The next phase adds cars with their own handling, drift, a cockpit view, points 
 
 ## Decision
 
-- The race moves in ticks of 1/120 second, draws its chances from a seed and returns events. Steering arrives in whole degrees. Its numbers live in one versioned table. 30, 60 and 120 Hz displays show whole ticks. Others draw a glimpse between two ticks that never reaches the race.
+- The race moves in ticks of 1/120 second, draws its chances from a seed and returns events. Steering arrives in whole degrees. Points, speed and difficulty live in one versioned table. Steering response, traffic spacing and the rivals' moves are still constants in `race.js`, and join the table once cars or modes need their own. 30, 60 and 120 Hz displays show whole ticks. Others draw a glimpse between two ticks that never reaches the race.
 - Cameras are entries in a table, and everything about the view is passed to the drawing separately.
 - The race loads in one piece when it opens, with its own page, and hands the TV a function to draw with.
 - The room holds still while Hammy drives.
@@ -33,7 +33,7 @@ Measured in headless Chromium at 393 × 760, without a graphics card and with th
 
 ## Consequences
 
-- Any change to the numbers in `rules.js`, or to the order in which `race.js` draws its chances, gives old seeds a different race. Raise the version with it.
+- Any change in `rules.js`, or in `race.js` that alters what happens, gives old seeds a different race. Raise the version with it. The constant `settled` belongs to one tick length and one steering response, so a car that steers differently needs its own.
 - The TV in the room no longer moves during a drive.
 - Translucent colors and gradients in the race must stay within what `framebuffer.js` supports: whole pixels, and gradients that run down the picture.
 - An engine, WebGL, a worker and sprite caches were left out. None is needed at 348 × 192 pixels.

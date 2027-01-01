@@ -148,7 +148,7 @@ Turn the **Start** key on the left to launch in first gear. Hammy signals left a
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones share the track and volume for this visit. The volume buttons leave sound effects alone.
 
-The line below the road names the lane a rival is about to block before any other news. Screen readers hear only those warnings, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
+The line below the road names the lane a rival is about to block before any other news. Screen readers hear only those warnings, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand. On tablets and laptops the dashboard keeps clear of the Room settings button. A phone in landscape has no room for both, so close the race first.
 
 Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows a demo until you start, then the same race. The room holds still while Hammy drives, because drawing it takes longer than drawing the race. It catches up when you pause, crash or close the game. The Steam Deck keeps its own game.
 
@@ -170,7 +170,7 @@ A race is plain data. `advance(race)` moves it by one tick, 1/120 of a second, a
 What the visitor looks through is not part of the race. `raceView(race, period, look)` takes the camera, reduced motion and the crash effect separately, so switching the camera cannot change the result.
 
 - **A camera** is an entry in `cameras` in `skyway.js`, which maps distance to the picture and back. A view from a new angle needs its own vehicle art.
-- **Points** change in `rules.js`. Raise its `version` with them.
+- **Points** change in `rules.js`. Raise its `version` with them, and with any change in `race.js` that gives an old seed a different race.
 - **A new event** is pushed in `advance`, then gets a sound in `arcade.js`.
 - **A new input** is set between ticks, like `steer` and `shift`, in whole numbers.
 

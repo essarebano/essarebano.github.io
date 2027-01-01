@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { allowSoftware3D } from './software-3d';
 
-// About a tenth above today's first visit. docs/portfolio-os/TESTING.md has
-// the breakdown.
-const homepageBudget = 256 * 1024;
+// Little enough above today's first visit to notice the race coming back into
+// it. docs/portfolio-os/TESTING.md has the breakdown.
+const homepageBudget = 250 * 1024;
 
 test('a first visit to the homepage stays within its download budget', async ({
   page,
@@ -72,22 +72,22 @@ test('opening the race downloads at most 24 KiB', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   const files = new Map<string, number>();
   const pending: Promise<void>[] = [];
-  page.on('response', (response) =>
+  page.on('response', (response) => {
+    if (!['script', 'stylesheet'].includes(response.request().resourceType()))
+      return;
     pending.push(
       response.body().then((body) => {
         files.set(new URL(response.url()).pathname, gzipSync(body).length);
       }),
-    ),
-  );
+    );
+  });
   await page.locator('[data-object=ps4]').press('Enter');
   const race = page.getByRole('region', { name: 'Racing game' });
   await expect(race.getByRole('button', { name: 'Start' })).toBeFocused();
   await Promise.all(pending);
-  const own = [...files].filter(([path]) => path.includes('arcade'));
-  // Its script, with the page and the pictures, and its styles.
-  expect(own.length).toBe(2);
-  const total = own.reduce((sum, [, bytes]) => sum + bytes, 0);
-  expect(total, own.join('\n')).toBeLessThanOrEqual(24 * 1024);
+  expect(files.size).toBeGreaterThan(0);
+  const total = [...files.values()].reduce((sum, bytes) => sum + bytes, 0);
+  expect(total, [...files].join('\n')).toBeLessThanOrEqual(24 * 1024);
 });
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({

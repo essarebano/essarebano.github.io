@@ -7,6 +7,8 @@ import { target } from './pixel.js';
 /** @returns {number[]} red, green and blue up to 255, and opacity up to 1 */
 function channels(style) {
   if (style[0] !== '#') {
+    if (!/^rgba?\(([^,]+,){2,3}[^,]+\)$/.test(style))
+      throw new Error('The framebuffer cannot draw ' + style);
     const [r, g, b, alpha = 1] = style
       .slice(style.indexOf('(') + 1, -1)
       .split(',')

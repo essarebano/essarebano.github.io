@@ -65,7 +65,10 @@ test('steering is continuous, limited by the road and neutral near center', () =
   steer(race, 180);
   assert.equal(race.angle, 90);
   steer(race, 12.6);
+  steer(race, NaN);
   assert.equal(race.angle, 13);
+  steer(race, -0.3);
+  assert.ok(Object.is(race.angle, 0));
 });
 
 test('hitting a car ends the race and freezes the score', () => {
