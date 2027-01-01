@@ -1,6 +1,6 @@
 # Quality gates
 
-The [local and CI workflow](../WORKFLOW.md) uses Node tests, Python archive tests and Playwright against the production build. The two size budgets are enforced in `tests/e2e/budget.spec.ts`. The desktop script budget counts unique script requests through launcher readiness and allows 200 KiB with gzip. The code that the 3D wallpaper adds afterwards has its own limit of 150 KiB. The public Storybook has its own bundles. Its manager, styled iframe, deep links and refresh are tested separately. Layout tests cover legacy migration, malformed records, geometry round-trips, minimum-size fallback, compact navigation and clean reload. Portfolio layouts are also tested with [fictional content](CONTENT.md#sample-content) that never ships. Keep storage isolated per test and use fake clocks for time-dependent behavior. Coverage thresholds and wider browser qualification remain open targets.
+The [local and CI workflow](../WORKFLOW.md) uses Node tests, Python archive tests and Playwright against the production build. The two size budgets are enforced in `tests/e2e/budget.spec.ts`. The desktop script budget counts unique script requests through launcher readiness and allows 200 KiB with gzip. The code that the 3D wallpaper adds afterwards has its own limit of 150 KiB. The race tests run in the full Chromium, because the small headless build never brings a page back from memory. The public Storybook has its own bundles. Its manager, styled iframe, deep links and refresh are tested separately. Layout tests cover legacy migration, malformed records, geometry round-trips, minimum-size fallback, compact navigation and clean reload. Portfolio layouts are also tested with [fictional content](CONTENT.md#sample-content) that never ships. Keep storage isolated per test and use fake clocks for time-dependent behavior. Coverage thresholds and wider browser qualification remain open targets.
 
 ## Accessibility scan
 `tests/e2e/accessibility.spec.ts` runs axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules on every public route and the main states of the office, login, desktop, Terminal and phone layout. Any violation fails `pnpm test`, locally and in CI. It runs in the desktop project only, and the phone layout sets its own screen. A first visit to the office and to a window also scans the tips. It reads the desktop apps from the launcher and the Terminal themes from the `theme` reply, so new ones are scanned too. Give any other new route or state a scan.
@@ -29,17 +29,17 @@ A clean scan is not proof of access. axe cannot judge keyboard order, focus, mos
 | 10. Open each of the seven apps and its menu in both directions. | Every button is easy to hit on the first try and no page scrolls sideways. |
 
 ## Homepage download budget
-A first visit to `/` may download at most 256 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The last measurement was 224.3 KiB:
+A first visit to `/` may download at most 250 KiB, without pressing anything. Text counts gzipped and images and fonts as they are, as GitHub Pages serves them. The desktop's files are not part of it. The race is not part of it either. A visit straight to `/race.html`, with its font, may take at most 40 KiB and last took 33.5 KiB. The last measurement of the homepage was 244.4 KiB:
 
 | Files | KiB |
 | --- | --- |
-| Office scripts | 206.1 |
-| Other scripts | 3.1 |
-| Stylesheet | 5.6 |
+| Office scripts | 220.3 |
+| Other scripts | 7.7 |
+| Stylesheet | 6.1 |
 | Jersey 10 font | 3.8 |
 | HTML | 3.2 |
-| Hammy’s portrait in the tips | 1.9 |
-| Tab icon | 0.6 |
+| Hammy’s portrait in the tips | 2.3 |
+| Tab icon and clouds | 0.9 |
 
 Raise the limit only with a reason in the same change.
 

@@ -1,4 +1,8 @@
-import { readOfficeMuted, writeOfficeMuted } from '../desktop/storage';
+import {
+  readOfficeMuted,
+  readOfficeVolume,
+  writeOfficeMuted,
+} from '../desktop/storage';
 import * as audio from './audio';
 import { icon } from './icons';
 import { $ } from './page';
@@ -28,8 +32,9 @@ export function createMusic(office) {
     office.scene.refresh('music');
   }
   function play() {
+    const announce = (message) => office.answer('music', message);
     // This tap already restarted the music, so it should not pause it again.
-    if (audio.musicReturned()) return office.answer('music', '♫ After Hours');
+    if (audio.musicReturned()) return announce('♫ After Hours');
     // Asking for music also asks for sound, even after an earlier mute.
     // Sound that comes back can restart the music and change state.playing.
     const unmuting = audio.muted;
@@ -37,12 +42,11 @@ export function createMusic(office) {
     if (unmuting) setMuted(false);
     function unavailable() {
       setPlaying(false);
-      office.answer('music', 'Audio unavailable');
+      announce('Audio unavailable');
     }
     if (!audio.music(wanted, unavailable)) return unavailable();
     setPlaying(wanted);
-    office.answer(
-      'music',
+    announce(
       wanted
         ? '♫ After Hours' + (unmuting ? ' · Sound on' : '')
         : 'Music paused',
@@ -56,8 +60,18 @@ export function createMusic(office) {
     office.refreshLabel('music');
     if (state.reduceMotion) office.scene.refresh();
   }
-  if (readOfficeMuted() === false) audio.mute(false);
-  updateSound();
+  /** Take over the sound and the volume, which the car radio can change. */
+  function followSound() {
+    audio.mute(readOfficeMuted() !== false);
+    audio.setMusicLevel(readOfficeVolume() / 10);
+    updateSound();
+  }
+  followSound();
+  window.addEventListener('pageshow', ({ persisted }) => {
+    if (!persisted) return;
+    followSound();
+    office.refreshLabel('music');
+  });
   $('#sound').onclick = () => {
     setMuted(!audio.muted);
     audio.chirp();

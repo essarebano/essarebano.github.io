@@ -1,4 +1,4 @@
-@import '@portfolio/ui/tokens.css';
+@import './base.css';
 
 /* The room frames its notes and menus like the desktop, in its own colors. */
 #room {
@@ -9,8 +9,6 @@
   --shade: color-mix(in srgb, var(--plum-edge) 53%, transparent);
 }
 :root {
-  font: var(--lettering-s);
-  color: var(--cream);
   /* The room is drawn in whole pixels, whatever the text size. */
   --unit: 4px;
   --step: polygon(
@@ -35,57 +33,6 @@
     3px calc(100% - 6px),
     0 calc(100% - 6px)
   );
-}
-* {
-  box-sizing: border-box;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-body {
-  margin: 0;
-  overflow: hidden;
-  background: var(--plum-shade);
-}
-[hidden] {
-  display: none !important;
-}
-button {
-  font: inherit;
-  cursor: pointer;
-  color: inherit;
-  background: none;
-  padding: 0;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2-5);
-  touch-action: manipulation;
-}
-button:hover {
-  filter: brightness(1.16);
-}
-button:active {
-  translate: 0 2px;
-}
-button:focus-visible,
-a:focus-visible {
-  outline: var(--line-3) dashed var(--brand);
-  outline-offset: var(--space-1-5);
-}
-canvas,
-svg,
-i {
-  display: block;
-}
-/* Icons are 12 pixels wide, drawn at twice that. */
-svg {
-  width: var(--size-s);
 }
 #room,
 #sky,
@@ -387,8 +334,8 @@ footer button {
   border: var(--border);
   background: var(--brand);
 }
-/* A game or an open cabinet comes first. */
-#room:has(> :is(#race, #collection):not([hidden])) #guide {
+/* An open cabinet comes first. */
+#room:has(> #collection:not([hidden])) #guide {
   visibility: hidden;
 }
 /* The tip says the same and more. */
@@ -647,15 +594,15 @@ body:is([data-time='morning'], [data-time='day'])
   max-height: 24vh;
   object-fit: cover;
 }
-/* The TV up close, for playing the race, and the open cabinet. */
-#race,
+/* The open cabinet. */
 #collection {
   position: fixed;
   z-index: var(--layer-game);
   inset: 0;
   margin: auto;
-  /* Fits the screen, with room for the score, message and buttons. */
-  width: min(696px, 100vw - var(--space-6), (100dvh - 200px) * 87 / 48);
+  width: min(430px, 100vw - var(--space-6));
+  max-height: calc(100dvh - var(--space-6));
+  overflow: auto;
   min-width: 250px;
   height: fit-content;
   padding: var(--space-2-5);
@@ -668,54 +615,11 @@ body:is([data-time='morning'], [data-time='day'])
   user-select: none;
   -webkit-user-select: none;
 }
-#race canvas {
-  width: 100%;
-  image-rendering: pixelated;
-}
-#race p {
-  min-height: 1em;
-  margin: var(--space-2-5) 0;
-  text-align: center;
-  color: var(--brand);
-}
-.race-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.race-bar b {
-  font-weight: var(--weight-normal);
-  color: var(--brand);
-}
-.race-bar button {
-  min-width: var(--size-target);
-  min-height: var(--size-target);
-  background: var(--plum);
-  border: var(--border);
-}
-#race canvas + p + .race-bar button,
 #collection .exhibit + .race-bar button {
   flex: 1;
 }
-.race-bar [data-race='start'] {
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-#race button:focus-visible,
 #collection button:focus-visible {
   outline-offset: var(--line-2);
-}
-@media (max-height: 420px) {
-  #race p {
-    margin: var(--space-1) 0;
-  }
-}
-/* The open cabinet. */
-#collection {
-  width: min(430px, 100vw - var(--space-6));
-  max-height: calc(100dvh - var(--space-6));
-  overflow: auto;
 }
 #collection .tabs {
   display: grid;
@@ -1138,7 +1042,6 @@ body[data-time='night'] #login {
   }
 }
 
-body.reduce-motion *,
 body.reduce-motion #sky::before,
 body.reduce-motion #sky::after {
   animation: none !important;
@@ -1233,7 +1136,6 @@ body.reduce-motion #sky::after {
   footer,
   #guide,
   #detail,
-  #race,
   #collection,
   #login > * {
     zoom: 2;

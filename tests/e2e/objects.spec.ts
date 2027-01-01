@@ -375,12 +375,7 @@ for (const view of views) {
     await page.waitForTimeout(100);
     await facing(toLeft);
     await press('Reset view');
-    // The race, the cabinet and the menu keep the same keys.
-    await object(page, 'ps4').press('Enter');
-    await expect(page.locator('#race')).toBeVisible();
-    await page.keyboard.press('ArrowLeft');
-    await facing(0);
-    await page.keyboard.press('Escape');
+    // The cabinet and the menu keep the same keys.
     await object(page, 'cabinet').press('Enter');
     await facing(2);
     await page.keyboard.press('ArrowRight');
@@ -617,9 +612,9 @@ test('each object keeps one name in its label, message and accessible name', asy
   await page.clock.install({ time: morning });
   await open(page, '2d');
   const seen = new Set<string>();
-  // These start the computer or open a game or the cabinet, which have headings
-  // of their own. The lamps answer by turning on or off.
-  const own = ['computer', 'ps4', 'gamepad', 'cabinet', 'lights', 'lamp'];
+  // These start the computer or open the cabinet, which have headings of their
+  // own. The lamps answer by turning on or off.
+  const own = ['computer', 'cabinet', 'lights', 'lamp'];
   const all = page.locator('[data-object]:not([hidden])');
   for (const button of await all.all()) {
     const key = (await button.getAttribute('data-object'))!;
@@ -638,6 +633,9 @@ test('each object keeps one name in its label, message and accessible name', asy
     // The window changed the time. Return to the morning and its coffee.
     if (key === 'window')
       await page.locator('[data-mode=auto]').dispatchEvent('click');
+    // While the console is on, the next one would open the race.
+    if (key === 'ps4' || key === 'gamepad')
+      await object(page, 'pegboard').press('Enter');
     await page.keyboard.press('Escape');
   }
   expect(seen.size).toBe(29);

@@ -33,7 +33,23 @@ import {
 /** @import { OfficeState } from '../state' */
 
 const centre = new T.Vector3(floor.w / 2, 77 * heightScale, floor.d / 2);
-const monitor = new T.Vector3(19, 103 * heightScale, 112);
+// What the camera can move to: the middle of each screen, how much of it to
+// show, which wall it hangs on and how far to look down at it. The couch stands
+// in front of the TV.
+const closeUps = {
+  computer: {
+    centre: new T.Vector3(19, 103 * heightScale, 112),
+    size: [72, 40 * heightScale],
+    wall: 1,
+    above: 0,
+  },
+  tv: {
+    centre: new T.Vector3(192, 70 * heightScale, 19),
+    size: [87, 48 * heightScale],
+    wall: -1,
+    above: 0.25,
+  },
+};
 const halfPi = Math.PI / 2,
   fullTurn = Math.PI * 2,
   quarterTurn = 420;
@@ -267,7 +283,9 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
     dirty = true;
   }
   let onViewChange;
-  function move(amount) {
+  let closeUp = closeUps.computer;
+  function move(amount, key) {
+    if (key) closeUp = closeUps[key];
     zoom = amount;
     // Behind the login the room turns back, so the way out faces the desk.
     if (amount === 1) {
@@ -276,13 +294,14 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       homeShift = shift = 0;
     }
     const orbit = 1 - amount;
-    // Stay above the chair until the monitor fills the frame.
+    // Stay above the chair until the screen fills the frame.
     const turn = amount ** 3;
     // Zoom in along the shorter way round, however often the room has turned.
     const angle = yaw - fullTurn * Math.round(yaw / fullTurn);
-    const azimuth = Math.PI / 4 + orbit * angle + (turn * Math.PI) / 4;
-    const elevation = (1 - turn) * (Math.PI / 6 + tilt);
-    const target = centre.clone().lerp(monitor, amount);
+    const azimuth =
+      Math.PI / 4 + orbit * angle + (closeUp.wall * turn * Math.PI) / 4;
+    const elevation = T.MathUtils.lerp(Math.PI / 6 + tilt, closeUp.above, turn);
+    const target = centre.clone().lerp(closeUp.centre, amount);
     camera.position
       .setFromSphericalCoords(680, halfPi - elevation, azimuth)
       .add(target);
@@ -295,8 +314,8 @@ export function createDiorama(parent, state, canvas, gl, onLost) {
       T.MathUtils.clamp(front / 0.3, 0, 1),
     );
     if (state.reduceMotion && raise(1)) showWalls();
-    const span =
-      height * orbit + Math.min(40 * heightScale, 72 / aspect) * amount;
+    const [wide, tall] = closeUp.size;
+    const span = height * orbit + Math.min(tall, wide / aspect) * amount;
     camera.top = span / 2;
     camera.bottom = -camera.top;
     camera.right = camera.top * aspect;

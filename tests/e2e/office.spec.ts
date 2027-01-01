@@ -79,7 +79,8 @@ for (const [device, x, y] of [
       ).toBeVisible();
     await page.clock.resume();
     await expect(page.getByRole('heading', { name: 'Guest' })).toBeVisible();
-    await expect(page.locator('input')).toHaveCount(0);
+    // Login asks for nothing. The race behind it has a gear lever.
+    await expect(page.locator('input:visible')).toHaveCount(0);
     await page.getByRole('link', { name: 'Continue as guest' }).click();
     await expect(page).toHaveURL('/desktop.html');
     await expect(skip).toHaveCount(0);
@@ -324,7 +325,6 @@ test('the bag, desk inputs, monitor power and room objects work without opening 
     'window',
     'pegboard',
     'ps4',
-    'gamepad',
   ]) {
     await page.locator('[data-object=' + key + ']').press('Enter');
     await expect(page.locator('dialog,[aria-modal=true]')).toHaveCount(0);
@@ -589,6 +589,29 @@ test('the canvas fallback supports the wall clock and monitor without WebGL', as
   ).toBeVisible();
 });
 
+// Playwright keeps no page in memory here, as some browsers don't.
+test('the way back from the race starts the office again where no page is kept', async ({
+  page,
+}) => {
+  await useCanvasFallback(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const ps4 = page.locator('[data-object=ps4]');
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await page.getByRole('button', { name: 'Lower radio volume' }).click();
+  await page.getByRole('link', { name: 'Back to the office' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(ps4).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#room')).not.toHaveClass(/zoom/);
+  // The room works, and so does a second trip.
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await expect(page.locator('[data-race=volume]')).toHaveText('Vol 9');
+});
+
 test('the TV cycles through broadcasts and only includes the game with power', async ({
   page,
 }) => {
@@ -621,65 +644,6 @@ test('the TV cycles through broadcasts and only includes the game with power', a
   await tv();
   await channel('reality');
 });
-
-for (const view of ['2d', '3d'])
-  test(`the PS4 plays a race that ends in a crash in ${view}`, async ({
-    page,
-  }) => {
-    // Without a GPU, drawing the race in 3D can take most of a minute.
-    test.slow(view === '3d');
-    await page.addInitScript((value) => {
-      localStorage.setItem('portfolio.office.view.v1', JSON.stringify(value));
-      // Zero sends every car down the right lane.
-      Math.random = () => 0;
-    }, view);
-    await pauseOfficeClock(page);
-    await page.goto('/');
-    const race = page.getByRole('region', { name: 'Racing game' });
-    const score = async () =>
-      Number(await race.locator('[data-race=score]').textContent());
-    const status = race.getByRole('status');
-    const button = (name: string) =>
-      race.getByRole('button', { name, exact: true });
-    const ps4 = page.locator('[data-object=ps4]');
-    await expect(race).toBeHidden();
-    await ps4.press('Enter');
-    await expect(button('Start')).toBeFocused();
-    await expect(page.locator('dialog,[aria-modal=true]')).toHaveCount(0);
-    await expect(race).toBeInViewport({ ratio: 1 });
-    // Nothing moves before the visitor starts.
-    await page.clock.runFor(300);
-    expect(await score()).toBe(0);
-    await page.keyboard.press('Enter');
-    await page.clock.runFor(500);
-    const early = await score();
-    expect(early).toBeGreaterThan(0);
-    await button('Pause').press('Enter');
-    await expect(status).toHaveText('Paused');
-    await page.clock.runFor(500);
-    expect(await score()).toBe(early);
-    await button('Resume').press('Enter');
-    // The other lanes are open, so the race goes on past several cars.
-    await page.keyboard.press('ArrowLeft');
-    await pass(page, 4000);
-    await expect(button('Pause')).toBeVisible();
-    expect(await score()).toBeGreaterThan(early);
-    if (test.info().project.name === 'touch') await button('Move right').tap();
-    else await button('Move right').click();
-    await page.keyboard.press('d');
-    for (let i = 0; i < 10 && (await button('Pause').isVisible()); i++)
-      await pass(page, 400);
-    const end = await score();
-    await expect(status).toHaveText(`Game over. You scored ${end}.`);
-    await button('Play again').press('Enter');
-    await page.clock.runFor(100);
-    expect(await score()).toBeLessThan(end);
-    await expect(race.locator('[data-race=best]')).toHaveText(String(end));
-    await page.keyboard.press('Escape');
-    await expect(race).toBeHidden();
-    await expect(ps4).toBeFocused();
-    await expect(page.locator('body')).toHaveAttribute('data-tv', 'game');
-  });
 
 test('desk screens sleep after 30 seconds and wake together without starting login', async ({
   page,

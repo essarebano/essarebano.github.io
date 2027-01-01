@@ -202,6 +202,33 @@ export const readOfficeMuted = () =>
 export const writeOfficeMuted = (muted: boolean) =>
   writeRecord('office.muted.v1', muted);
 
+// The music volume from 1 to 10, for the headphones and the car radio.
+export const readOfficeVolume = () =>
+  readRecord(
+    'office.volume.v1',
+    (value): value is number =>
+      Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 10,
+  ) ?? 10;
+export const writeOfficeVolume = (volume: number) =>
+  writeRecord('office.volume.v1', volume);
+
+// The best score in the race. Other rules give other scores, so it only counts
+// with the rules it was driven under.
+interface RaceBest {
+  rules: number;
+  score: number;
+}
+export function readRaceBest(rules: number) {
+  const best = readRecord('office.race.v1', (value): value is RaceBest => {
+    if (!value || typeof value !== 'object') return false;
+    const { rules, score } = value as Partial<RaceBest>;
+    return Number.isInteger(rules) && Number.isInteger(score);
+  });
+  return best?.rules === rules ? best.score : 0;
+}
+export const writeRaceBest = (rules: number, score: number) =>
+  writeRecord('office.race.v1', { rules, score });
+
 // Set once a visitor continues as a guest. Later starts skip the first trip.
 export const readOfficeGuest = () =>
   readRecord('office.guest.v1', (value): value is true => value === true) ??
@@ -225,23 +252,35 @@ export const readDesktopGuided = () =>
   false;
 export const writeDesktopGuided = () => writeRecord('desktop.guided.v1', true);
 
-// The office hands its time of day to the desktop once, for the same tab.
-const arrivalKey = recordPrefix + 'arrival.v1';
-export function leaveArrival(period: Period) {
+// What one page hands to the next, once and in the same tab.
+function leave(key: string, value: string) {
   try {
-    sessionStorage.setItem(arrivalKey, period);
+    sessionStorage.setItem(recordPrefix + key, value);
   } catch {
-    // The desktop then starts at the visitor's own time.
+    // The next page then starts as it would from a link.
   }
 }
-export function takeArrival(): Period | undefined {
+function take(key: string) {
   try {
-    const period = sessionStorage.getItem(arrivalKey);
-    sessionStorage.removeItem(arrivalKey);
-    return isPeriod(period) ? period : undefined;
+    const value = sessionStorage.getItem(recordPrefix + key);
+    sessionStorage.removeItem(recordPrefix + key);
+    return value;
   } catch {
-    return;
+    return null;
   }
+}
+// The office hands its time of day to the desktop.
+export const leaveArrival = (period: Period) => leave('arrival.v1', period);
+export function takeArrival(): Period | undefined {
+  const period = take('arrival.v1');
+  return isPeriod(period) ? period : undefined;
+}
+// The office hands the race its time of day, and whether its music was playing.
+export const leaveForRace = (period: Period, music: boolean) =>
+  leave('race.v1', period + (music ? ' music' : ''));
+export function takeRaceArrival() {
+  const [period, music] = take('race.v1')?.split(' ') ?? [];
+  return isPeriod(period) ? { period, music: music === 'music' } : undefined;
 }
 
 // The desktop starts up once per tab. The office has its own startup, so it

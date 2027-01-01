@@ -44,6 +44,7 @@ export const deskDevices = ['computer', 'laptop', 'keyboard', 'portrait'];
  */
 export function labelOf(key, state, muted) {
   const power = (on) => (on ? 'On' : 'Off');
+  const play = 'Play Skyway HEX';
   if (state.sleeping && deskDevices.includes(key))
     return about(key, 'Wake screens');
   return about(
@@ -68,9 +69,9 @@ export function labelOf(key, state, muted) {
       bag: state.bagOpen ? 'Close' : 'See Profile',
       robot: 'See Projects',
       pegboard: 'Change channel',
-      tv: 'Change channel',
-      gamepad: 'Play the racing game',
-      ps4: 'Play the racing game',
+      tv: state.ps4 ? play : 'Change channel',
+      gamepad: state.ps4 ? play : 'Turn on the PS4',
+      ps4: state.ps4 ? play : 'Turn on',
       handheld: power(state.deckOn),
       chair: 'Give it a spin',
       hamster: 'Pet or drag me',

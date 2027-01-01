@@ -5,6 +5,7 @@ const image = origin + '/preview.jpg';
 const titles = {
   '/': 'The Office',
   '/desktop.html': 'Desktop',
+  '/race.html': 'Skyway HEX',
   '/terminal.html': 'Terminal',
   '/about/': 'Profile',
   '/experience/': 'Experience',

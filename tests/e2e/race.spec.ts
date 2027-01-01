@@ -1,0 +1,618 @@
+import { expect, test, type Page } from '@playwright/test';
+import { outputMeter } from './output-meter';
+
+// The full browser can bring the office back as it was, once Playwright no
+// longer turns that off. The small headless build that other tests use can't.
+test.use({
+  channel: 'chromium',
+  launchOptions: {
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    ignoreDefaultArgs: ['--disable-back-forward-cache'],
+  },
+});
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    localStorage.setItem('portfolio.office.guided.v1', 'true');
+    localStorage.setItem('portfolio.office.marked.v1', 'true');
+  }),
+);
+
+const remember = (page: Page, key: string, value: unknown) =>
+  page.addInitScript(
+    ([key, value]) => localStorage.setItem('portfolio.office.' + key, value),
+    [key, JSON.stringify(value)],
+  );
+const object = (page: Page, key: string) =>
+  page.locator(`[data-object=${key}]`);
+const race = (page: Page) => page.getByRole('main', { name: 'Racing game' });
+const button = (page: Page, name: string) =>
+  race(page).getByRole('button', { name, exact: true });
+const phase = (page: Page, name: string) =>
+  expect(race(page)).toHaveAttribute('data-phase', name);
+const back = (page: Page) =>
+  race(page).getByRole('link', { name: 'Back to the office' });
+async function pauseClock(page: Page, hour = 9) {
+  await page.clock.install({ time: new Date(2026, 5, 1, hour) });
+  await page.clock.pauseAt(new Date(2026, 5, 1, hour, 0, 1));
+}
+/** Move a paused clock on with 20 pictures a second. */
+async function pass(page: Page, time: number) {
+  for (let at = 0; at < time; at += 50) await page.clock.fastForward(50);
+}
+
+for (const key of ['ps4', 'tv'])
+  test(`one tap turns the console on and two on the ${key} go through the TV`, async ({
+    page,
+  }, { project }) => {
+    await remember(page, 'view.v1', '2d');
+    await page.addInitScript(() => (Math.random = () => 0.99));
+    await pauseClock(page, 21);
+    await page.goto('/');
+    // A lighting preview, which differs from the clock.
+    await object(page, 'window').press('Enter');
+    const time = (await page.locator('body').getAttribute('data-time'))!;
+    expect(time).not.toBe('night');
+    await expect(page.locator('#scene canvas')).toBeVisible();
+    const tap = async (name: string) => {
+      const box = (await object(page, name).boundingBox())!;
+      const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      if (project.name === 'touch') await page.touchscreen.tap(...at);
+      else await page.mouse.click(...at);
+    };
+    const room = page.locator('#room');
+    const ps4 = object(page, 'ps4');
+    await expect(ps4).toHaveAccessibleName('PS4 · Turn on');
+    await tap('ps4');
+    await expect(ps4).toHaveAttribute('aria-pressed', 'true');
+    await expect(ps4).toHaveAccessibleName('PS4 · Play Skyway HEX');
+    await expect(object(page, 'tv')).toHaveAccessibleName(
+      'TV · Play Skyway HEX',
+    );
+    await expect(page.locator('#toast')).toHaveText(
+      /PS4 · On · Double-(click|tap) to play/,
+    );
+    // Two slow taps are not a double-tap.
+    await page.clock.fastForward(700);
+    await tap(key);
+    await expect(page.locator('#toast')).toHaveText(/Double-(click|tap)/);
+    await page.clock.fastForward(700);
+    await expect(room).not.toHaveClass(/zoom/);
+    await tap(key);
+    await page.clock.fastForward(150);
+    await tap(key);
+    await expect(room).toHaveClass(/zoom/);
+    await pass(page, 1000);
+    await expect(page).toHaveURL('/race.html');
+    await expect(button(page, 'Start')).toBeFocused();
+    // The light outside comes along, and stays after a reload.
+    const road = () =>
+      page
+        .locator('[data-race=screen]')
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const lit = await road();
+    await page.reload();
+    expect(await road()).toBe(lit);
+    // The way back zooms out of the TV. A tap asked for no focus or label.
+    await back(page).click();
+    await expect(page).toHaveURL('/');
+    await expect(room).toHaveClass(/zoom/);
+    await pass(page, 800);
+    await expect(room).not.toHaveClass(/zoom/);
+    await expect(page.locator('[data-object]:focus')).toHaveCount(0);
+    await expect(page.locator('body')).toHaveAttribute('data-time', time);
+    // Without the office, the race follows the clock.
+    await page.goto('/race.html');
+    await expect(button(page, 'Start')).toBeFocused();
+    expect(await road()).not.toBe(lit);
+  });
+
+for (const view of ['2d', '3d'])
+  test(`the office waits as it was behind the race in ${view}`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await remember(page, 'view.v1', view);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const ps4 = object(page, 'ps4');
+    await object(page, 'door').press('Enter');
+    // Keys need no double press, but the console still comes first.
+    await ps4.press('Enter');
+    await expect(page.locator('#toast')).toContainText('Select again to play');
+    await ps4.press('Enter');
+    await expect(page).toHaveURL('/race.html');
+    await button(page, 'Start').press('Enter');
+    await phase(page, 'driving');
+    // Escape does one thing at a time.
+    await page.keyboard.press('Escape');
+    await phase(page, 'paused');
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL('/');
+    await expect(ps4).toBeFocused();
+    await expect(ps4).toHaveAttribute('aria-pressed', 'true');
+    await expect(object(page, 'door')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#room')).not.toHaveClass(/zoom/);
+    // It works again, in both directions.
+    await ps4.press('Enter');
+    await expect(page).toHaveURL('/race.html');
+    await back(page).click();
+    await expect(ps4).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+for (const view of ['2d', '3d'])
+  test(`the zoom ends at the TV in ${view}`, async ({ page }) => {
+    await remember(page, 'view.v1', view);
+    await pauseClock(page);
+    await page.goto('/');
+    await expect(page.locator('#scene canvas')).toBeVisible();
+    // The road, sky and city on the TV are blue and violet. The room is brown.
+    const cool = async () => {
+      const picture = (await page.screenshot()).toString('base64');
+      return page.evaluate(async (data) => {
+        const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes]));
+        const { width, height } = image;
+        const canvas = new OffscreenCanvas(width, height);
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(image, 0, 0);
+        const area = [width * 0.4, height * 0.3, width * 0.3, height * 0.3];
+        const [x, y, w, h] = area.map(Math.round);
+        const { data: pixels } = ctx.getImageData(x, y, w, h);
+        let count = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i + 2] >= pixels[i]) count++;
+        return count / (w * h);
+      }, picture);
+    };
+    const ps4 = object(page, 'ps4');
+    await ps4.press('Enter');
+    await expect(page.locator('body')).toHaveAttribute('data-tv', 'game');
+    await page.waitForLoadState('networkidle');
+    expect(await cool()).toBeLessThan(0.3);
+    await ps4.press('Enter');
+    await pass(page, 750);
+    expect(await cool()).toBeGreaterThan(0.7);
+  });
+
+test('a held key takes one step', async ({ page }) => {
+  await remember(page, 'view.v1', '2d');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const ps4 = object(page, 'ps4');
+  await ps4.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(ps4).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await button(page, 'Start').press('Enter');
+  await phase(page, 'driving');
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
+  await phase(page, 'paused');
+  await expect(page).toHaveURL('/race.html');
+});
+
+test('a slow race brings the room back, and opens when it arrives', async ({
+  page,
+}) => {
+  await remember(page, 'view.v1', '2d');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.route('**/race.html', async (route) => {
+    await new Promise((arrive) => setTimeout(arrive, 5500));
+    await route.continue();
+  });
+  // Playwright can't look at a page that is about to be replaced, so the
+  // page keeps notes.
+  await page.evaluate(() => {
+    const room = document.querySelector('#room')!;
+    new MutationObserver(() => {
+      const toast = document.querySelector('#toast')!.textContent;
+      const at = room.classList.contains('zoom') ? 'TV' : 'room';
+      sessionStorage.setItem('seen', `${at}: ${toast}`);
+    }).observe(room, { subtree: true, childList: true, attributes: true });
+  });
+  const ps4 = object(page, 'ps4');
+  const room = page.locator('#room');
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await expect(page).toHaveURL('/race.html', { timeout: 15_000 });
+  expect(await page.evaluate(() => sessionStorage.getItem('seen'))).toBe(
+    'room: PS4 · Still loading',
+  );
+  await back(page).click();
+  await expect(page).toHaveURL('/');
+  await expect(room).not.toHaveClass(/zoom/);
+  await expect(ps4).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('reduced motion holds the dashboard still', async ({ page }) => {
+  await remember(page, 'motion.v1', false);
+  await page.goto('/race.html');
+  for (const part of ['#race', '#race .blinker.left'])
+    await expect(page.locator(part)).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.ignition svg')).toHaveCSS(
+    'transition-property',
+    'none',
+  );
+});
+
+test('Escape on the way into the TV returns to the room', async ({ page }) => {
+  await remember(page, 'view.v1', '2d');
+  await pauseClock(page);
+  await page.goto('/');
+  const ps4 = object(page, 'ps4');
+  await ps4.press('Enter');
+  await ps4.press('Enter');
+  await pass(page, 300);
+  await expect(page.locator('#room')).toHaveClass(/zoom/);
+  await page.keyboard.press('Escape');
+  await pass(page, 800);
+  await expect(page.locator('#room')).not.toHaveClass(/zoom/);
+  await expect(ps4).toBeFocused();
+  await pass(page, 1000);
+  await expect(page).toHaveURL('/');
+  // Nothing of the trip is left for a later visit by a link.
+  expect(
+    await page.evaluate(() => sessionStorage.getItem('portfolio.race.v1')),
+  ).toBeNull();
+});
+
+test('the pegboard changes the channel and turns the console off', async ({
+  page,
+}) => {
+  await remember(page, 'view.v1', '2d');
+  await page.goto('/');
+  const ps4 = object(page, 'ps4');
+  await object(page, 'gamepad').press('Enter');
+  await expect(page.locator('#toast')).toContainText('PS4 · On');
+  await expect(page.locator('body')).toHaveAttribute('data-tv', 'game');
+  await object(page, 'pegboard').press('Enter');
+  await expect(ps4).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('body')).not.toHaveAttribute('data-tv', 'game');
+  await expect(object(page, 'tv')).toHaveAccessibleName('TV · Change channel');
+});
+
+test('a link to the race opens it alone, and its way out leads to the office', async ({
+  page,
+}) => {
+  await page.goto('/race.html');
+  await expect(button(page, 'Start')).toBeFocused();
+  await back(page).click();
+  await expect(page).toHaveURL('/');
+  await expect(object(page, 'ps4')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the race works while the browser blocks storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new Error('Blocked');
+        },
+      });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  await phase(page, 'driving');
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await back(page).click();
+  await expect(page).toHaveURL('/');
+});
+
+test('the race takes held keys, a second finger and one key press at a time', async ({
+  page,
+  context,
+}, { project }) => {
+  await page.goto('/race.html');
+  const wheel = page.getByRole('slider', { name: 'Steering wheel' });
+  await expect(button(page, 'Start')).toBeFocused();
+
+  // Focus moves to Pause, which a held Enter must not press as well.
+  await page.keyboard.down('Enter');
+  await phase(page, 'driving');
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+  await phase(page, 'driving');
+  await page.keyboard.up('Enter');
+
+  // Letting go of one direction goes back to the one still held.
+  await page.keyboard.down('ArrowLeft');
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.keyboard.down('ArrowRight');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
+  await page.keyboard.up('ArrowRight');
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.keyboard.up('ArrowLeft');
+
+  if (project.name !== 'touch') return;
+  const cdp = await context.newCDPSession(page);
+  const center = async (locator: typeof wheel) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const hub = await center(wheel);
+  const thumb = { x: hub.x, y: hub.y - 50, id: 1 };
+  const finger = { ...(await center(button(page, 'Pause'))), id: 2 };
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    touchPoints: (typeof thumb)[],
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', [thumb]);
+  await touch('touchStart', [thumb, finger]);
+  await touch('touchEnd', [finger]);
+  await phase(page, 'paused');
+  await touch('touchEnd', []);
+});
+
+test('the dashboard fits every screen and gives the road the rest', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/race.html');
+  const wheel = page.getByRole('slider', { name: 'Steering wheel' });
+  const ticker = page.locator('[data-race=ticker]');
+  const say = (text: string) =>
+    ticker.evaluate((line, text) => (line.textContent = text), text);
+  await say('Jump!');
+  const before = await wheel.boundingBox();
+  // A longer message must not move the wheel under the driver's hand.
+  await say('Nico blocks center! · Shortcut tayo!');
+  expect(await wheel.boundingBox()).toEqual(before);
+  expect(
+    await ticker.evaluate((line) => line.scrollWidth <= line.clientWidth),
+  ).toBe(true);
+  // The last number is the least that the road may shrink to.
+  for (const [width, height, least] of [
+    [320, 568, 300],
+    [393, 760, 375],
+    [480, 320, 260],
+    [568, 320, 310],
+    [844, 390, 410],
+    [768, 1024, 750],
+    [1024, 768, 630],
+    [1200, 900, 770],
+    [1280, 720, 850],
+    [1920, 1080, 1480],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const size = `${width} × ${height}`;
+    for (const part of [
+      wheel,
+      button(page, 'Start'),
+      back(page),
+      page.getByRole('button', { name: 'Raise radio volume' }),
+    ])
+      await expect(part, size).toBeInViewport({ ratio: 1 });
+    expect(
+      await race(page).evaluate((panel) => [
+        panel.scrollHeight - panel.clientHeight,
+        panel.scrollWidth - panel.clientWidth,
+      ]),
+      size,
+    ).toEqual([0, 0]);
+    const road = (await page.locator('[data-race=screen]').boundingBox())!;
+    expect(road.width, size).toBeGreaterThanOrEqual(least);
+  }
+});
+
+test('the best score stays on this device, for the same rules', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'portfolio.office.race.v1',
+      JSON.stringify({ rules: 0, score: 9000 }),
+    ),
+  );
+  await page.goto('/race.html');
+  const best = page.locator('[data-race=best]');
+  await expect(best).toHaveText('0');
+  await button(page, 'Start').press('Enter');
+  await expect(best).not.toHaveText('0');
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  const score = (await best.textContent())!;
+  await page.reload();
+  await expect(button(page, 'Start')).toBeFocused();
+  await expect(best).toHaveText(score);
+});
+
+test('a better score from another tab stays', async ({ page }) => {
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  await expect(page.locator('[data-race=best]')).not.toHaveText('0');
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  const key = 'portfolio.office.race.v1';
+  await page.evaluate((key) => {
+    const best = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...best, score: 9000 }));
+  }, key);
+  const before = await page.locator('[data-race=score]').textContent();
+  await button(page, 'Resume').press('Enter');
+  await expect(page.locator('[data-race=score]')).not.toHaveText(before!);
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
+  ).toMatchObject({ score: 9000 });
+});
+
+for (const view of ['overhead', 'chase'])
+  test(`a race ends in a crash, seen from the ${view} camera`, async ({
+    page,
+  }) => {
+    await remember(page, 'view.v1', view === 'overhead' ? '2d' : '3d');
+    // Seed 13 starts with an orange truck and then a bus, both on the right.
+    await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+    await pauseClock(page);
+    await page.goto('/race.html');
+    const score = async () =>
+      Number(await page.locator('[data-race=score]').textContent());
+    const status = race(page).getByRole('status');
+    const title = page.locator('[data-race=title]');
+    await expect(title).toHaveText('Skyway HEX');
+    await expect(button(page, 'Start')).toBeFocused();
+    const gear = page.getByRole('slider', { name: 'Gear' });
+    await expect(gear).toBeDisabled();
+    await expect(race(page).getByText('Hammy’s Expressway')).toBeVisible();
+    // Nothing moves before the visitor starts.
+    await page.clock.runFor(300);
+    expect(await score()).toBe(0);
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(500);
+    const early = await score();
+    expect(early).toBeGreaterThan(0);
+    await expect(page.locator('[data-race=destination]')).toHaveText(
+      /Rice fields\s+1[45]\.\d km/,
+    );
+    await button(page, 'Pause').press('Enter');
+    await expect(status).toHaveText('Paused');
+    await expect(title).toHaveText('Paused');
+    await expect(gear).toBeDisabled();
+    const camera = page.locator('[data-race=camera]');
+    await expect(camera).toHaveText(view === 'overhead' ? '3D' : '2D');
+    await camera.press('Enter');
+    await expect(camera).toHaveText(view === 'overhead' ? '2D' : '3D');
+    await expect(status).toHaveText('Paused');
+    await page.clock.runFor(500);
+    expect(await score()).toBe(early);
+    await button(page, 'Resume').press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(gear).toHaveValue('3');
+    await pass(page, 2100);
+    // The other lanes are open, so the race goes on past several cars.
+    const wheel = page.getByRole('slider', { name: 'Steering wheel' });
+    const box = (await wheel.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2,
+      radius = box.width * 0.4;
+    await page.mouse.move(x, y - radius);
+    await page.mouse.down();
+    await page.mouse.move(x - radius, y, { steps: 5 });
+    await page.mouse.up();
+    await pass(page, 50);
+    await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
+    await expect(race(page)).toHaveAttribute('data-signal', 'left');
+    await pass(page, 500);
+    await page.mouse.down();
+    await page.mouse.move(x, y - radius, { steps: 5 });
+    await page.mouse.up();
+    await pass(page, 50);
+    await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+    for (let i = 0; i < 14 && (await score()) < 150; i++) await pass(page, 400);
+    await expect(race(page)).toHaveAttribute('data-signal', '');
+    // The orange truck has passed on our right. It should now
+    // appear on the right side of the mirror in either camera.
+    const reflected = await page
+      .locator('[data-race=screen]')
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas
+          .getContext('2d')!
+          .getImageData(175, 10, 60, 28).data;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (
+            pixels[i] === 255 &&
+            pixels[i + 1] === 154 &&
+            pixels[i + 2] === 61
+          )
+            return true;
+        return false;
+      });
+    expect(reflected).toBe(true);
+    await expect(button(page, 'Pause')).toBeVisible();
+    expect(await score()).toBeGreaterThan(early);
+    await page.keyboard.down('d');
+    await pass(page, 350);
+    await page.keyboard.up('d');
+    await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
+    await expect(race(page)).toHaveAttribute('data-signal', 'right');
+    for (let i = 0; i < 10 && (await button(page, 'Pause').isVisible()); i++)
+      await pass(page, 400);
+    const end = await score();
+    await expect(status).toHaveText(`Game over. You scored ${end}.`);
+    await expect(title).toHaveText('Game Over');
+    await button(page, 'Play again').press('Enter');
+    await expect(gear).toHaveValue('1');
+    await expect(title).toBeHidden();
+    await page.clock.runFor(100);
+    expect(await score()).toBeLessThan(end);
+    await expect(page.locator('[data-race=best]')).toHaveText(String(end));
+  });
+
+test('music from the office carries on in the car, and its settings come back', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await remember(page, 'view.v1', '2d');
+  await page.goto('/');
+  const music = object(page, 'music');
+  await music.press('Enter');
+  await expect(music).toHaveAccessibleName('Headphones · Pause music');
+  await object(page, 'ps4').press('Enter');
+  await object(page, 'ps4').press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  const peak = await outputMeter(page);
+  const radio = page.getByRole('button', { name: 'Radio · After Hours' });
+  const station = page.locator('[data-race=station]');
+  const volume = page.locator('[data-race=volume]');
+  // A browser starts sound only for a tap or a key.
+  await expect(station).toHaveText('Radio off');
+  await button(page, 'Start').press('Enter');
+  await expect(station).toHaveText('After Hours');
+  await expect(radio).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(peak).toBeGreaterThan(0.001);
+  await page.getByRole('button', { name: 'Lower radio volume' }).click();
+  await expect(volume).toHaveText('Vol 9');
+  await radio.click();
+  await expect(station).toHaveText('Radio off');
+  await button(page, 'Pause').click();
+  await button(page, 'Mute sound').click();
+  await expect(button(page, 'Unmute sound')).toBeVisible();
+  await back(page).click();
+  await expect(music).toHaveAccessibleName(
+    'Headphones · Play music · Turns sound on',
+  );
+  await expect(page.locator('#sound')).toHaveAccessibleName('Unmute sound');
+  // Forward brings the race back, with what changed in the office.
+  await page.locator('#sound').click();
+  // A page that was kept does not load again.
+  await page.goForward({ waitUntil: 'commit' });
+  await expect(page.locator('[data-race=sound]')).toHaveAccessibleName(
+    'Mute sound',
+  );
+  await expect(station).toHaveText('Radio off');
+  await button(page, 'Mute sound').click();
+  await page.goto('/race.html');
+  await expect(volume).toHaveText('Vol 9');
+  await radio.click();
+  await expect(station).toHaveText('After Hours');
+  await expect(page.locator('[data-race=sound]')).toHaveAccessibleName(
+    'Mute sound',
+  );
+});
+
+test('a muted visitor hears no music, and no trouble either', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await remember(page, 'view.v1', '2d');
+  await page.goto('/');
+  await object(page, 'music').press('Enter');
+  await object(page, 'ps4').press('Enter');
+  await object(page, 'ps4').press('Enter');
+  await expect(page).toHaveURL('/race.html');
+  await button(page, 'Mute sound').click();
+  await button(page, 'Start').press('Enter');
+  await phase(page, 'driving');
+  await expect(page.locator('[data-race=station]')).toHaveText('Radio off');
+});

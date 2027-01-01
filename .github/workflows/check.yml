@@ -103,7 +103,9 @@ jobs:
       # fonts from a mirror that once took nine minutes.
       - name: Install Chromium
         timeout-minutes: 3
-        run: pnpm exec playwright install --only-shell chromium
+        # Most tests use the small headless build. The race tests need the full
+        # browser, which alone can bring a page back from memory.
+        run: pnpm exec playwright install chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site-build

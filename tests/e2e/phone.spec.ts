@@ -616,7 +616,7 @@ for (const width of [320, 393])
       fontSizes: { standard: 32, fixed: 32 },
     });
     await page.setViewportSize({ width, height: 700 });
-    for (const path of ['/404.html', '/terminal.html']) {
+    for (const path of ['/404.html', '/race.html', '/terminal.html']) {
       await page.goto(path);
       // The “Page not found” page uses a font of the device, which can be wide.
       if (path === '/404.html')
@@ -659,20 +659,6 @@ test('the office hint keeps its distance from Start computer', async ({
     const start = (await page.locator('#enter').boundingBox())!;
     expect(start.x - hint.x - hint.width, String(width)).toBeGreaterThan(8);
   }
-});
-
-test('room settings open over the race, which waits', async ({ page }) => {
-  await page.setViewportSize({ width: 393, height: 659 });
-  await page.goto('/');
-  await page.locator('[data-object=ps4]').press('Enter');
-  const race = page.getByRole('region', { name: 'Racing game' });
-  await race.getByRole('button', { name: 'Start' }).tap();
-  await button(page, 'Room settings').tap();
-  await expect(race.getByRole('button', { name: 'Resume' })).toBeVisible();
-  // A tap fails when the panel of the race covers the option.
-  for (const name of ['Night', 'Standing lamp', 'Monitor lamp'])
-    await button(page, name).tap();
-  await expect(page.locator('body')).toHaveAttribute('data-time', 'night');
 });
 
 test('a tablet held sideways shows every app in one row', async ({ page }) => {

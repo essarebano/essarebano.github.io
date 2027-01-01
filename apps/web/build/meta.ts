@@ -72,6 +72,7 @@ function describe({
   return {
     '/': `The portfolio of ${name}, ${role}. Explore an interactive office, a browser desktop and the projects behind them.`,
     '/desktop.html': `A browser desktop with the profile, projects and Terminal of ${name}, ${role}.`,
+    '/race.html': `Skyway HEX, a pixel art racing game by ${name}, ${role}. Drive a hamster’s convertible through the Philippines and outmaneuver six rivals.`,
     '/terminal.html': `Ask questions or type commands to explore the work of ${name}, ${role}.`,
     // Promise skills and experience only once the page holds them.
     '/about/': `${list.format([

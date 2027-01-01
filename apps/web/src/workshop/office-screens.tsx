@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { isDarkPeriod } from '../daytime';
 import page from '../../index.html?raw';
+import racePage from '../../race.html?raw';
 import portraitUrl from '../office/hamster/portrait.png';
-import styles from '../office/style.css?inline';
+import roomStyles from '../office/style.css?inline';
+import raceStyles from '../office/race.css?inline';
 import {
   cardSize,
   collection,
   drawCard,
-  drawRace,
+  drawIgnition,
   icon,
-  raceSize,
   tipText,
   type Time,
 } from './pieces';
@@ -36,24 +37,42 @@ const about: Record<Screen, string> = {
   login: 'The login screen, with Hammy’s portrait for the guest',
 };
 
-// The office styles a whole page. Here they stay inside one box, so the box
+// The office and the race each style a whole page. Here they stay inside one box, so the box
 // takes the place of the document, the body and the window.
-const boxed = styles
-  .replace(/:root\b/g, ':host')
-  .replace(/(^|[\s,}(])body(?=[\s,.:[{])/g, '$1.page')
-  .replace(/(\d)(?:d|s|l)?v([wh])\b/g, '$1cq$2')
-  .replace(
-    /@media ([^{]*\((?:min|max)-(?:width|height)[^{]*)\{/g,
-    (_, query) => `@container ${(query as string).replaceAll(',', ' or ')}{`,
-  );
+const boxed = (styles: string) =>
+  styles
+    .replace(/:root\b/g, ':host')
+    .replace(/(^|[\s,}(])body(?=[\s,.:[{])/g, '$1.page')
+    .replace(/(\d)(?:d|s|l)?v([wh])\b/g, '$1cq$2')
+    .replace(
+      /@media ([^{]*\((?:min|max)-(?:width|height)[^{]*)\{/g,
+      // A list of queries becomes one, with each part in parentheses.
+      (_, query: string) => {
+        const parts = query.split(',').map((part) => part.trim());
+        const either = parts.map((part) => `(${part})`).join(' or ');
+        return `@container ${parts.length > 1 ? either : parts[0]} {`;
+      },
+    );
 
-/** The part of the office page that a screen shows, without its scripts */
+const styles = { office: boxed(roomStyles), race: boxed(raceStyles) };
+
+/** The part of a page that a screen shows, without its scripts */
 function markup(screen: Screen, time: Time) {
-  const parsed = new DOMParser().parseFromString(page, 'text/html');
+  const race = screen === 'race';
+  const parsed = new DOMParser().parseFromString(
+    race ? racePage : page,
+    'text/html',
+  );
   const find = <Kind extends HTMLElement = HTMLElement>(selector: string) =>
     parsed.querySelector<Kind>(selector)!;
   for (const spot of parsed.querySelectorAll<HTMLElement>('[data-icon]'))
     spot.innerHTML = icon(spot.dataset.icon!);
+  if (race) {
+    find('[data-race="ticker"]').textContent =
+      '← → Steer · ↑ ↓ Shift · Home centers';
+    find('noscript').remove();
+    return find('#race').outerHTML;
+  }
   for (const portrait of ['.avatar', '#guide img'])
     find<HTMLImageElement>(portrait).src = portraitUrl;
   const id = { startup: 'boot', login: 'login' }[screen as string] ?? 'room';
@@ -72,12 +91,11 @@ function markup(screen: Screen, time: Time) {
       tip.querySelector('small')!.textContent = '1 of 3';
     }
     if (screen === 'settings') find('#lighting').hidden = false;
-    if (screen === 'race' || screen === 'cabinet') {
+    if (screen === 'cabinet') {
       for (const around of ['header', 'footer'])
         shown.querySelector(around)!.remove();
-      find(screen === 'race' ? '#race' : '#collection').hidden = false;
+      find('#collection').hidden = false;
     }
-    find('[data-race="status"]').textContent = 'Dodge the traffic';
     const [first] = collection;
     const shelves = [...new Set(collection.map(({ shelf }) => shelf))];
     find('#collection .tabs').innerHTML = shelves
@@ -93,7 +111,7 @@ function markup(screen: Screen, time: Time) {
   return shown.outerHTML;
 }
 
-/** One of the screens around the room, from the office page itself */
+/** One of the screens around the room, or the race, from the page itself */
 export function OfficeScreen({ screen, time }: { screen: Screen; time: Time }) {
   const still = useStill();
   const place = useRef<HTMLDivElement>(null);
@@ -101,15 +119,11 @@ export function OfficeScreen({ screen, time }: { screen: Screen; time: Time }) {
   useEffect(() => {
     const box = place.current!;
     const root = box.shadowRoot ?? box.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${boxed}
+    root.innerHTML = `<style>${styles[screen === 'race' ? 'race' : 'office']}
       .page { position: absolute; inset: 0; contain: layout paint; }</style>
       <div class="page${still ? ' reduce-motion' : ''}" inert
         data-time="${time}">${html}</div>`;
-    const race = root.querySelector<HTMLCanvasElement>('#race canvas');
-    if (race) {
-      Object.assign(race, raceSize);
-      drawRace(race.getContext('2d')!, 4000);
-    }
+    if (screen === 'race') drawIgnition(root, time);
     const card = root.querySelector<HTMLCanvasElement>('#collection canvas');
     if (card) {
       Object.assign(card, cardSize);

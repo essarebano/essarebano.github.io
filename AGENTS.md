@@ -7,6 +7,7 @@ Start at the repository root. Check `git status -sb` and preserve existing work.
 | Area | Start here |
 | --- | --- |
 | Office homepage | `apps/web/index.html` and `apps/web/src/office/main.js`. `solid/` holds the 3D scene and `hamster/` holds Hammy. Run `pnpm sprites` after changing his body or a pose. See the [file table](docs/portfolio-os/OFFICE.md#files). |
+| Skyway HEX | `apps/web/race.html` and `apps/web/src/office/race-page.js`. Rules and events are in `race.js` and `rules.js`. See [how it is built](docs/portfolio-os/OFFICE.md#how-the-race-is-built). |
 | Desktop and mobile | `apps/web/src/desktop/main.tsx` composes the host. `apps.ts` defines the registry, and `AppContent.tsx` gives each app its view. `session.ts`, `address.ts`, `useViewport.ts` and `useEditor.ts` hold the open windows, the links, the measured stage and the open file. `WindowFrame.tsx`, `useWindowMotion.ts`, `Settings.tsx`, `storage.ts` and `desktop.css` handle chrome and preferences. |
 | Wallpaper | `apps/web/src/desktop/Wallpaper.tsx` and `Gradient.tsx`, with the scene in `desktop/wallpaper/`. See [Wallpaper](docs/portfolio-os/WALLPAPER.md). |
 | UI system | `packages/ui/src/index.ts`, `styles.css` and adjacent `*.stories.tsx`. Colors, padding and other shared numbers are tokens in `tokens.css`, never loose values. `pnpm check` enforces [the token rule](docs/portfolio-os/DESIGN.md#the-token-rule). Configure docs in `packages/ui/.storybook/`. See [design](docs/portfolio-os/DESIGN.md). |

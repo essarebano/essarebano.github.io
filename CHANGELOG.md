@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- Skyway HEX has its own page at `/race.html`, with a link you can share. Turn on the PS4 in the office, then double-tap it or the TV to zoom through the screen and play. Back, Escape and the cross return to the office as you left it, in browsers that keep the last page. The road fills the screen, with the dashboard beside it in landscape. Your best score and the music volume are saved on your device.
+
+- Six drivers challenge Hammy in Skyway HEX. Bait a rival into blocking your lane, then slip past. A sign counts down each 15 km leg. Arrivals award 100 points and raise the difficulty until it reaches its cap.
+
+- Skyway HEX now passes city towers, rice fields, church towns, beaches and mountain passes. Look for fruit vendors and commuters at bus stops. The sky starts in the Office light and cycles through a full day every two minutes of driving.
+
+- Turn the key in **Skyway HEX** (Hammy’s Expressway) to pull away from a lay-by. The dashboard has automatic turn signals, gauges above the wheel and a six-speed lever. Pause and Game Over each have a centered screen.
+
+- **Skyway HEX** brings Philippine city traffic to the Office race. Steer through bends past jeepneys, tricycles, buses, motorcycles, taxis and private vehicles. Potholes slow Hammy down and cancel nitro. Sun showers, dust, sparks and exhaust trails follow the race in both views.
+
+- Hammy’s dashboard has a speedometer and nitro gauge with moving needles. The radio plays After Hours and has separate volume controls for the music.
+
+- The Office race opens on a title screen. After a crash, Play again sits below Game Over. The rearview mirror shows the traffic you just passed in both camera views.
+
+- Hold and turn the wheel to steer Hammy between lanes. Align the gold stripe to go straight. The new dashboard shows speed and boost, with Pause at the top right.
+
+- The homepage no longer loads the race, which makes a first visit 9 KiB smaller.
+
+- Skyway HEX runs smoothly on slower devices. The race now behaves the same on every display, whether it refreshes 30 or 144 times a second.
+
+- In the race you can press Pause, the camera or the radio with one finger while another holds the wheel. Letting go of one arrow key returns to the one you still hold, and a held Enter no longer starts and pauses in turn. Messages stay on one line, so the wheel stays put on small phones.
+
+- Hammy drives an open-top car in the office race. Switch between overhead and chase views, collect lightning bolts and jump traffic on ramps. Lane changes carry momentum and traffic gets tighter the farther you drive.
+
 - On a slow connection, **Profile**, **Projects** and **Start computer** show at once on the homepage and stay where they are when the room appears. They used to start in the middle of the screen and jump. [#66](https://github.com/essarebano/essarebano.github.io/issues/66)
 - Six browser tests no longer fail on a slow connection or a busy machine. They wait for what they measure, or stop the clock first.
 - The Terminal prompt stays in view when you scroll back down and type straight away, also after a long scroll and while Safari is still scrolling.

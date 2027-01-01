@@ -370,16 +370,20 @@ test('project titles can’t repeat the name of any page', () => {
   const read = (path) =>
     readFileSync(new URL('../../apps/web/' + path, import.meta.url), 'utf8');
   const names = [
-    ...['index.html', 'desktop.html', 'terminal.html', 'public/404.html'].map(
-      (file) => /<title>(.*?) · /.exec(read(file))[1],
-    ),
+    ...[
+      'index.html',
+      'desktop.html',
+      'terminal.html',
+      'race.html',
+      'public/404.html',
+    ].map((file) => /<title>(.*?) · /.exec(read(file))[1]),
     ...[
       ...read('src/portfolio/Article.tsx').matchAll(
         /^  '\/[a-z]+\/': '(.+)',$/gm,
       ),
     ].map(([, title]) => title),
   ];
-  assert.equal(names.length, 8);
+  assert.equal(names.length, 9);
   for (const name of names)
     assert.throws(
       () => parseSample('### Imaginary atlas', '### ' + name),

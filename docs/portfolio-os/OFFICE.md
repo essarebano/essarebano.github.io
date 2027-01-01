@@ -38,7 +38,7 @@ The room comes as a low-poly 3D diorama and an interactive 2D Canvas version. Us
 | Right | **Rotate right** | → |
 | Back to the start | **Reset view** | Home |
 
-In 3D each press is a quarter turn, and a drag can go all the way round. The walls nearest you sink out of the way. The 2D room is drawn from two sides, and the buttons flip between them. Switching between 2D and 3D keeps the side you were on. The keys pause while Room settings, the race or the hobby cabinet is open. [Watch it turn](evidence/office/rotate.webp).
+In 3D each press is a quarter turn, and a drag can go all the way round. The walls nearest you sink out of the way. The 2D room is drawn from two sides, and the buttons flip between them. Switching between 2D and 3D keeps the side you were on. The keys pause while Room settings or the hobby cabinet is open. [Watch it turn](evidence/office/rotate.webp).
 
 A phone held upright shows a closer view that fills over half the screen height. Drag sideways to see the rest, and a longer drag turns the 3D room. The buttons do the same: the first press slides to the edge of the room and the next one turns it.
 
@@ -92,7 +92,7 @@ Two objects lead to the portfolio. Selecting one opens a note with a link, so no
 
 Notes include these two, the corkboard, the wall clock and the calendar. They stay open until you close them with ✕, Escape or a tap elsewhere, or until a button turns or slides their object out of sight. Opening one from the keyboard moves focus into it, and closing it returns focus.
 
-Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. In the afternoon the last step switches the TV off. The PS4 and gamepad still jump straight to a game, which opens [the race](#the-racing-game). Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
+Tap the TV or controller pegboard to cycle through News, Reality Show, Series and Movie. Powering on the Steam Deck adds Game after Movie. In the afternoon the last step switches the TV off. The PS4 and gamepad turn on [the race](#the-racing-game) instead. While the console is on, the TV belongs to it, and the pegboard still changes the channel and turns it off. Changing the sky from dusk to night at 8 pm preserves your channel and power choices.
 
 The morning coffee steams until the mug is empty. Tap to sip or refill it. Tap the chair itself once for a nudge, twice for a spin or three times in quick succession for a four-second flight.
 
@@ -121,16 +121,62 @@ Visible air drifts from whichever is running and circulates around the room. The
 
 ### The racing game
 
-Select the PS4 or the gamepad to play on a close-up of the TV. [Watch it](evidence/office/race.gif). Traffic fills one or two of three lanes, so one always stays open. The longer you last, the higher the score and the faster the road. Hitting a car ends the game. **Best** lasts until the page closes.
+Tap the PS4 or the gamepad to turn the console on. The TV then shows a demo of **Skyway HEX**. Double-tap the PS4, the gamepad or the TV to zoom through the screen into the race, where you drive Hammy’s convertible. With the keyboard, Enter turns the console on and Enter again plays. The race has its own page at `/race.html`, which you can also open from a link. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror. Hammy’s reactions appear at the top left.
+
+The green sign counts down 15 in-game kilometres to the next landmark. Each leg earns 408 distance points and a 100-point arrival bonus. Only distance changes your location. Distance and arrivals also set the traffic density and speed. Points do not. The five legs repeat after 75 in-game kilometres. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
+
+Once per leg a gold marker singles out a rival. Watch for Toto and his tricycle passenger, Bert’s bus, Kamote on a motorcycle, Joy’s motorcycle taxi, Nico’s taxi and Zigzag’s SUV. The game shuffles the six drivers. Each has a different pace, line and blocking pattern. A rival aims for your lane, then commits to the move. Look for a red stripe in the target lane and steer into another lane. The next traffic row waits long enough to leave a gap.
+
+The sky starts in the Office’s selected time of day. Morning, day, sunset and night each last 30 seconds, including a ten-second transition to the next period. Night brings a crescent moon, lit windows, streetlights and headlights. Pausing freezes the race clock. Switching cameras keeps the same time and location.
+
+Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
+
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. A collision ends the run. **Best** lasts until the page closes.
+
+Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |
-| Keyboard | ← and →, or A and D. One press moves one lane. |
-| Touch or mouse | Tap the left or right half of the screen, or the arrow buttons |
+| Keyboard | Hold ← or →, A or D to turn. Tap to fine-tune. Home centers the wheel. |
+| Touch or mouse | Hold the rim and turn it. Line up the gold stripe with the white mark to straighten out. |
 
-Nothing moves until you choose **Start**, including with reduced motion. The race pauses when the window loses focus or Room settings opens over it. Escape, **Close game** or another object in the room closes it. The TV shows the same race, or a demo until you start. The Steam Deck keeps its own game.
+The wheel holds its angle when released. Re-grip anywhere on the rim to continue turning. Center it just before you reach your line to allow for sideways momentum. A five-degree [dead zone](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.7/manual/Processors.html#axis-deadzone) on either side helps you hold a straight line.
 
-`race.js` holds the rules, `arcade.js` the controls and `gaming.js` the drawing.
+The speedometer reads km/h. The nitro gauge counts down from 100% while a lightning bolt is active. The gauges sit above the wheel. The amber arrows follow the steering direction and cancel when you center the wheel.
+
+Turn the **Start** key on the left to launch in first gear. Hammy signals left and eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Drag the lever up or down, tap a gear, or press ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed, from 54 to 164 km/h at the start. Traffic difficulty adds up to 16 km/h to each target.
+
+The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones play the same track, and share their volume and the mute button on this device. The volume buttons leave sound effects alone.
+
+The line below the road names the lane a rival is about to block before any other news. Screen readers hear only those warnings, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand. On a screen wider than tall, the dashboard stands beside the road and leaves it as much space as there is.
+
+Use **Pause** at the top right and **Resume** in the center. After a crash, choose **Play again** below **Game Over**. The title screen waits for ignition. Play again turns the key for a new run. The race pauses when the window loses focus. Escape pauses too, and a second Escape goes back to the office, as the cross at the top left and the browser’s Back do. Browsers that keep the last page bring the office back as you left it. In others it starts fresh. The title, Pause and Game Over screens have a sound button. Your best score stays on this device until the rules change. The Steam Deck keeps its own game.
+
+#### How the race is built
+
+The race is a page of its own, and the office only leads there. `game.js` turns the console on and loads `demo.js`, which draws the demo on the TV. Until that arrives the TV falls back to the Steam Deck’s game. `entrance.js` zooms into the TV and fetches the page meanwhile. It hands over the time of day, and whether music was playing. The radio then comes on with the engine, because browsers start sound only after a tap. The mute switch and the volume are saved, so both pages share them.
+
+| File | Holds |
+| --- | --- |
+| `rules.js` | The numbers for points, pace and difficulty, with a version. A race keeps the rules it started with. |
+| `race.js` | What happens in a race. No drawing, no page and no clock. |
+| `apps/web/race.html`, `race-page.js` | The page, where it starts and the way back |
+| `arcade.js`, `race.css` | Input, the dashboard, messages and sounds |
+| `radio.js` | The car radio and the sound button |
+| `skyway.js` | The cameras, the road and the weather |
+| `highway.js`, `roadside.js`, `dash.js` | The art: vehicles, scenery and light, wheel and gauges |
+| `framebuffer.js` | Draws with `pixel.js` into memory, then copies one finished picture to the canvas |
+
+A race is plain data. `advance(race)` moves it by one tick, 1/120 of a second, and returns what happened: `bolt`, `ramp`, `pothole`, `block`, `pass`, `arrival` or `crash`. Sounds and announcements follow those events. The same seed, steering angle and gear at every tick always give the same race, whatever the display. So a test can replay one to the last digit, and `JSON.stringify(race)` saves one. Inside `race.js`, use no `Math.random`, no time and no `Math.sin`. Browsers may round `Math.sin` differently, so it has its own `sine`.
+
+What the visitor looks through is not part of the race. `raceView(race, period, look)` takes the camera, reduced motion and the crash effect separately, so switching the camera cannot change the result.
+
+- **A camera** is an entry in `cameras` in `skyway.js`, which maps distance to the picture and back. A view from a new angle needs its own vehicle art.
+- **Points** change in `rules.js`. Raise its `version` with them, and with any change in `race.js` that gives an old seed a different race.
+- **A new event** is pushed in `advance`, then gets a sound in `arcade.js`.
+- **A new input** is set between ticks, like `steer` and `shift`, in whole numbers.
+
+[ADR 0013](../decisions/0013-race-in-ticks.md) and [ADR 0014](../decisions/0014-race-page.md) have the reasons and measurements.
 
 ### Hammy and the chair
 
@@ -208,7 +254,9 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `effects.js`, `solid/burst.js` | Smoke, dust and the signs over Hammy’s head |
 | `sunlight.js`, `solid/lighting.js` | The beam through the window, and the 3D lights for each time of day |
 | `cooling.js` | The rules of the aircon, fan and timer |
-| `race.js`, `arcade.js` | The rules of the racing game and its close-up |
+| `game.js`, `demo.js` | The PS4, and what it shows on the TV |
+| `motion.js`, `base.css` | What the office and the race share: the motion choice and the basic styles |
+| `race-page.js`, `arcade.js`, `radio.js`, `race.css`, `race.js`, `rules.js`, `dash.js`, `highway.js`, `skyway.js`, `roadside.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { allowSoftware3D } from './software-3d';
 
-// About a tenth above today's first visit. docs/portfolio-os/TESTING.md has
-// the breakdown.
-const homepageBudget = 256 * 1024;
+// Little enough above today's first visit to notice the race coming back into
+// it. docs/portfolio-os/TESTING.md has the breakdown.
+const homepageBudget = 250 * 1024;
 
 test('a first visit to the homepage stays within its download budget', async ({
   page,
@@ -42,6 +42,8 @@ test('a first visit to the homepage stays within its download budget', async ({
   const total = [...loaded.values()].reduce((sum, bytes) => sum + bytes, 0);
   // The office must load without waiting for the desktop.
   expect(files.join()).not.toContain('desktop');
+  // The race brings its own controls and pictures when it opens.
+  expect(files.join()).not.toMatch(/\/(race|highway|demo)-/);
   expect(total, files.join('\n')).toBeLessThanOrEqual(homepageBudget);
 });
 
@@ -65,6 +67,26 @@ async function weigh(page: Page, scripts: Iterable<string>) {
   }
   return bytes;
 }
+
+test('the race downloads at most 40 KiB', async ({ page }) => {
+  const files = new Map<string, number>();
+  const pending: Promise<void>[] = [];
+  page.on('response', (response) =>
+    pending.push(
+      response.body().then((body) => {
+        const { pathname } = new URL(response.url());
+        // GitHub Pages sends a font as it is.
+        const bytes = pathname.endsWith('.woff2') ? body : gzipSync(body);
+        files.set(pathname, bytes.length);
+      }),
+    ),
+  );
+  await page.goto('/race.html', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
+  await Promise.all(pending);
+  const total = [...files.values()].reduce((sum, bytes) => sum + bytes, 0);
+  expect(total, [...files].join('\n')).toBeLessThanOrEqual(40 * 1024);
+});
 
 test('initial desktop scripts stay local and within the 200 KiB gzip budget', async ({
   page,

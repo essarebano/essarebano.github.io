@@ -20,7 +20,15 @@ import {
 import { shell, windowView, windowFrame, carpet } from './room';
 import { calendarSheet } from './calendar';
 import { board, shelf, clockFace, pegboard, corkCenter } from './decor';
-import { mediaUnit, ps4, steamDeck, tv, gamepad, channelColor } from './gaming';
+import {
+  broadcast,
+  mediaUnit,
+  ps4,
+  steamDeck,
+  tv,
+  gamepad,
+  channelColor,
+} from './gaming';
 import {
   desk,
   mount,
@@ -70,6 +78,11 @@ import { across, fluff, places, swing, wallOf } from './layout';
 // The drawing with a little air around it
 const size = { w: W * 1.02, h: H - 8 };
 
+// The screens that the camera can move to, and which way their walls lean
+const closeUps = {
+  computer: { screen: monitor, lean: 1 },
+  tv: { screen: broadcast, lean: -1 },
+};
 // The 3D room needs WebGL 2. The 2D room draws the same objects on a plain canvas.
 export function createRoom(parent, state, view = '3d', onLost = () => {}) {
   const canvas = document.createElement('canvas');
@@ -701,8 +714,10 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     // Resizing clears the canvas. Fill it before the browser paints.
     render();
   }
-  function move(value) {
-    const screen = monitor;
+  let closeUp = closeUps.computer;
+  function move(value, key) {
+    if (key) closeUp = closeUps[key];
+    const { screen, lean } = closeUp;
     zoom = value;
     if (zoom && side) turnTo(0, true);
     let height =
@@ -717,8 +732,8 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
       600,
     );
     camera.updateProjectionMatrix();
-    // Straighten the monitor as the camera settles directly in front of it.
-    camera.projectionMatrix.elements[1] = -(zoom * zoom) / height;
+    // Straighten the screen as the camera settles directly in front of it.
+    camera.projectionMatrix.elements[1] = (-lean * zoom * zoom) / height;
     // Project a subtle parallax around the desk depth as the pointer moves.
     const m = camera.projectionMatrix.elements;
     m[8] = (0.24 * panX * (1 - zoom)) / height / aspect;
@@ -892,7 +907,7 @@ export function createRoom(parent, state, view = '3d', onLost = () => {}) {
     const scale = art.height / (camera.top * 2);
     ctx.setTransform(
       scale,
-      zoom * zoom * scale * 0.5,
+      closeUp.lean * zoom * zoom * scale * 0.5,
       0,
       scale,
       (x * art.width) / width,

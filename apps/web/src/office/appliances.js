@@ -19,7 +19,7 @@ const channels = {
 /** What switches on, opens or runs out: lamps, cooling, door, couch, coffee, TV.
  * @param {Office} office */
 export function createAppliances(office) {
-  const { state, messages, arcade } = office;
+  const { state, messages } = office;
   let shiftTimer;
   let sips = 0;
   function describeLamps() {
@@ -138,7 +138,8 @@ export function createAppliances(office) {
     control('tv').setAttribute('aria-description', channels[state.channel]);
     control('handheld').setAttribute('aria-pressed', state.deckOn);
     control('ps4').setAttribute('aria-pressed', state.ps4);
-    office.refreshLabel('handheld');
+    for (const key of ['handheld', 'ps4', 'gamepad', 'tv'])
+      office.refreshLabel(key);
     office.hammy.followMood();
   }
   function toggleDeck() {
@@ -162,11 +163,7 @@ export function createAppliances(office) {
     office.scene.refresh('tv', 'handheld', 'ps4');
     audio.chirp(390, 520);
   }
-  function playRace(event) {
-    changeTV('game', true);
-    // Pointer visitors return to the room, keyboard visitors to the console.
-    arcade.open(office.opener(event));
-  }
+  /** The pegboard changes the channel, which also turns the console off. */
   function cycleTV(key) {
     // His afternoon show can be switched off, if you dare.
     const last = habitAt(state.time) === 'watch' ? 'off' : 'news';
@@ -195,7 +192,7 @@ export function createAppliances(office) {
     updateTV,
     toggleDeck,
     showChannel,
-    playRace,
+    changeTV,
     cycleTV,
   };
 }

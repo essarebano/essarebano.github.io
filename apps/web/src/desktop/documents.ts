@@ -22,6 +22,8 @@ export const documents = {
   '0010': '0010 · Licensing',
   '0011': '0011 · Art catalog',
   '0012': '0012 · Simple profile',
+  '0013': '0013 · Race in ticks',
+  '0014': '0014 · Race page',
   roadmap: 'Roadmap',
 };
 export type DocumentId = keyof typeof documents;

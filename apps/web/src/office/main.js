@@ -10,11 +10,8 @@ import { seat } from './chair';
 import { hammyAt } from './hamster/routine';
 import { createHammy } from './hamster/company';
 import {
-  readPreferences,
-  reducesMotion as followsDesktop,
   readOfficeView,
   writeOfficeView,
-  readOfficeMotion,
   writeOfficeMotion,
   readOfficeGuest,
   readOfficeMarked,
@@ -27,12 +24,13 @@ import { calendarCenter } from './calendar';
 import { pins } from './pins';
 import * as audio from './audio';
 import { createAppliances } from './appliances';
-import { createArcade } from './arcade';
+import { createGame } from './game';
 import { createChair } from './push';
 import { createComputer } from './computer';
 import { createControls } from './controls';
 import { createDaylight } from './daylight';
 import { createEntrance } from './entrance';
+import { onMotionChange, reducesMotion } from './motion';
 import { createMusic } from './music';
 import { createPointer } from './pointer';
 import { setDissolve } from '../dissolve';
@@ -48,14 +46,6 @@ import { sunlight } from './sunlight';
 import { views } from './layout';
 /** @import { Office } from './state' */
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-// A choice made in the room wins over the system setting.
-function reducesMotion() {
-  const animate = readOfficeMotion();
-  return animate === undefined
-    ? followsDesktop(readPreferences(), reduced.matches)
-    : !animate;
-}
 const state = createState(new Date(), reducesMotion());
 const touch = matchMedia('(pointer:coarse)').matches;
 const placement = createPlacement(
@@ -67,9 +57,6 @@ const detail = createDetail($('#detail'), placement, state, () => {
   office.controls.mark();
   followBag();
 });
-const arcade = createArcade($('#race'), state, () =>
-  office.scene.refresh('tv'),
-);
 const cabinet = createCabinet($('#collection'));
 // Tips for a first visit. Room settings can bring them back.
 const guide = createGuide(
@@ -91,7 +78,6 @@ const office = /** @type {Office} */ ({
   placement,
   messages,
   detail,
-  arcade,
   guide,
   phase: 'room',
   byPointer: false,
@@ -131,23 +117,18 @@ function opener(event) {
 /** Close everything that opens over the room, except the menu. */
 function closePanels() {
   detail.hide();
-  arcade.close();
   cabinet.close();
   messages.clear();
 }
-/** Whether the race, the cabinet or the menu is open. */
+/** Whether the cabinet or the menu is open. */
 function isCovered() {
-  return (
-    !$('#race').hidden || !$('#collection').hidden || !$('#lighting').hidden
-  );
+  return !$('#collection').hidden || !$('#lighting').hidden;
 }
 
 const lighting = $('#lighting');
 const timeControl = $('#time');
 function setMenu(open) {
   lighting.hidden = !open;
-  // The menu opens over the race.
-  if (open) arcade.pause();
   timeControl.setAttribute('aria-expanded', open);
 }
 timeControl.onclick = () => setMenu(lighting.hidden);
@@ -182,6 +163,7 @@ document.onfullscreenchange = () => {
 office.music = createMusic(office);
 const appliances = (office.appliances = createAppliances(office));
 const computer = (office.computer = createComputer(office));
+const game = (office.game = createGame(office));
 const hammy = (office.hammy = createHammy(office));
 office.chair = createChair(office);
 const daylight = createDaylight(office);
@@ -246,9 +228,13 @@ const targets = {
     },
   ],
   pegboard: [...pegCenter, () => appliances.cycleTV('pegboard')],
-  tv: [...television, () => appliances.cycleTV('tv')],
-  gamepad: [...gamepadCenter, appliances.playRace],
-  ps4: [...consoleCenter, appliances.playRace],
+  tv: [
+    ...television,
+    (event) =>
+      state.ps4 ? game.select('tv', event) : appliances.cycleTV('tv'),
+  ],
+  gamepad: [...gamepadCenter, (event) => game.select('gamepad', event)],
+  ps4: [...consoleCenter, (event) => game.select('ps4', event)],
   handheld: [...handheld, appliances.toggleDeck],
   chair: [seat[0], seat[1] - 60, office.chair.spin],
   hamster: [seat[0], seat[1], hammy.pet],
@@ -277,6 +263,7 @@ function activate(key, event) {
   closePanels();
   if (key !== 'chair') office.chair.settle();
   if (key !== 'computer') computer.forgetTap();
+  if (!['ps4', 'gamepad', 'tv'].includes(key)) game.forgetTap();
   if (!key) return;
   guide.did('touch');
   if (state.sleeping && key !== 'computer' && deskDevices.includes(key))
@@ -386,7 +373,7 @@ document.addEventListener('pointerdown', ({ target }) => {
   )
     detail.hide();
 });
-// The race, the cabinet and the scrolling menu need these keys for themselves.
+// The cabinet and the scrolling menu need these keys for themselves.
 document.addEventListener('keydown', (event) => {
   const name = { ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Reset' }[
     event.key
@@ -420,7 +407,7 @@ document.addEventListener('keydown', (e) => {
     timeControl.focus();
     return;
   }
-  if (arcade.close(true) || cabinet.close(true) || detail.hide(true)) return;
+  if (cabinet.close(true) || detail.hide(true)) return;
   messages.hideLabel();
   if (office.phase === 'boot') entrance.login();
   else entrance.back();
@@ -489,9 +476,7 @@ $('#tips').onclick = () => {
 window.addEventListener('pageshow', ({ persisted }) => {
   if (persisted) setDissolve(false);
 });
-reduced.addEventListener('change', updateMotion);
-window.addEventListener('storage', updateMotion);
-window.addEventListener('pageshow', updateMotion);
+onMotionChange(updateMotion);
 updateMotion();
 $('#room').removeAttribute('data-loading');
 // Reloading at login keeps login, with the office still one step back.

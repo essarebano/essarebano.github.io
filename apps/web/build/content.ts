@@ -327,6 +327,7 @@ const taken = [
   'The Office',
   'Desktop',
   'Terminal',
+  'Skyway HEX',
   'Profile',
   'Projects',
   'Experience',

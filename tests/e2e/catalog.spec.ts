@@ -186,6 +186,27 @@ test('the ends of every slider work', async ({ page }) => {
   }
 });
 
+test('the race panel stands like the race on a wide screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 760 });
+  await page.goto(
+    '/storybook/iframe.html?viewMode=story&id=office-screens-and-panels--race-panel',
+  );
+  const road = page.locator('[data-race=screen]');
+  const wheel = page.locator('[data-race=wheel]');
+  await expect(road).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [left, right] = [
+        (await road.boundingBox())!,
+        (await wheel.boundingBox())!,
+      ];
+      return right.x - left.x - left.width;
+    })
+    .toBeGreaterThan(0);
+});
+
 test('every page of stories has a page of text', async ({ page }) => {
   const docs = (await entries(page)).filter(({ type }) => type === 'docs');
   const titles = docs.map(({ title }) => title);

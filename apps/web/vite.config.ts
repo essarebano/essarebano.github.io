@@ -31,7 +31,9 @@ let firstPaintFile = 'first-paint.js';
 export default defineConfig({
   appType: 'mpa',
   build: {
-    rolldownOptions: { input: ['index.html', 'desktop.html', 'terminal.html'] },
+    rolldownOptions: {
+      input: ['index.html', 'desktop.html', 'terminal.html', 'race.html'],
+    },
   },
   plugins: [
     tailwind(),
@@ -127,10 +129,10 @@ export default defineConfig({
       },
     },
     {
-      name: 'portfolio-desktop-preload',
+      name: 'portfolio-next-pages',
       apply: 'build',
       enforce: 'post',
-      // List the files desktop.html loads in the office page. Links inside a
+      // List the files of the pages that the office leads to. Links inside a
       // template stay inert until the office moves them into the document.
       generateBundle(_, bundle) {
         // The sample site in tests/sample has no office.
@@ -140,22 +142,25 @@ export default defineConfig({
           if (file?.type !== 'asset') throw new Error('Missing ' + name);
           return file;
         };
-        const links = String(page('desktop.html').source)
-          .match(
-            /<link rel="(?:stylesheet|modulepreload)"[^>]*>|<script (?:type="module"|src=)[^>]*>/g,
-          )
-          ?.map((tag) =>
-            tag
-              .replace('rel="stylesheet"', 'rel="preload" as="style"')
-              .replace('<script type="module"', '<link rel="modulepreload"')
-              .replace('<script', '<link rel="preload" as="script"')
-              .replace(' src=', ' href='),
-          );
-        if (!links?.length) throw new Error('desktop.html loads no files');
+        const filesOf = (name: string) => {
+          const links = String(page(name + '.html').source)
+            .match(
+              /<link rel="(?:stylesheet|modulepreload)"[^>]*>|<script (?:type="module"|src=)[^>]*>/g,
+            )
+            ?.map((tag) =>
+              tag
+                .replace('rel="stylesheet"', 'rel="preload" as="style"')
+                .replace('<script type="module"', '<link rel="modulepreload"')
+                .replace('<script', '<link rel="preload" as="script"')
+                .replace(' src=', ' href='),
+            );
+          if (!links?.length) throw new Error(name + '.html loads no files');
+          return `<template id="${name}-files">${links.join('')}</template>`;
+        };
         const office = page('index.html');
         office.source = String(office.source).replace(
           '</body>',
-          `<template id="desktop-files">${links.join('')}</template></body>`,
+          filesOf('desktop') + filesOf('race') + '</body>',
         );
       },
     },
