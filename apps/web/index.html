@@ -18,7 +18,8 @@
     />
   </head>
   <body>
-    <main id="room" data-theme="room" hidden>
+    <!-- data-loading shows only the name and the ways in, where they will stay. -->
+    <main id="room" data-theme="room" data-loading>
       <div id="sky" aria-hidden="true"></div>
       <div
         id="scene"
@@ -37,9 +38,10 @@
         <nav id="ways" aria-label="Portfolio">
           <a class="panel" href="/about/">Profile</a>
           <a class="panel" href="/projects/">Projects</a>
-          <button class="primary" id="enter">
-            Start computer <i data-icon="arrow"></i>
-          </button>
+          <!-- A plain link until the office makes it the start button. -->
+          <a class="primary" id="enter" href="./desktop.html"
+            >Start computer <i data-icon="arrow"></i
+          ></a>
         </nav>
         <div class="controls">
           <button
@@ -304,14 +306,6 @@
       </section>
       <div id="tooltip" hidden></div>
       <div id="toast" role="status"></div>
-    </main>
-    <main id="fallback">
-      <h1>Essa</h1>
-      <p>Software Engineer</p>
-      <a href="/about/">Profile</a>
-      <a href="/projects/">Projects</a>
-      <a href="./desktop.html">Open desktop</a>
-      <a href="/terminal.html">Open the standalone Terminal</a>
     </main>
     <section id="login" aria-label="Portfolio login" hidden>
       <div class="lock-time">

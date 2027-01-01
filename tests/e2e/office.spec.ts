@@ -159,7 +159,7 @@ test('office bundle failure leaves a working portfolio route', async ({
   await page.route('**/assets/index-*.js', (route) => route.abort());
   await page.goto('/');
   await expect(
-    page.getByRole('link', { name: 'Open desktop' }),
+    page.getByRole('link', { name: 'Start computer' }),
   ).toHaveAttribute('href', './desktop.html');
   await page.getByRole('link', { name: 'Profile' }).click();
   await expect(

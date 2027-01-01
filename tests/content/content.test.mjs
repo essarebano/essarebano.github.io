@@ -423,7 +423,7 @@ test('the office and Terminal introduce Essa with the published role', () => {
   const { Role } = parsePortfolio(source, readHome);
   const read = (path) =>
     readFileSync(new URL('../../apps/web/' + path, import.meta.url), 'utf8');
-  assert.equal(read('index.html').split(Role).length, 3);
+  assert.equal(read('index.html').split(Role).length, 2);
   assert.ok(
     read('src/terminal/Output.tsx').includes(
       `I’m Essa, a ${Role.toLowerCase()}.`,

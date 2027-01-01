@@ -34,6 +34,82 @@ test('the office names Essa, and the work comes before the objects', async ({
   await expect(page).toHaveURL(/\/projects\/$/);
 });
 
+for (const [width, height] of [
+  [1366, 768],
+  [844, 390],
+  [390, 844],
+  [360, 640],
+])
+  test(`the ways in stay put when the room arrives at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route('**/assets/index-*.js', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const places = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('h1, a, button')]
+          .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+          .map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            const name = el.textContent!.replace(/\s+/g, ' ').trim();
+            return { name, box: [x, y, width, height].map(Math.round) };
+          }),
+      );
+    await page.goto('/', { waitUntil: 'commit' });
+    const enter = page.locator('#enter');
+    await expect(enter).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await places();
+    expect(before.map(({ name }) => name)).toEqual([
+      'Essa, Software Engineer',
+      'Profile',
+      'Projects',
+      'Start computer',
+    ]);
+    await page.getByRole('link', { name: 'Projects' }).focus();
+
+    arrive();
+    await expect(start(page)).toBeVisible();
+    await expect(page.locator('#scene canvas')).toBeVisible();
+    expect((await places()).slice(0, before.length)).toEqual(before);
+    await expect(page.getByRole('link', { name: 'Projects' })).toBeFocused();
+  });
+
+test('Space starts the computer as well as Enter', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await start(page).press('Space');
+  await expect(
+    page.getByRole('link', { name: 'Continue as guest' }),
+  ).toBeFocused();
+});
+
+test.describe('with JavaScript disabled', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the office still shows the name and the ways in', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      /Essa,\s+Software Engineer/,
+    );
+    for (const [name, href] of [
+      ['Profile', '/about/'],
+      ['Projects', '/projects/'],
+      ['Start computer', './desktop.html'],
+    ])
+      await expect(page.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        href,
+      );
+    await expect(page.getByRole('button')).toHaveCount(0);
+  });
+});
+
 test('three tips follow what a first visitor does and then stay away', async ({
   page,
 }) => {

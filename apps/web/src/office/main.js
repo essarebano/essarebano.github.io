@@ -496,8 +496,7 @@ reduced.addEventListener('change', updateMotion);
 window.addEventListener('storage', updateMotion);
 window.addEventListener('pageshow', updateMotion);
 updateMotion();
-$('#fallback').hidden = true;
-$('#room').hidden = false;
+$('#room').removeAttribute('data-loading');
 // Reloading at login keeps login, with the office still one step back.
 entrance.followHistory();
 placement.measure();
