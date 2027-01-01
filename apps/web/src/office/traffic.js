@@ -160,7 +160,7 @@ const drivers = {
 };
 /** What a message calls them. */
 export const nameOf = (rival) =>
-  ({ Police: 'The police', Getaway: 'A getaway car', VIP: 'A VIP' })[rival] ??
+  ({ Police: 'the police', Getaway: 'a getaway car', VIP: 'a VIP' })[rival] ??
   rival;
 export const lineOf = (rival) => drivers[rival].line;
 
@@ -333,8 +333,10 @@ function finish(car, race, gain, level, events) {
     ? car.lock
     : Math.min(car.lock, rival.lock - 0.05 - 0.07 * level);
   const committed = car.target !== null;
+  // First the stripe, and only then the move.
+  const warned = committed && race.seconds < car.until;
   let pace = car.z > 0.54 && car.z < 1 ? rival.pace : 1;
-  if (committed) pace = paces[car.end] ?? pace;
+  if (committed) pace = warned ? linger : (paces[car.end] ?? pace);
   // Side by side, it takes its time to push into the middle lane.
   const beside = car.end === 'swipe' && committed && car.z < length;
   if (beside && car.z > -0.05) {
@@ -342,10 +344,11 @@ function finish(car, race, gain, level, events) {
     drift(car, car.goal * 0.35, 0.02);
   }
   car.z -= gain * pace;
-  if (car.plan.length || car.z > lock || beside) return;
+  if (car.plan.length || car.z > lock || beside || warned) return;
   if (!committed) {
     const lane = laneOf(race);
     car.start = car.lane;
+    car.until = race.seconds + race.rules.warning;
     if (car.end === 'swipe' && lane) car.end = 'block';
     car.target = car.goal = lane;
     // A wide one covers the middle and the side that Hammy is on.
@@ -367,6 +370,7 @@ function finish(car, race, gain, level, events) {
     Object.assign(car, {
       counters: false,
       countered: true,
+      until: race.seconds + race.rules.warning,
       start: car.lane,
       target: lane,
       goal: lane,
@@ -384,18 +388,19 @@ function finish(car, race, gain, level, events) {
   car.lane = clamp(car.start + (car.goal - car.start) * ease + feint);
 }
 /** How much later the next row comes, so that it can't catch up. */
-function reserve({ rival, plan, end, chasing }) {
+function reserve({ rival, plan, end, chasing, counters }, warning) {
   let room = 0.46 * (1 / drivers[rival].pace - 1) + 0.15;
   for (const move of plan) room += costs[move];
+  room += warning * (counters ? 2 : 1);
   if (end === 'swipe') room += 0.3;
   if (end === 'straddle') room += 0.12;
   if (chasing) room += wait + (taunt - behind) / catchUp + patience + 0.65;
   return room;
 }
-function fight(race, level, name, again) {
+function fight(race, level, top, name, again) {
   const car = challenger(race, level, name, again);
   race.rematch = null;
-  race.nextRow += reserve(car) + apart(level);
+  race.nextRow += reserve(car, race.rules.warning * top) + apart(level);
   if (!car.chasing) return [car];
   return approach(race, [car]);
 }
@@ -496,7 +501,11 @@ const happenings = {
         const z = view + race.nextRow + from + later;
         race.items.push({ lane: gap, z, coin: true });
         for (const lane of lanes)
-          if (lane !== gap) cars.push(car(race, lane, 'jeepney', from + later));
+          if (lane !== gap)
+            cars.push({
+              ...car(race, lane, 'jeepney', from + later),
+              party: true,
+            });
       }
     race.nextRow += 1.8 + apart(level);
     return cars;
@@ -525,7 +534,9 @@ function queue(race, level) {
 function ordinary(race, level, lap) {
   const open = choose(race, 'traffic', lanes.length);
   const blocked = lanes.filter((_, i) => i !== open);
-  if (chance(race, 'traffic') < 0.65 - level * 0.56)
+  const { start, rows, laps } = race.rules.lives;
+  const busy = lap >= race.rules.encounter.crowded;
+  if (chance(race, 'traffic') < (busy ? 0 : 0.65 - level * 0.56))
     blocked.splice(choose(race, 'traffic', 2), 1);
   // Ramps lead over traffic. Bolts reward taking the open lane.
   race.rows++;
@@ -534,11 +545,10 @@ function ordinary(race, level, lap) {
     race.items.push({ lane: blocked[0], z: z - 0.22, ramp: true });
   if (race.rows % 4 === 1) {
     // A heart takes the place of a bolt now and then, if one is missing.
-    const { start, rows } = race.rules.lives;
     const due = race.rows === race.heartRow;
-    if (due) race.heartRow += rows * 2 ** lap;
+    if (due) race.heartRow += rows * (lap ? 2 : 1);
     race.items.push(
-      due && race.lives < start
+      due && race.lives < start && lap < laps
         ? { lane: lanes[open], z, heart: true }
         : { lane: lanes[open], z, ramp: false },
     );
@@ -555,12 +565,14 @@ function ordinary(race, level, lap) {
   return cars;
 }
 /** What joins the road next. */
-export function row(race, level, lap, limit) {
+export function row(race, level, { lap, limit, top }) {
   if (race.jam) return queue(race, level);
-  if (race.rematch) return fight(race, level, race.rematch.rival, race.rematch);
+  if (race.rematch)
+    return fight(race, level, top, race.rematch.rival, race.rematch);
   if (race.calm-- > 0) return ordinary(race, level, lap);
-  const { rows, spread } = race.rules.encounter;
-  race.calm = Math.max(0, rows - lap) + choose(race, 'rivals', spread);
+  const { rows, spread, crowded } = race.rules.encounter;
+  const more = choose(race, 'rivals', spread);
+  race.calm = lap < crowded ? Math.max(0, rows - lap) + more : 1;
   // Six rivals and six events, so neither stays away for long. Each of the
   // next two laps adds more.
   if (!race.deck.length)
@@ -587,5 +599,5 @@ export function row(race, level, lap, limit) {
   }
   return happenings[card]
     ? happenings[card](race, level, limit)
-    : fight(race, level, card);
+    : fight(race, level, top, card);
 }

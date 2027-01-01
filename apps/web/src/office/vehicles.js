@@ -281,7 +281,8 @@ export const models = {
     block(15.6, 6, 12, 0, 1.14, chrome);
     block(15.8, 12, 15, 0, 1.14, color);
     block(15.2, 15, 23, 0, 1.1, '#3a3f63');
-    block(16.4, 23, 26, -0.04, 1.2, '#ec4a3e');
+    const { party } = parts.place;
+    block(16.4, 23, 26, -0.04, 1.2, party ? color : '#ec4a3e');
     block(15.4, 26, 28, -0.02, 1.14, chrome);
     // Luggage on the roof.
     solid(-11, -1, 28, 33, 0.3, 0.62, '#b9733f', [0.8, 0.02, 0.02]);
@@ -297,6 +298,10 @@ export const models = {
     mark(-4, 14, 8, 6, '#59557d');
     mark(-16, 24, 32, 1, '#ffd24a', -0.04);
     for (const u of [-13, 10.4]) mark(u, 8, 2.6, 2.6, '#4b9bd8');
+    // Flags along the edge of the roof for a fiesta.
+    if (party)
+      for (let i = 0; i < 8; i++)
+        mark(-16 + i * 4.1, 18.5 + (i % 2), 3, 5, paint[(i * 2) % 5], -0.05);
     lamps(9.4, 12.2, 5, 2.4);
     block(8, 3, 5, -0.08, 0, chrome);
     mark(-3.6, 7, 7.2, 3, white);
@@ -752,14 +757,20 @@ const letters = {
   9: '75717',
   '.': '00002',
 };
-export function write(text, x, y, color) {
+export function write(text, x, y, color, size = 1) {
   for (let i = 0; i < text.length; i++) {
     const rows = letters[text[i]];
     if (!rows) continue;
     [...rows].forEach((row, v) =>
       [4, 2, 1].forEach((bit, u) => {
         if (Number(row) & bit)
-          rect(x + (i - text.length / 2) * 4 + u, y - 2 + v, 1, 1, color);
+          rect(
+            x + ((i - text.length / 2) * 4 + u) * size,
+            y + (v - 2) * size,
+            size,
+            size,
+            color,
+          );
       }),
     );
   }

@@ -318,6 +318,7 @@ export function paintRace(
       // A rival brakes while cutting in.
       braking: thing.jam || (thing.rival && thing.target !== null),
       blink: still || flashes(race),
+      party: thing.party,
     };
     setFog(fogAt(view, thing.z));
     if (thing.gate) gate(race, view, thing);
@@ -364,7 +365,10 @@ export function paintRace(
   if (news?.points && race.seconds < news.at + 0.7) {
     // The award rises from the car.
     const at = y - 52 - (still ? 0 : (race.seconds - news.at) * 16);
-    tag('+' + news.points, x + 20, at);
+    // A longer streak is worth more, and looks it.
+    const { points, streak = 1 } = news;
+    const size = streak > 4 ? 3 : 2;
+    tag('+' + points + (streak > 1 ? ' X' + streak : ''), x, at - 6, size);
   }
   if (race.over) {
     for (let i = 0; i < 12; i++) {
@@ -414,9 +418,10 @@ function heart(x, y, size, color) {
   bar(-4, -3, 2, 2, '#ffffff99');
 }
 /** A word on a dark plate, as bright at night as by day. */
-function tag(text, x, y) {
-  rect(x - text.length * 2 - 2, y - 4, text.length * 4 + 3, 9, ink);
-  write(text, x, y, 'rgb(255,187,53)');
+function tag(text, x, y, size = 1) {
+  const wide = text.length * 4 * size;
+  rect(x - wide / 2 - 2, y - 2 - 2 * size, wide + 3, 5 * size + 4, ink);
+  write(text, x, y, 'rgb(255,187,53)', size);
 }
 function pothole(x, y, s) {
   oval(x, y, 15 * s, 7 * s, '#df994d', ink);

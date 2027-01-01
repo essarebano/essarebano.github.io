@@ -558,11 +558,11 @@ test('a first race gets tips, and a later one only the controls', async ({
     }
     return [...lines];
   };
-  expect(await heard()).toContain('Faster gears score more');
+  expect(await heard()).toContain('Gear 6 pays ×2.8');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
   await page.reload();
-  expect(await heard()).not.toContain('Faster gears score more');
+  expect(await heard()).not.toContain('Gear 6 pays ×2.8');
 });
 
 test('the best score stays on this device, for the same rules', async ({
@@ -624,24 +624,24 @@ test('a new best is news once, and goals outlast new rules', async ({
   const best = page.locator('[data-race=best]');
   await pauseClock(page);
   await page.goto('/race.html');
-  await expect(goal).toHaveText('Goal 1 of 15 · Collect 10 coins');
+  await expect(goal).toHaveText('Goal 1 of 30 · Collect 10 coins');
   // A score from other rules does not count, and the goals do.
   await keep({ rules: 1, score: 9000, goals: 3 });
   await page.reload();
   await expect(best).toHaveText('0');
-  await expect(goal).toHaveText('Goal 3 of 15 · Make 2 close passes in a row');
+  await expect(goal).toHaveText('Goal 3 of 30 · Make 2 close passes in a row');
 
-  await keep({ rules: 2, score: 60, goals: 2 ** 15 - 1 });
+  await keep({ rules: 2, score: 60, goals: 2 ** 30 - 1 });
   await page.reload();
-  await expect(goal).toHaveText('All 15 goals reached');
+  await expect(goal).toHaveText('All 30 goals reached');
   await button(page, 'Start').press('Enter');
   await page.keyboard.press('6');
-  const ticker = page.locator('[data-race=ticker]');
+  const cheer = page.locator('[data-race=cheer]');
   let cheers = 0;
   let last = '';
   for (let i = 0; i < 90; i++) {
     await pass(page, 400);
-    const line = (await ticker.textContent())!;
+    const line = (await cheer.textContent())!;
     if (line === 'New best score!' && line !== last) cheers++;
     last = line;
     // The score to beat does not run away.
@@ -653,11 +653,11 @@ test('a new best is news once, and goals outlast new rules', async ({
   const score = await page.locator('[data-race=score]').textContent();
   await expect(best).toHaveText(score!);
   await expect(race(page).getByRole('status')).toHaveText(
-    `New best score! You scored ${score}. All 15 goals reached.`,
+    `New best score! You scored ${score}. All 30 goals reached.`,
   );
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
-  ).toEqual({ rules: 2, score: Number(score), goals: 2 ** 15 - 1 });
+  ).toEqual({ rules: 2, score: Number(score), goals: 2 ** 30 - 1 });
 });
 
 for (const view of ['overhead', 'chase'])
@@ -764,7 +764,7 @@ for (const view of ['overhead', 'chase'])
     await pass(page, 1000);
     const end = await score();
     await expect(status).toHaveText(
-      new RegExp(`^Game over. You scored ${end}. Goal \\d+ of 15 · `),
+      new RegExp(`^Game over. You scored ${end}. Goal \\d+ of 30 · `),
     );
     await expect(page.locator('[data-race=recap]')).toHaveText(/, level \d+/);
     await expect(title).toHaveText('Game Over');

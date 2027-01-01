@@ -84,15 +84,6 @@
   line-height: var(--dial-leading);
   letter-spacing: 0;
 }
-/* What the gear multiplies the score by */
-.race-bar [data-race='worth'] {
-  display: inline;
-  font-size: var(--type-xs);
-  font-style: normal;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--brand);
-}
 #race [data-race='pause']:focus-visible {
   outline-offset: calc(-1 * var(--space-1-5));
   outline-color: var(--brand-ink);
@@ -665,6 +656,37 @@
   position: relative;
   min-width: 0;
   container-type: inline-size;
+}
+/* Under the hearts, where the driver already looks */
+#race [data-race='worth'] {
+  position: absolute;
+  left: 2%;
+  top: 33%;
+  font-size: clamp(var(--type-l), 5cqw, var(--cover-max));
+  line-height: var(--dial-leading);
+  padding: 0 var(--space-1);
+  color: var(--brand);
+  background: var(--plum-edge);
+  pointer-events: none;
+}
+/* Good news covers the mirror for a moment, and never the road. */
+#race [data-race='cheer'] {
+  position: absolute;
+  inset: 2% 27% auto;
+  padding: var(--space-1);
+  font-size: clamp(var(--type-m), 4cqw, var(--cover-size));
+  line-height: var(--dial-leading);
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+  color: var(--brand-ink);
+  background: var(--brand);
+  border: var(--border);
+  pointer-events: none;
+}
+#race [data-race='cheer']:empty,
+#race:not([data-running='true']) :is([data-race='worth'], [data-race='cheer']) {
+  display: none;
 }
 [data-race='destination'] {
   display: none;

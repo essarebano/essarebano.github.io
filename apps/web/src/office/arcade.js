@@ -6,7 +6,7 @@ import { raceView } from './highway';
 import { icon } from './icons';
 import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
-import { count, fresh, newTally, nextGoal, reach } from './goals';
+import { beaten, count, fresh, newTally, nextGoal, reach } from './goals';
 import { createRadio } from './radio';
 import {
   advance,
@@ -70,7 +70,7 @@ const hint = touch
 // For a first race: 2.5 seconds each, counted while nothing else is said. The
 // title has just shown the controls.
 const tips = [
-  'Faster gears score more',
+  'Gear 6 pays ×2.8',
   'Sharp bend? Shift down',
   'Three crashes end the race',
   'Blue bolts give you nitro',
@@ -131,6 +131,7 @@ export function createArcade(element, { time, camera: view, music }) {
     score = readout('score'),
     best = readout('best'),
     worth = readout('worth'),
+    plate = readout('cheer'),
     recap = readout('recap'),
     goalText = readout('goal'),
     speedText = readout('speed'),
@@ -176,14 +177,14 @@ export function createArcade(element, { time, camera: view, music }) {
     cheer = text;
     cheerLeft = 1600;
     audio.fanfare();
-    announce(text);
+    announce(text.replace('\n', ' '));
   }
   /** Looks for a new best score and for goals reached since the last look. */
   function follow(race) {
-    const now = reach(reached, tally, race);
+    const now = reach(saved.goals, reached, tally, race);
     const [goal] = fresh(now, reached);
     reached = now;
-    if (goal) celebrate('Goal! ' + goal);
+    if (goal) celebrate('Goal!\n' + goal);
     else if (!record && saved.score && scoreOf(race) > saved.score) {
       record = true;
       celebrate('New best score!');
@@ -225,7 +226,7 @@ export function createArcade(element, { time, camera: view, music }) {
     shift(session.run, value);
     dashboard();
   }
-  let shownAngle, shownGear;
+  let shownAngle, shownGear, shownWorth;
   function dashboard() {
     const race = session.run;
     const kmh = race.ticks && !race.over ? Math.round(speed(race) * 180) : 0;
@@ -274,17 +275,18 @@ export function createArcade(element, { time, camera: view, music }) {
       const { next, km } = route(race);
       destination(next + '\n' + km.toFixed(1) + ' km');
       const news = raceMessage(race);
-      ticker(
-        // Ouch and a lane to leave are more urgent than a compliment.
-        (!/^Ouch|!.* · /.test(news) && cheerLeft > 0 && cheer) ||
-          news ||
-          (newcomer && tips[Math.floor(quiet / 2500)]) ||
-          hint,
-      );
+      ticker(news || (newcomer && tips[Math.floor(quiet / 2500)]) || hint);
     }
     score(scoreOf(race));
     best(saved.score);
-    worth(running ? '×' + race.worth.toFixed(1) : '');
+    plate(cheerLeft > 0 ? cheer : '');
+    if (race.worth !== shownWorth) {
+      // A short beat with every gear that counts.
+      if (!session.still)
+        find('worth').animate([{ scale: 1.6 }, { scale: 1 }], 220);
+      shownWorth = race.worth;
+      worth('×' + race.worth.toFixed(1));
+    }
   }
   /** @param {'start' | 'driving' | 'paused' | 'crash' | 'over'} phase */
   function run(phase, message) {
@@ -350,7 +352,7 @@ export function createArcade(element, { time, camera: view, music }) {
       followKeys();
       for (const event of advance(race)) {
         const { type } = event;
-        count(tally, event);
+        count(tally, event, race);
         if (sounds[type]) audio.chirp(...sounds[type]);
         if (spoken.has(type)) announce(raceMessage(race));
         if (type !== 'hit' && type !== 'crash') continue;
@@ -413,11 +415,11 @@ export function createArcade(element, { time, camera: view, music }) {
         .filter(Boolean)
         .join(' · '),
     );
-    const beaten = Object.values(tally.passed).reduce((a, b) => a + b, 0);
+    const passed = beaten(tally);
     recap(
       [
         placeOf(race.arrivals) + ', level ' + (race.arrivals + 1),
-        beaten && beaten + (beaten > 1 ? ' rivals' : ' rival') + ' passed',
+        passed && passed + (passed > 1 ? ' rivals' : ' rival') + ' passed',
         tally.streak > 1 && tally.streak + ' close in a row',
       ]
         .filter(Boolean)

@@ -16,8 +16,10 @@ export const rules = Object.freeze({
     distance: 100,
     arrival: 100,
     close: 25,
-    // For flying over a car from a ramp.
+    // For flying over a car from a ramp, on top of the close pass, and over a
+    // rival.
     jump: 100,
+    flyover: 250,
     hold: 50,
     // For every rival that is left behind, and for each coin.
     rival: 100,
@@ -29,12 +31,13 @@ export const rules = Object.freeze({
   // A leg driven in less than this many seconds pays extra for each of them.
   haste: Object.freeze({ seconds: 10, points: 20, most: 120 }),
   // Hearts, and how long nothing can hit Hammy after he loses one. The road
-  // brings one back every so many rows, and after twice as many with each lap.
-  lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5, rows: 36 }),
+  // brings one back every so many rows, half as often on the second lap and not
+  // at all after that.
+  lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5, rows: 36, laps: 2 }),
   medals: Object.freeze([
-    Object.freeze({ name: 'Bronze', points: 10000 }),
-    Object.freeze({ name: 'Silver', points: 30000 }),
-    Object.freeze({ name: 'Gold', points: 60000 }),
+    Object.freeze({ name: 'Bronze', points: 15000 }),
+    Object.freeze({ name: 'Silver', points: 40000 }),
+    Object.freeze({ name: 'Gold', points: 80000 }),
   ]),
   streak: Object.freeze({ most: 8, seconds: 5 }),
   // Traffic reaches full pressure after this much distance and arrivals.
@@ -43,8 +46,16 @@ export const rules = Object.freeze({
   gears: Object.freeze([80, 98, 116, 134, 151, 168]),
   rush: 16,
   // Every leg after the first seven adds a little more, up to a limit. No gear
-  // goes faster than `top`, so the low ones are no place to hide.
-  later: Object.freeze({ legs: 7, rush: 6, most: 120, top: 240 }),
+  // goes faster than `top`, so the low ones are no place to hide. After the leg
+  // `end`, all of them go `faster` with each leg, until nobody can keep up.
+  later: Object.freeze({
+    legs: 7,
+    rush: 6,
+    most: 120,
+    top: 240,
+    end: 40,
+    faster: 3,
+  }),
   // The traffic drives too, at this many km/h. Hammy closes in on it at the
   // difference, but never at less than this share of his own speed.
   traffic: Object.freeze({ speed: 24, least: 0.4 }),
@@ -65,6 +76,10 @@ export const rules = Object.freeze({
   checkpoint: Object.freeze({ limit: 110, spare: 8 }),
   // Rows of ordinary traffic before the first rival or event, then between two:
   // at least `rows`, and up to `spread` minus one more. Each lap takes one of
-  // the `rows` away.
-  encounter: Object.freeze({ first: 1, rows: 2, spread: 3 }),
+  // the `rows` away. From the lap `crowded`, a fight follows every row and no
+  // row leaves two lanes open.
+  encounter: Object.freeze({ first: 1, rows: 2, spread: 3, crowded: 3 }),
+  // Seconds from the red stripe until a rival starts its last move, so that
+  // there is always time to see it and to leave.
+  warning: 0.4,
 });

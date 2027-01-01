@@ -56,7 +56,8 @@ export function cruise(race, gear = race.gear) {
   const more = Math.max(0, (race.arrivals - later.legs) * later.rush);
   const aim =
     gears[gear - 1] + rush * difficulty(race) + Math.min(later.most, more);
-  return Math.min(later.top, aim) / 180;
+  const beyond = Math.max(0, race.arrivals - later.end) * later.faster;
+  return (Math.min(later.top, aim) + beyond) / 180;
 }
 /** The gear whose speed the car has reached, so that shifting up just before
  * an award earns nothing more. */
@@ -65,6 +66,13 @@ function reached(race) {
   while (gear > 1 && race.pace < cruise(race, gear) * 0.97) gear--;
   return gear;
 }
+/** What the next row of traffic depends on. */
+const ahead = (race) => ({
+  lap: lapOf(race),
+  limit: limitOf(race),
+  // Hammy may still shift up before he gets there.
+  top: cruise(race, 6),
+});
 /** The speed limit of a checkpoint that joins the road now. */
 const limitOf = (race) =>
   Math.max(
@@ -136,7 +144,7 @@ export const newRace = ({
   jam: 0,
   gap: 0,
   // The first row is already on its way when the race starts.
-  nextRow: 0.95 - view,
+  nextRow: 0.88 - view,
   spawned: 0,
   cars: [],
   // A rival that is about to come from behind, and one that will come back.
@@ -195,6 +203,7 @@ const does = (rival, verb) =>
 /** Nothing else is news for a moment. */
 const justHit = ({ news, seconds }) =>
   news?.type === 'hit' && seconds < news.at + 0.7;
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 /** What the line below the road says, if anything. Lane warnings come first. */
 export function raceMessage(race) {
   const { news } = race;
@@ -206,7 +215,7 @@ export function raceMessage(race) {
   const blocker = race.cars.find(
     (car) => car.rival && (car.z > -length || car.chasing) && car.patience > 0,
   );
-  const name = blocker && nameOf(blocker.rival);
+  const name = blocker && capital(nameOf(blocker.rival));
   const line = blocker && ' · ' + lineOf(blocker.rival);
   if (blocker && blocker.target !== null)
     return (
@@ -230,7 +239,11 @@ export function raceMessage(race) {
       : race.cars.some(({ rival }) => rival === 'VIP')
         ? 'Wang-wang! Let the VIP through'
         : 'Police chase! Let them through';
-  const notice = race.notices.find(({ z }) => z < sight);
+  // Long ones are said once. The others tell him what to do until the end.
+  const notice = race.notices.find(
+    ({ z, what, heard }) =>
+      z < sight && !((what === 'jam' || what === 'fiesta') && heard > 2.5),
+  );
   if (notice?.z > 0) return noticed(notice);
   const shown = news?.type === 'arrival' ? 1.15 : 0.7;
   if (news && race.seconds < news.at + shown) {
@@ -248,7 +261,7 @@ export function raceMessage(race) {
         points +
         (streak > 1 ? ' · ' + streak + ' in a row' : '')
       );
-    if (type === 'overtake') return rival + ' overtakes you!';
+    if (type === 'overtake') return capital(rival) + ' overtakes you!';
     if (type === 'hold') return 'Kept ' + rival + ' behind! +' + points;
     return type === 'pass'
       ? 'Passed ' + rival + '! +' + points
@@ -413,8 +426,9 @@ export function advance(race) {
     const streak = (race.streak = Math.min(rules.streak.most, race.streak + 1));
     race.streakLeft = rules.streak.seconds;
     const { jumped } = car;
+    const { close, jump, flyover } = rules.points;
     const points = award(
-      jumped ? rules.points.jump : rules.points.close * streak,
+      close * streak + (jumped ? (rival ? flyover : jump) : 0),
     );
     events.push({ type: 'close', car: id, points, streak, jumped });
   }
@@ -424,14 +438,16 @@ export function advance(race) {
   );
   arrive(race, gain, events);
   for (const notice of race.notices) {
-    const { what, z } = notice;
+    const { what } = notice;
     notice.z -= what === 'jam' || what === 'fiesta' ? gain : travel;
-    if (z > sight && notice.z <= sight) events.push({ type: 'notice', what });
+    if (notice.z > sight) continue;
+    // The first events of a race are this close from the start.
+    if (!notice.heard) events.push({ type: 'notice', what });
+    notice.heard = (notice.heard ?? 0) + tick;
   }
   race.notices = race.notices.filter(({ z, long }) => z > -long);
   race.nextRow -= gain;
-  while (race.nextRow <= 0)
-    race.cars.push(...row(race, level, lapOf(race), limitOf(race)));
+  while (race.nextRow <= 0) race.cars.push(...row(race, level, ahead(race)));
   const hit = height(race) < 0.45 && race.cars.find((car) => knock(race, car));
   if (hit && --race.lives) {
     race.safe = rules.lives.safe;
@@ -572,6 +588,7 @@ const legs = [
 export const placeOf = (leg) => legs[leg % legs.length].name;
 /** How many times Hammy has been through all the places. */
 export const lapOf = ({ arrivals }) => Math.floor(arrivals / legs.length);
+export const legCount = legs.length;
 const legAt = (distance) =>
   legs[Math.floor(Math.max(0, distance) / legLength) % legs.length];
 export const district = (distance) => legAt(distance).id;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  beaten,
   count,
   fresh,
   newTally,
@@ -10,50 +11,81 @@ import {
 import { newRace } from '../../apps/web/src/office/race.js';
 
 const at = (arrivals) => ({ ...newRace(), arrivals });
+const add = (tally, event, race = at(0)) => count(tally, event, race);
+const all = 2 ** 30 - 1;
+/** Every goal but these, counted from 1. */
+const except = (...numbers) =>
+  numbers.reduce((done, number) => done - 2 ** (number - 1), all);
 
 test('goals are reached one by one and stay reached', () => {
   let tally = newTally();
-  assert.equal(reach(0, tally, at(0)), 0);
-  assert.equal(nextGoal(0), 'Goal 1 of 15 · Collect 10 coins');
-  for (let i = 0; i < 10; i++) count(tally, { type: 'coin' });
-  const one = reach(0, tally, at(0));
+  assert.equal(reach(0, 0, tally, at(0)), 0);
+  assert.equal(nextGoal(0), 'Goal 1 of 30 · Collect 10 coins');
+  for (let i = 0; i < 10; i++) add(tally, { type: 'coin' });
+  const one = reach(0, 0, tally, at(0));
   assert.deepEqual(fresh(one, 0), ['Collect 10 coins']);
-  assert.equal(nextGoal(one), 'Goal 2 of 15 · Reach the Beach');
+  assert.equal(nextGoal(one), 'Goal 2 of 30 · Reach the Beach');
   // The next race counts from nothing, and keeps what was reached.
   tally = newTally();
-  assert.equal(reach(one, tally, at(0)), one);
-  assert.deepEqual(fresh(reach(one, tally, at(3)), one), ['Reach the Beach']);
+  assert.equal(reach(one, one, tally, at(0)), one);
+  const now = reach(one, one, tally, at(3));
+  assert.deepEqual(fresh(now, one), ['Reach the Beach']);
 });
 
-test('rivals, jumps and close passes count towards goals', () => {
-  const tally = newTally();
-  count(tally, { type: 'close', streak: 5, jumped: true });
-  count(tally, { type: 'close', streak: 1, jumped: false });
-  // Neither the police nor ordinary traffic is on the roster.
-  for (const rival of ['Bert', 'Bert', 'Police', undefined])
-    count(tally, { type: 'pass', rival });
-  assert.deepEqual(tally.passed, { Bert: 2 });
-  assert.deepEqual(fresh(reach(0, tally, at(0)), 0), [
+test('a race reaches two of the next three goals at most', () => {
+  const tally = { ...newTally(), coins: 99, streak: 8, jumps: 9 };
+  // The fourth is met too, and waits for its turn.
+  const done = reach(0, 0, tally, at(3));
+  assert.deepEqual(fresh(done, 0), ['Collect 10 coins', 'Reach the Beach']);
+  assert.equal(reach(0, done, tally, at(9)), done);
+  const more = reach(done, done, tally, at(3));
+  assert.deepEqual(fresh(more, done), [
     'Make 2 close passes in a row',
     'Jump over a car',
-    'Pass Bert twice in a race',
-    'Make 5 close passes in a row',
   ]);
-  assert.ok(reach(0, tally, at(4)) > reach(0, tally, at(3)));
-  count(tally, { type: 'hit' });
-  assert.equal(reach(0, tally, at(4)), reach(0, tally, at(3)));
+});
+
+test('rivals, jumps, close passes and brave legs count', () => {
+  const tally = newTally();
+  add(tally, { type: 'close', streak: 5, jumped: true });
+  add(tally, { type: 'close', streak: 1, jumped: false });
+  assert.equal(tally.streak, 5);
+  assert.equal(tally.jumps, 1);
+  // Neither the police nor ordinary traffic is on the roster.
+  for (const rival of ['Bert', 'Bert', 'Police', undefined])
+    add(tally, { type: 'pass', rival });
+  assert.deepEqual(tally.passed, { Bert: 2 });
+  assert.equal(beaten(tally), 2);
+  // The first leg starts in a low gear. Shifting down spoils a later one.
+  const arrive = (gear) => add(tally, { type: 'arrival' }, { ...at(0), gear });
+  for (const [gear, legs] of [
+    [6, 0],
+    [5, 1],
+    [6, 2],
+  ]) {
+    arrive(gear);
+    assert.equal(tally.fast, legs);
+  }
+  add(tally, { type: 'coin' }, { ...at(0), gear: 4 });
+  arrive(6);
+  assert.equal(tally.fast, 0);
 });
 
 test('every goal can be reached, and the last one says so', () => {
   const tally = newTally();
   const many = { type: 'close', streak: 8, jumped: true };
-  for (let i = 0; i < 10; i++) {
-    for (const type of ['coin', 'cleared', 'heart']) count(tally, { type });
-    count(tally, many);
-    for (const rival of ['Toto', 'Bert', 'Kamote', 'Joy', 'Nico', 'Zigzag'])
-      count(tally, { type: 'pass', rival });
+  const race = { ...at(35), gear: 6, earned: 80000 };
+  const names = ['Toto', 'Bert', 'Kamote', 'Joy', 'Nico', 'Zigzag'];
+  for (let i = 0; i < 150; i++) {
+    for (const type of ['coin', 'bolt', 'cleared', 'heart', 'hold', 'arrival'])
+      add(tally, { type }, race);
+    add(tally, many, race);
+    for (const rival of names) add(tally, { type: 'pass', rival }, race);
   }
-  const all = reach(0, tally, at(20));
-  assert.equal(all, 2 ** 15 - 1);
-  assert.equal(nextGoal(all), 'All 15 goals reached');
+  for (let number = 1; number <= 30; number++) {
+    const before = except(number);
+    assert.equal(reach(before, before, tally, race), all, 'goal ' + number);
+    assert.equal(reach(before, before, newTally(), at(0)), before);
+  }
+  assert.equal(nextGoal(all), 'All 30 goals reached');
 });

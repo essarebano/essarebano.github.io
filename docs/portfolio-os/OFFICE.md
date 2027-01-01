@@ -127,7 +127,7 @@ The green sign counts down 15 in-game kilometres to the next landmark. A sign ac
 
 Each leg has its own weather. The first is clear, and later ones may bring rain with puddles and lightning, or mist. Trains cross the city, bunting hangs over the town, birds and a plane cross the sky, and fireflies come out at night.
 
-You start with three hearts, shown below Hammy. Driving into a car costs one heart, half your speed and your nitro. Nothing can hit you for the next 2.2 seconds, while Hammy blinks. The third crash ends the run. A heart on the road gives one back. It appears only while one is missing, and half as often with each lap.
+You start with three hearts, shown below Hammy. Driving into a car costs one heart, half your speed and your nitro. Nothing can hit you for the next 2.2 seconds, while Hammy blinks. The third crash ends the run. A heart on the road gives one back. It appears only while one is missing, half as often on the second lap and never after that.
 
 The map on the right shows the road ahead, as it bends. It reaches a little further than one leg.
 
@@ -161,7 +161,7 @@ A rival ahead first drops things, swerves, pretends to change lanes or drives wh
 - **Brake:** it takes your lane and slows down hard.
 - **Swipe:** it pushes into the middle lane from the side.
 
-Some answer your dodge once. In later legs more of them do. The stripe always comes early enough to reach a free lane, and the next row of traffic waits. A rival that gets away may come back.
+Some answer your dodge once. In later legs more of them do. The stripe shows for 0.4 seconds before the move starts, so there is at least 0.6 seconds to see it and leave. The next row of traffic waits. A rival that gets away may come back.
 
 | Rival | Look for | Drops |
 | --- | --- | --- |
@@ -178,22 +178,22 @@ The sky starts in the Office’s selected time of day. Morning, day, sunset and 
 
 Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
 
-A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car pays 100 points. Coins lead through the gaps and pay 10 points each.
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car counts as a close pass and pays 100 points on top, or 250 for a rival. Coins lead through the gaps and pay 10 points each.
 
 Clipping the corner or the side of a car only scrapes it. That costs speed, nitro and your streak. A second knock within two and a half seconds costs a heart.
 
 Pass within a fifth of a lane of a car, or leave its lane at the last moment, for a close pass. It earns 25 points, and each one within five seconds of the last earns 25 more, up to 200.
 
-Higher gears leave less time to react, so they multiply points. The number next to the score shows by how much. It follows your speed, so shifting up just before an award earns nothing more. Checkpoints always pay the same.
+Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more. Checkpoints always pay the same.
 
 | Gear | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Speed at the start, in km/h | 80 | 98 | 116 | 134 | 151 | 168 |
 | Points | ×1 | ×1.3 | ×1.6 | ×2 | ×2.4 | ×2.8 |
 
-There are three medals: bronze at 10,000 points, silver at 30,000 and gold at 60,000. There are also 15 goals, from collecting ten coins to starting a fifth lap. The title and Game Over show the next one. A goal counts as soon as you reach it, and stays reached when the rules change. Your best score stays in view while you drive, and passing it is news.
+There are three medals: bronze at 15,000 points, silver at 40,000 and gold at 80,000. There are also 30 goals, from collecting ten coins to starting an eighth lap. The title and Game Over show the next one. A race can reach any of the next three, and two in all. They stay reached when the rules change. Your best score stays in view while you drive. Passing it, or reaching a goal, shows on a gold plate over the mirror.
 
-Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. No gear goes faster than 240 km/h, with or without nitro. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
+Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. No gear goes faster than 240 km/h, with or without nitro. From the fourth lap no row leaves two lanes open, and fights follow each other closely. After 40 legs the road keeps getting 3 km/h faster with each one, until nobody can keep up. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
 | Input | Steering |
 | --- | --- |

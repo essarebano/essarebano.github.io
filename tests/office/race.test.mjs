@@ -137,7 +137,7 @@ test('hitting a car ends the race and freezes the score', () => {
 
 test('traffic speeds up but a careful driver can always get through', () => {
   const pace = (distance, gear) => cruise({ ...newRace(), distance, gear });
-  const fastest = { ...newRace(), distance: 99, arrivals: 99, gear: 6 };
+  const fastest = { ...newRace(), distance: 99, arrivals: 40, gear: 6 };
   assert.equal(cruise(fastest) * 180, rules.later.top);
   // Nitro would close the last gap there, so it adds nothing.
   assert.equal(
@@ -150,7 +150,9 @@ test('traffic speeds up but a careful driver can always get through', () => {
   const late = (arrivals) => cruise({ ...newRace(), distance: 99, arrivals });
   assert.equal(late(0), late(rules.later.legs));
   assert.ok(late(10) > late(8));
-  assert.equal(late(40), late(80));
+  assert.equal(late(30), late(rules.later.end));
+  // Then the road wins, sooner or later.
+  assert.ok(late(60) > late(50) && late(50) > late(40));
   for (let seed = 1; seed <= 20; seed++) {
     const race = newRace({ seed });
     shift(race, 6);
@@ -199,9 +201,10 @@ test('three hearts forgive two crashes, and nothing hits Hammy right after one',
 test('the hardest level leaves one lane open and a checkpoint to clear', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const race = newRace({ seed });
-    Object.assign(race, { arrivals: 40, distance: 40.01 * legLength });
+    // From level 28 the road is as fast as it gets before the end.
+    Object.assign(race, { arrivals: 27, distance: 27.01 * legLength });
     shift(race, 6);
-    while (race.seconds < 50) {
+    while (race.arrivals < rules.later.end) {
       steerThrough(race);
       for (let i = 0; i < 5; i++) advance(race);
       assert.equal(race.lives, 3, `seed ${seed} at ${race.seconds}`);
@@ -220,6 +223,56 @@ test('the hardest level leaves one lane open and a checkpoint to clear', () => {
     );
     assert.ok(types(events).includes('cleared'), 'level ' + (arrivals + 1));
   }
+});
+
+test('the stripe comes early enough to see it and to leave, at every level', () => {
+  for (const level of [0, 7, 15, 28, 40])
+    for (const gear of [1, 3, 6])
+      for (const rival of [...Object.keys(rivals), 'Police'])
+        for (let seed = 1; seed <= 4; seed++) {
+          const race = newRace({ seed });
+          Object.assign(race, {
+            arrivals: level,
+            distance: level * legLength + 0.01,
+            gear,
+            calm: 99,
+            nextRow: 0,
+            rematch: { rival },
+          });
+          race.pace = cruise(race);
+          let own, warned, left;
+          while (!own || own.z > 0.1) {
+            race.safe = 1;
+            for (const { type, car } of advance(race)) {
+              const last = race.cars.find(({ id }) => id === car);
+              if (type !== 'block' || last.plan.length) continue;
+              own = last;
+              warned = race.seconds;
+            }
+            race.cars = race.cars.filter((car) => car.rival);
+            // He leaves once, as a person would. Some follow him.
+            if (!own || left || race.seconds < warned + 0.3) continue;
+            left = true;
+            const { target } = own;
+            race.x = own.end === 'straddle' ? -2 * target : target ? 0 : 1;
+          }
+          const time = race.seconds - warned;
+          assert.ok(time > 0.6, `${rival} ${own.end} at ${level}: ${time}`);
+        }
+});
+
+test('a race starts with something to do, and announces it', () => {
+  let late = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const race = newRace({ seed, launch: true });
+    race.safe = 99;
+    const seen = [];
+    while (race.seconds < 9) seen.push(...types(advance(race)));
+    assert.ok(seen.includes('pass'), 'there is traffic, seed ' + seed);
+    if (!seen.some((type) => /notice|block|throw|horn|siren/.test(type)))
+      late++;
+  }
+  assert.ok(late <= 2, late + ' of 40 were quiet');
 });
 
 test('a gear multiplies points once the car has its speed', () => {
@@ -615,11 +668,14 @@ test('ignition pulls away slowly and merges before reaching traffic', () => {
   assert.equal(race.x, 1);
   assert.ok(speed(race) > 0 && speed(race) * 180 < 16);
   steer(race, 0);
-  drive(race, 2.5);
+  drive(race, 2);
   assert.equal(merge(race), 0);
   assert.equal(race.x, 1);
-  assert.ok(race.cars[0].z > 0.4);
   assert.equal(raceMessage(race), '');
+  // The merge took two seconds, and there are 1.5 more to look around.
+  const first = race.cars[0].id;
+  while (race.cars.some(({ id, z }) => id === first && z > 0.1)) advance(race);
+  assert.ok(race.seconds > 3.5, 'traffic after ' + race.seconds);
 });
 
 test('districts follow distance, including the approach and the mirror', () => {
@@ -705,7 +761,7 @@ test('every rival drops everything, then commits before collision range', () => 
       assert.equal(car.lane, lane);
       race.x = car.end === 'straddle' ? -2 * lane : lane > 0 ? -1 : 1;
       until(race, () => car.z < -0.1, race.x);
-      assert.match(raceMessage(race), /Passed .* \+\d+|Close one/);
+      assert.match(raceMessage(race), /Passed .* \+\d+|Close one|Flew over/);
     }
 });
 
