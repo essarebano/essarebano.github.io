@@ -2,15 +2,15 @@
 
 ## Status
 
-Checked on 24 December 2026. The [issue tracker](https://github.com/essarebano/essarebano.github.io/issues) is the live record.
+Checked on 1 January 2027. The [issue tracker](https://github.com/essarebano/essarebano.github.io/issues) is the live record.
 
 | Work | State |
 | --- | --- |
 | F01, F02 — Baseline and workspace | Closed in [#6](https://github.com/essarebano/essarebano.github.io/issues/6) |
 | F03, D01 — Controls and first window | Closed in [#7](https://github.com/essarebano/essarebano.github.io/issues/7) |
 | D02, D04 — Desktop, phone, Terminal and Settings | Closed in [#9](https://github.com/essarebano/essarebano.github.io/issues/9) |
-| D03 — Public portfolio | Pages and apps work. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) is open and waits for approved content and a CV. |
-| D05 — First public release | Open in [#10](https://github.com/essarebano/essarebano.github.io/issues/10). The live site already serves the desktop at version 0.2.0. |
+| D03 — Public portfolio | Pages and apps work. [#8](https://github.com/essarebano/essarebano.github.io/issues/8) is open and waits for the first approved case study. The CV stays off the site, as [ADR 0012](../decisions/0012-simple-profile.md) records. |
+| D05 — First public release | Closed in [#10](https://github.com/essarebano/essarebano.github.io/issues/10). Checks on physical devices continue in [#17](https://github.com/essarebano/essarebano.github.io/issues/17). |
 | V01, V02 — Files, explorer and editor | Closed in [#11](https://github.com/essarebano/essarebano.github.io/issues/11) and [#12](https://github.com/essarebano/essarebano.github.io/issues/12) |
 | S01 — Parser | Merged in [#33](https://github.com/essarebano/essarebano.github.io/pull/33) |
 | S02 — Shell execution | Open in [#13](https://github.com/essarebano/essarebano.github.io/issues/13) |
@@ -20,7 +20,7 @@ Checked on 24 December 2026. The [issue tracker](https://github.com/essarebano/e
 | E02 — Simulation | Open in [#16](https://github.com/essarebano/essarebano.github.io/issues/16). It needs a concept from the owner. |
 | Q01 — Stable release | Open in [#17](https://github.com/essarebano/essarebano.github.io/issues/17) |
 
-The office homepage and the [live wallpaper](WALLPAPER.md) shipped outside this plan. Most of the usability work in #66 to #83 shipped in [#90](https://github.com/essarebano/essarebano.github.io/pull/90). [#66](https://github.com/essarebano/essarebano.github.io/issues/66), [#67](https://github.com/essarebano/essarebano.github.io/issues/67), [#68](https://github.com/essarebano/essarebano.github.io/issues/68), [#79](https://github.com/essarebano/essarebano.github.io/issues/79) and [#83](https://github.com/essarebano/essarebano.github.io/issues/83) are still open.
+The office homepage and the [live wallpaper](WALLPAPER.md) shipped outside this plan. Most of the usability work in #66 to #83 shipped in [#90](https://github.com/essarebano/essarebano.github.io/pull/90). The contact links in [#68](https://github.com/essarebano/essarebano.github.io/issues/68) followed in [#101](https://github.com/essarebano/essarebano.github.io/pull/101) and [#115](https://github.com/essarebano/essarebano.github.io/pull/115). [#66](https://github.com/essarebano/essarebano.github.io/issues/66), [#67](https://github.com/essarebano/essarebano.github.io/issues/67), [#79](https://github.com/essarebano/essarebano.github.io/issues/79) and [#83](https://github.com/essarebano/essarebano.github.io/issues/83) are still open.
 
 ## Plan
 
