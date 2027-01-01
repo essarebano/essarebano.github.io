@@ -64,6 +64,14 @@ const answers = [
   ['tell me about performance work', /100 or more items/],
   ['Tell me about the banking app', /shared tables and menus/i],
   ['tell me about the online store', /back office/],
+  ['the banking app', /shared tables and menus/i],
+  ['the online store', /back office/],
+  ['your online shop', /back office/],
+  ['the email marketing platform', /PHP endpoints/],
+  ['the hard problem', /100 or more items/],
+  ['Ask about the online store', /back office/],
+  ['Hear about a hard problem', /100 or more items/],
+  ['ask about React', /main tool/],
   ['tell me about the email marketing platform', /PHP endpoints/],
   ['what have you built at work?', /corporate banking app, an online store/],
   ['What is Essa best at?', /Mainly React and TypeScript/],
@@ -120,8 +128,19 @@ test('skills on its own prints the list, and other subjects stay theirs', () => 
     'are you proud of me?',
     'I have a hard problem',
     'the bank called',
+    'the app store',
+    'ask about the weather',
   ])
     assert.equal(ask(line), null, line);
+});
+
+test('only a yes or no question is answered with yes', () => {
+  for (const hammy of [false, true]) {
+    for (const line of ['Does Essa work with AI?', 'Does Essa know PHP?'])
+      assert.match(ask(line, hammy).text, /^Yes\b|, yes\./, line);
+    for (const line of ['How do you use AI at work?', 'how does essa use AWS'])
+      assert.doesNotMatch(ask(line, hammy).text, /^Yes\b/, line);
+  }
 });
 
 test('an answer never claims a tool that is not published', () => {

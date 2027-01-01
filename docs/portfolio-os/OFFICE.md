@@ -131,7 +131,7 @@ The sky starts in the Office’s selected time of day. Morning, day, sunset and 
 
 Steer into bends to counter the outward drift. Look for jeepneys, tricycles, buses, trucks, taxis, motorcycles, sedans, pickups and SUVs. A pothole cuts nitro and slows you for three quarters of a second. You can dodge it or pass over it in the air. Reduced motion suppresses the jolt, showers and particle effects.
 
-A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. A collision ends the run. **Best** lasts until the page closes.
+A blue lightning bolt adds 25% speed for 1.6 seconds. Aim for the striped orange ramps to jump traffic. You can steer in the air. A collision ends the run.
 
 Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 

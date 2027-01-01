@@ -123,10 +123,19 @@ for (const entry of ['standalone', 'desktop']) {
         ['What is this built with?', 'Three.js for the 3D office'],
         ['man experience', 'request my CV'],
         ['man exit', 'return to the prompt'],
+        ['the online store', 'new back office'],
+        ['Ask about the banking app', 'shared tables and menus'],
         ['help', 'standalone history clears on reload'],
       ]) {
         await run(page, question);
         await expect(log.locator('.output').last()).toContainText(expected);
+      }
+      // The command and the question both lead to the race on its own page.
+      for (const line of ['play race', 'What games can I play?']) {
+        await run(page, line);
+        await expect(
+          log.locator('.output').last().getByRole('link'),
+        ).toHaveAttribute('href', '/race.html');
       }
     });
 

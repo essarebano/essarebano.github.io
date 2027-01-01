@@ -26,7 +26,7 @@ He is short with everyone, but never about a visitor’s feelings or a question 
 
 ## Games
 
-`play` lists the games. `play rps`, `play riddle`, `play number` and `play knock` start one, and so does asking in plain words. **Stop playing**, “stop” or Ctrl+C leaves. After the postcard is found, the list also offers **Play with Hammy**.
+`play` lists the games. `play rps`, `play riddle`, `play number` and `play knock` start one, and so does asking in plain words. **Stop playing**, “stop” or Ctrl+C leaves. After the postcard is found, the list also offers **Play with Hammy**. `play race`, “Skyway HEX” and “what games can I play” link to [the race](OFFICE.md#the-racing-game), which has its own page.
 
 Rock paper scissors is best of five. The first to three wins takes the match, and ties are replayed. Typing a hand such as “rock” starts a match with that throw.
 
@@ -64,7 +64,7 @@ Questions about availability invite visitors to email the role and timeline, or 
 | “Can I see your CV?”, “are you open to work”, “who do you work for”, “projects please”, “phone” | Runs the matching command with a link. If something isn’t published, it says so. A few common misspellings in a question still match. | Same answer |
 | “Does Essa know React?”, “how does Essa test”, “what are your skills”, “where are you based” | A short answer and two next steps. A tool that isn’t in `content/portfolio.md` gets an honest no. `skills` alone prints the list. | The same facts in his own words |
 | “react”, “are you full stack”, “how do you use AI at work”, “what is Essa best at”, “why should I hire you” | The same kind of answer. The name of a tool is enough, unless it is also a command. | The same facts in his own words |
-| “tell me about a hard problem”, “the banking app”, “the online store”, “what have you built at work” | What Essa did there, from the published text, and two next steps | The same facts in his own words |
+| “tell me about a hard problem”, “the banking app”, “the online store”, “what have you built at work” | What Essa did there, from the published text, and two next steps. The words on a suggestion, such as “ask about the online store”, work when typed too. | The same facts in his own words |
 | “expected salary”, “notice period”, “education”, “do you have references” | Says it isn’t published and links to the profile page | Same answer. “How old are you” and “where do you live” ask about Hammy. |
 | “Can you work remotely?”, “what timezone are you in” | Links to an email about the schedule | Same answer |
 | “How do I exit?” | Explains `exit` in the words of its manual page, and how to close the window or tab. Only the command itself leaves. | The same, with a nap for Hammy |

@@ -4,6 +4,9 @@
 
 - Skyway HEX has its own page at `/race.html`, with a link you can share. Turn on the PS4 in the office, then double-tap it or the TV to zoom through the screen and play. Back, Escape and the cross return to the office as you left it, in browsers that keep the last page. The road fills the screen, with the dashboard beside it in landscape. Your best score and the music volume are saved on your device.
 
+- Terminal knows **Skyway HEX**. Ask “What games can I play?” or type `play race` for a link to it.
+- Terminal answers “the banking app” and “the online store” without “tell me about”, and “Ask about the online store” when you type it instead of pressing it. “How do you use AI at work?” no longer starts with “Yes”.
+
 - Six drivers challenge Hammy in Skyway HEX. Bait a rival into blocking your lane, then slip past. A sign counts down each 15 km leg. Arrivals award 100 points and raise the difficulty until it reaches its cap.
 
 - Skyway HEX now passes city towers, rice fields, church towns, beaches and mountain passes. Look for fruit vendors and commuters at bus stops. The sky starts in the Office light and cycles through a full day every two minutes of driving.

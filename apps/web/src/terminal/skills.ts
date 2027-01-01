@@ -350,21 +350,31 @@ const aboutEssa = new RegExp(
     `|^how (does|do|did|has) ${person}\\b|^(what|how) about\\b|\\bexperience (with|in)\\b|^(any )?.+ (experience|skills)$`,
 );
 
+// The name of a piece of work, as “the banking app”.
+const title =
+  /^(the|your|essa's) (\S+ ){1,2}(apps?|platform|shop|store|problem|challenge)$/;
+
 /**
  * Answers a question about what Essa can do, or returns null for any other
  * line. “Skills” on its own still prints the list.
  */
 export function aboutSkills(
-  input: string,
+  line: string,
   groups: Groups = [],
   companion = false,
 ): Reply | null {
+  // The label of a suggestion, typed instead of pressed.
+  const input = line.replace(/^\s*(ask|hear|talk) about\b/i, 'What about');
   const q = normalize(input);
-  const say = ({ plain, hammy, mood, next }: Answer): Reply => ({
-    text: companion ? hammy : plain,
-    mood,
-    next,
-  });
+  const say = ({ plain, hammy, mood, next }: Answer): Reply => {
+    const text = companion ? hammy : plain;
+    // “Yes” answers “does Essa”, but not “how does Essa”.
+    return {
+      text: /^(how|what)\b/.test(q) ? text.replace(/^Yes\. /, '') : text,
+      mood,
+      next,
+    };
+  };
   if (/[|<>`$;]|&&/.test(q) || elsewhere.test(q)) return null;
   if (
     /^(where (are|is) (you|essa|he|she|they) (based|located)|(what('?s| is) )?((the|your|essa's) )?location|(are|is) (you|essa) (based|located|living) in .+|where does (essa|he|she|they) live)( now| currently)?$/.test(
@@ -379,7 +389,7 @@ export function aboutSkills(
   )
     return say(employers);
   const story = stories.find(([test]) => test.test(q));
-  if (story && (isQuestion(input) || q.split(' ').length < 3))
+  if (story && (isQuestion(input) || q.split(' ').length < 3 || title.test(q)))
     return say(story[1]);
   // The name of this tool is not a request for the GitHub profile.
   const wanted = intent(input.replace(/\bgit ?hub actions?\b/gi, 'CI'));

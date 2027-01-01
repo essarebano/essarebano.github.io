@@ -183,6 +183,24 @@ export const gameMenu = (): Reply => ({
   next: gameChoices,
 });
 
+/** The race has a page of its own, so Terminal can only point to it. */
+export function race(input: string, companion = false): Reply | null {
+  if (
+    !/\bskyway\b|\b(race|racing|driving|car) games?\b|^(play )?((a|the) )?race$|^((is|are) there|do you have|have you got|can (i|we) play) (a |any |some )?games?( here| to play)?$|^(what|which) games? (can (i|we) play|are there|do you have)( here)?$/.test(
+      normalize(input),
+    )
+  )
+    return null;
+  return {
+    text: companion
+      ? 'Skyway HEX. I drive, you steer, and six rivals get in the way. There are short games here too.'
+      : 'Skyway HEX is a racing game through the Philippines, with six rivals to pass. There are short games here too.',
+    mood: 'energetic',
+    links: ['/race.html'],
+    next: [go.rps, go.riddle],
+  };
+}
+
 const hands: Hand[] = ['rock', 'paper', 'scissors'];
 /** Wins that take a match, best of five. */
 const target = 3;
@@ -495,7 +513,12 @@ export function changesSubject(game: Game, input: string) {
     (game.kind === 'riddle' && riddles[game.index][1].test(q))
   )
     return false;
-  if (wantsGame(q) || startGame(q, 0, () => 0) || aboutSkills(input))
+  if (
+    wantsGame(q) ||
+    startGame(q, 0, () => 0) ||
+    race(input) ||
+    aboutSkills(input)
+  )
     return true;
   const reply = chat(input, newContext(), new Date());
   return Boolean(reply && !reply.vague);

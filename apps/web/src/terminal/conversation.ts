@@ -15,6 +15,7 @@ import {
   introduction,
   newContext,
   playGame,
+  race,
   readsAsCommand,
   startGame,
   starters,
@@ -101,6 +102,8 @@ export function createConversation() {
   function play(arg: string, id: number, host: Host): Partial<Entry> {
     const name = normalize(arg);
     if (!name) return offerGames(id, host);
+    const drive = race('play ' + name, host.enabled);
+    if (drive) return respond(drive, id, host);
     return (
       begin(gamePhrase(name), id, host) ?? {
         output: `There’s no game called ${arg.trim()}. Pick one: ${gameNames.join(', ')}.`,
@@ -138,6 +141,8 @@ export function createConversation() {
     const started = begin(q, id, host);
     if (started) return started;
     if (wantsGame(q)) return offerGames(id, host);
+    const drive = race(submitted, enabled);
+    if (drive) return answer(drive);
     const local = habit(submitted);
     if (local) return { command: 'note', ...local };
     const skill = aboutSkills(submitted, portfolio.Skills, enabled);
