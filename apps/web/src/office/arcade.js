@@ -17,6 +17,7 @@ import {
   scoreOf,
   steer,
   speed,
+  cruise,
   shift,
   merge,
 } from './race';
@@ -30,13 +31,42 @@ const sounds = {
   pothole: [118, 72],
   ramp: [330, 660],
   bolt: [660, 990],
+  close: [784, 1175],
+  scrape: [150, 84],
+  throw: [587, 440],
+  litter: [140, 98],
+  horn: [370, 370],
+  siren: [660, 990],
+  overtake: [330, 262],
+  hold: [523, 784],
+  notice: [523, 523],
+  cleared: [784, 1047],
+  speeding: [990, 660],
+  coin: [988, 1319],
+  heart: [659, 1319],
+  hit: [220, 82],
   crash: [196, 98],
 };
-const keyTurn = 5; // Degrees per tick while a key is held.
+// What a screen reader hears. The rest would talk over these.
+const spoken = new Set([
+  'block',
+  'arrival',
+  'horn',
+  'siren',
+  'notice',
+  'speeding',
+  'hit',
+  'heart',
+]);
+// Degrees per tick: while a key is held, when it turns back past the center,
+// and when nobody holds the wheel.
+const keyTurn = 5,
+  keyReturn = 9,
+  selfCenter = 6;
 const shiftKeys = { arrowup: 1, w: 1, arrowdown: -1, s: -1 };
 const hint = matchMedia('(pointer: coarse)').matches
-  ? 'Turn the rim · Slide the lever'
-  : '← → Steer · ↑ ↓ Shift · Home centers';
+  ? 'Hold a side to steer · Slide to shift'
+  : '← → Steer · ↑ ↓ Shift gears';
 const steerKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
 
 /**
@@ -88,6 +118,7 @@ export function createArcade(element, { time, camera: view, music }) {
     speedText = readout('speed'),
     nitroText = readout('charge'),
     keyLabel = readout('keyLabel'),
+    subtitle = readout('subtitle'),
     title = readout('title');
   const speedDial = instrument('tach', (value) => gaugeView(value, false)),
     nitroDial = instrument('fuel', (value) => gaugeView(value, true)),
@@ -107,13 +138,30 @@ export function createArcade(element, { time, camera: view, music }) {
   // The rim turns by fractions of a degree. The race gets whole ones.
   let rim = 0;
   let grip, lastAngle;
-  // Held steering keys, with the last one pressed in charge.
+  // Held steering keys and fingers on the road, each with its side. The last
+  // one pressed is in charge.
   let held = [];
 
   function turn(degrees) {
     rim = Math.max(-90, Math.min(90, degrees));
     steer(session.run, rim);
   }
+  /** The wheel turns with a held key, and back to the center by itself when
+   * nobody holds it, as in a real car. */
+  function followKeys() {
+    if (grip !== undefined) return;
+    const side = held.at(-1)?.side;
+    if (side) turn(rim + side * (rim * side < 0 ? keyReturn : keyTurn));
+    else if (rim)
+      turn(Math.sign(rim) * Math.max(0, Math.abs(rim) - selfCenter));
+  }
+  /** Hold one side until the same key or finger lets go. */
+  function press(source, side) {
+    held.push({ source, side });
+    if (grip === undefined) turn(rim + side * 10);
+  }
+  const release = (source) =>
+    (held = held.filter((other) => other.source !== source));
   function selectGear(value) {
     if (!running) return;
     shift(session.run, value);
@@ -186,6 +234,7 @@ export function createArcade(element, { time, camera: view, music }) {
     );
     wheel.setAttribute('aria-disabled', String(!running));
     if (!running) {
+      audio.engine(null);
       held = [];
       if (grip !== undefined && wheel.hasPointerCapture(grip))
         wheel.releasePointerCapture(grip);
@@ -215,19 +264,40 @@ export function createArcade(element, { time, camera: view, music }) {
     const ticks = clock.due((t - (previous ?? t)) / 1000);
     previous = t;
     for (let i = 0; i < ticks; i++) {
-      if (held.length && grip === undefined) turn(rim + held.at(-1) * keyTurn);
+      followKeys();
       for (const { type } of advance(race)) {
         if (sounds[type]) audio.chirp(...sounds[type]);
-        if (type === 'block' || type === 'arrival') announce(raceMessage(race));
+        if (spoken.has(type)) announce(raceMessage(race));
       }
     }
     paint();
+    // Shifting up drops the revs, and shifting down makes the engine howl.
+    audio.engine(race.over ? null : Math.min(1.3, speed(race) / cruise(race)));
     if (race.over) crash(t);
     else request = requestAnimationFrame(frame);
   }
   function crash(t) {
     const focused = element.contains(document.activeElement);
-    run('over', 'Game over. You scored ' + scoreOf(session.run) + '.');
+    const points = scoreOf(session.run);
+    const { medals } = session.run.rules;
+    const won = medals.filter((medal) => points >= medal.points).at(-1);
+    const goal = medals.find((medal) => points < medal.points);
+    subtitle(
+      [
+        won && won.name + ' medal',
+        goal &&
+          (goal.points - points).toLocaleString('en') + ' to ' + goal.name,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+    run(
+      'over',
+      'Game over. You scored ' +
+        points +
+        '.' +
+        (won ? ' ' + won.name + ' medal.' : ''),
+    );
     if (focused) button.focus({ preventScroll: true });
     if (session.still) return;
     const spin = (now) => {
@@ -316,6 +386,19 @@ export function createArcade(element, { time, camera: view, music }) {
         if (event.pointerId === grip) grip = undefined;
       };
 
+  // The road is the larger target: hold its left or right half to steer.
+  const screen = find('screen');
+  screen.onpointerdown = (event) => {
+    if (!running || event.button !== 0) return;
+    const { left, width } = screen.getBoundingClientRect();
+    screen.setPointerCapture(event.pointerId);
+    press(event.pointerId, event.clientX < left + width / 2 ? -1 : 1);
+  };
+  screen.onpointerup =
+    screen.onpointercancel =
+    screen.onlostpointercapture =
+      (event) => release(event.pointerId);
+
   document.addEventListener('keydown', (event) => {
     // Escape does one thing at a time: pause, then go back to the office.
     if (event.key === 'Escape') {
@@ -336,16 +419,15 @@ export function createArcade(element, { time, camera: view, music }) {
     } else if (steerKeys[key]) {
       event.preventDefault();
       const side = steerKeys[key];
+      const source = 'key' + side;
       // Repeats matter only for a key that was already down when play resumed.
-      if (held.includes(side)) return;
-      held.push(side);
-      if (!event.repeat && grip === undefined) turn(rim + side * 10);
-    }
+      if (held.some((other) => other.source === source)) return;
+      press(source, side);
+    } else if (key >= '1' && key <= '6') selectGear(Number(key));
   });
-  document.addEventListener('keyup', (event) => {
-    const side = steerKeys[event.key.toLowerCase()];
-    held = held.filter((other) => other !== side);
-  });
+  document.addEventListener('keyup', (event) =>
+    release('key' + steerKeys[event.key.toLowerCase()]),
+  );
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();

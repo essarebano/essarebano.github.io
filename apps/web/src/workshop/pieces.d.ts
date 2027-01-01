@@ -115,6 +115,21 @@ export const cardSize: { width: number; height: number };
 export function drawCard(index: number, ctx: CanvasRenderingContext2D): void;
 export const raceSize: { width: number; height: number };
 export function drawRace(ctx: CanvasRenderingContext2D, now: number): void;
+export const racers: string[];
+export const racerSize: { width: number; height: number };
+export interface Racer {
+  racer: string;
+  color: number;
+  view: 'chase' | 'overhead';
+  side: number;
+  time: Time;
+  empty: boolean;
+}
+export function drawRacer(
+  ctx: CanvasRenderingContext2D,
+  now: number,
+  look: Racer,
+): void;
 
 /** Sends the chair up, and says how many milliseconds that takes */
 export function launchChair(state: OfficeState): number;

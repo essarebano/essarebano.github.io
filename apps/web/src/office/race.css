@@ -259,7 +259,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-#race:not([data-phase='start']) :is(.key-hint, .subtitle) {
+#race:not([data-phase='start']) .key-hint,
+#race[data-phase='paused'] .subtitle {
   display: none;
 }
 .dashboard {
@@ -508,6 +509,9 @@
 /* The cover already says Game Over. */
 #race[data-phase='over'] p {
   visibility: hidden;
+}
+[data-race='screen'] {
+  touch-action: none;
 }
 .race-display {
   position: relative;

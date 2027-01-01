@@ -147,7 +147,8 @@ for (const view of ['2d', '3d'])
     await pauseClock(page);
     await page.goto('/');
     await expect(page.locator('#scene canvas')).toBeVisible();
-    // The road, sky and city on the TV are blue and violet. The room is brown.
+    // The road, sky and most of the city on the TV are blue and violet. The
+    // room is brown.
     const cool = async () => {
       const picture = (await page.screenshot()).toString('base64');
       return page.evaluate(async (data) => {
@@ -173,7 +174,7 @@ for (const view of ['2d', '3d'])
     expect(await cool()).toBeLessThan(0.3);
     await ps4.press('Enter');
     await pass(page, 750);
-    expect(await cool()).toBeGreaterThan(0.7);
+    expect(await cool()).toBeGreaterThan(0.6);
   });
 
 test('a held key takes one step', async ({ page }) => {
@@ -329,6 +330,19 @@ test('the race takes held keys, a second finger and one key press at a time', as
   await page.keyboard.up('ArrowRight');
   await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
   await page.keyboard.up('ArrowLeft');
+  // A key that is let go lets the wheel return to the center.
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+
+  await page.keyboard.press('4');
+  await expect(page.getByRole('slider', { name: 'Gear' })).toHaveValue('4');
+
+  // Holding a side of the road steers too.
+  const road = (await page.locator('[data-race=screen]').boundingBox())!;
+  await page.mouse.move(road.x + road.width * 0.8, road.y + road.height * 0.6);
+  await page.mouse.down();
+  await expect(wheel).toHaveAttribute('aria-valuenow', '90');
+  await page.mouse.up();
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
 
   if (project.name !== 'touch') return;
   const cdp = await context.newCDPSession(page);
@@ -451,7 +465,8 @@ for (const view of ['overhead', 'chase'])
     page,
   }) => {
     await remember(page, 'view.v1', view === 'overhead' ? '2d' : '3d');
-    // Seed 13 starts with an orange truck and then a bus, both on the right.
+    // Seed 13 starts with an orange truck on the right, and keeps the left
+    // lane open for a while.
     await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
     await pauseClock(page);
     await page.goto('/race.html');
@@ -499,17 +514,16 @@ for (const view of ['overhead', 'chase'])
     await page.mouse.move(x, y - radius);
     await page.mouse.down();
     await page.mouse.move(x - radius, y, { steps: 5 });
-    await page.mouse.up();
     await pass(page, 50);
     await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
     await expect(race(page)).toHaveAttribute('data-signal', 'left');
-    await pass(page, 500);
-    await page.mouse.down();
-    await page.mouse.move(x, y - radius, { steps: 5 });
+    await pass(page, 600);
+    await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
+    // Nobody holds the wheel now, so it returns to the center.
     await page.mouse.up();
-    await pass(page, 50);
+    await pass(page, 300);
     await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
-    for (let i = 0; i < 14 && (await score()) < 150; i++) await pass(page, 400);
+    for (let i = 0; i < 14 && (await score()) < 210; i++) await pass(page, 400);
     await expect(race(page)).toHaveAttribute('data-signal', '');
     // The orange truck has passed on our right. It should now
     // appear on the right side of the mirror in either camera.
@@ -533,10 +547,12 @@ for (const view of ['overhead', 'chase'])
     expect(await score()).toBeGreaterThan(early);
     await page.keyboard.down('d');
     await pass(page, 350);
-    await page.keyboard.up('d');
     await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
     await expect(race(page)).toHaveAttribute('data-signal', 'right');
-    for (let i = 0; i < 10 && (await button(page, 'Pause').isVisible()); i++)
+    await page.keyboard.up('d');
+    await pass(page, 250);
+    await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+    for (let i = 0; i < 40 && (await button(page, 'Pause').isVisible()); i++)
       await pass(page, 400);
     const end = await score();
     await expect(status).toHaveText(`Game over. You scored ${end}.`);

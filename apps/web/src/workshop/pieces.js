@@ -25,7 +25,19 @@ import { hammyAt, pushed, startVisit } from '../office/hamster/routine';
 import { cardHeight, cardWidth, shelves } from '../office/collection';
 import { raceView } from '../office/highway';
 import { wheelView, gaugeView } from '../office/dash';
-import { newRace, demoRace } from '../office/race';
+import { newRace, demoRace, rivals } from '../office/race';
+import { createFramebuffer } from '../office/framebuffer';
+import { rect } from '../office/pixel';
+import { setFog, setLight } from '../office/tone';
+import { lighting } from '../office/roadside';
+import {
+  drawConvertible,
+  drawLitter,
+  drawRival,
+  drawVehicle,
+  models,
+  paint,
+} from '../office/vehicles';
 import * as shell from '../office/solid/interior';
 import * as work from '../office/solid/workstation';
 import * as solid from '../office/solid/lounge';
@@ -566,6 +578,53 @@ export const raceSize = { width: 348, height: 192 };
 export function drawRace(ctx, now) {
   start(ctx);
   raceView(demoRace(now / 1000), 'day');
+}
+
+/** Hammy's car, the traffic and the six rivals. */
+export const racers = ['Hammy', ...Object.keys(models), ...Object.keys(rivals)];
+export const racerSize = { width: 148, height: 116 };
+const garage = createFramebuffer(348, 192);
+/** One vehicle of the race, as the chase camera or the overhead one sees it.
+ * `side` moves it from the left edge of the road to the right one. */
+export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
+  const light = lighting(time, 0);
+  const flat = view === 'overhead';
+  const s = flat ? 1.15 : 1.5;
+  const place = {
+    x: flat ? 174 : 174 + side * 70,
+    y: 160,
+    s,
+    flat,
+    night: light.night,
+  };
+  garage.draw(() => {
+    setLight(light);
+    setFog(0);
+    rect(0, 0, 348, 192, light.night ? '#2b2a4c' : '#4a475c');
+    const rival = rivals[racer];
+    if (racer === 'Hammy')
+      drawConvertible(place, {
+        seconds: now / 1000,
+        boost: 0,
+        air: 0,
+        over: false,
+        velocity: 0,
+        still: false,
+      });
+    else if (rival) {
+      drawRival(place, rival.kind, racer, empty ? 0 : rival.drops);
+      drawLitter({ ...place, x: place.x + 46, y: 166 }, rival.drop, 0);
+    } else drawVehicle(place, racer, paint[color]);
+  });
+  const { width, height } = racerSize;
+  const picture = new ImageData(
+    new Uint8ClampedArray(garage.pixels.buffer),
+    348,
+    192,
+  );
+  const left = Math.round(place.x - width / 2);
+  const top = 176 - height; // A little road below the wheels.
+  ctx.putImageData(picture, -left, -top, left, top, width, height);
 }
 
 export function drawIgnition(root, time) {

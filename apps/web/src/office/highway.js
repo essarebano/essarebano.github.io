@@ -1,237 +1,87 @@
 // The close-up and the TV share a 348 × 192 pixel framebuffer.
 import { createFramebuffer } from './framebuffer.js';
-import { gradient, line, oval, poly, rect, star } from './pixel.js';
+import { gps } from './gps.js';
+import {
+  gradient,
+  line,
+  oval,
+  oval as glowing,
+  poly,
+  rect,
+  rect as glow,
+  star,
+} from './pixel.js';
 import { lighting, verge } from './roadside.js';
 import { bikes, district, height, bend, merge } from './race.js';
-import { road, cameras, base, offset, particles } from './skyway.js';
+import {
+  cameras,
+  fogAt,
+  gantry,
+  nose,
+  offset,
+  particles,
+  road,
+  weatherAt,
+} from './skyway.js';
+import { setFog, setLight } from './tone.js';
+import {
+  drawConvertible,
+  drawLitter,
+  drawRamp,
+  drawRival,
+  drawVehicle,
+  paint,
+  shadow,
+  write,
+} from './vehicles.js';
 
 const ink = '#221936',
   white = '#fff4cf',
   cyan = '#56fff4',
   gold = '#ffbb35';
-const paint = ['#ffd34f', '#f4f1ff', '#4fd8e8', '#ff9a3d', '#b98bff'];
 const sides = [-1, 1];
 const tall = new Set(['truck', 'jeepney', 'bus', 'suv']);
+// Vehicles that come in one color only, as in vehicles.js.
+const fronts = {
+  taxi: white,
+  bus: '#f6f1e4',
+  jeepney: '#c9d6e0',
+  police: white,
+  patrol: white,
+  roller: '#ffb52e',
+};
 const mirrorEntry = -0.15;
+const gone = -0.24; // Below the edge of the picture.
 
-function pickup(x, y, size, ramp) {
-  const point = (u, v) => [x + u * size, y + v * size];
-  if (ramp) {
-    poly(
-      [point(-12, -10), point(12, -10), point(16, 5), point(-16, 5)],
-      '#e0622c',
-      ink,
-    );
-    for (const v of [-6, 0])
-      poly(
-        [
-          point(-11, v + 2),
-          point(0, v - 2),
-          point(11, v + 2),
-          point(11, v + 5),
-          point(0, v + 1),
-          point(-11, v + 5),
-        ],
-        white,
-      );
-  } else {
-    oval(x, y, 10 * size, 10 * size, cyan, ink);
-    oval(x, y, 8 * size, 8 * size, '#1967a4');
-    poly(
-      [
-        point(1, -8),
-        point(-5, 1),
-        point(-1, 1),
-        point(-3, 8),
-        point(6, -2),
-        point(1, -2),
-        point(4, -8),
-      ],
-      '#ffef68',
-    );
-  }
+/** A spinning coin above the road, so it is easy to tell from road paint. */
+function bolt(x, y, size, race, still) {
+  oval(x, y, 9 * size, 3 * size, '#19163088');
+  const at = y - (17 + (still ? 0 : Math.sin(race.seconds * 5) * 2)) * size;
+  const turn = still ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(race.seconds * 3));
+  const point = (u, v) => [x + u * size * turn, at + v * size];
+  glowing(x, at, 15 * size, 15 * size, cyan + '2e');
+  glowing(x, at, 11 * size * turn, 11 * size, cyan, ink);
+  glowing(x, at, 9 * size * turn, 9 * size, '#1967a4');
+  poly(
+    [
+      point(1, -8),
+      point(-5, 1),
+      point(-1, 1),
+      point(-3, 8),
+      point(6, -2),
+      point(1, -2),
+      point(4, -8),
+    ],
+    '#ffef68',
+  );
 }
 
-// Hammy's tricolor coat and pink ears are visible above the seats.
-function car(x, y, s, color, flat, driver, kind = 'sedan') {
-  const truck = tall.has(kind);
-  if (kind === 'taxi') color = '#fffbe8';
-  const lean = driver ? driver.velocity * 0.46 : 0;
-  const part = (u, v, w, h, c) => {
-    const left = x + s * (u - (lean * v) / 20),
-      top = y + s * v;
-    rect(
-      left,
-      top,
-      Math.max(1, Math.round(left + s * w) - Math.round(left)),
-      Math.max(1, Math.round(top + s * h) - Math.round(top)),
-      c,
-    );
-  };
-  if (bikes.has(kind) || kind === 'tricycle') {
-    const trike = kind === 'tricycle';
-    const u = trike ? -7 : 0;
-    part(u - 2, -7, 4, 20, ink);
-    part(u - 4, -4, 8, 13, color);
-    part(u - 5, -6, 10, 9, ink);
-    part(u - 4, -5, 8, 7, '#52527c');
-    part(u - 3, -3, 6, 2, '#ffe14b');
-    part(u - 4, -12, 8, 7, ink);
-    part(u - 3, -12, 6, 5, color);
-    part(u - 2, -11, 4, 1, white);
-    part(u - 2, 6, 4, 2, '#ff4948');
-    part(u - 1, 9, 2, 2, white);
-    if (kind === 'motoTaxi') {
-      part(-5, -6, 10, 12, '#126bc4');
-      part(-5, -9, 10, 8, ink);
-      part(-4, -9, 8, 6, '#48edfc');
-      part(-3, -8, 6, 1, white);
-      part(-4, 2, 8, 2, white);
-    }
-    if (trike) {
-      part(-1, -11, 14, 21, ink);
-      part(0, -9, 12, 16, color);
-      part(1, -7, 10, 7, '#312d49');
-      // Passenger peeking through the sidecar window.
-      part(3, -8, 6, 6, ink);
-      part(4, -6, 4, 4, '#ea9c73');
-      part(3, -2, 6, 3, '#f05084');
-      part(0, 1, 12, 2, white);
-      part(9, 6, 3, 7, ink);
-      part(-13, -16, 27, 5, ink);
-      part(-12, -15, 25, 2, '#ffc748');
-      part(7, 4, 4, 2, '#ff4139');
-    }
-    return;
-  }
-  // Project the front axle farther down the road. From an outside
-  // lane the inboard door and front wheel are visible in the chase view.
-  if (!flat) {
-    const side = Math.sign(174 - x);
-    const rear = x + side * 13 * s;
-    const nose = 174 + (rear - 174) * 0.78 + lean * s;
-    const high = y - 12 * s;
-    poly(
-      [
-        [rear, y + 9 * s],
-        [nose, high + 10 * s],
-        [nose, high],
-        [rear, y - 4 * s],
-      ],
-      color,
-      ink,
-    );
-    line([rear, y - 3 * s], [nose, high + 1], white);
-    oval(nose - side * 2 * s, high + 9 * s, 2 * s, 4 * s, ink);
-    poly(
-      [
-        [x - 11 * s, y - 7 * s],
-        [x + 11 * s, y - 7 * s],
-        [174 + (x - 174) * 0.78 + lean * s + 10 * s, high],
-        [174 + (x - 174) * 0.78 + lean * s - 10 * s, high],
-      ],
-      color,
-      ink,
-    );
-  }
-  const front = flat ? -22 : truck ? -19 : -10;
-  for (const d of sides) {
-    part(d * 10 - 3, 4, 6, 10, ink);
-    part(d * 10 - 3, 9, 6, 2, '#443b57');
-    part(d * 13 - 2, -5, 4, 3, ink);
-    part(d * 13 - 1, -5, 3, 2, color);
-  }
-  part(-12, front, 24, 12 - front, ink);
-  part(-11, front + 1, 22, 10 - front, color);
-  part(-14, -4, 28, 14, ink);
-  part(-13, -3, 26, 11, color);
-  part(-11, front + 3, 22, 1, white);
-  if (truck) {
-    part(-11, front + 2, 22, 2 - front, '#635a7a');
-    part(-10, front + 3, 20, -front, color);
-    part(0, front + 3, 1, -front, '#514463');
-  } else {
-    part(-10, flat ? -14 : -9, 20, flat ? 16 : 10, ink);
-    part(-9, flat ? -13 : -8, 18, flat ? 5 : 6, '#68cfe8');
-    part(-8, flat ? -13 : -8, 10, 1, white);
-    if (driver) {
-      for (const d of sides) part(d * 5 - 4, -4, 8, 6, '#713449');
-      const head = (flat ? -7 : -11) + (driver.over ? 2 : driver.air ? -2 : 0);
-      const u = -3;
-      part(u - 6, head + 1, 12, 7, ink);
-      part(u - 4, head - 1, 8, 10, ink);
-      part(u - 4, head, 8, 8, white);
-      part(u - 5, head + 2, 10, 5, white);
-      part(u - 5, head + 2, 4, 5, '#e49b57');
-      part(u + 2, head + 2, 3, 5, '#524253');
-      for (const d of sides) {
-        part(u + d * 4 - 2, head - 2, 4, 4, ink);
-        part(u + d * 4 - 1, head - 1, 2, 2, '#ffa39f');
-      }
-      part(u - 4, head + 7, 8, 1, '#28abae');
-    } else part(-9, -4, 18, 5, color);
-  }
-  if (kind === 'bus') {
-    part(-13, -22, 26, 25, ink);
-    part(-12, -21, 24, 24, white);
-    part(-11, -20, 22, 3, '#eb5243');
-    part(-10, -16, 20, 11, '#263953');
-    part(-8, -15, 6, 3, '#ffb437');
-    part(-9, -10, 18, 4, '#53728d');
-    part(-12, -4, 24, 3, color);
-    part(-12, -1, 24, 3, '#e84739');
-  } else if (kind === 'jeepney') {
-    // Polished metal, a central open doorway and a rear step.
-    part(-14, -18, 28, 23, ink);
-    part(-13, -17, 26, 21, '#c6d5dc');
-    part(-15, -20, 30, 4, ink);
-    part(-14, -20, 28, 2, color);
-    part(-12, -15, 24, 3, '#ed4838');
-    part(-12, -11, 24, 7, '#2a4e60');
-    part(-12, -3, 24, 4, color);
-    part(-12, 1, 24, 2, '#fedc45');
-    part(-5, -13, 10, 18, white);
-    part(-4, -12, 8, 20, ink);
-    part(-3, -11, 6, 4, '#785659');
-    for (const d of sides) part(d * 10 - 1, -10, 1, 6, '#9dd8de');
-  } else if (kind === 'pickup') {
-    part(-11, -5, 22, 8, ink);
-    part(-9, -4, 18, 6, '#646174');
-    for (let i = -8; i <= 8; i += 4) part(i, -4, 1, 6, ink);
-  } else if (kind === 'suv') {
-    part(-10, -16, 20, 10, '#27364d');
-    part(-9, -15, 16, 2, '#87b0c2');
-    part(-11, -20, 22, 2, ink);
-    part(-5, -7, 10, 9, ink);
-    part(-3, -5, 6, 5, '#9092a8');
-  } else if (kind === 'taxi') {
-    part(-6, -16, 12, 6, ink);
-    part(-5, -15, 10, 4, '#ffca35');
-    for (let i = -10; i < 11; i += 4) part(i, 0, 2, 2, ink);
-  }
-  part(-13, 2, 26, 2, driver ? '#ff8080' : white);
-  part(-12, 4, 24, 5, ink);
-  part(-11, 9, 22, 1, '#868097');
-  part(-3, 6, 6, 3, white);
-  if (kind === 'jeepney') {
-    part(-4, 0, 8, 9, ink);
-    part(-6, 9, 12, 2, '#d4dfdb');
-  }
-  for (const d of sides) {
-    part(d * 8 - 3, 5, 6, 2, '#fb394a');
-    part(d * 9 - 1, 5, 2, 2, '#ffdc75');
-    part(d * 7 - 2, 10, 4, 2, ink);
-    if (driver?.boost && !driver.over) {
-      part(
-        d * 7 - 2,
-        12,
-        4,
-        6 + (driver.still ? 2 : Math.floor(driver.seconds * 37) % 5),
-        cyan,
-      );
-      part(d * 7 - 1, 12, 2, 5, white);
-    }
-  }
+function coin(x, y, size, race, still) {
+  const turn = still ? 1 : Math.abs(Math.cos(race.seconds * 4));
+  const at = y - 9 * size;
+  oval(x, y, 5 * size, 2 * size, '#19163088');
+  glowing(x, at, Math.max(1, 6 * size * turn), 6 * size, '#ffc62f', ink);
+  glowing(x, at, 3 * size * turn, 4 * size, '#fff1a8');
 }
 
 function portrait(race) {
@@ -320,10 +170,14 @@ function rearview(race, light) {
       oval(x, y, 7 * scale, 2 * scale, ink);
       continue;
     }
+    if (car.kind === 'barrier' || car.kind === 'post') {
+      rect(x - 9 * scale, y - 7 * scale, 18 * scale, 5 * scale, '#ef4b4e');
+      continue;
+    }
     const truck = tall.has(car.kind);
     const w = Math.max(2, Math.round((bikes.has(car.kind) ? 4 : 9) * scale));
     const h = Math.round((truck ? 16 : 11) * scale);
-    const color = car.kind === 'taxi' ? white : paint[car.paint];
+    const color = fronts[car.kind] ?? paint[car.paint];
     const roof = truck ? 0 : Math.floor(w * 0.3);
     rect(x - w + roof, y - h, 2 * (w - roof), h, ink);
     rect(x - w, y - h * 0.55, 2 * w, h * 0.55, ink);
@@ -353,7 +207,24 @@ function rearview(race, light) {
         Math.max(1, 2 * scale),
         white,
       );
+    if (!car.chasing) continue;
+    // A siren, or the gold marker of whoever is catching up.
+    const siren = flashes(race) ? '#ff3b4b' : '#3f7bff';
+    rect(x - 2, y - h - 4, 4, 3, car.rival === 'Police' ? siren : gold);
   }
+}
+/** Which of two lamps is on. Each one flashes less than once a second. */
+const flashes = (race) => race.seconds % 1.3 < 0.65;
+/** The banner over a checkpoint. */
+function gate(race, view, { z }) {
+  const { lane, y } = view.project(z);
+  const x = 174 + offset(race, view, z);
+  const top = y - (view.flat ? 0.5 : 1.28) * lane,
+    high = Math.max(9, lane * 0.24);
+  for (const d of sides) rect(x + d * lane * 1.62 - 1, top, 3, y - top, ink);
+  rect(x - lane * 1.62, top, lane * 3.24, high, '#2f5fd0');
+  rect(x - lane * 1.62, top + high, lane * 3.24, 1, white);
+  if (lane > 15) write('CHECKPOINT', x, top + high / 2, 'rgb(255,244,207)');
 }
 
 const screen = createFramebuffer(348, 192);
@@ -374,92 +245,127 @@ export function paintRace(
   period,
   /** @type {RaceLook} */ { camera = 'chase', still = false, impact = 0 } = {},
 ) {
-  const light = lighting(period, race.seconds);
+  const weather = weatherAt(race);
+  const light = lighting(period, race.seconds, weather.rain);
+  setLight(light);
+  setFog(0);
   const view = cameras[camera];
   const { flat, project } = view;
-  road(race, view, light);
-  const x =
-    174 + offset(race, view, 0) + project(0).lane * (race.x + merge(race));
+  road(race, view, light, weather, still);
+  const { night } = light;
+  const start = project(0);
+  const base = start.y;
+  const x = 174 + offset(race, view, 0) + start.lane * (race.x + merge(race));
   const lift = height(race);
   const jolt =
     race.bump && !still ? Math.sin(race.bump * 55) * race.bump * 9 : 0;
-  const y = base + jolt - lift * 42 - Math.sin(impact * Math.PI) * 13;
-  if (light.night > 0) {
-    for (const side of sides) {
-      const u = x + side * (flat ? 10 : 17);
-      poly(
-        [
-          [u - 3, base - 9],
-          [u - 17, base - 50],
-          [u + 17, base - 50],
-          [u + 3, base - 9],
-        ],
-        gradient(0, base - 50, 0, base - 10, [
-          '#fff3a800',
-          'rgba(255,243,168,' + light.night * 0.35 + ')',
-        ]),
-      );
-    }
-  }
+  const knock =
+    Math.max(
+      race.shaken - race.rules.scrape.seconds,
+      race.safe - race.rules.lives.safe,
+    ) + 0.3;
+  const rattle = knock > 0 && !still ? Math.sin(knock * 90) * knock * 12 : 0;
+  const y = base + jolt - lift * 46 - Math.sin(impact * Math.PI) * 13;
+  // He blinks while nothing can hit him.
+  const unseen = race.safe && !still && race.safe % 0.4 > 0.26;
   const drawDriver = () => {
-    oval(x, base + 10, flat ? 18 : 30, 5, '#19163099');
-    car(x, y, (flat ? 1.15 : 1.88) * (1 + lift * 0.18), '#f22b49', flat, {
-      ...race,
-      still,
-    });
+    if (unseen) return;
+    const place = {
+      x: x + rattle,
+      y: base,
+      s: start.lane / 54,
+      flat,
+      night,
+      turn:
+        nose(race, view, 0) * 0.5 +
+        race.velocity * (flat ? 1 : 1.5) +
+        impact * 7,
+      roll: race.velocity * -0.011,
+      braking: race.bump > 0 || knock > 0 || race.over,
+    };
+    shadow(place, 'sedan');
+    const size = place.s * (1 + lift * 0.1);
+    drawConvertible({ ...place, y, s: size }, { ...race, still });
   };
   let drawn = false;
   // Road damage stays beneath every vehicle, including after impact.
-  const layer = (thing) => (thing.kind === 'pothole' ? 0 : 1);
+  const layer = (thing) =>
+    thing.kind === 'pothole' ||
+    (thing.drop && thing.drop !== 'cone' && !thing.flying)
+      ? 0
+      : 1;
   const objects = [...race.cars, ...race.items];
   for (const thing of objects.sort(
     (a, b) => layer(a) - layer(b) || b.z - a.z,
   )) {
-    if (thing.z <= mirrorEntry) continue;
+    if (thing.z <= gone || thing.z > view.far) continue;
     if (layer(thing) && thing.z < 0 && !drawn && !race.air && !race.over) {
       drawDriver();
       drawn = true;
     }
     const p = project(thing.z);
-    const u = 174 + offset(race, view, thing.z) + thing.lane * p.lane;
+    const { flying = 0 } = thing;
+    const lane = thing.lane + ((thing.from ?? 0) - thing.lane) * flying;
+    const u = 174 + offset(race, view, thing.z) + lane * p.lane;
     const s = p.lane / 54;
-    if (thing.kind === 'pothole') {
-      oval(u, p.y, 15 * s, 7 * s, '#df994d', ink);
-      oval(u, p.y, 13 * s, 6 * s, '#93847a');
-      oval(u - s, p.y + s, 11 * s, 5 * s, '#1a1525');
-      for (const d of sides) {
-        line([u + d * 9 * s, p.y], [u + d * 17 * s, p.y - 5 * s], ink);
-        rect(u + d * 6 * s, p.y - 5 * s, 3 * s, 2 * s, white);
-      }
-    } else if ('ramp' in thing) pickup(u, p.y, s, thing.ramp);
+    const place = {
+      x: u,
+      y: p.y,
+      s,
+      flat,
+      night,
+      turn: nose(race, view, thing.z),
+      // A rival brakes while cutting in.
+      braking: thing.jam || (thing.rival && thing.target !== null),
+      blink: still || flashes(race),
+    };
+    setFog(fogAt(view, thing.z));
+    if (thing.gate) gate(race, view, thing);
+    else if (thing.kind === 'pothole') pothole(u, p.y, s);
+    else if (thing.drop)
+      // From a raised hand, over a small arc, to the road.
+      drawLitter(place, thing.drop, flying * (26 + 50 * (1 - flying)));
+    else if (thing.coin) coin(u, p.y, s, race, still);
+    else if (thing.heart) {
+      oval(u, p.y, 8 * s, 2.5 * s, '#19163088');
+      glowing(u, p.y - 15 * s, 14 * s, 14 * s, '#ff4f6d33');
+      heart(u, p.y - 15 * s, 1.5 * s, '#ff4f6d');
+    } else if ('ramp' in thing)
+      if (thing.ramp) drawRamp(place);
+      else bolt(u, p.y, s * 0.85, race, still);
     else {
-      oval(
-        u,
-        p.y + 10 * s,
-        (bikes.has(thing.kind) ? 6 : 15) * s,
-        4 * s,
-        '#19163099',
-      );
-      car(u, p.y, s, paint[thing.paint], flat, null, thing.kind);
+      if (thing.rival) drawRival(place, thing.kind, thing.rival, thing.drops);
+      else drawVehicle(place, thing.kind, paint[thing.paint]);
       if (thing.rival && thing.z > 0) {
-        const yTip = p.y - 24 * s;
+        const tip = p.y - (flat ? 66 : 54) * s;
+        setFog(0);
+        if (thing.z < 1.7) tag(thing.rival.toUpperCase(), u, tip - 12);
         poly(
           [
-            [u - 6, yTip - 6],
-            [u + 6, yTip - 6],
-            [u, yTip],
+            [u - 6, tip - 6],
+            [u + 6, tip - 6],
+            [u, tip],
           ],
           gold,
           ink,
         );
         if (thing.target !== null && thing.z > 0.54) {
           const aim = 174 + offset(race, view, thing.z) + thing.target * p.lane;
-          rect(aim - 10 * s, p.y + 14 * s, 20 * s, 3, '#ff6374');
+          const half = (thing.end === 'straddle' ? 47 : 20) * s;
+          rect(aim - half, p.y + 3 * s, 2 * half, 3, '#ff6374');
         }
       }
     }
+    setFog(0);
   }
   if (!drawn) drawDriver();
+  if (flat) gantry(race, view);
+  const { news } = race;
+  if (news?.points && race.seconds < news.at + 0.7) {
+    // The award rises from the car.
+    const at = y - 52 - (still ? 0 : (race.seconds - news.at) * 16);
+    tag('+' + news.points, x + 20, at);
+  }
   if (race.over) {
     for (let i = 0; i < 12; i++) {
       const angle = i * 2.4;
@@ -472,7 +378,52 @@ export function paintRace(
     rect(258, 36, 82, 10, ink);
     rect(260, 38, (78 * race.boost) / race.rules.boost.seconds, 6, cyan);
   }
-  if (!still) particles(race, x, y, impact);
+  if (!still) particles(race, x, y, impact, flat, light, weather);
   portrait(race);
   rearview(race, light);
+  // Nobody drives in the demo on the TV.
+  if (race.demo) return;
+  for (let i = 0; i < race.rules.lives.start; i++)
+    heart(14 + i * 15, 51, 1, i < race.lives ? '#ff4f6d' : '#5b5070');
+  gps(race);
+}
+/** As bright at night as by day, because it matters. */
+function heart(x, y, size, color) {
+  const bar = (u, v, w, h, tint) =>
+    glow(x + u * size, y + v * size, w * size, h * size, tint);
+  for (const [half, from, high] of [
+    [6, -4, 6],
+    [5, 2, 2],
+    [4, 3, 2],
+    [3, 4, 2],
+    [2, 5, 2],
+  ])
+    bar(-half, from, 2 * half, high, ink);
+  for (const d of [-5, 1]) {
+    bar(d, -5, 4, 2, ink);
+    bar(d, -4, 4, 2, color);
+  }
+  for (const [half, from, high] of [
+    [5, -3, 4],
+    [4, 1, 1],
+    [3, 2, 1],
+    [2, 3, 1],
+    [1, 4, 1],
+  ])
+    bar(-half, from, 2 * half, high, color);
+  bar(-4, -3, 2, 2, '#ffffff99');
+}
+/** A word on a dark plate, as bright at night as by day. */
+function tag(text, x, y) {
+  rect(x - text.length * 2 - 2, y - 4, text.length * 4 + 3, 9, ink);
+  write(text, x, y, 'rgb(255,187,53)');
+}
+function pothole(x, y, s) {
+  oval(x, y, 15 * s, 7 * s, '#df994d', ink);
+  oval(x, y, 13 * s, 6 * s, '#93847a');
+  oval(x - s, y + s, 11 * s, 5 * s, '#1a1525');
+  for (const d of sides) {
+    line([x + d * 9 * s, y], [x + d * 17 * s, y - 5 * s], ink);
+    rect(x + d * 6 * s, y - 5 * s, 3 * s, 2 * s, white);
+  }
 }

@@ -9,6 +9,7 @@ import {
   drawCard,
   drawPiece,
   drawRace,
+  drawRacer,
   icon,
   iconNames,
   landscape,
@@ -16,10 +17,12 @@ import {
   newState,
   pieces,
   raceSize,
+  racerSize,
   roomSize,
   sunbath,
   type OfficeState,
   type PieceId,
+  type Racer,
   type Time,
 } from './pieces';
 import { Art, Pair, Side, Turn, useSeen, useStill } from './Stage';
@@ -295,6 +298,31 @@ export function Race() {
       draw={draw}
       playing={!still}
       fill={1}
+    />
+  );
+}
+
+/** One vehicle of the racing game, from the model that the race draws */
+export function RaceVehicle({ racer, color, view, side, time, empty }: Racer) {
+  const still = useStill();
+  const draw = useCallback(
+    (context: CanvasRenderingContext2D, now: number) =>
+      drawRacer(context, still ? 4000 : now, {
+        racer,
+        color,
+        view,
+        side,
+        time,
+        empty,
+      }),
+    [racer, color, view, side, time, empty, still],
+  );
+  return (
+    <Art
+      label={`${racer}, from the racing game`}
+      {...racerSize}
+      draw={draw}
+      playing={!still && racer === 'Hammy'}
     />
   );
 }

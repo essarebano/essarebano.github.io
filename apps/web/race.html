@@ -36,12 +36,12 @@
           width="348"
           height="192"
           role="img"
-          aria-label="Hammy drives a red convertible through Philippine traffic. Steer into curves and avoid potholes. Collect lightning bolts to boost and take ramps to jump traffic. The top-center mirror shows passing traffic behind you."
+          aria-label="Hammy drives a red convertible through Philippine traffic. Steer into curves and avoid potholes. Pass close to other cars for points, collect coins, hearts and lightning bolts, and take ramps to jump traffic. The top-center mirror shows passing traffic behind you. Your hearts are below Hammy, and a map on the right shows the next stopover and what lies before it."
         ></canvas>
         <span data-race="destination"></span>
         <div class="race-cover" data-race="cover">
           <h2 data-race="title">Skyway HEX</h2>
-          <span class="subtitle">Hammy’s Expressway</span>
+          <span class="subtitle" data-race="subtitle">Hammy’s Expressway</span>
           <span class="key-hint">Turn the key to start</span>
           <button data-race="start" hidden>Play again</button>
           <button data-race="sound" aria-label="Unmute sound">
@@ -111,7 +111,7 @@
             data-race="wheel"
             role="slider"
             aria-label="Steering wheel"
-            aria-description="Hold the rim and turn. Line up the gold stripe to go straight. Arrow keys or A and D turn. Home centers."
+            aria-description="Hold the rim and turn. Let go and it returns to the center. Arrow keys or A and D turn. Home centers it at once."
             aria-valuemin="-90"
             aria-valuemax="90"
             aria-valuenow="0"
@@ -127,7 +127,7 @@
               <input
                 type="range"
                 aria-label="Gear"
-                aria-description="Slide up or down or use Up and Down or W and S to shift. Left and Right steer. Home centers the wheel."
+                aria-description="Slide up or down or use Up and Down or W and S to shift, or press 1 to 6. Left and Right steer. Home centers the wheel."
                 aria-orientation="vertical"
                 min="1"
                 max="6"

@@ -8,8 +8,16 @@ import {
   start,
   target,
 } from '../../apps/web/src/office/pixel.js';
-import { demoRace, newRace } from '../../apps/web/src/office/race.js';
-import { cameras } from '../../apps/web/src/office/skyway.js';
+import { demoRace, newRace, rivals } from '../../apps/web/src/office/race.js';
+import { backdrop } from '../../apps/web/src/office/roadside.js';
+import { cameras, weatherAt } from '../../apps/web/src/office/skyway.js';
+import { setFog, setLight, tone } from '../../apps/web/src/office/tone.js';
+import {
+  drawLitter,
+  drawRival,
+  drawVehicle,
+  models,
+} from '../../apps/web/src/office/vehicles.js';
 
 /** What a canvas would read back: red, green, blue and opacity. */
 function colorAt(pixels, i) {
@@ -83,8 +91,116 @@ test('every camera fills its picture and never changes the race', () => {
   assert.equal(seen.size, 24);
 });
 
+test('a lot behind the camera is not drawn inside out', () => {
+  const unused = () => assert.fail('it was projected');
+  for (const area of ['city', 'farm', 'town', 'beach', 'mountain'])
+    for (let index = 0; index < 20; index++)
+      backdrop(area, index, -0.19, -0.3, unused, 0);
+});
+
 test('a camera reads its own road back', () => {
   for (const [name, { top, project, depth }] of Object.entries(cameras))
-    for (let y = Math.max(top, 60); y <= 151; y += 7)
+    for (let y = Math.max(top, 60); y <= 160; y += 7)
       assert.ok(Math.abs(project(depth(y)).y - y) < 1e-9, name);
+});
+
+test('every vehicle has a model of its own in both views, at any distance', () => {
+  const picture = createFramebuffer(348, 192);
+  for (const flat of [false, true]) {
+    const seen = new Set();
+    for (const kind of Object.keys(models))
+      for (const s of [1.7, 0.2]) {
+        picture.draw(() => {
+          rect(0, 0, 348, 192, '#fff');
+          drawVehicle({ x: 110, y: 160, s, flat }, kind);
+        });
+        const drawn = [];
+        picture.pixels.forEach((color, i) => {
+          if (color !== -1) drawn.push(i);
+        });
+        // It stands on its spot. Nothing smears across the picture.
+        assert.ok(drawn.length > 8, kind);
+        for (const i of drawn) {
+          assert.ok(Math.abs((i % 348) - 110) < 70, kind);
+          assert.ok(Math.floor(i / 348) < 170, kind);
+        }
+        seen.add(picture.pixels.join());
+      }
+    assert.equal(seen.size, 2 * Object.keys(models).length);
+  }
+});
+
+test('light and distance tint the colors of noon', () => {
+  const noon = { tint: [0, 0, 0], amount: 0, air: [200, 240, 240] };
+  setLight(noon);
+  setFog(0);
+  assert.equal(tone('#8040c0'), '#8040c0');
+  setFog(1);
+  assert.equal(tone('#8040c0'), '#c8f0f0');
+  setFog(0);
+  setLight({ ...noon, tint: [0, 0, 64], amount: 0.5 });
+  assert.equal(tone('#8040c080'), '#40208080');
+  assert.equal(tone('rgb(1,2,3)'), 'rgb(1,2,3)');
+  setLight(noon);
+});
+
+test('no rival looks like the traffic, or like another rival', () => {
+  const picture = createFramebuffer(348, 192);
+  const shot = (paint) => {
+    picture.draw(() => {
+      rect(0, 0, 348, 192, '#fff');
+      paint();
+    });
+    return picture.pixels.join();
+  };
+  const place = { x: 110, y: 160, s: 0.8, flat: false };
+  const seen = new Set();
+  for (const [name, { kind, drop, drops }] of Object.entries(rivals)) {
+    seen.add(shot(() => drawVehicle(place, kind)));
+    // The model shows whether there is anything left to drop.
+    seen.add(shot(() => drawRival(place, kind, name, drops)));
+    seen.add(shot(() => drawRival(place, kind, name, 0)));
+    for (const lift of [0, 30])
+      seen.add(shot(() => drawLitter(place, drop, lift)));
+  }
+  assert.equal(seen.size, 5 * Object.keys(rivals).length);
+});
+
+test('the map shows the next stopover and what lies before it', () => {
+  const picture = createFramebuffer(348, 192);
+  const map = (changes) => {
+    const race = {
+      ...newRace({ seed: 4 }),
+      distance: 6,
+      arrivals: 1,
+      ...changes,
+    };
+    picture.draw(() => paintRace(race, 'day'));
+    const seen = [];
+    for (let y = 50; y < 124; y++)
+      seen.push(...picture.pixels.slice(y * 348 + 282, y * 348 + 342));
+    return seen.join();
+  };
+  const plain = map();
+  const kinds = ['jam', 'works', 'checkpoint'].map((what) =>
+    map({ notices: [{ what, z: 1.2, long: 0 }] }),
+  );
+  assert.equal(new Set([plain, ...kinds]).size, 4);
+  // What is out of range or already behind is left out.
+  assert.equal(map({ notices: [{ what: 'jam', z: -0.5, long: 2 }] }), plain);
+  assert.notEqual(map({ distance: 7 }), plain);
+});
+
+test('the weather follows the distance and the seed, never the time', () => {
+  const kinds = new Set();
+  for (let seed = 1; seed < 9; seed++)
+    for (let distance = 0; distance < 60; distance += 0.5) {
+      const weather = weatherAt({ distance, seed });
+      assert.deepEqual(weather, weatherAt({ distance, seed }));
+      assert.ok(!weather.rain || !weather.mist);
+      if (distance < 4) assert.deepEqual(weather, { rain: 0, mist: 0 });
+      for (const kind of ['rain', 'mist'])
+        if (weather[kind] === 1) kinds.add(kind);
+    }
+  assert.deepEqual(kinds, new Set(['rain', 'mist']));
 });

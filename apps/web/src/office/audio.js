@@ -315,3 +315,38 @@ export function hum(kind) {
   motor.start();
   air = { kind, gain, sources: [noise, motor] };
 }
+
+let motor;
+/** The car in the race: 0 idles, 1 is a full rev and null turns it off. It
+ * never starts sound by itself, because it does not follow a tap. */
+export function engine(revs) {
+  if (motor && (revs === null || motor.gain.context !== context)) {
+    const { gain, voices } = motor;
+    motor = null;
+    gain.gain.setTargetAtTime(0, gain.context.currentTime, 0.08);
+    for (const voice of voices) voice.stop(gain.context.currentTime + 0.5);
+  }
+  if (revs === null || muted || context?.state !== 'running') return;
+  if (!motor) {
+    const gain = context.createGain(),
+      filter = context.createBiquadFilter();
+    gain.gain.value = 0;
+    filter.type = 'lowpass';
+    const voices = [1, 1.5].map((ratio) => {
+      const voice = context.createOscillator();
+      voice.type = ratio > 1 ? 'triangle' : 'sawtooth';
+      voice.connect(filter);
+      voice.start();
+      return voice;
+    });
+    filter.connect(gain).connect(master);
+    motor = { gain, filter, voices };
+  }
+  const t = context.currentTime;
+  const { gain, filter, voices } = motor;
+  voices.forEach((voice, i) =>
+    voice.frequency.setTargetAtTime((42 + 62 * revs) * (1 + i / 2), t, 0.05),
+  );
+  filter.frequency.setTargetAtTime(150 + 420 * revs, t, 0.05);
+  gain.gain.setTargetAtTime(0.02 + 0.022 * revs, t, 0.08);
+}

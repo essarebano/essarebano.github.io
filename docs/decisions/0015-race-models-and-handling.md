@@ -1,0 +1,38 @@
+# ADR 0015: Race vehicles are 3D models and the wheel centers itself
+
+Status: Proposed on 1 January 2027, with the change that reworks how Skyway HEX looks and drives.
+
+## Context
+
+The race felt off. Three causes stood out when it was driven and measured:
+
+- The wheel kept its angle when a key came up. A 40 ms tap ended up sliding the car across every lane, unless a second key press brought the wheel back. A bot with the reaction time of a person lasted about 8 seconds.
+- Every vehicle was drawn from straight behind, and again by hand from above. It stood flat on the road, and the two views did not match.
+- Traffic did not move, so the car seemed to weave between parked cars. All rivals used the models of ordinary traffic, and each one did the same thing once per leg.
+- One crash ended a run, so a slip of the finger threw away everything a visitor had built up.
+
+## Decision
+
+- The wheel returns to the center when nobody holds it. Small angles do little, a slow car crosses the road slowly, and a centered car settles into the nearest lane. A bend pushes with the square of the speed, so only high gears run wide. This replaces the rule that the wheel holds its angle.
+- Holding the left or right half of the road steers, because a thumb there does not cover the wheel or the gears.
+- A vehicle is a list of plain solids in `vehicles.js`. Both cameras project the same list. There is no WebGL, in line with [ADR 0013](0013-race-in-ticks.md).
+- The art names the colors of a clear noon, and `tone.js` turns them into the color at this hour and distance.
+- Each rival has a model and something to drop. Litter only slows the car, so the rule that one lane always stays open still holds for everything that can end a run.
+- Rivals fight in different ways, and events such as jams, road works, checkpoints and police chases come between them. They are cards in a shuffled deck, drawn from the seed. So everybody meets all of them, in a different order each time.
+- A run has three hearts. A crash costs one and nothing can hit Hammy for a moment after. This replaces the rule that a crash ends the run.
+- A map shows the next stopover and events. It is drawn in the picture like the mirror, so it needs no space on the page.
+- A light knock is a scrape, and a close pass earns points. The rules are now version 2, so best scores start again.
+
+## Results
+
+- A short press of 160 to 200 ms moves the car about one lane.
+- A careful driver lost no heart in 90 runs of two minutes in first, third and sixth gear, or in 24 runs of seven minutes in third and fifth. So every row, fight and event can be passed.
+- A simulated driver with a reaction time of 300 ms who now and then freezes for a moment kept going for five minutes in first and third gear. It lasted about 120 seconds while climbing to sixth gear and about 100 seconds in sixth, the fastest way to score. With 450 ms these were about 93 and 58 seconds. Nobody has measured real visitors.
+- Drawing a picture takes a median of 2.2 ms in the chase view and 1.3 ms in the overhead view, up from 0.7 and 0.4 ms. This was measured in Node without a browser. A display at 60 Hz allows 16.7 ms.
+- The race page downloads more, so its limit goes from 40 to 49 KiB. [Testing](../portfolio-os/TESTING.md#homepage-download-budget) has the last measurement.
+
+## Consequences
+
+- A change to a vehicle shows in both views at once. A third view needs a way to project the solids, and no new art.
+- The steering constants in `race.js` and the wheel's return in `arcade.js` belong together. Change one and measure a tap, a short press and a long one again.
+- A real phone, Safari and Firefox still need a check, and so do the sounds.
