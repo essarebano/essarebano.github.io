@@ -825,6 +825,63 @@ test('a long line grows the prompt instead of hiding its start', async ({
   await expect(page.locator('.entry')).toHaveCount(1);
 });
 
+test('the prompt stays in view when it wraps right after a scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/terminal.html');
+  const input = page.getByRole('textbox', { name: 'Terminal command' });
+  for (const line of ['help', 'help']) {
+    await input.fill(line);
+    await input.press('Enter');
+  }
+  await expect(page.locator('.entry')).toHaveCount(2);
+  // The browser reports a scroll a moment later. A line can wrap before that.
+  const left = await input.evaluate(async (el: HTMLTextAreaElement) => {
+    const pane = el.closest('.terminal')!;
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    const type = (text: string) => {
+      setValue.call(el, text);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const task = () => new Promise((done) => setTimeout(done));
+    const settle = async () => {
+      for (let i = 0; i < 3; i++) await frame();
+    };
+    const gaps = [];
+    for (let tasks = 0; tasks < 6; tasks++) {
+      type('');
+      pane.scrollTop = pane.scrollHeight;
+      await settle();
+      pane.scrollTop -= 4;
+      await settle();
+      pane.scrollTop = pane.scrollHeight;
+      for (let i = 0; i < tasks; i++) await task();
+      type('What does Essa do at work, and which tools?');
+      await settle();
+      gaps.push(pane.scrollHeight - pane.clientHeight - pane.scrollTop);
+    }
+    return Math.max(...gaps);
+  });
+  expect(left).toBeLessThan(1);
+  // Someone who scrolls up to read is still left there.
+  await page.locator('.terminal').evaluate((pane) => {
+    pane.scrollTop -= 200;
+  });
+  await page.waitForTimeout(100);
+  const top = () => page.locator('.terminal').evaluate((el) => el.scrollTop);
+  const reading = await top();
+  await input.evaluate((el: HTMLTextAreaElement) => {
+    el.parentElement!.style.minHeight = '8rem';
+  });
+  await page.waitForTimeout(100);
+  expect(await top()).toBe(reading);
+});
+
 test('pasted lines join up and Shift+Enter runs the command', async ({
   page,
 }) => {
@@ -847,17 +904,19 @@ for (const [name, viewport, share] of [
     await page.setViewportSize(viewport);
     await page.goto('/terminal.html');
     const input = page.getByRole('textbox', { name: 'Terminal command' });
-    for (const line of [
-      'cat /portfolio/Projects/.postcard',
-      'hammy',
-      'Does Essa know React?',
+    const panel = page.getByRole('region', { name: 'Terminal companion' });
+    // Hammy’s name means nothing until the postcard has been read.
+    for (const [line, button] of [
+      ['cat /portfolio/Projects/.postcard', 'Open Hammy'],
+      ['hammy', 'Close Hammy'],
+      ['Does Essa know React?', 'Close Hammy'],
     ]) {
       await input.fill(line);
       await input.press('Enter');
       await expect(input).toHaveValue('');
+      await expect(panel.getByRole('button', { name: button })).toBeVisible();
     }
     await input.fill('What does Essa do at work, and which tools?');
-    const panel = page.getByRole('region', { name: 'Terminal companion' });
     const pane = (await page.locator('.terminal').boundingBox())!.height;
     expect((await panel.boundingBox())!.height).toBeLessThan(share * pane);
     await expect(

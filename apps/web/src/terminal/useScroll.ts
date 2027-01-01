@@ -27,8 +27,15 @@ export function useScroll({
   fieldRef: RefObject<HTMLElement | null>;
 }) {
   const terminalRef = useRef<HTMLDivElement>(null);
-  const view = useRef({ atEnd: false, height: 0 });
+  const view = useRef({ atEnd: false, height: 0, top: 0 });
   const pressed = useRef<Element | null>(null);
+
+  function toEnd() {
+    const terminal = terminalRef.current!;
+    terminal.scrollTop = terminal.scrollHeight;
+    view.current.atEnd = true;
+    view.current.top = terminal.scrollTop;
+  }
 
   // Coming back focuses the prompt when there is a mouse, so a small tile
   // has to show it, even below a welcome that no command has followed yet.
@@ -37,21 +44,16 @@ export function useScroll({
     const back = opened.current && active;
     opened.current = true;
     if (!back || !finePointer.matches) return;
-    const terminal = terminalRef.current!;
     // Do not move a button of the welcome from under the press on it.
-    if (terminal.matches(':active')) return;
-    view.current.atEnd = true;
-    terminal.scrollTop = terminal.scrollHeight;
+    if (terminalRef.current!.matches(':active')) return;
+    toEnd();
   }, [active]);
 
   useLayoutEffect(() => {
     const terminal = terminalRef.current;
     if (!terminal || !active) return;
     // Open at the first line of the welcome, then follow the prompt.
-    if (started) {
-      view.current.atEnd = true;
-      terminal.scrollTop = terminal.scrollHeight;
-    }
+    if (started) toEnd();
     // Narrow windows scroll the host pane instead of the transcript.
     if (embedded && started && terminal.scrollHeight <= terminal.clientHeight) {
       inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
@@ -64,7 +66,7 @@ export function useScroll({
     const terminal = terminalRef.current!;
     const follow = () => {
       view.current.height = terminal.clientHeight;
-      if (view.current.atEnd) terminal.scrollTop = terminal.scrollHeight;
+      if (view.current.atEnd) toEnd();
     };
     const observer = new ResizeObserver(follow);
     observer.observe(terminal);
@@ -90,10 +92,15 @@ export function useScroll({
   return {
     terminalRef,
     onScroll({ currentTarget: pane }: UIEvent<HTMLElement>) {
+      const { height, top } = view.current;
+      view.current.top = pane.scrollTop;
       // A new height can scroll it too. Only the visitor lets go of the end.
-      if (pane.clientHeight === view.current.height)
-        view.current.atEnd =
-          pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8;
+      if (pane.clientHeight !== height) return;
+      if (pane.scrollHeight - pane.clientHeight - pane.scrollTop < 8)
+        view.current.atEnd = true;
+      // This event comes late, so a line may have grown below the end by now.
+      // Moving up is what tells a visitor from that.
+      else if (pane.scrollTop < top) view.current.atEnd = false;
     },
     onClickCapture({ target }: MouseEvent<HTMLElement>) {
       pressed.current = (target as Element).closest('button');
