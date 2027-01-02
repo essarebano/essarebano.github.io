@@ -490,7 +490,8 @@
 }
 /* A low road has no room for it all. Play again stays clear of the edge. */
 @container (max-width: 420px) {
-  .goal span:nth-child(n + 4) {
+  .goal span:nth-child(n + 4),
+  #race[data-phase='start'] .subtitle {
     display: none;
   }
 }
@@ -505,8 +506,12 @@
   #race[data-phase='start'] .paint-name {
     bottom: calc(var(--size-target) + var(--space-3));
   }
-  #race[data-phase='start'] .subtitle {
-    display: none;
+  /* The key stays above Hammy’s ears. */
+  #race[data-phase='start'] .race-cover {
+    padding-bottom: 26cqw;
+  }
+  .key-hint {
+    padding-block: 0;
   }
 }
 .dashboard {

@@ -781,6 +781,33 @@ test('the car shows its face on the title, and turns to the road', async ({
   expect(await road()).toBe(still);
 });
 
+test('the title never covers Hammy', async ({ page }) => {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [412, 839],
+    [480, 320],
+    [667, 375],
+    [863, 360],
+    [768, 1024],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/race.html');
+    await expect(page.locator('[data-race=prompt]')).toBeVisible();
+    const gap = await page.evaluate(() => {
+      const box = (name: string) =>
+        document.querySelector(`[data-race=${name}]`)!.getBoundingClientRect();
+      const road = box('screen');
+      // His ears end this far above the lower edge of the picture.
+      const ears = road.bottom - (89 / 348) * road.width;
+      return ears - box('prompt').bottom;
+    });
+    expect(gap, `${width} × ${height}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test('goals bring new paint for the car, and the choice stays', async ({
   page,
 }) => {
