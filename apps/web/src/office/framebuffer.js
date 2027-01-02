@@ -72,6 +72,8 @@ class Surface {
     this.width = width;
     this.height = height;
     this.pixels = new Int32Array(width * height);
+    // Rows above the one that counts as 0, for a picture with more sky.
+    this.rise = 0;
     this.style = undefined;
     this.ramp = null;
     this.ink = inkOf('#000');
@@ -88,13 +90,14 @@ class Surface {
     return new Ramp(y, v);
   }
   fillRect(x, y, w, h) {
-    const { width, pixels, ramp } = this;
+    const { width, pixels, ramp, rise } = this;
+    y += rise;
     const left = Math.max(0, Math.min(x, x + w)),
       right = Math.min(width, Math.max(x, x + w));
     const bottom = Math.min(this.height, Math.max(y, y + h));
     if (!(left < right)) return;
     for (let row = Math.max(0, Math.min(y, y + h)); row < bottom; row++) {
-      const { color, alpha } = ramp ? ramp.at(row) : this.ink;
+      const { color, alpha } = ramp ? ramp.at(row - rise) : this.ink;
       const from = row * width + left,
         to = row * width + right;
       if (alpha < 256) blend(pixels, from, to, color, alpha);
@@ -145,5 +148,7 @@ export function createFramebuffer(width, height) {
     );
     canvas.putImageData(image, 0, 0);
   }
-  return { pixels, draw, show };
+  /** Moves what is drawn from now on down by this many rows. */
+  const lower = (rows) => (surface.rise = rows);
+  return { width, height, pixels, draw, show, lower };
 }

@@ -84,7 +84,7 @@ test('rivals, jumps, close passes and brave legs count', () => {
 test('every goal can be reached, and the last one says so', () => {
   const tally = newTally();
   const many = { type: 'close', streak: 8, jumped: true };
-  const race = { ...at(35), gear: 6, earned: 80000 };
+  const race = { ...at(35), gear: 6, earned: 100000 };
   const names = ['Toto', 'Bert', 'Kamote', 'Joy', 'Nico', 'Zigzag'];
   for (let i = 0; i < 150; i++) {
     for (const type of ['coin', 'bend', 'cleared', 'heart', 'hold', 'arrival'])

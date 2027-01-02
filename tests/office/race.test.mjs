@@ -11,6 +11,7 @@ import {
   daylight,
   demoRace,
   glimpse,
+  ignite,
   legLength,
   newRace,
   merge,
@@ -95,7 +96,7 @@ test('steering is continuous, limited by the road and neutral near center', () =
   steer(race, -45);
   drive(race, 0.3);
   steer(race, 0);
-  drive(race, 0.67);
+  drive(race, 0.02);
   assert.ok(race.x < -0.35 && race.x > -0.6);
   steer(race, -180);
   assert.equal(race.angle, -90);
@@ -377,6 +378,7 @@ test('steering builds speed immediately and carries momentum through a reversal'
   steer(race, 90);
   drive(race, 1 / 60);
   const first = race.x;
+  assert.ok(race.glide > 0);
   assert.ok(first > 0);
   drive(race, 1 / 60);
   assert.ok(race.x > 2 * first);
@@ -389,16 +391,145 @@ test('steering builds speed immediately and carries momentum through a reversal'
   assert.equal(race.velocity, 0);
 });
 
-test('a bolt speeds up only the lane that collected it, then expires', () => {
-  const race = empty({ items: [{ lane: 0, z: 0.001, ramp: false }] }),
-    miss = empty({ items: [{ lane: 1, z: 0.001, ramp: false }] });
-  assert.deepEqual(drive(race, 1), [{ type: 'bolt' }]);
-  assert.deepEqual(drive(miss, 1), []);
-  assert.ok(race.boost > 0);
-  assert.equal(miss.boost, 0);
-  assert.ok(scoreOf(race) > scoreOf(miss));
-  drive(race, 0.75);
+/** A race while a key is down for this many seconds, and after. The wheel turns
+ * as it does on the page. */
+function press(race, side, seconds, after = 0.6) {
+  let rim = side * 10;
+  for (let i = 0; i < Math.round((seconds + after) / tick); i++) {
+    if (i * tick < seconds) rim = Math.max(-90, Math.min(90, rim + side * 5));
+    else rim = Math.sign(rim) * Math.max(0, Math.abs(rim) - 6);
+    steer(race, rim);
+    advance(race);
+  }
+  return race.x;
+}
+
+test('a press of the key ends in the middle of a lane, whatever its length', () => {
+  for (const gear of [1, 3, 6]) {
+    const from = (x) => {
+      const race = empty({ x, gear });
+      return Object.assign(race, { pace: cruise(race) });
+    };
+    for (let ms = 110; ms <= 220; ms += 10) {
+      const end = press(from(-1), 1, ms / 1000);
+      assert.ok(Math.abs(end) < 0.05, `gear ${gear}, ${ms} ms: ${end}`);
+    }
+    for (const ms of [330, 400])
+      assert.ok(press(from(-1), 1, ms / 1000) > 0.95, `gear ${gear}, ${ms} ms`);
+    // A tap only moves him a little, which makes close passes possible.
+    const tap = press(from(0), 1, 0.05);
+    assert.ok(tap > 0 && tap < 0.15, `gear ${gear}: ${tap}`);
+  }
+  // It gives up in time for a sharp bend to push him wide.
+  const wide = empty({ distance: 2.5, gear: 6 });
+  wide.pace = cruise(wide);
+  press(wide, 1, 0.15, 0);
+  while (wide.distance < 3.4) advance(wide);
+  assert.equal(wide.goal, null);
+});
+
+test('nitro waits in the tank until the driver fires it', () => {
+  const { tank, boost } = rules;
+  const race = empty({ tank: 0, items: [{ lane: 0, z: 0.001, ramp: false }] }),
+    miss = empty({ tank: 0, items: [{ lane: 1, z: 0.001, ramp: false }] });
+  assert.equal(ignite(race), false);
+  assert.deepEqual(drive(race, 0.5), [{ type: 'bolt' }]);
+  assert.match(raceMessage(race), /^Nitro! 1 ready to fire$/);
+  assert.deepEqual(drive(miss, 0.5), []);
+  assert.deepEqual([race.tank, miss.tank], [tank.charge, 0]);
   assert.equal(race.boost, 0);
+  const before = speed(race);
+  assert.equal(ignite(race), true);
+  assert.equal(ignite(race), false);
+  assert.equal(race.tank, 0);
+  assert.ok(speed(race) > before * 1.2);
+  drive(race, 0.5);
+  drive(miss, 0.5);
+  // It multiplies points too.
+  assert.equal(race.worth, boost.worth * miss.worth);
+  assert.ok(scoreOf(race) > scoreOf(miss));
+  drive(race, boost.seconds);
+  assert.equal(race.boost, 0);
+  assert.equal(race.worth, miss.worth);
+
+  // A second charge adds to the first.
+  const two = empty({ tank: 2 * tank.charge });
+  ignite(two);
+  ignite(two);
+  assert.equal(two.boost, 2 * boost.seconds);
+  // A full tank pays points instead.
+  const full = empty({
+    tank: tank.most,
+    items: [{ lane: 0, z: 0.001, ramp: false }],
+  });
+  assert.deepEqual(drive(full, 0.5), [
+    { type: 'bolt', points: rules.points.full },
+  ]);
+  assert.equal(full.tank, tank.most);
+  assert.equal(ignite({ ...full, over: true }), false);
+});
+
+test('close passes, jumps and a slipstream fill the tank', () => {
+  const car = { id: 1, lane: 0, z: 0.05, kind: 'sedan' };
+  const filled = (changes) => {
+    const race = empty({ tank: 0, pace: 0.5, ...structuredClone(changes) });
+    drive(race, 0.6);
+    return race.tank;
+  };
+  assert.equal(filled({ x: 0.7, cars: [car] }), rules.tank.close);
+  assert.equal(filled({ x: 1, cars: [car] }), 0);
+  assert.equal(filled({ air: 0.7, cars: [car] }), rules.tank.jump);
+  // Right behind a car, and not beside it, behind a barrier or in the air.
+  const ahead = { id: 1, lane: 0, z: 0.85, kind: 'bus' };
+  const towed = filled({ cars: [ahead] });
+  assert.ok(towed > 5 && towed < 30, 'filled ' + towed);
+  for (const changes of [
+    { x: 1, cars: [ahead] },
+    { cars: [{ ...ahead, kind: 'barrier' }] },
+    { air: 1, cars: [ahead] },
+  ])
+    assert.equal(filled(changes), 0);
+});
+
+test('nitro leaves a rival behind before its last move, and only from beside it', () => {
+  const duel = (x, changes) => {
+    const race = next('Joy', { pace: 0.7 });
+    until(
+      race,
+      () =>
+        race.cars.some(({ rival, z, chasing }) => rival && !chasing && z < 0.8),
+      x,
+    );
+    const rival = race.cars.find((car) => car.rival);
+    Object.assign(rival, { lane: -1, target: null, left: null }, changes);
+    race.items = [];
+    race.tank = rules.tank.charge;
+    ignite(race);
+    return { race, rival };
+  };
+  const { race, rival } = duel(1);
+  const events = until(
+    race,
+    (_, seen) => seen.some(({ type, rival }) => type === 'pass' && rival),
+    1,
+  );
+  assert.equal(types(events).includes('block'), false);
+  const { points, dust } = events.find((event) => event.rival === 'Joy');
+  assert.equal(dust, true);
+  assert.equal(
+    points,
+    Math.round((rules.points.rival + rules.points.dust) * race.worth),
+  );
+  assert.ok(rival.z < 0);
+  // Not from right behind it, and not once the red stripe shows.
+  for (const [x, changes] of [
+    [-1, {}],
+    [1, { plan: [], target: 0, goal: 0, until: 99 }],
+  ]) {
+    const { race, rival } = duel(x, changes);
+    advance(race);
+    assert.ok(!rival.dust);
+  }
 });
 
 test('a ramp clears its truck even at full boost, then collisions resume', () => {
@@ -870,8 +1001,14 @@ test('a traffic jam slows Hammy down and its gap moves by one lane at most', () 
   assert.equal(events.at(-1).what, 'jam');
   assert.match(raceMessage(race), /Traffic jam/);
   const gaps = new Map();
+  let fastest = 0;
   until(race, () => {
     steerThrough(race);
+    if (race.notices[0]?.z < 0) {
+      race.tank = rules.tank.most;
+      if (!race.boost) ignite(race);
+      fastest = Math.max(fastest, race.notices[0].z < -1 ? speed(race) : 0);
+    }
     for (const { jam, lane, z } of race.cars)
       if (jam && z > 2.3)
         gaps.set(race.spawned, [...(gaps.get(race.spawned) ?? []), lane]);
@@ -883,8 +1020,8 @@ test('a traffic jam slows Hammy down and its gap moves by one lane at most', () 
   assert.ok(open.length >= 5);
   for (let i = 1; i < open.length; i++)
     assert.ok(Math.abs(open[i] - open[i - 1]) <= 1);
-  assert.ok(race.pace * 180 <= rules.jam.speed + 1);
-  drive(race, 0.5);
+  assert.ok(fastest > 0 && fastest * 180 <= rules.jam.speed + 1, 'with nitro');
+  drive(race, 1.5);
   assert.ok(race.pace * 180 > rules.jam.speed, 'then he speeds up again');
 });
 
@@ -973,14 +1110,9 @@ test('what a bend or a checkpoint asks stays in view, whatever else happens', ()
   assert.match(raceMessage(race), /^Nico blocks center!/);
   assert.deepEqual(demand(race), { text: 'MAX 130', met: false });
   race.cars = [];
-  // Nitro ends once he has slowed down, or it would push him past the limit.
-  race.boost = 1;
+  race.boost = 0;
   shift(race, 3);
   until(race, () => demand(race).met, 0);
-  race.boost = 1;
-  advance(race);
-  assert.equal(race.boost, 0);
-  assert.ok(demand(race).met);
 
   const bent = empty({
     gear: 6,

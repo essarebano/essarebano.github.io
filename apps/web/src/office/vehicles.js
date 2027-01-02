@@ -26,6 +26,7 @@ export const paint = ['#ffd34f', '#f4f1ff', '#4fd8e8', '#ff9a3d', '#b98bff'];
  * @property {boolean} flat seen from above
  * @property {number} [turn] how far the nose points aside, in pixels
  * @property {number} [roll] how far the body leans, in pixels per unit
+ * @property {number} [pitch] how far the nose lifts, in units
  * @property {number} [night] how dark it is, from 0 to 1
  * @property {boolean} [braking]
  * @property {boolean} [blink] which of two flashing lamps is on
@@ -37,17 +38,17 @@ export const eye = { x: 174, y: 50 };
 const reach = 3.2 / 1.7; // How fast the far end shrinks. See cameras.chase.
 
 /** @param {Place} place */
-function projector({ x, y, s, flat, turn = 0, roll = 0 }) {
+function projector({ x, y, s, flat, turn = 0, roll = 0, pitch = 0 }) {
   if (flat)
     return (u, h, d) => [
       x + u * s + turn * d,
-      y - (h * 0.62 + d * 25 + u * roll * 0.5) * s,
+      y - ((h + d * pitch) * 0.62 + d * 25 + u * roll * 0.5) * s,
     ];
   return (u, h, d) => {
     const q = 1 / (1 + reach * 0.1 * d * s);
     return [
       eye.x + (x + u * s - eye.x) * q + turn * d,
-      eye.y + (y - (h + u * roll) * s - eye.y) * q,
+      eye.y + (y - (h + u * roll + d * pitch) * s - eye.y) * q,
     ];
   };
 }
@@ -839,44 +840,58 @@ function sprite(rows, x, y, size) {
   );
 }
 
+/** What Hammy's car can be painted in, and how many goals it takes. */
+export const coats = [
+  { name: 'Cherry', color: '#f22b49', stripe: white, goals: 0 },
+  { name: 'Mango', color: '#ff9d1c', stripe: white, goals: 3 },
+  { name: 'Calamansi', color: '#58b947', stripe: '#ffe45c', goals: 7 },
+  { name: 'Lagoon', color: '#1f8fe0', stripe: white, goals: 12 },
+  { name: 'Ube', color: '#8a4fd6', stripe: '#ffc2ef', goals: 18 },
+  { name: 'Gold', color: '#e9b430', stripe: '#3b2337', goals: 25 },
+];
 /**
- * Hammy's convertible: a long red nose, white seats and a chrome windscreen.
+ * Hammy's convertible: a low tail with four round lamps, wide hips over fat
+ * tires, white seats and a chrome windscreen. The tires stay on the road while
+ * the body moves above them.
  * @param {Place} place
- * @param {{ seconds: number, boost: number, air: number, over: boolean,
- *   velocity: number, still: boolean }} driver
+ * @param {{ seconds: number, distance: number, boost: number, air: number,
+ *   over: boolean, velocity: number, still: boolean, pop?: boolean,
+ *   coat?: number, bounce?: number, pitch?: number }} driver `bounce` lifts
+ *   the body off its wheels, and `pitch` lifts its nose, in units
  */
 export function drawConvertible(place, driver) {
-  const color = '#f22b49';
+  const { color, stripe } = coats[driver.coat ?? 0];
   const { s, flat } = place;
-  build(place, (parts) => {
-    const { at, outline, solid, block, mark, pair, lamps, wheels } = parts;
-    wheels(16, 6, 0.74, 10);
-    block(16, 4, 12.5, 0, 1.04, color, [1.4, 0.03, 0.05]);
-    // A white stripe down the hood, then the open cabin.
+  const { bounce = 0, pitch = 0 } = driver;
+  const bright = shade(color, 1.4),
+    dark = shade(color, 0.5);
+  // In the air the wheels drop out of their arches.
+  const drop = driver.air ? 2.5 : 0;
+  build({ ...place, roll: 0 }, ({ twins, mark }) => {
+    for (const d of [0.74, 0.05]) twins(14.4, 3.4, -drop, 10, d, d + 0.2, tire);
+    // The tread runs past as they turn.
+    const turn = (driver.distance * 46) % 3;
+    for (const u of [-17.2, 11.6])
+      for (let h = turn - drop; h < 7; h += 3)
+        mark(u, h, 5.6, 1, '#453d5c', 0.05);
+  });
+  build({ ...place, y: place.y - bounce * s, pitch }, (parts) => {
+    const { at, outline, solid, block, twins, mark, pair } = parts;
+    // The sills, and then the body that narrows toward the top.
+    block(11, 3.4, 7, 0, 1, '#2b2540');
+    block(17, 6.4, 11.4, 0, 1.04, color, [0.6, 0.01, 0.06]);
+    block(16.4, 11.4, 13, 0.01, 0.98, color, [1.8, 0.02, 0.05]);
+    // A stripe down the hood, then the open cabin.
     if (!outline) {
-      face(
-        [
-          at(-3, 12.7, 0.64),
-          at(3, 12.7, 0.64),
-          at(3, 12.7, 1),
-          at(-3, 12.7, 1),
-        ],
-        white,
-      );
-      face(
-        [
-          at(-12.6, 12.7, 0.2),
-          at(12.6, 12.7, 0.2),
-          at(12, 12.7, 0.62),
-          at(-12, 12.7, 0.62),
-        ],
-        '#3b2337',
-      );
+      const strip = (u, d0, d1, paint, h = 13.2) =>
+        face([at(-u, h, d0), at(u, h, d0), at(u, h, d1), at(-u, h, d1)], paint);
+      strip(3, 0.64, 0.97, stripe);
+      strip(12.4, 0.2, 0.62, '#3b2337');
     }
     // The windscreen shows the road through it.
     const pane = [
-      at(-12.4, 12.5, 0.6),
-      at(12.4, 12.5, 0.6),
+      at(-12.4, 12.8, 0.6),
+      at(12.4, 12.8, 0.6),
       at(10.4, 21, 0.52),
       at(-10.4, 21, 0.52),
     ];
@@ -887,7 +902,7 @@ export function drawConvertible(place, driver) {
       const [x0, y0] = at(1, 19.5, 0.53);
       for (let i = 0; i < 4 * s; i++) rect(x0 + i, y0 + i * 0.9, 2, 1, white);
     }
-    pair(15, 13, 3, 2.6, color, 0.56);
+    pair(15, 13.4, 3, 2.6, color, 0.56);
     for (const u of [-7, 7])
       solid(u - 5, u + 5, 11, 17.5, 0.3, 0.36, '#fff0dc', [1, 0.01, 0]);
     if (!outline) {
@@ -895,7 +910,7 @@ export function drawConvertible(place, driver) {
       const [hx, hy] = at(-7, driver.air ? 17 : 15.4, 0.36);
       const size = s * 0.9;
       const wave = driver.still || driver.over ? 0 : driver.seconds * 16;
-      const lean = driver.velocity * 0.35;
+      const lean = driver.velocity * 0.5;
       // His scarf trails in the wind.
       for (let i = 0; i < 7; i++)
         rect(
@@ -909,32 +924,47 @@ export function drawConvertible(place, driver) {
     }
     for (const u of [-7, 7])
       solid(u - 5.4, u + 5.4, 10, 15.5, 0.22, 0.29, '#fff0dc', [0.8, 0.02, 0]);
-    // The rear deck, with a lip and two humps behind the seats.
-    block(15.4, 11, 13.6, 0, 0.23, color, [0.8, 0.02, 0]);
-    for (const u of [-7, 7])
-      solid(u - 4, u + 4, 13.4, 15.2, 0.06, 0.24, color, [1, 0.06, 0]);
-    mark(-15, 12.2, 30, 1, '#ff8d92');
-    mark(-14.6, 6.6, 29.2, 4.4, '#7e1c3c');
-    lamps(10.6, 7.2, 3.4, 3.2);
-    lamps(6.6, 7.2, 3.4, 3.2);
-    pair(11.6, 8.4, 1.2, 1, '#ffd0a8');
-    mark(-5, 6.6, 10, 4.2, white);
+    // Hips over the rear wheels, the deck between them and a lip at its end.
+    twins(13.6, 3.2, 11, 14.4, 0.02, 0.36, color, [1.1, 0.05, 0.1]);
+    block(13, 11, 13.6, 0, 0.24, color, [0.8, 0.02, 0]);
+    for (const u of [-6.4, 6.4])
+      solid(u - 3.4, u + 3.4, 13.4, 15.2, 0.06, 0.24, color, [1, 0.06, 0]);
+    block(12.4, 13.4, 14.6, 0, 0.05, bright, [1, 0, 0]);
+    // The tail: a dark panel with two round lamps on each side of the plate.
+    mark(-16.4, 11.4, 32.8, 0.9, bright);
+    mark(-15.4, 6.9, 30.8, 4.4, dark);
+    const on = (place.night ?? 0) > 0.3 || place.braking;
+    if (!outline)
+      for (const u of [-13, -8.4, 8.4, 13]) {
+        const [x, y] = at(u, 9.1, 0);
+        const wide = 2.1 * s,
+          high = wide * (flat ? 0.5 : 1);
+        oval(x, y, wide, high, ink);
+        (on ? glowing : oval)(x, y, wide * 0.78, high * 0.78, red);
+        (on ? lit : rect)(x - s * 0.5, y - s * 0.6, s, s * 0.8, '#ffc9b8');
+        if (place.braking) glowing(x, y, 5 * s, 4 * s, red + '50');
+      }
+    mark(-5.4, 6.8, 10.8, 4.6, white);
     // HEX on the plate, once there are enough pixels for it.
     if (s > 1.4 && !flat && !outline) {
-      const [px, py] = at(0, 8.7, 0);
+      const [px, py] = at(0, 9.1, 0);
       write('HEX', px + 1, py, '#38305a');
     }
-    bumper(parts, 15.6, 3.2);
-    pair(8.6, 2.6, 3, 1.8, '#d8d5e4', -0.05);
-    if (outline || !driver.boost || driver.over) return;
-    for (const u of [-10, 10]) {
-      const [x, y] = at(u, 3.4, -0.05);
-      const long =
-        (8 + (driver.still ? 3 : Math.floor(driver.seconds * 37) % 6)) *
-        (s / 1.7);
-      lit(x - 2 * s, y, 4 * s, long, cyan);
+    // The bumper between the tires, and the two pipes below it.
+    block(10.4, 4.6, 6.8, -0.03, 0.02, '#8d86a1');
+    for (const u of [-6.6, 6.6]) {
+      solid(u - 1.9, u + 1.9, 2.6, 5, -0.05, 0.03, chrome);
+      mark(u - 1, 3.1, 2, 1.3, ink, -0.05);
+    }
+    if (outline || driver.over || !(driver.boost || driver.pop)) return;
+    for (const u of [-6.6, 6.6]) {
+      const [x, y] = at(u, 3.8, -0.05);
+      const flare = driver.still ? 3 : Math.floor(driver.seconds * 37) % 6;
+      const long = (driver.boost ? 10 + flare : 4) * (s / 1.7);
+      const hot = driver.boost ? cyan : '#ff9a3d';
+      lit(x - 2 * s, y, 4 * s, long, hot);
       lit(x - 1 * s, y, 2 * s, long * 0.6, '#ffffff');
-      glowing(x, y + long * 0.4, 5 * s, long * 0.7, cyan + '30');
+      glowing(x, y + long * 0.4, 5 * s, long * 0.7, hot + '38');
     }
   });
 }

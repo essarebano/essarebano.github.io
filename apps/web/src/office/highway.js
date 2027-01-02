@@ -12,7 +12,15 @@ import {
   star,
 } from './pixel.js';
 import { lighting, verge } from './roadside.js';
-import { bikes, demand, district, height, bend, merge } from './race.js';
+import {
+  bikes,
+  cruise,
+  demand,
+  district,
+  height,
+  bend,
+  merge,
+} from './race.js';
 import {
   cameras,
   fogAt,
@@ -20,10 +28,11 @@ import {
   nose,
   offset,
   particles,
+  raise,
   road,
   weatherAt,
 } from './skyway.js';
-import { setFog, setLight } from './tone.js';
+import { face, maxRise, setFog, setLight, setRise } from './tone.js';
 import {
   drawConvertible,
   drawLitter,
@@ -249,31 +258,54 @@ function gate(race, view, { z, bend }) {
   if (lane > 15) write('CHECKPOINT', x, top + high / 2, 'rgb(255,244,207)');
 }
 
-const screen = createFramebuffer(348, 192);
+let screen = createFramebuffer(348, 192);
 /**
  * How a race is shown. None of it changes what happens in the race.
  * @typedef {object} RaceLook
  * @property {keyof typeof cameras} [camera]
  * @property {boolean} [still] for visitors who prefer less motion
+ * @property {number} [rise] more rows of sky, for a screen with room for them
+ * @property {number} [coat] the paint of Hammy's car, from `coats`
  * @property {number} [impact] how far the crash has played out, from 0 to 1
  */
 /** @param {RaceLook} [look] */
 export function raceView(race, period, look) {
-  screen.show(() => paintRace(race, period, look));
+  const rise = Math.min(maxRise, look?.rise ?? 0);
+  if (screen.height !== 192 + rise) screen = createFramebuffer(348, 192 + rise);
+  screen.show(() => {
+    setRise(rise);
+    screen.lower(rise);
+    paintRoad(race, period, { ...look, rise });
+    // The instruments hang from the upper edge.
+    screen.lower(0);
+    instruments(race, period);
+  });
 }
 /** The picture alone, drawn wherever pixel.js draws. */
-export function paintRace(
+export function paintRace(race, period, /** @type {RaceLook} */ look) {
+  setRise(0);
+  paintRoad(race, period, look);
+  instruments(race, period);
+}
+/** Everything but what belongs to the dashboard. */
+function paintRoad(
   race,
   period,
-  /** @type {RaceLook} */ { camera = 'chase', still = false, impact = 0 } = {},
+  /** @type {RaceLook} */ {
+    camera = 'chase',
+    still = false,
+    impact = 0,
+    rise = 0,
+    coat = 0,
+  } = {},
 ) {
   const weather = weatherAt(race);
   const light = lighting(period, race.seconds, weather.rain);
   setLight(light);
   setFog(0);
-  const view = cameras[camera];
+  const view = raise(cameras[camera], rise);
   const { flat, project } = view;
-  road(race, view, light, weather, still);
+  road(race, view, light, weather, still, rise);
   const { night } = light;
   const start = project(0);
   const base = start.y;
@@ -287,7 +319,17 @@ export function paintRace(
       race.safe - race.rules.lives.safe,
     ) + 0.3;
   const rattle = knock > 0 && !still ? Math.sin(knock * 90) * knock * 12 : 0;
-  const y = base + jolt - lift * 46 - Math.sin(impact * Math.PI) * 13;
+  const y = base - lift * 46 - Math.sin(impact * Math.PI) * 13;
+  // The body moves on its springs: over the road, back under power and forward
+  // when the car slows down.
+  const ride = still || race.over ? 0 : 1;
+  const bounce =
+    ride *
+    (Math.sin(race.distance * 43) * Math.min(1, race.pace) * 0.45 - jolt * 0.5);
+  const pull = race.boost
+    ? 1
+    : Math.max(-1, Math.min(0.5, (cruise(race) - race.pace) * 3));
+  const pitch = ride * (pull * 2.2 - (race.bump || knock > 0 ? 2 : 0));
   // He blinks while nothing can hit him.
   const unseen = race.safe && !still && race.safe % 0.4 > 0.26;
   const drawDriver = () => {
@@ -302,12 +344,31 @@ export function paintRace(
         nose(race, view, 0) * 0.5 +
         race.velocity * (flat ? 1 : 1.5) +
         impact * 7,
-      roll: race.velocity * -0.011,
+      roll: race.velocity * -0.016,
       braking: race.bump > 0 || knock > 0 || race.over,
     };
+    // Rubber stays on the road when he throws the car aside.
+    if (!flat && !still && !race.air && Math.abs(race.velocity) > 3)
+      for (const d of sides) {
+        const u = place.x + d * 24,
+          slip = race.velocity * 5;
+        face(
+          [
+            [u - 5, base],
+            [u + 5, base],
+            [u + 8 - slip, 192],
+            [u - 2 - slip, 192],
+          ],
+          '#17142a66',
+        );
+      }
     shadow(place, 'sedan');
     const size = place.s * (1 + lift * 0.1);
-    drawConvertible({ ...place, y, s: size }, { ...race, still });
+    const pop = race.seconds - race.popped < 0.14 && race.popped >= 0;
+    drawConvertible(
+      { ...place, y, s: size },
+      { ...race, still, coat, bounce, pitch, pop },
+    );
   };
   let drawn = false;
   // Road damage stays beneath every vehicle, including after impact.
@@ -383,6 +444,30 @@ export function paintRace(
   }
   if (!drawn) drawDriver();
   if (flat) gantry(race, view);
+  const { news } = race;
+  if (news?.points && race.seconds < news.at + 0.7) {
+    // The award drops behind the car, where it hides nothing that matters.
+    const at = still ? 1 : Math.min(1, (race.seconds - news.at) * 6);
+    const { points, streak = 1 } = news;
+    const text = '+' + points + (streak > 1 ? ' X' + streak : '');
+    const aside = Math.max(40, Math.min(308, x));
+    tag(text, aside, base + 10 + at * 8, 2);
+  }
+  if (race.over) {
+    for (let i = 0; i < 12; i++) {
+      const angle = i * 2.4;
+      const u = x + Math.cos(angle) * (30 + impact * 18),
+        v = y - 14 + Math.sin(angle) * (18 + impact * 12);
+      if (i % 2) star(u, v, gold, 4);
+      else oval(u, v, 3 + impact * 3, 3 + impact * 3, '#e6c5b7', ink);
+    }
+  }
+  if (!still) particles(race, x, y, impact, view, light, weather, rise);
+}
+/** The mirror, the map, Hammy's face and what he has left. */
+function instruments(race, period) {
+  const light = lighting(period, race.seconds, weatherAt(race).rain);
+  setFog(0);
   const asked = demand(race);
   if (asked) {
     // Below the multiplier, and as bright at night. It turns green once he is
@@ -402,34 +487,38 @@ export function paintRace(
       );
     write(text, 53, 107, color, 2);
   }
-  const { news } = race;
-  if (news?.points && race.seconds < news.at + 0.7) {
-    // The award drops behind the car, where it hides nothing that matters.
-    const at = still ? 1 : Math.min(1, (race.seconds - news.at) * 6);
-    const { points, streak = 1 } = news;
-    const text = '+' + points + (streak > 1 ? ' X' + streak : '');
-    const aside = Math.max(40, Math.min(308, x));
-    tag(text, aside, base + 10 + at * 8, 2);
-  }
-  if (race.over) {
-    for (let i = 0; i < 12; i++) {
-      const angle = i * 2.4;
-      const u = x + Math.cos(angle) * (30 + impact * 18),
-        v = y - 14 + Math.sin(angle) * (18 + impact * 12);
-      if (i % 2) star(u, v, gold, 4);
-      else oval(u, v, 3 + impact * 3, 3 + impact * 3, '#e6c5b7', ink);
-    }
-  } else if (race.boost) {
-    rect(258, 36, 82, 10, ink);
-    rect(260, 38, (78 * race.boost) / race.rules.boost.seconds, 6, cyan);
-  }
-  if (!still) particles(race, x, y, impact, flat, light, weather);
   portrait(race);
   rearview(race, light);
   // Nobody drives in the demo on the TV.
   if (race.demo) return;
   for (let i = 0; i < race.rules.lives.start; i++)
     heart(14 + i * 15, 51, 1, i < race.lives ? '#ff4f6d' : '#5b5070');
+  // One bolt for each charge in the tank, and what burns right now below them.
+  const { tank, boost, streak: most } = race.rules;
+  for (let i = 0; i < tank.most / tank.charge; i++) {
+    const part = Math.max(0, Math.min(1, race.tank / tank.charge - i));
+    glow(7 + i * 15, 59, 14, 9, ink);
+    glow(8 + i * 15, 60, 12, 7, '#3b3560');
+    glow(8 + i * 15, 60, 12 * part, 7, part < 1 ? '#2f8fae' : cyan);
+    if (part === 1)
+      for (const [u, v, w] of [
+        [7, 61, 2],
+        [5, 62, 3],
+        [4, 63, 5],
+        [6, 64, 3],
+        [5, 65, 2],
+      ])
+        glow(7 + i * 15 + u - 1, v, w, 1, '#143a55');
+  }
+  const burning = Math.min(1, race.boost / boost.seconds);
+  if (burning) glow(7, 69, 44 * burning, 2, white);
+  // Time left to add another close pass.
+  if (race.streak && !race.over) {
+    glow(7, 121, 44, 12, ink);
+    write('X' + race.streak, 18, 126, 'rgb(255,187,53)');
+    glow(28, 124, 20, 5, '#3b3560');
+    glow(28, 124, (20 * race.streakLeft) / most.seconds, 5, gold);
+  }
   gps(race);
 }
 /** As bright at night as by day, because it matters. */

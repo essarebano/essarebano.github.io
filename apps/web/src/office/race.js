@@ -67,6 +67,8 @@ function reached(race) {
   while (gear > 1 && race.pace < cruise(race, gear) * 0.97) gear--;
   return gear;
 }
+/** What points are multiplied by now, apart from nitro. */
+const geared = (race) => race.rules.gearPoints[reached(race) - 1];
 /** What the next row of traffic depends on. */
 const ahead = (race) => ({
   lap: lapOf(race),
@@ -118,9 +120,24 @@ export function demand(race) {
 }
 
 export function shift(race, gear) {
-  if (!race.over && Number.isInteger(gear))
-    race.gear = Math.max(1, Math.min(6, gear));
+  if (race.over || !Number.isInteger(gear)) return;
+  const next = Math.max(1, Math.min(6, gear));
+  // The exhaust pops with each gear up.
+  if (next > race.gear) race.popped = race.seconds;
+  race.gear = next;
 }
+
+/** Burns one charge of nitro. Another one adds to it.
+ * @returns whether there was one */
+export function ignite(race) {
+  const { tank, boost } = race.rules;
+  if (race.over || race.tank < tank.charge) return false;
+  race.tank -= tank.charge;
+  race.boost += boost.seconds;
+  return true;
+}
+const fill = (race, amount) =>
+  (race.tank = Math.min(race.rules.tank.most, race.tank + amount));
 
 export const height = (race) => 4 * race.air * (1 - race.air);
 
@@ -149,10 +166,23 @@ export const newRace = ({
   // What the driver does. Change these only between ticks.
   angle: 0,
   gear: 1,
+  popped: -1,
   pace: 0,
   x: launch ? 1 : 0,
   velocity: 0,
+  // How fast the car really moves aside, with the bend and the lane.
+  glide: 0,
+  // Which way the wheel turns and from which lane, then the lane it leads to
+  // and the time left to get there.
+  way: 0,
+  from: 0,
+  goal: null,
+  settling: 0,
+  // Nitro in the tank, the time left of what burns, and how long Hammy has
+  // been in a slipstream.
+  tank: rules.tank.start,
   boost: 0,
+  tow: 0,
   bump: 0,
   air: 0,
   distance: 0,
@@ -299,6 +329,12 @@ export function raceMessage(race) {
     const rival = news.rival && nameOf(news.rival);
     if (type === 'litter')
       return (rival ? rival + '’s ' + drop : 'A ' + drop) + '! Slowing down';
+    if (type === 'bolt')
+      return points
+        ? 'Tank full! +' + points
+        : 'Nitro! ' +
+            Math.floor(race.tank / race.rules.tank.charge) +
+            ' ready to fire';
     if (type === 'heart') return 'A heart! ' + race.lives + ' now';
     if (type === 'cleared') return 'Checkpoint cleared! +' + points;
     if (type === 'bend') return 'Clean bend! +' + points;
@@ -314,7 +350,7 @@ export function raceMessage(race) {
     if (type === 'overtake') return capital(rival) + ' overtakes you!';
     if (type === 'hold') return 'Kept ' + rival + ' behind! +' + points;
     return type === 'pass'
-      ? 'Passed ' + rival + '! +' + points
+      ? (news.dust ? 'Nitro past ' : 'Passed ') + rival + '! +' + points
       : placeOf(leg) +
           ' +' +
           points +
@@ -326,7 +362,8 @@ export function raceMessage(race) {
   if (race.bump) return 'Pothole! Slowing down';
   if (race.air) return 'Jump!';
   if (blocker) return name + line;
-  if (race.boost) return 'Nitro!';
+  if (race.boost)
+    return 'Nitro! Points ×' + race.rules.boost.worth + ' while it burns';
   return race.launch && race.seconds < 1 ? 'Go!' : '';
 }
 
@@ -347,20 +384,45 @@ function turn(race, travel) {
     input *
     (0.55 + 0.45 * input) *
     (1 - merge(race));
+  const { lane } = race.rules;
+  const way = input ? Math.sign(race.angle) : 0;
+  if (way && way !== race.way)
+    Object.assign(race, { way, from: Math.round(race.x) + 0, goal: null });
+  else if (!way && race.way) {
+    // Hammy has let go. Where he would roll to says which lane he meant.
+    const moved = (race.x + race.velocity * response - race.from) * race.way;
+    if (moved > lane.least) {
+      const lanes = moved < lane.far ? 1 : 2;
+      race.goal = Math.max(-1, Math.min(1, race.from + race.way * lanes)) + 0;
+      race.settling = lane.seconds;
+    }
+    race.way = 0;
+  }
+  race.settling = Math.max(0, race.settling - tick);
+  if (!race.settling) race.goal = null;
   const change = (target - race.velocity) * settled;
   // A bend pushes outward with the square of the speed.
   const push = bend(race.distance) * travel * Math.min(1, pace);
   // Strongest a quarter of a lane off, and nothing on the line between two.
   const off = Math.round(race.x) - race.x;
+  const pull = race.goal === null ? 0 : (race.goal - race.x) * lane.pull;
   const settle = input
     ? 0
-    : 8 * off * (1 - 2 * Math.abs(off)) * race.rules.assist * Math.min(1, pace);
+    : race.goal !== null
+      ? Math.max(-lane.most, Math.min(lane.most, pull)) * (most / 7.6)
+      : 8 *
+        off *
+        (1 - 2 * Math.abs(off)) *
+        race.rules.assist *
+        Math.min(1, pace);
+  const before = race.x;
   race.x += (target + settle) * tick - change * response - push;
   race.velocity += change;
   if (Math.abs(race.x) >= 1) {
     race.x = Math.sign(race.x);
     if (race.velocity * race.x > 0) race.velocity = 0;
   }
+  race.glide = (race.x - before) / tick;
 }
 
 /**
@@ -373,6 +435,7 @@ function turn(race, travel) {
  * @property {number} [points]
  * @property {number} [streak]
  * @property {boolean} [jumped] over the car, and not past it
+ * @property {boolean} [dust] whether nitro left this rival behind
  * @property {string} [drop]
  * @property {string} [what] what a notice is about
  * @property {number} [side] where the road works are, or the way of a bend
@@ -396,19 +459,17 @@ export function advance(race) {
   const level = difficulty(race);
   const pull =
     race.launch && race.seconds < 1.25 ? 0.16 : (80 - 8 * race.gear) / 180;
-  // Nobody gets through a traffic jam at full speed.
+  // Nobody gets through a traffic jam at full speed, not even with nitro.
   const jammed = race.notices.some(({ what, z }) => what === 'jam' && z < 0.6);
-  const aim = Math.min(cruise(race), jammed ? rules.jam.speed / 180 : 2);
+  const most = rules.jam.speed / 180 / (race.boost ? rules.boost.speed : 1);
+  const aim = Math.min(cruise(race), jammed ? most : 2);
   race.pace += Math.max(-0.48 * tick, Math.min(pull * tick, aim - race.pace));
   const travel = speed(race) * tick;
   race.seconds = ++race.ticks / ticksPerSecond;
   race.distance += travel;
-  race.worth = rules.gearPoints[reached(race) - 1];
+  race.worth = geared(race) * (race.boost ? rules.boost.worth : 1);
   race.earned += travel * rules.points.distance * race.worth;
   race.boost = Math.max(0, race.boost - tick);
-  // Whoever has slowed down for a checkpoint is not pushed past it by nitro.
-  const { limit } = nextLimit(race) ?? {};
-  if (limit && race.pace * 180 <= limit) race.boost = 0;
   const gain = closing(race, travel, tick);
   race.air = Math.max(0, race.air - gain / flight);
   race.bump = Math.max(0, race.bump - tick);
@@ -423,7 +484,7 @@ export function advance(race) {
     if (item.flying) item.flying = Math.max(0, item.flying - tick / throwTime);
     // What he drives when he sees the sign is what the sign pays.
     if (item.gate && item.z < view)
-      item.most = Math.max(item.most ?? 1, race.worth);
+      item.most = Math.max(item.most ?? 1, geared(race));
     if (item.z > 0) continue;
     if (item.gate) {
       const { bend, limit, most } = item;
@@ -450,9 +511,13 @@ export function advance(race) {
       race.lives = Math.min(rules.lives.start, race.lives + 1);
       events.push({ type: 'heart' });
     } else {
+      const full = !item.ramp && race.tank === rules.tank.most;
       if (item.ramp) race.air = 1;
-      else race.boost = rules.boost.seconds;
-      events.push({ type: item.ramp ? 'ramp' : 'bolt' });
+      else fill(race, rules.tank.charge);
+      events.push({
+        type: item.ramp ? 'ramp' : 'bolt',
+        ...(full && { points: award(rules.points.full) }),
+      });
     }
   }
   race.items = race.items.filter((item) => item.z > 0);
@@ -482,13 +547,16 @@ export function advance(race) {
       type: 'pass',
       car: id,
       rival,
-      points: rival && award(rules.points.rival),
+      points:
+        rival && award(rules.points.rival + (car.dust ? rules.points.dust : 0)),
+      ...(car.dust && { dust: true }),
     });
     if (car.returns) race.rematch = { rival, end: car.end };
     if (!car.close || car.scraped) continue;
     const streak = (race.streak = Math.min(rules.streak.most, race.streak + 1));
     race.streakLeft = rules.streak.seconds;
     const { jumped } = car;
+    fill(race, jumped ? rules.tank.jump : rules.tank.close);
     const { close, jump, flyover } = rules.points;
     const points = award(
       close * streak + (jumped ? (rival ? flyover : jump) : 0),
@@ -499,6 +567,18 @@ export function advance(race) {
   race.cars = race.cars.filter(({ z, chasing }) =>
     chasing ? z > behind - 0.5 && z < view : z > -1.25,
   );
+  // Close behind a car the air is calm, and the tank fills up.
+  const towed =
+    !race.air &&
+    race.cars.some(
+      ({ kind, lane, z }) =>
+        !fixed.has(kind) &&
+        z > 0.2 &&
+        z < 0.9 &&
+        Math.abs(lane - race.x) < 0.35,
+    );
+  race.tow = towed ? race.tow + tick : 0;
+  if (towed) fill(race, rules.tank.tow * gain);
   arrive(race, gain, events);
   for (const notice of race.notices) {
     const { what, side, limit } = notice;
@@ -560,6 +640,7 @@ export function advance(race) {
       race.shaken = scrape.seconds;
       race.pace *= scrape.speed;
       race.boost = race.streak = 0;
+      race.goal = null;
       events.push({ type: 'scrape', car: car.id });
     }
     const way = aside < 0 ? -1 : 1;
@@ -569,6 +650,7 @@ export function advance(race) {
   }
 }
 const reported = new Set([
+  'bolt',
   'arrival',
   'close',
   'scrape',
@@ -625,7 +707,7 @@ export function glimpse(race, seconds) {
     ...race,
     seconds: race.seconds + seconds,
     distance: race.distance + travel,
-    x: Math.max(-1, Math.min(1, race.x + race.velocity * seconds)),
+    x: Math.max(-1, Math.min(1, race.x + race.glide * seconds)),
     cars: race.cars.map(nearer),
     items: race.items.map(nearer),
   };

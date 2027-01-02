@@ -16,7 +16,7 @@ const meta = {
   },
   argTypes: {
     racer: { control: 'select', options: racers },
-    color: { control: { type: 'range', min: 0, max: 4, step: 1 } },
+    color: { control: { type: 'range', min: 0, max: 5, step: 1 } },
     view: { control: 'inline-radio', options: ['chase', 'overhead'] },
     side: { control: { type: 'range', min: -1, max: 1, step: 0.1 } },
     time: { control: 'inline-radio', options: times },
@@ -27,6 +27,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Joy: Story = {};
 export const Hammy: Story = { args: { racer: 'Hammy', side: -0.6 } };
+export const Paints: Story = {
+  args: { racer: 'Hammy', side: 0.6, color: 4 },
+};
 export const Toto: Story = { args: { racer: 'Toto' } };
 export const Bert: Story = { args: { racer: 'Bert' } };
 export const Kamote: Story = { args: { racer: 'Kamote' } };

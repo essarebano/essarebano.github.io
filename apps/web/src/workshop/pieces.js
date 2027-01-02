@@ -607,6 +607,8 @@ export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
     if (racer === 'Hammy')
       drawConvertible(place, {
         seconds: now / 1000,
+        distance: now / 1500,
+        coat: color,
         boost: 0,
         air: 0,
         over: false,
@@ -616,7 +618,7 @@ export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
     else if (rival) {
       drawRival(place, rival.kind, racer, empty ? 0 : rival.drops);
       drawLitter({ ...place, x: place.x + 46, y: 166 }, rival.drop, 0);
-    } else drawVehicle(place, racer, paint[color]);
+    } else drawVehicle(place, racer, paint[color % paint.length]);
   });
   const { width, height } = racerSize;
   const picture = new ImageData(

@@ -43,17 +43,18 @@ export function lighting(period, seconds, rain = 0) {
   };
 }
 
-/** @param {number} pan how far the road has turned, in pixels */
-export function skyline(distance, light, pan) {
+/** @param {number} pan how far the road has turned, in pixels
+ * @param {number} rise rows of sky above the usual picture */
+export function skyline(distance, light, pan, rise) {
   const { sky, night } = light;
-  lit(0, 0, 348, 51, gradient(0, 0, 0, 50, sky));
+  lit(0, -rise, 348, 51 + rise, gradient(0, -rise, 0, 50, sky));
   /** Wraps a picture that is wider than the screen. */
   const wrap = (x, width) => (((x - pan) % width) + width) % width;
   if (night > 0)
-    for (let i = 0; i < 52; i++)
+    for (let i = 0; i < 52 + rise; i++)
       lit(
         wrap(i * 79, 420) - 30,
-        (i * i * 17) % 43,
+        ((i * i * 17) % (43 + rise)) - rise,
         1 + (i % 4 === 0 ? 1 : 0),
         1,
         'rgba(255,249,211,' + night + ')',
@@ -68,7 +69,7 @@ export function skyline(distance, light, pan) {
   }
   for (let i = 0; i < 12; i++) {
     const x = wrap(i * 97 - distance * 3, 460) - 50,
-      y = 7 + (i % 5) * 6;
+      y = 7 + (i % 5) * 6 - (i % 3) * rise * 0.36;
     const cloud = night > 0.5 ? '#958aba55' : '#fff6dbb3';
     lit(x, y, 16 + (i % 4) * 7, 2, cloud);
     lit(x + 5, y - 3, 9 + (i % 6), 3, cloud);

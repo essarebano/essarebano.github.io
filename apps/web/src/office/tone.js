@@ -82,8 +82,13 @@ export const poly = (points, color, stroke) =>
 export const oval = (x, y, rx, ry, color, stroke) =>
   pixel.oval(x, y, rx, ry, tone(color), stroke && tone(stroke));
 
-const lows = new Float64Array(192),
-  highs = new Float64Array(192);
+/** The most rows of sky above the usual picture. */
+export const maxRise = 112;
+const lows = new Float64Array(192 + maxRise),
+  highs = new Float64Array(192 + maxRise);
+let top = 0;
+/** How many rows of sky there are above the usual picture. */
+export const setRise = (rows) => (top = -rows);
 /**
  * Fills a shape without dents, such as one face of a car. Models are made of
  * hundreds of these, so it walks each edge once and keeps no lists.
@@ -93,12 +98,12 @@ const lows = new Float64Array(192),
  */
 export function face(points, color, grow = 0) {
   let first = 192,
-    last = 0;
+    last = top;
   for (let i = 0; i < points.length; i++) {
     let [x, y] = points[i],
       [u, v] = points[i + 1 < points.length ? i + 1 : 0];
     if (y > v) [x, y, u, v] = [u, v, x, y];
-    const from = Math.max(0, Math.ceil(y - 0.5)),
+    const from = Math.max(top, Math.ceil(y - 0.5)),
       to = Math.min(192, Math.ceil(v - 0.5));
     if (from >= to) continue;
     const slope = (u - x) / (v - y);
@@ -107,12 +112,13 @@ export function face(points, color, grow = 0) {
       if (row < first || row >= last) {
         // Shapes without dents reach new rows one after the other.
         if (first > last) first = last = row;
-        while (row < first) lows[--first] = Infinity;
-        while (row >= last) lows[last++] = Infinity;
+        while (row < first) lows[--first - top] = Infinity;
+        while (row >= last) lows[last++ - top] = Infinity;
       }
-      if (lows[row] === Infinity) highs[row] = at;
-      if (at < lows[row]) lows[row] = at;
-      if (at > highs[row]) highs[row] = at;
+      const i = row - top;
+      if (lows[i] === Infinity) highs[i] = at;
+      if (at < lows[i]) lows[i] = at;
+      if (at > highs[i]) highs[i] = at;
     }
   }
   if (first >= last) return;
@@ -120,8 +126,8 @@ export function face(points, color, grow = 0) {
   for (let y = first - grow; y < last + grow; y++) {
     const row = y < first ? first : y >= last ? last - 1 : y;
     const wide = y === row ? grow : 0;
-    const left = Math.round(lows[row]),
-      width = Math.round(highs[row]) - left;
+    const left = Math.round(lows[row - top]),
+      width = Math.round(highs[row - top]) - left;
     if (width > 0) pixel.rect(left - wide, y, width + 2 * wide, 1, ink);
   }
 }

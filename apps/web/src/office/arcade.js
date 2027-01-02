@@ -1,17 +1,32 @@
-import { readRaceBest, writeRaceBest } from '../desktop/storage';
+import {
+  readRaceBest,
+  readRacePaint,
+  writeRaceBest,
+  writeRacePaint,
+} from '../desktop/storage';
 import * as audio from './audio';
 import { gaugeView, wheelView } from './dash';
 import { createFramebuffer } from './framebuffer';
+import { createGamepad } from './gamepad';
 import { raceView } from './highway';
 import { icon } from './icons';
 import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
-import { beaten, count, fresh, newTally, openGoals, reach } from './goals';
+import {
+  beaten,
+  count,
+  countGoals,
+  fresh,
+  newTally,
+  openGoals,
+  reach,
+} from './goals';
 import { createRadio } from './radio';
 import {
   advance,
   createClock,
   glimpse,
+  ignite,
   route,
   raceMessage,
   noticed,
@@ -23,6 +38,8 @@ import {
   cruise,
   shift,
 } from './race';
+import { maxRise } from './tone';
+import { coats } from './vehicles';
 /** @import { RaceLook } from './highway' */
 /** @import { Period } from './state' */
 /** @import { RaceEvent } from './race' */
@@ -59,22 +76,27 @@ const spoken = new Set([
   'heart',
 ]);
 // Degrees per tick: while a key is held, when it turns back past the center,
-// and when nobody holds the wheel.
+// when nobody holds the wheel, and when it follows the stick of a controller.
 const keyTurn = 5,
   keyReturn = 9,
-  selfCenter = 6;
+  selfCenter = 6,
+  stickTurn = 12;
 const shiftKeys = { arrowup: 1, w: 1, arrowdown: -1, s: -1 };
 const touch = matchMedia('(pointer: coarse)').matches;
-const hint = touch
-  ? 'Hold ← → to steer · ↑ ↓ to shift'
-  : '← → Steer · ↑ ↓ Shift · Esc Pause';
+const hints = {
+  keys: '← → Steer · ↑ ↓ Shift · Space Nitro',
+  touch: 'Hold ← → to steer · ↑ ↓ to shift',
+  pad: 'Stick Steer · R1 L1 Shift · X Nitro',
+};
 // For a first race: 2.5 seconds each, counted while nothing else is said. The
 // title has just shown the controls.
 const tips = [
+  'Fire nitro for points ×1.5',
+  'Blue bolts fill the tank',
   'Gear 6 pays ×2.8',
   'Sharp bend? Shift down',
-  'Three crashes end the race',
-  'Blue bolts give you nitro',
+  'Close passes bring more nitro',
+  'Follow a car closely for nitro',
   'Red stripe? Leave that lane',
 ];
 const fall = 620; // Milliseconds to watch a crash before the result shows.
@@ -124,6 +146,9 @@ export function createArcade(element, { time, camera: view, music }) {
   const camera = find('camera');
   const wheel = find('wheel');
   const pads = [...find('pads').children];
+  const nitro = find('nitro');
+  const road = find('screen');
+  const paintButton = find('paint');
   const faster = find('faster'),
     slower = find('slower');
   const announce = readout('status'),
@@ -138,6 +163,7 @@ export function createArcade(element, { time, camera: view, music }) {
     nitroText = readout('charge'),
     keyLabel = readout('keyLabel'),
     subtitle = readout('subtitle'),
+    coatName = readout('coat'),
     title = readout('title');
   const speedDial = instrument('tach', (value) => gaugeView(value, false)),
     nitroDial = instrument('fuel', (value) => gaugeView(value, true)),
@@ -147,13 +173,15 @@ export function createArcade(element, { time, camera: view, music }) {
 
   /** The race, and how the visitor looks at it.
    * @type {{ run: ReturnType<typeof newRace> } & RaceLook} */
-  let session = { run: newRace(), camera: view };
+  let session = { run: newRace(), camera: view, rise: 0 };
   let clock = createClock();
   let running = false,
+    ended = 0,
     saved = readRaceBest(session.run.rules.version),
     // What counts towards the goals, and which of them are reached by now.
     tally = newTally(),
     reached = saved.goals,
+    coat = readRacePaint(),
     // Races in a row without a new goal.
     dry = 0,
     previous,
@@ -193,6 +221,74 @@ export function createArcade(element, { time, camera: view, music }) {
     }
   }
 
+  /** How many coats of paint the goals have brought so far. */
+  const unlocked = (done = reached) =>
+    coats.filter(({ goals }) => countGoals(done) >= goals).length;
+  function showCoat(text) {
+    coat = coat < unlocked() ? coat : 0;
+    session.coat = coat;
+    const { name, color } = coats[coat];
+    paintButton.firstElementChild.style.background = color;
+    paintButton.setAttribute('aria-label', 'Paint: ' + name);
+    coatName(text ?? name);
+    paintButton.parentElement.toggleAttribute('data-news', !!text);
+  }
+  paintButton.onclick = () => {
+    const next = coats[unlocked()];
+    coat++;
+    // After the last one he has comes what the next one takes, then the first.
+    const first = coat >= unlocked();
+    showCoat(first && next ? next.name + ': ' + next.goals + ' goals' : null);
+    writeRacePaint(coat);
+    announce(
+      coats[coat].name +
+        (first && next
+          ? '. ' + next.name + ' takes ' + next.goals + ' goals'
+          : ''),
+    );
+    paint();
+  };
+
+  const pad = createGamepad((press) => {
+    // Another window can have the focus while this one is still in sight.
+    if (!document.hasFocus()) return;
+    if (press === 'camera') camera.click();
+    else if (running) {
+      if (press === 'nitro') fire();
+      else if (press === 'pause') pause();
+      else selectGear(session.run.gear + (press === 'up' ? 1 : -1));
+    } else if (
+      (press === 'nitro' || press === 'pause') &&
+      element.dataset.phase !== 'crash' &&
+      !(press === 'nitro' && tooSoon())
+    )
+      drive();
+  });
+  const hint = () => hints[pad.connected() ? 'pad' : touch ? 'touch' : 'keys'];
+  function fire() {
+    if (!running || crank) return;
+    if (ignite(session.run)) {
+      audio.whoosh();
+      shake(0.5, 160, 30);
+    } else audio.chirp(196, 165);
+    dashboard();
+  }
+  /** In the hands: a controller rumbles, and a phone buzzes. */
+  function shake(strength, duration, buzz) {
+    if (session.still) return;
+    pad.rumble(strength, duration);
+    navigator.vibrate?.(buzz);
+  }
+  /** The picture takes the height that the dashboard leaves, as more sky. */
+  function fit() {
+    road.height = 192;
+    const scale = road.getBoundingClientRect().width / road.width;
+    const spare = window.innerHeight - element.getBoundingClientRect().height;
+    const rise = Math.floor(Math.max(0, spare) / scale);
+    session.rise = Math.min(maxRise, rise);
+    road.height += session.rise;
+  }
+
   function turn(degrees) {
     rim = Math.max(-90, Math.min(90, degrees));
     steer(session.run, rim);
@@ -202,8 +298,12 @@ export function createArcade(element, { time, camera: view, music }) {
   function followKeys() {
     if (grip !== undefined) return;
     const side = held.at(-1)?.side;
+    const stick = pad.side();
     if (side) turn(rim + side * (rim * side < 0 ? keyReturn : keyTurn));
-    else if (rim)
+    else if (stick) {
+      const way = stick * 90 - rim;
+      turn(rim + Math.max(-stickTurn, Math.min(stickTurn, way)));
+    } else if (rim)
       turn(Math.sign(rim) * Math.max(0, Math.abs(rim) - selfCenter));
   }
   /** Hold one side until the same key or finger lets go. */
@@ -228,7 +328,7 @@ export function createArcade(element, { time, camera: view, music }) {
     shift(session.run, value);
     dashboard();
   }
-  let shownAngle, shownGear, shownWorth;
+  let shownAngle, shownGear, shownWorth, shownCharges;
   function dashboard() {
     const race = session.run;
     const kmh = race.ticks && !race.over ? Math.round(speed(race) * 180) : 0;
@@ -236,11 +336,17 @@ export function createArcade(element, { time, camera: view, music }) {
     // The needles sweep once while the engine starts. The numbers stay true.
     const sweep = crank && Math.sin((Math.PI * crank) / cranking);
     speedDial(Math.round(sweep * 240) || kmh);
-    const nitro = race.over
-      ? 0
-      : Math.ceil((100 * race.boost) / race.rules.boost.seconds);
-    nitroText(nitro + '%');
-    nitroDial(Math.round(sweep * 100) || nitro);
+    const { most, charge } = race.rules.tank;
+    const full = race.over ? 0 : Math.floor((100 * race.tank) / most);
+    nitroText(full + '%');
+    nitroDial(Math.round(sweep * 100) || full);
+    const charges = Math.floor(race.tank / charge);
+    if (shownCharges !== charges) {
+      shownCharges = charges;
+      nitro.dataset.charges = charges;
+      nitro.setAttribute('aria-disabled', String(!charges));
+    }
+    nitro.toggleAttribute('data-burning', race.boost > 0);
     const { angle } = race;
     const signal = Math.abs(angle) <= 5 ? '' : angle < 0 ? 'left' : 'right';
     if (element.dataset.signal !== signal) element.dataset.signal = signal;
@@ -278,7 +384,7 @@ export function createArcade(element, { time, camera: view, music }) {
       destination(next + '\n' + km.toFixed(1) + ' km');
       const news = raceMessage(race);
       // By then he knows how to drive.
-      const help = race.seconds < 20 ? hint : '';
+      const help = race.seconds < 20 ? hint() : '';
       ticker(news || (newcomer && tips[Math.floor(quiet / 2500)]) || help);
     }
     score(scoreOf(race));
@@ -298,7 +404,7 @@ export function createArcade(element, { time, camera: view, music }) {
     element.dataset.phase = phase;
     ignition.disabled = phase !== 'start' && phase !== 'over';
     keyLabel(ignition.disabled ? 'On' : 'Start');
-    for (const control of [gear, faster, slower, ...pads])
+    for (const control of [gear, faster, slower, nitro, ...pads])
       control.disabled = !running;
     button.hidden = phase !== 'over' && phase !== 'paused';
     ignition.setAttribute(
@@ -337,7 +443,7 @@ export function createArcade(element, { time, camera: view, music }) {
       button.textContent = phase === 'paused' ? 'Resume' : 'Play again';
     }
     announce(message);
-    ticker(phase === 'paused' ? hint : message);
+    ticker(phase === 'paused' ? hint() : message);
     element.dataset.running = running;
   }
   function frame(t) {
@@ -366,6 +472,7 @@ export function createArcade(element, { time, camera: view, music }) {
         const { type } = event;
         count(tally, event, race);
         if (sounds[type]) audio.chirp(...sounds[type]);
+        if (event.dust) audio.chirp(784, 1319);
         // Two things at once are both heard.
         if (type === 'notice') heard.add(noticed(event));
         else if (spoken.has(type)) heard.add(raceMessage(race));
@@ -373,7 +480,8 @@ export function createArcade(element, { time, camera: view, music }) {
         audio.thud(type === 'crash' ? 2 : 1);
         if (session.still) continue;
         hold = type === 'crash' ? 0 : 70;
-        navigator.vibrate?.(type === 'crash' ? 120 : 60);
+        if (type === 'crash') shake(1, 400, 120);
+        else shake(0.8, 220, 60);
       }
     }
     if (heard.size) announce([...heard].join('. '));
@@ -398,8 +506,8 @@ export function createArcade(element, { time, camera: view, music }) {
    * steering, before the result covers the road. */
   function crash(t) {
     const focused = element.contains(document.activeElement);
-    const before = saved.score;
     const { goals } = saved;
+    const before = { score: saved.score, coats: unlocked(goals) };
     saved = { score: save(session.run), goals: reached };
     dry = reached === goals ? dry + 1 : 0;
     run('crash', 'Crash!');
@@ -421,7 +529,8 @@ export function createArcade(element, { time, camera: view, music }) {
     const won = medals.filter((medal) => points >= medal.points).at(-1);
     const goal = medals.find((medal) => points < medal.points);
     const medal = won && won.name + ' medal';
-    const short = before > points && number(before - points + 1) + ' to beat';
+    const short =
+      before.score > points && number(before.score - points + 1) + ' to beat';
     subtitle(
       [
         medal,
@@ -433,6 +542,8 @@ export function createArcade(element, { time, camera: view, music }) {
         .join(' · '),
     );
     const passed = beaten(tally);
+    const fresher = unlocked() > before.coats;
+    showCoat(fresher ? 'New: ' + coats[unlocked() - 1].name + '!' : null);
     recap(
       [
         placeOf(race.arrivals) + ', level ' + (race.arrivals + 1),
@@ -449,11 +560,17 @@ export function createArcade(element, { time, camera: view, music }) {
         points +
         '.' +
         (medal ? ' ' + medal + '.' : '') +
+        (fresher ? ' New paint for the car.' : '') +
         ' ' +
         Object.values(openGoals(reached, dry)).flat().join('. ') +
         '.',
     );
+    ended = performance.now();
     if (focused) button.focus({ preventScroll: true });
+  }
+  /** Whoever still fires nitro does not mean Play again. */
+  function tooSoon() {
+    return element.dataset.phase === 'over' && performance.now() - ended < 600;
   }
   function pause() {
     if (!running) return;
@@ -479,6 +596,8 @@ export function createArcade(element, { time, camera: view, music }) {
     session = {
       run: newRace({ launch: true, seed: Math.floor(Math.random() * 2 ** 32) }),
       camera: session.camera,
+      rise: session.rise,
+      coat,
       still: reducesMotion(),
       impact: 0,
     };
@@ -500,23 +619,47 @@ export function createArcade(element, { time, camera: view, music }) {
     } else audio.chirp(392, 784);
     radio.start();
     run('driving', 'Go!');
-    pauseButton.focus({ preventScroll: true });
+    nitro.focus({ preventScroll: true });
   }
   ignition.onclick = button.onclick = drive;
   pauseButton.onclick = pause;
-  // Focus moves between Start and Pause. A held Enter would press both in turn.
-  element.addEventListener('keydown', (event) => {
-    if (event.repeat && event.key === 'Enter') event.preventDefault();
-  });
+  // Focus moves from Start to Nitro, and after a race to Play again. A held
+  // key would press both in turn, so it counts only where it went down.
+  /** @type {EventTarget | null} */
+  let aimed = null;
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (!event.repeat)
+        aimed = event.key === ' ' && tooSoon() ? null : event.target;
+      if (aimed !== event.target || (event.repeat && event.key === 'Enter'))
+        event.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.key === ' ' && aimed !== event.target) event.preventDefault();
+    },
+    true,
+  );
   // Browsers click for the first finger only. The other hand needs to reach
   // Pause and the radio while a thumb holds the wheel.
   element.addEventListener('pointerup', (event) => {
     if (event.isPrimary || event.pointerType !== 'touch') return;
     const pressed = event.target.closest('button');
     // These follow the finger itself, below.
-    if (pressed?.closest('.drive')) return;
+    if (pressed?.closest('.drive, .nitro')) return;
     const lifted = document.elementFromPoint(event.clientX, event.clientY);
     if (pressed?.contains(lifted)) pressed.click();
+  });
+  // Space stays with nitro after a click on the camera or the radio. Fingers
+  // have no Space, and a screen reader that taps for them keeps its place.
+  element.addEventListener('click', (event) => {
+    if (running && event.detail && event.pointerType !== 'touch')
+      nitro.focus({ preventScroll: true });
   });
   gear.oninput = () => selectGear(gear.valueAsNumber);
 
@@ -551,7 +694,7 @@ export function createArcade(element, { time, camera: view, music }) {
 
   // Hold the left or right half of the road, or of the two arrows. A thumb can
   // slide from one side to the other.
-  for (const area of [find('screen'), find('pads')]) {
+  for (const area of [road, find('pads')]) {
     const sideOf = (event) => {
       const { left, width } = area.getBoundingClientRect();
       return event.clientX < left + width / 2 ? -1 : 1;
@@ -589,6 +732,11 @@ export function createArcade(element, { time, camera: view, music }) {
     paddle.onclick = (event) => pressed(event) && shiftOnce();
   }
 
+  nitro.onpointerdown = (event) => event.button === 0 && fire();
+  nitro.onclick = (event) => pressed(event) && fire();
+  // It fires when Space goes down, and not again when it comes up.
+  nitro.onkeyup = (event) => event.key === ' ' && event.preventDefault();
+
   document.addEventListener('keydown', (event) => {
     // Escape does one thing at a time: pause, then go back to the office.
     if (event.key === 'Escape') {
@@ -600,7 +748,13 @@ export function createArcade(element, { time, camera: view, music }) {
     }
     if (!running || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
-    if (shiftKeys[key]) {
+    if (key === ' ') {
+      // Whoever moved on to another button with Tab means that one.
+      const other = document.activeElement?.closest('button, a');
+      if (other && other !== nitro) return;
+      event.preventDefault();
+      if (!event.repeat) fire();
+    } else if (shiftKeys[key]) {
       event.preventDefault();
       if (!event.repeat) selectGear(session.run.gear + shiftKeys[key]);
     } else if (key === 'home') {
@@ -632,9 +786,20 @@ export function createArcade(element, { time, camera: view, music }) {
   find('prompt').textContent = touch
     ? 'Tap the key to start'
     : 'Press Enter to start';
+  fit();
   reset();
+  showCoat();
   followMotion();
-  run('start', hint);
+  window.addEventListener('resize', () => {
+    fit();
+    paint();
+  });
+  // The lettering can change the height of the lines around the picture.
+  void document.fonts.ready.then(() => {
+    fit();
+    paint();
+  });
+  run('start', hint());
   // Ready for Enter.
   ignition.focus({ preventScroll: true });
 }

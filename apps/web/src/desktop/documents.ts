@@ -25,6 +25,7 @@ export const documents = {
   '0013': '0013 · Race in ticks',
   '0014': '0014 · Race page',
   '0015': '0015 · Race models and handling',
+  '0016': '0016 · Race nitro and lanes',
   roadmap: 'Roadmap',
 };
 export type DocumentId = keyof typeof documents;

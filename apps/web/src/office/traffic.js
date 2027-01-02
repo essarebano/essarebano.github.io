@@ -243,7 +243,17 @@ function litter(car, race, rival, events) {
 /** Moves a rival by one tick. */
 export function challenge(car, race, gain, level, events) {
   const before = car.z;
-  if (car.chasing) chase(car, race, gain, events);
+  // Nitro leaves a rival behind who has not made up its mind yet.
+  if (
+    race.boost &&
+    !car.chasing &&
+    car.target === null &&
+    car.z < 1 &&
+    Math.abs(car.lane - race.x) > reach(car.kind)
+  )
+    car.dust = true;
+  if (car.dust) car.z -= gain;
+  else if (car.chasing) chase(car, race, gain, events);
   else if (car.plan.length && car.z <= taunt) hold(car, race, gain, events);
   else finish(car, race, gain, level, events);
   // For a display that draws between two ticks.

@@ -8,7 +8,7 @@
  * Distances count roadside units. A leg is 4.08 of them, shown as 15 km.
  */
 export const rules = Object.freeze({
-  version: 2,
+  version: 3,
   // A close pass pays more for each one in a row, up to `streak.most`.
   // Keeping a rival from overtaking pays once, and so does a checkpoint.
   // `gearPoints` multiplies all of these. For a checkpoint and a sharp bend it
@@ -24,6 +24,10 @@ export const rules = Object.freeze({
     hold: 50,
     // For every rival that is left behind, and for each coin.
     rival: 100,
+    // For a rival who is left behind with nitro, on top of that, and for a bolt
+    // that finds the tank full.
+    dust: 200,
+    full: 50,
     coin: 10,
     checkpoint: 300,
     bend: 300,
@@ -38,8 +42,8 @@ export const rules = Object.freeze({
   lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5, rows: 36, laps: 2 }),
   medals: Object.freeze([
     Object.freeze({ name: 'Bronze', points: 15000 }),
-    Object.freeze({ name: 'Silver', points: 40000 }),
-    Object.freeze({ name: 'Gold', points: 80000 }),
+    Object.freeze({ name: 'Silver', points: 50000 }),
+    Object.freeze({ name: 'Gold', points: 100000 }),
   ]),
   streak: Object.freeze({ most: 8, seconds: 5 }),
   // Traffic reaches full pressure after this much distance and arrivals.
@@ -65,7 +69,31 @@ export const rules = Object.freeze({
   // With the wheel centered, the car settles into the nearest lane at up to
   // this many lanes a second. Fast bends still push harder than that.
   assist: 0.32,
-  boost: Object.freeze({ seconds: 1.6, speed: 1.25 }),
+  // A longer turn of the wheel is a change of lanes, however long the key was
+  // down. Once it has moved Hammy `least` of a lane, letting go takes him into
+  // the next lane, and from `far` on into the one after it. He gets there
+  // within `seconds`, at `most` lanes a second. Shorter ones leave him where he
+  // is, for close passes.
+  lane: Object.freeze({
+    least: 0.28,
+    far: 1.6,
+    pull: 10,
+    most: 3.2,
+    seconds: 0.45,
+  }),
+  // One charge of nitro, and what it multiplies points by.
+  boost: Object.freeze({ seconds: 1.6, speed: 1.25, worth: 1.5 }),
+  // The tank holds three charges of 100. A bolt brings a whole one, and brave
+  // driving the rest: a close pass, a jump over a car, and the slipstream of a
+  // car ahead for each unit of road that Hammy gains on it.
+  tank: Object.freeze({
+    most: 300,
+    start: 100,
+    charge: 100,
+    close: 20,
+    jump: 50,
+    tow: 60,
+  }),
   pothole: Object.freeze({ seconds: 0.75, speed: 0.62 }),
   // What rivals drop on the road slows Hammy as much, but not for as long.
   litter: Object.freeze({ seconds: 0.5 }),

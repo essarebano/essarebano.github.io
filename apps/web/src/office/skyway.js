@@ -92,6 +92,11 @@ export function nose(race, camera, z) {
   const ahead = camera.project(z + 0.1).lane;
   return (curve(race, camera, z + 0.1) - curve(race, camera, z)) * ahead;
 }
+/** The same camera with more sky, or with more road for the one above. */
+export function raise(camera, rise) {
+  if (!rise || !camera.flat) return camera;
+  return { ...camera, top: -rise, far: camera.depth(-rise) + 0.25 };
+}
 let haze = 0;
 /** How much air lies between the camera and this distance. */
 export const fogAt = (camera, z) =>
@@ -348,11 +353,12 @@ export function gantry(race, camera, distance) {
   rect(center - half - 1, top - 1, 2 * half + 2, tall + 2, ink);
   rect(center - half, top, 2 * half, tall, white);
   rect(center - half + 1, top + 1, 2 * half - 2, tall - 2, '#106349');
-  if (lane > 13) write(name, center, top + tall / 2, white);
+  if (lane > 13)
+    write(name, center, top + tall / 2, white, lane > 50 && !flat ? 2 : 1);
   setFog(0);
 }
 
-export function road(race, camera, light, weather, still) {
+export function road(race, camera, light, weather, still, rise) {
   const { flat } = camera;
   const { rain } = weather;
   haze = Math.max(weather.mist, rain * 0.35);
@@ -362,6 +368,7 @@ export function road(race, camera, light, weather, still) {
       race.distance,
       light,
       heading(race.distance) * camera.sway * (92 / 3.2),
+      rise,
     );
   // Far lightning, without lighting up the whole picture.
   const bolt = race.seconds % 9;
@@ -481,12 +488,13 @@ export function road(race, camera, light, weather, still) {
 
 // Particles use the race clock, never the traffic generator. Pausing also
 // freezes the dust, short sun showers and exhaust sparks.
-export function particles(race, x, y, impact, flat, light, { rain }) {
+export function particles(race, x, y, impact, view, light, { rain }, rise) {
+  const { flat } = view;
   const t = race.seconds;
   const fireflies = light.night > 0.4 && district(race.distance) === 'farm';
   for (let i = 0; i < 20 + rain * 64; i++) {
     const u = (i * 83 + t * (rain > 0 ? 315 : 32)) % 348;
-    const v = (i * i * 41 + t * (rain > 0 ? 230 : 21)) % 192;
+    const v = ((i * i * 41 + t * (rain > 0 ? 230 : 21)) % (192 + rise)) - rise;
     if (rain > 0) bright([u, v], [u + 3, v + 5 + 3 * rain], '#b6ebff88');
     else if (fireflies) {
       const glow = Math.sin(t * 2 + i * 1.7);
@@ -534,6 +542,14 @@ export function particles(race, x, y, impact, flat, light, { rain }) {
       ];
       const end = ray(r + 16);
       if (end[1] > 46) bright(ray(r), end, '#e9fdff66');
+    }
+  // The air streams around the car ahead, and Hammy rides behind it.
+  if (race.tow > 0.05 && !flat)
+    for (let i = 0; i < 12; i++) {
+      const p = (i * 0.381 + t * 2.6) % 1;
+      const way = i % 2 ? 1 : -1;
+      const at = (q) => [x + way * (14 + q * (22 + (i % 5))), y - 52 + q * 56];
+      bright(at(p), at(Math.min(1, p + 0.16)), '#dffbffaa');
     }
   const scraping = race.shaken > race.rules.scrape.seconds - 0.4;
   const slide = Math.abs(race.velocity) > 3.5;

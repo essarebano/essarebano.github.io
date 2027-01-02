@@ -102,6 +102,9 @@ const goals = [
 const missing = (done) =>
   goals.map((_, i) => i).filter((i) => !((done >> i) & 1));
 
+/** How many of them are reached. @param {number} done */
+export const countGoals = (done) => goals.length - missing(done).length;
+
 /** Every goal reached by now. `before` are those from earlier races.
  * `dry` is how many races in a row reached none.
  * @param {number} before @param {number} done @param {Tally} tally */

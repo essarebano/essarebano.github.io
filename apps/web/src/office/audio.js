@@ -343,6 +343,28 @@ export function thud(size = 1) {
   tone(74, 0, 0.3 * size, 0.24, 'triangle');
   tone(47, 0.03, 0.4 * size, 0.2);
 }
+/** Nitro: air that rushes past, over a note that climbs. */
+export function whoosh() {
+  if (!startAudio()) return;
+  const now = context.currentTime;
+  const length = Math.round(context.sampleRate * 0.9);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++)
+    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  const noise = context.createBufferSource(),
+    filter = context.createBiquadFilter(),
+    gain = context.createGain();
+  noise.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(300, now);
+  filter.frequency.exponentialRampToValueAtTime(2600, now + 0.5);
+  gain.gain.value = 0.2;
+  noise.connect(filter).connect(gain).connect(master);
+  noise.start(now);
+  tone(110, 0, 0.5, 0.06, 'sawtooth');
+  tone(220, 0.1, 0.6, 0.04, 'sawtooth');
+}
 /** A new best score or a goal: four notes up. */
 export function fanfare() {
   if (!startAudio()) return;

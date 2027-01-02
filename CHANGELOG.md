@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- You fire the nitro in Skyway HEX yourself, with Space or a large button over the gears. The tank holds three charges. Bolts, close passes, jumps and driving right behind a car fill it. While it burns your points count 1.5 times, and it can leave a rival behind before its last move. Best scores start again, because the rules changed.
+- Changing lanes in Skyway HEX is reliable. A short press ends in the middle of the next lane in every gear, and a longer one crosses two. A tap still moves the car a little, for close passes.
+- Play Skyway HEX with a game controller. Steer with the stick, shift with the shoulder buttons and fire nitro with the lower one. It rumbles when you crash.
+- Hammy’s convertible has a new shape with fat tires and four round lamps. It leans, dips and bounces on its springs. Reach goals to unlock five more colors.
+- Skyway HEX fills tall screens. The picture grows upward on phones, tablets and wide windows, so the mirror, the map and the signs no longer cover the road.
+
 - Steering in Skyway HEX no longer runs away. The wheel returns to the center when you let go, a tap makes a small correction and a short press moves one lane. Hold either side of the road to steer with a finger or the mouse, and press 1 to 6 for a gear. Low gears hold their lane in a bend, and high ones run wide.
 - Skyway HEX has a new dashboard. Large arrows under your left thumb steer, and **Faster** and **Slower** under your right one shift. On a wide screen it surrounds the road like a cockpit. The key turns in its lock and starts the engine, and a first race comes with short tips.
 - Courage pays in Skyway HEX. Higher gears multiply your points, close passes and jumps are worth more, and the road keeps getting faster. Slow down late for sharp bends and checkpoints, which pay by the gear you come from. Thirty goals and your best score give you something to beat, and later laps bring a jeepney fiesta, a VIP motorcade and a carabao crossing.

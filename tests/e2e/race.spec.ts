@@ -25,7 +25,7 @@ const remember = (page: Page, key: string, value: unknown) =>
 const object = (page: Page, key: string) =>
   page.locator(`[data-object=${key}]`);
 const race = (page: Page) => page.getByRole('main', { name: 'Racing game' });
-const button = (page: Page, name: string) =>
+const button = (page: Page, name: string | RegExp) =>
   race(page).getByRole('button', { name, exact: true });
 const phase = (page: Page, name: string) =>
   expect(race(page)).toHaveAttribute('data-phase', name);
@@ -475,6 +475,262 @@ test('the dashboard fits every screen and gives the road the rest', async ({
   }
 });
 
+test('the picture takes the height that a tall screen leaves', async ({
+  page,
+}) => {
+  const rows = () =>
+    page
+      .locator('[data-race=screen]')
+      .evaluate((canvas: HTMLCanvasElement) => canvas.height);
+  for (const [width, height, least, most] of [
+    [390, 844, 270, 304],
+    [1280, 720, 200, 260],
+    [320, 568, 192, 196],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/race.html');
+    await expect.poll(rows, `${width} × ${height}`).toBeGreaterThan(least - 1);
+    expect(await rows()).toBeLessThanOrEqual(most);
+    // Pixels stay square.
+    const road = (await page.locator('[data-race=screen]').boundingBox())!;
+    expect(road.width / road.height).toBeCloseTo(348 / (await rows()), 1);
+  }
+  // Turning a phone fits it again, in the middle of a race too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(rows).toBeGreaterThan(260);
+  await button(page, 'Start').press('Enter');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(rows).toBeLessThan(210);
+  await phase(page, 'driving');
+});
+
+test('nitro fires with Space and the button, one charge at a time', async ({
+  page,
+}) => {
+  await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  const nitro = button(page, 'Nitro');
+  await expect(nitro).toBeFocused();
+  await pass(page, 1000);
+  await expect(nitro).toHaveAttribute('data-charges', '1');
+  // A held key fires once, and letting go does not fire again.
+  for (let i = 0; i < 3; i++) await page.keyboard.down(' ');
+  await expect(nitro).toHaveAttribute('data-charges', '0');
+  await expect(nitro).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.up(' ');
+  await pass(page, 100);
+  await expect(nitro).toHaveAttribute('data-burning', '');
+  await phase(page, 'driving');
+  await pass(page, 2200);
+  await expect(nitro).not.toHaveAttribute('data-burning');
+
+  // After a tap on the camera, Space is still nitro. With Tab it is not.
+  const camera = button(page, /Switch race to/);
+  await camera.click();
+  await expect(nitro).toBeFocused();
+  const label = await camera.textContent();
+  await page.keyboard.press(' ');
+  await expect(camera).toHaveText(label!);
+  await camera.focus();
+  await page.keyboard.press(' ');
+  await expect(camera).not.toHaveText(label!);
+
+  // The button fires as soon as it goes down.
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await button(page, 'Start').press('Enter');
+  await pass(page, 1000);
+  const spot = (await nitro.boundingBox())!;
+  expect(Math.min(spot.width, spot.height)).toBeGreaterThanOrEqual(80);
+  await page.mouse.move(spot.x + 40, spot.y + 40);
+  await page.mouse.down();
+  await expect(nitro).toHaveAttribute('data-charges', '0');
+  await page.mouse.up();
+});
+
+test('a second finger on nitro burns one charge', async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== 'touch', 'Needs two fingers');
+  // This race brings a bolt after four seconds of driving straight.
+  await page.addInitScript(() => (Math.random = () => 2 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  const nitro = button(page, 'Nitro');
+  for (let i = 0; i < 20; i++) {
+    if ((await nitro.getAttribute('data-charges')) === '2') break;
+    await pass(page, 500);
+  }
+  await expect(nitro).toHaveAttribute('data-charges', '2');
+  const middle = async (locator: typeof nitro, id: number) => {
+    const { x, y, width, height } = (await locator.boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2, id };
+  };
+  const wheel = page.getByRole('slider', { name: 'Steering wheel' });
+  const one = await middle(wheel, 1);
+  const two = await middle(nitro, 2);
+  const session = await page.context().newCDPSession(page);
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    touchPoints: (typeof one)[],
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', [one]);
+  await touch('touchStart', [one, two]);
+  await expect(nitro).toHaveAttribute('data-charges', '1');
+  await touch('touchEnd', [one]);
+  await touch('touchEnd', []);
+  await pass(page, 100);
+  await expect(nitro).toHaveAttribute('data-charges', '1');
+});
+
+test('whoever still fires nitro at the end sees the result', async ({
+  page,
+}) => {
+  // This race ends within ten seconds of driving straight.
+  await page.addInitScript(() => (Math.random = () => 21 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  await pass(page, 1000);
+  await page.keyboard.down(' ');
+  for (let i = 0; i < 40 && (await button(page, 'Pause').isVisible()); i++)
+    await pass(page, 400);
+  const again = button(page, 'Play again');
+  for (let i = 0; i < 20 && !(await again.isVisible()); i++)
+    await pass(page, 50);
+  await expect(again).toBeFocused();
+  // The same press goes on, and then a new one comes too soon.
+  await page.keyboard.down(' ');
+  await page.keyboard.up(' ');
+  await phase(page, 'over');
+  await page.keyboard.press(' ');
+  await phase(page, 'over');
+  await pass(page, 700);
+  await page.keyboard.press(' ');
+  await phase(page, 'driving');
+});
+
+/** What the page sees of a controller that the test holds. */
+interface Controller {
+  pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] };
+}
+test('a controller steers, shifts, fires nitro and pauses', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const pad = {
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+    };
+    Object.assign(window, { pad });
+    navigator.getGamepads = () => [null, pad as unknown as Gamepad, null, null];
+  });
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const wheel = page.getByRole('slider', { name: 'Steering wheel' });
+  const gear = page.getByRole('slider', { name: 'Gear' });
+  const stick = async (x: number) => {
+    await page.evaluate(
+      (x) => ((window as unknown as Controller).pad.axes[0] = x),
+      x,
+    );
+    await pass(page, 200);
+  };
+  const press = async (i: number) => {
+    for (const on of [true, false]) {
+      await page.evaluate(
+        ([i, on]) =>
+          ((window as unknown as Controller).pad.buttons[i as number].pressed =
+            on as boolean),
+        [i, on],
+      );
+      // Held for several pictures, it still counts once.
+      await pass(page, 100);
+    }
+  };
+  await pass(page, 100);
+  await press(0);
+  await phase(page, 'driving');
+  await pass(page, 1000);
+  await expect(page.locator('[data-race=ticker]')).toContainText(
+    /Stick Steer|nitro|[!]/i,
+  );
+  await press(7);
+  await press(5);
+  await expect(gear).toHaveValue('3');
+  await press(4);
+  await expect(gear).toHaveValue('2');
+  // Halfway means halfway, and a worn stick near the center means straight.
+  await stick(-0.57);
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-45');
+  await stick(1);
+  await expect(wheel).toHaveAttribute('aria-valuenow', '90');
+  await stick(0.1);
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+  const nitro = button(page, 'Nitro');
+  await expect(nitro).toHaveAttribute('data-charges', '1');
+  await press(0);
+  await expect(nitro).toHaveAttribute('data-charges', '0');
+  await press(9);
+  await phase(page, 'paused');
+  // Meant for another window
+  await page.evaluate(() => (document.hasFocus = () => false));
+  await press(9);
+  await phase(page, 'paused');
+  await page.evaluate(() => (document.hasFocus = () => true));
+  await press(9);
+  await phase(page, 'driving');
+  // Pulling the plug lets go of the wheel.
+  await stick(1);
+  await page.evaluate(
+    () => ((window as unknown as Controller).pad.connected = false),
+  );
+  await pass(page, 300);
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+});
+
+test('goals bring new paint for the car, and the choice stays', async ({
+  page,
+}) => {
+  await page.goto('/race.html');
+  const name = page.locator('[data-race=coat]');
+  const paint = button(page, /^Paint/);
+  await expect(name).toHaveText('Cherry');
+  // With only one, it says what the next one takes.
+  await paint.click();
+  await expect(name).toHaveText('Mango: 3 goals');
+  await expect(paint).toHaveAccessibleName('Paint: Cherry');
+  // The smallest phones have room for it only now.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(name).toBeVisible();
+  await page.setViewportSize(size);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'portfolio.office.race.v1',
+      JSON.stringify({ rules: 3, score: 10, goals: 0b1111111 }),
+    ),
+  );
+  await page.reload();
+  for (const next of ['Mango', 'Calamansi', 'Lagoon: 12 goals', 'Mango']) {
+    await paint.click();
+    await expect(name).toHaveText(next);
+  }
+  await page.reload();
+  await expect(name).toHaveText('Mango');
+  // Without the goals it goes back to the first.
+  await page.evaluate(() =>
+    localStorage.removeItem('portfolio.office.race.v1'),
+  );
+  await page.reload();
+  await expect(name).toHaveText('Cherry');
+});
+
 test('nothing on the dashboard moves when the race starts or pauses', async ({
   page,
 }) => {
@@ -558,11 +814,11 @@ test('a first race gets tips, and a later one only the controls', async ({
     }
     return [...lines];
   };
-  expect(await heard()).toContain('Gear 6 pays ×2.8');
+  expect(await heard()).toContain('Fire nitro for points ×1.5');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
   await page.reload();
-  expect(await heard()).not.toContain('Gear 6 pays ×2.8');
+  expect(await heard()).not.toContain('Fire nitro for points ×1.5');
 });
 
 test('the best score stays on this device, for the same rules', async ({
@@ -661,7 +917,7 @@ test('a new best is news once, and goals outlast new rules', async ({
   ])
     await expect(goal.getByText(name)).toBeVisible();
 
-  await keep({ rules: 2, score: 60, goals: 2 ** 30 - 1 });
+  await keep({ rules: 3, score: 60, goals: 2 ** 30 - 1 });
   await page.reload();
   await expect(goal).toHaveText('All 30 goals reached');
   await button(page, 'Start').press('Enter');
@@ -687,7 +943,7 @@ test('a new best is news once, and goals outlast new rules', async ({
   );
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
-  ).toEqual({ rules: 2, score: Number(score), goals: 2 ** 30 - 1 });
+  ).toEqual({ rules: 3, score: Number(score), goals: 2 ** 30 - 1 });
 });
 
 for (const view of ['overhead', 'chase'])
