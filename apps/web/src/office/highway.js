@@ -446,9 +446,10 @@ function paintRoad(
     const { points, streak = 1 } = news;
     const text = '+' + points + (streak > 1 ? ' X' + streak : '');
     if (race.drift) {
-      // The bar of a drift hangs there, so it goes next to that.
-      const side = x < 174 ? 1 : -1;
-      tag(text, x + side * (barHalf + 6 + text.length * 4), base + 12, 2);
+      // The bar of a drift hangs there. The award goes beside it, toward the
+      // outside of the bend, where it stays while the car changes lanes.
+      const aside = barHalf + 6 + text.length * 4;
+      tag(text, x - race.drift * aside, base + 12, 2);
     } else tag(text, Math.max(40, Math.min(308, x)), base + 10 + at * 8, 2);
   }
   if (race.over) {

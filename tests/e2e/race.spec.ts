@@ -783,13 +783,18 @@ test('the car shows its face on the title, and turns to the road', async ({
 
 test('the title never covers Hammy', async ({ page }) => {
   for (const [width, height] of [
+    [320, 480],
     [320, 568],
     [360, 640],
     [390, 664],
     [412, 839],
     [480, 320],
+    [540, 720],
     [667, 375],
+    [844, 390],
     [863, 360],
+    [956, 440],
+    [1100, 470],
     [768, 1024],
     [1280, 720],
   ]) {

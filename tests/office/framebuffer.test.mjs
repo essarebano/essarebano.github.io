@@ -120,6 +120,35 @@ test('points earned in a drift leave its bar in view', () => {
         }
 });
 
+test('an award keeps its side of the car through a drift', () => {
+  const picture = createFramebuffer(348, 192);
+  const draw = (race) => {
+    picture.draw(() => paintRace(race, 'day', { still: true }));
+    return picture.pixels.slice();
+  };
+  for (const drift of [-1, 1]) {
+    const sides = [-1.2, -0.01, 0.01, 1.2].map((x) => {
+      const race = newRace({ launch: true, seed: 9 });
+      Object.assign(race, { x, drift, seconds: 20, merging: 0 });
+      const news = { points: 1250, streak: 2, at: 19.7 };
+      const plain = draw(race);
+      const middle = (pixels) => {
+        const columns = [...pixels.keys()]
+          .filter((i) => pixels[i] !== plain[i])
+          .map((i) => i % 348);
+        const [from, to] = [Math.min(...columns), Math.max(...columns)];
+        // All of it is in the picture.
+        assert.ok(from > 0 && to < 347);
+        return (from + to) / 2;
+      };
+      return Math.sign(
+        middle(draw({ ...race, news })) - middle(draw({ ...race, heat: 2 })),
+      );
+    });
+    assert.deepEqual(sides, Array(4).fill(-drift));
+  }
+});
+
 test('a lot behind the camera is not drawn inside out', () => {
   const unused = () => assert.fail('it was projected');
   for (const area of ['city', 'farm', 'town', 'beach', 'mountain'])
