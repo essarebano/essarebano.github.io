@@ -1,0 +1,68 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-road.stories';
+
+<Meta of={Stories} />
+
+# Racing game road
+
+What you meet on the road in Skyway HEX, the weather, the hearts and the map. Each picture is one moment of a real race. The cars stand still here, so that you can look at them.
+
+<Canvas of={Stories.TrafficJam} sourceState="none" />
+<Controls of={Stories.TrafficJam} />
+
+## The events
+
+The race shuffles these with the six rivals, so they come in a different order every time.
+
+- `traffic jam`: rows of slow cars with their brake lights on. Coins lead from gap to gap.
+- `road works`: barriers, cones and a roller around the potholes. One side stays open.
+- `checkpoint`: a blue banner, barriers and a police car. Cross it slowly for extra points.
+- `police chase`: a getaway car and the police come from behind and go around Hammy.
+- `jeepney fiesta`: two lanes full of jeepneys with flags on their roofs, from the second lap. The gap between them moves over once.
+- `motorcade`: a VIP with police in front and behind, from the third lap.
+- `carabao crossing`: a herd in no hurry, from the fourth lap. Go around two, then two more.
+- `sharp bend`: yellow arrows on the outside. It isn’t shuffled. It comes every other leg, and pays extra in gear 3 or lower.
+
+<Canvas of={Stories.RoadWorks} sourceState="none" />
+<Canvas of={Stories.Checkpoint} sourceState="none" />
+<Canvas of={Stories.PoliceChase} sourceState="none" />
+<Canvas of={Stories.JeepneyFiesta} sourceState="none" />
+<Canvas of={Stories.Motorcade} sourceState="none" />
+<Canvas of={Stories.CarabaoCrossing} sourceState="none" />
+<Canvas of={Stories.SharpBend} sourceState="none" />
+
+## A rival
+
+A gold marker and a name show who is fighting. **sight** has all six. <a href="./?path=/docs/office-racing-game-vehicles--docs" target="_top">Racing game vehicles</a> shows their models up close.
+
+<Canvas of={Stories.Rival} sourceState="none" />
+
+## What lies on the road
+
+Coins pay points, a heart replaces a lost one, a lightning bolt adds speed and a ramp jumps over traffic. The things that rivals and the road crew leave behind slow Hammy down.
+
+<Canvas of={Stories.Pickups} sourceState="none" />
+<Canvas of={Stories.DroppedThings} sourceState="none" />
+
+## Weather
+
+Every leg has its own weather. Mist is most common in the mountains.
+
+<Canvas of={Stories.Rain} sourceState="none" />
+<Canvas of={Stories.Mist} sourceState="none" />
+<Canvas of={Stories.FromAbove} sourceState="none" />
+
+## The map
+
+The red arrow is Hammy and the green dot is the next stopover. `J` is a jam, `W` road works, `P` a police checkpoint, `F` a jeepney fiesta, `C` a carabao crossing and `B` a sharp bend. A gold dot is a rival. The number is the distance to the nearest sign or stopover, whose color is in the square.
+
+<Canvas of={Stories.Map} sourceState="none" />
+
+- **away** moves the sign, in legs.
+- **rival** puts one right behind Hammy.
+
+## Use it
+
+- `apps/web/src/office/traffic.js` decides what comes. An event is a function in `happenings`.
+- `highway.js` draws the road, the pickups and the hearts. `skyway.js` draws the weather, and `gps.js` the map.
+- Add a new event to `events` in `pieces.js`, and give it a sign in `gps.js`.

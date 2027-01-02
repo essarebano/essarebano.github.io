@@ -8,19 +8,84 @@
  * Distances count roadside units. A leg is 4.08 of them, shown as 15 km.
  */
 export const rules = Object.freeze({
-  version: 1,
-  points: Object.freeze({ distance: 100, arrival: 100 }),
+  version: 2,
+  // A close pass pays more for each one in a row, up to `streak.most`.
+  // Keeping a rival from overtaking pays once, and so does a checkpoint.
+  // `gearPoints` multiplies all of these. For a checkpoint and a sharp bend it
+  // is the gear he slows down from, so braking late is worth it.
+  points: Object.freeze({
+    distance: 100,
+    arrival: 100,
+    close: 40,
+    // For flying over a car from a ramp, on top of the close pass, and over a
+    // rival.
+    jump: 250,
+    flyover: 500,
+    hold: 50,
+    // For every rival that is left behind, and for each coin.
+    rival: 100,
+    coin: 10,
+    checkpoint: 300,
+    bend: 300,
+  }),
+  // What each gear multiplies points by, once the car has reached its speed.
+  gearPoints: Object.freeze([1, 1.3, 1.6, 2, 2.4, 2.8]),
+  // A leg driven in less than this many seconds pays extra for each of them.
+  haste: Object.freeze({ seconds: 10, points: 20, most: 120 }),
+  // Hearts, and how long nothing can hit Hammy after he loses one. The road
+  // brings one back every so many rows, half as often on the second lap and not
+  // at all after that.
+  lives: Object.freeze({ start: 3, safe: 2.2, speed: 0.5, rows: 36, laps: 2 }),
+  medals: Object.freeze([
+    Object.freeze({ name: 'Bronze', points: 15000 }),
+    Object.freeze({ name: 'Silver', points: 40000 }),
+    Object.freeze({ name: 'Gold', points: 80000 }),
+  ]),
+  streak: Object.freeze({ most: 8, seconds: 5 }),
   // Traffic reaches full pressure after this much distance and arrivals.
   difficulty: Object.freeze({ distance: 1, arrival: 1, full: 36 }),
   // Cruising speed of each gear in km/h, and what full pressure adds.
-  gears: Object.freeze([54, 76, 98, 120, 142, 164]),
+  gears: Object.freeze([80, 98, 116, 134, 151, 168]),
   rush: 16,
+  // Every leg after the first seven adds a little more, up to a limit. Sixth
+  // gear never goes faster than `top`, and each one below it stops `spread`
+  // earlier, so that a gear always makes a difference. After the leg `end`, all of them go `faster` with each leg, until nobody can keep up.
+  later: Object.freeze({
+    legs: 7,
+    rush: 6,
+    most: 120,
+    top: 240,
+    spread: 12,
+    end: 40,
+    faster: 3,
+  }),
+  // The traffic drives too, at this many km/h. Hammy closes in on it at the
+  // difference, but never at less than this share of his own speed.
+  traffic: Object.freeze({ speed: 24, least: 0.4 }),
+  // With the wheel centered, the car settles into the nearest lane at up to
+  // this many lanes a second. Fast bends still push harder than that.
+  assist: 0.32,
   boost: Object.freeze({ seconds: 1.6, speed: 1.25 }),
   pothole: Object.freeze({ seconds: 0.75, speed: 0.62 }),
-  // Where each leg's rival appears, as a share of the leg. The first one
-  // waits less, because the race starts without any traffic.
-  encounter: Object.freeze({
-    first: Object.freeze({ from: 0.2034, spread: 0.1765 }),
-    later: Object.freeze({ from: 0.2819, spread: 0.1103 }),
-  }),
+  // What rivals drop on the road slows Hammy as much, but not for as long.
+  litter: Object.freeze({ seconds: 0.5 }),
+  // Clipping a car costs speed. A second knock while Hammy is still shaken,
+  // or hitting one by more than this share of a lane, costs a heart.
+  scrape: Object.freeze({ overlap: 0.17, seconds: 2.5, speed: 0.7 }),
+  // Nobody drives faster than this through a traffic jam, in km/h.
+  jam: Object.freeze({ speed: 84 }),
+  // Above the limit the police at a checkpoint give chase. This gear always
+  // stays below it by this much, in km/h. It is the gear for a bend too.
+  checkpoint: Object.freeze({ gear: 3, spare: 8 }),
+  // One sharp bend every so many legs pays whoever takes it in this gear or a
+  // lower one.
+  bends: Object.freeze({ every: 2, gear: 3 }),
+  // Rows of ordinary traffic before the first rival or event, then between two:
+  // at least `rows`, and up to `spread` minus one more. Each lap takes one of
+  // the `rows` away. From the lap `crowded`, a fight follows every row and no
+  // row leaves two lanes open.
+  encounter: Object.freeze({ first: 1, rows: 2, spread: 3, crowded: 3 }),
+  // Seconds from the red stripe until a rival starts its last move, so that
+  // there is always time to see it and to leave.
+  warning: 0.4,
 });

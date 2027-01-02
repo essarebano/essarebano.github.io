@@ -38,7 +38,7 @@ The Skyway HEX demo follows Hammy through the city, rice fields, a church town, 
 
 <Canvas of={Stories.RacingGame} sourceState="none" />
 
-To play it, turn on the PS4 in the office and double-tap it, or open `/race.html`. It works with arrow keys, A and D, a mouse or a finger.
+To play it, turn on the PS4 in the office and double-tap it, or open `/race.html`. It works with arrow keys, A and D, a mouse or a finger. <a href="./?path=/docs/office-racing-game-road--docs" target="_top">Racing game road</a> shows the events, pickups, weather and map, and <a href="./?path=/docs/office-racing-game-vehicles--docs" target="_top">Racing game vehicles</a> every car.
 
 ## Inside the hobby cabinet
 
@@ -48,9 +48,9 @@ Twelve invented things sit on four shelves: books, playing cards, cartridges and
 
 ## Use it
 
-- `apps/web/src/office/gaming.js` draws the TV, its channels, and the consoles. `highway.js`, `skyway.js` and `roadside.js` draw the race. `media` in `solid/workstation.js` builds the 3D pieces.
+- `apps/web/src/office/gaming.js` draws the TV, its channels, and the consoles. `highway.js`, `skyway.js`, `roadside.js`, `vehicles.js` and `gps.js` draw the race. `media` in `solid/workstation.js` builds the 3D pieces.
 - The pegboard is in `decor.js` for 2D and in `solid/interior.js` for 3D.
-- `race.js` holds what happens in the game with no drawing in it, so it can be tested alone. `rules.js` holds its numbers, `arcade.js` the controls and `race-page.js` starts the page.
+- `race.js` holds what happens in the game with no drawing in it, so it can be tested alone. `traffic.js` decides what comes down the road. `rules.js` holds its numbers, `arcade.js` the controls and `race-page.js` starts the page.
 - `collection.js` holds the cabinet. Each item has a `title`, a `text` and a `draw` function. Add one to a shelf and it shows up here.
 
 A channel is one function that paints 87 by 48 pixels for a moment in time. Add it to `channels` in `gaming.js`, and give it a glow in `channelColor`.

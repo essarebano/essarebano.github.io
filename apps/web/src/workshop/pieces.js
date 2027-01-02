@@ -25,7 +25,21 @@ import { hammyAt, pushed, startVisit } from '../office/hamster/routine';
 import { cardHeight, cardWidth, shelves } from '../office/collection';
 import { raceView } from '../office/highway';
 import { wheelView, gaugeView } from '../office/dash';
-import { newRace, demoRace } from '../office/race';
+import { gps, spot } from '../office/gps';
+import { advance, demoRace, legLength, newRace, rivals } from '../office/race';
+import { weatherAt } from '../office/skyway';
+import { createFramebuffer } from '../office/framebuffer';
+import { rect } from '../office/pixel';
+import { setFog, setLight } from '../office/tone';
+import { lighting } from '../office/roadside';
+import {
+  drawConvertible,
+  drawLitter,
+  drawRival,
+  drawVehicle,
+  models,
+  paint,
+} from '../office/vehicles';
 import * as shell from '../office/solid/interior';
 import * as work from '../office/solid/workstation';
 import * as solid from '../office/solid/lounge';
@@ -566,6 +580,156 @@ export const raceSize = { width: 348, height: 192 };
 export function drawRace(ctx, now) {
   start(ctx);
   raceView(demoRace(now / 1000), 'day');
+}
+
+/** Hammy's car, the traffic and the six rivals. */
+export const racers = ['Hammy', ...Object.keys(models), ...Object.keys(rivals)];
+export const racerSize = { width: 148, height: 116 };
+const garage = createFramebuffer(348, 192);
+/** One vehicle of the race, as the chase camera or the overhead one sees it.
+ * `side` moves it from the left edge of the road to the right one. */
+export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
+  const light = lighting(time, 0);
+  const flat = view === 'overhead';
+  const s = flat ? 1.15 : 1.5;
+  const place = {
+    x: flat ? 174 : 174 + side * 70,
+    y: 160,
+    s,
+    flat,
+    night: light.night,
+  };
+  garage.draw(() => {
+    setLight(light);
+    setFog(0);
+    rect(0, 0, 348, 192, light.night ? '#2b2a4c' : '#4a475c');
+    const rival = rivals[racer];
+    if (racer === 'Hammy')
+      drawConvertible(place, {
+        seconds: now / 1000,
+        boost: 0,
+        air: 0,
+        over: false,
+        velocity: 0,
+        still: false,
+      });
+    else if (rival) {
+      drawRival(place, rival.kind, racer, empty ? 0 : rival.drops);
+      drawLitter({ ...place, x: place.x + 46, y: 166 }, rival.drop, 0);
+    } else drawVehicle(place, racer, paint[color]);
+  });
+  const { width, height } = racerSize;
+  const picture = new ImageData(
+    new Uint8ClampedArray(garage.pixels.buffer),
+    348,
+    192,
+  );
+  const left = Math.round(place.x - width / 2);
+  const top = 176 - height; // A little road below the wheels.
+  ctx.putImageData(picture, -left, -top, left, top, width, height);
+}
+
+/** When something is close enough for a picture. */
+const noticed = (most) => (race) => race.notices.some(({ z }) => z < most);
+const ahead = (least, most) => (race) =>
+  race.cars.some(({ rival, z }) => rival && z > least && z < most);
+const vip = (race) =>
+  race.cars.some(({ rival, z }) => rival === 'VIP' && z > 0.3);
+/** The race's own events, each with its card and when to look. */
+const events = {
+  'traffic jam': ['jam', noticed(0.5)],
+  'road works': ['works', noticed(0.35)],
+  checkpoint: ['checkpoint', noticed(0.9)],
+  'police chase': ['pursuit', ahead(0.3, 0.6)],
+  'jeepney fiesta': ['fiesta', noticed(0.3)],
+  motorcade: ['motorcade', vip],
+  'carabao crossing': ['crossing', noticed(0.3)],
+};
+for (const name of Object.keys(rivals)) events[name] = [name, ahead(0.3, 0.5)];
+const drops = ['cone', ...Object.values(rivals).map(({ drop }) => drop)];
+/** What lies on the road, laid out to be seen at once. */
+const displays = {
+  'open road': {},
+  pickups: {
+    items: [
+      { lane: -1, z: 0.2, coin: true },
+      { lane: -1, z: 0.34, coin: true },
+      { lane: -1, z: 0.5, coin: true },
+      { lane: 0, z: 0.3, heart: true },
+      { lane: 1, z: 0.25, ramp: false },
+      { lane: 1, z: 0.6, ramp: true },
+    ],
+  },
+  'dropped things': {
+    items: drops.map((drop, i) => ({
+      lane: (i % 3) - 1,
+      z: 0.16 + Math.floor(i / 3) * 0.2,
+      drop,
+    })),
+  },
+};
+// The boards point into the bend that the road takes there.
+displays['sharp bend'] = { items: [{ gate: true, bend: 1, lane: 0, z: 0.9 }] };
+export const sights = [...Object.keys(displays), ...Object.keys(events)];
+export const areas = ['city', 'rice fields', 'town', 'beach', 'mountains'];
+
+/** In the middle of one area. The first leg of a race is always clear. */
+function inArea(race, area, weather = 'clear') {
+  const leg = 5 + areas.indexOf(area);
+  const distance = (leg + 0.5) * legLength;
+  let seed = 1;
+  for (; seed < 200; seed++) {
+    const { rain, mist } = weatherAt({ distance, seed });
+    if (weather === (rain ? 'rain' : mist ? 'mist' : 'clear')) break;
+  }
+  return Object.assign(race, { distance, arrivals: leg, seed });
+}
+/** A moment of a real race. Nothing can hit Hammy on the way to it. */
+function sighted(sight) {
+  const race = Object.assign(newRace({ seed: 5 }), { gear: 3, pace: 0.6 });
+  if (displays[sight])
+    return Object.assign(race, { calm: 99, ticks: 1 }, displays[sight]);
+  const [card, seen] = events[sight];
+  Object.assign(race, { calm: 0, deck: [card], nextRow: 0 });
+  for (let i = 0; i < 6000 && !seen(race); i++) {
+    race.safe = 1;
+    advance(race);
+  }
+  return Object.assign(race, { safe: 0, news: null });
+}
+export function raceScene({ sight, area, weather, hearts }) {
+  const race = inArea(sighted(sight), area, weather);
+  race.lives = hearts;
+  return race;
+}
+/** The traffic stands still. Rain, lamps and flags go on. */
+export function drawScene(ctx, now, race, { time, view }) {
+  start(ctx);
+  raceView({ ...race, seconds: (now / 1000) % 12 }, time, { camera: view });
+}
+
+const signs = {
+  'traffic jam': 'jam',
+  'road works': 'works',
+  checkpoint: 'checkpoint',
+  'jeepney fiesta': 'fiesta',
+  'carabao crossing': 'crossing',
+  'sharp bend': 'bend',
+};
+export const mapSize = { width: spot.wide + 2, height: spot.tall + 2 };
+/** The map alone. `away` is how far ahead the sign is, in legs. */
+export function drawMap(ctx, { area, sign, away, rival }) {
+  const race = inArea(newRace(), area);
+  if (sign !== 'nothing')
+    race.notices = [{ what: signs[sign], z: away * legLength, long: 0 }];
+  if (rival) race.cars = [{ rival: 'Joy', z: -0.5 }];
+  garage.draw(() => gps(race));
+  const left = spot.left - 1,
+    top = spot.top - 1;
+  const pixels = new Uint8ClampedArray(garage.pixels.buffer);
+  const { width, height } = mapSize;
+  const picture = new ImageData(pixels, 348, 192);
+  ctx.putImageData(picture, -left, -top, left, top, width, height);
 }
 
 export function drawIgnition(root, time) {

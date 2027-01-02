@@ -69,7 +69,7 @@ function markup(screen: Screen, time: Time) {
     spot.innerHTML = icon(spot.dataset.icon!);
   if (race) {
     find('[data-race="ticker"]').textContent =
-      '← → Steer · ↑ ↓ Shift · Home centers';
+      '← → Steer · ↑ ↓ Shift · Esc Pause';
     find('noscript').remove();
     return find('#race').outerHTML;
   }

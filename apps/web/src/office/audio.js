@@ -315,3 +315,73 @@ export function hum(kind) {
   motor.start();
   air = { kind, gain, sources: [noise, motor] };
 }
+
+/** The key clicks, the starter turns the engine over and it catches. */
+export function crank() {
+  if (!startAudio()) return;
+  tone(880, 0, 0.05, 0.05, 'triangle');
+  for (let i = 0; i < 6; i++)
+    tone(i % 2 ? 98 : 131, 0.24 + i * 0.07, 0.08, 0.07, 'sawtooth');
+  tone(165, 0.66, 0.5, 0.07, 'sawtooth');
+}
+
+/** A collision: a burst of noise and a low thump. */
+export function thud(size = 1) {
+  if (!startAudio()) return;
+  const now = context.currentTime;
+  const length = Math.round(context.sampleRate * 0.15 * size);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++)
+    data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2;
+  const noise = context.createBufferSource(),
+    gain = context.createGain();
+  noise.buffer = buffer;
+  gain.gain.value = 0.16;
+  noise.connect(gain).connect(master);
+  noise.start(now);
+  tone(74, 0, 0.3 * size, 0.24, 'triangle');
+  tone(47, 0.03, 0.4 * size, 0.2);
+}
+/** A new best score or a goal: four notes up. */
+export function fanfare() {
+  if (!startAudio()) return;
+  [523, 659, 784, 1047].forEach((hz, i) =>
+    tone(hz, i * 0.09, i > 2 ? 0.5 : 0.16, 0.09, 'triangle'),
+  );
+}
+
+let motor;
+/** The car in the race: 0 idles, 1 is a full rev and null turns it off. It
+ * never starts sound by itself, because it does not follow a tap. */
+export function engine(revs) {
+  if (motor && (revs === null || motor.gain.context !== context)) {
+    const { gain, voices } = motor;
+    motor = null;
+    gain.gain.setTargetAtTime(0, gain.context.currentTime, 0.08);
+    for (const voice of voices) voice.stop(gain.context.currentTime + 0.5);
+  }
+  if (revs === null || muted || context?.state !== 'running') return;
+  if (!motor) {
+    const gain = context.createGain(),
+      filter = context.createBiquadFilter();
+    gain.gain.value = 0;
+    filter.type = 'lowpass';
+    const voices = [1, 1.5].map((ratio) => {
+      const voice = context.createOscillator();
+      voice.type = ratio > 1 ? 'triangle' : 'sawtooth';
+      voice.connect(filter);
+      voice.start();
+      return voice;
+    });
+    filter.connect(gain).connect(master);
+    motor = { gain, filter, voices };
+  }
+  const t = context.currentTime;
+  const { gain, filter, voices } = motor;
+  voices.forEach((voice, i) =>
+    voice.frequency.setTargetAtTime((42 + 62 * revs) * (1 + i / 2), t, 0.05),
+  );
+  filter.frequency.setTargetAtTime(150 + 420 * revs, t, 0.05);
+  gain.gain.setTargetAtTime(0.02 + 0.022 * revs, t, 0.08);
+}

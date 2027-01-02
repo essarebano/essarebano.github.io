@@ -28,12 +28,14 @@ const ink = ([r, g, b, alpha]) => ({
     0xff000000 | (Math.round(b) << 16) | (Math.round(g) << 8) | Math.round(r),
   alpha: Math.round(alpha * 256),
 });
-// The art has a fixed list of hex colors. Fading ones are written as rgba().
+// Hex colors come back often. Fading ones are written as rgba().
 const inks = new Map();
 function inkOf(style) {
   let found = inks.get(style);
   if (!found) {
     found = ink(channels(style));
+    // The light mixes new ones all day, so start over now and then.
+    if (inks.size > 9000) inks.clear();
     if (style[0] === '#') inks.set(style, found);
   }
   return found;

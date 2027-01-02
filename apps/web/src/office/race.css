@@ -4,7 +4,8 @@
 #race {
   position: fixed;
   inset: 0;
-  margin: auto;
+  /* The controls stay where thumbs rest. */
+  margin: auto auto 0;
   height: fit-content;
   --tall: 100dvh;
   --wide: 100vw;
@@ -19,14 +20,20 @@
   user-select: none;
   -webkit-user-select: none;
   --dial-leading: 1;
+  --news: clamp(var(--type-m), 2.6dvh, 28px);
   --cover-size: 1.75rem;
   --cover-max: 4rem;
-  --wheel: clamp(118px, 22dvh, 194px);
-  --dial: clamp(76px, 14dvh, 132px);
+  --key: clamp(80px, 14dvh, 132px);
+  --row: clamp(164px, 29dvh, 260px);
+  --pad: clamp(56px, 8.5dvh, 72px);
+  --shift: clamp(108px, 36vw, 168px);
   /* The road takes what the dashboard leaves, in the shape of its picture. */
   width: min(
     var(--wide),
-    max(250px, (var(--tall) - var(--wheel) - var(--dial) - 196px) * 87 / 48)
+    max(
+      250px,
+      (var(--tall) - var(--key) - var(--row) - 133px - var(--news)) * 87 / 48
+    )
   );
   /* The office fades to black before the race arrives. */
   animation: power-on var(--motion-slow) ease-out;
@@ -53,11 +60,19 @@
 .race-bar a:hover {
   filter: brightness(1.16);
 }
+/* Pause has its place from the start, so nothing moves when it appears. */
 #race .race-bar {
+  display: grid;
+  grid-template-columns: var(--size-target) 1fr 1fr var(--size-target) clamp(
+      64px,
+      22%,
+      132px
+    );
   gap: var(--space-1);
-  padding-bottom: var(--space-1-5);
+  padding-bottom: var(--space-1);
 }
 #race .race-bar span {
+  white-space: nowrap;
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -69,8 +84,9 @@
   line-height: var(--dial-leading);
   letter-spacing: 0;
 }
-#race [data-race='pause'] {
-  width: clamp(64px, 22%, 132px);
+#race [data-race='pause']:focus-visible {
+  outline-offset: calc(-1 * var(--space-1-5));
+  outline-color: var(--brand-ink);
 }
 /* The padded binnacle and the stereo share the same dark trim. */
 .dashboard,
@@ -82,31 +98,25 @@
   background: var(--panel);
   border: var(--border);
 }
-.cluster,
-.drive {
+/* The key sits between the two dials, in the same place all race long. */
+.cluster {
   display: grid;
+  grid-template-columns: 1fr var(--key) 1fr;
+  gap: var(--space-1);
   align-items: center;
   justify-items: center;
-  width: 100%;
-}
-.cluster {
-  grid-template-columns: 1fr repeat(2, min(var(--dial), 32%)) 1fr;
-  gap: var(--space-1);
-  padding-block: var(--space-1);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--trim) 24% 76%,
-    transparent
-  );
 }
 .drive {
-  grid-template-columns: 1fr min(var(--wheel), 48%) 1fr;
+  display: grid;
+  grid-template: 'wheel shift' 1fr 'steer shift' var(--pad) / 1fr var(--shift);
+  gap: var(--space-1) var(--space-1-5);
+  height: var(--row);
 }
+/* One arrow for the two that steer and the two that shift */
 .blinker {
-  width: min(80%, 38px);
+  width: 34px;
   aspect-ratio: 1.4;
-  background: var(--plum-light);
+  background: var(--cream);
   clip-path: polygon(
     0 50%,
     50% 0,
@@ -120,6 +130,48 @@
 .blinker.right {
   transform: scaleX(-1);
 }
+.blinker.up {
+  transform: rotate(90deg);
+}
+.blinker.down {
+  transform: rotate(-90deg);
+}
+.drive button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: var(--type-l);
+  color: var(--cream);
+  text-transform: uppercase;
+  border: var(--border);
+  background: linear-gradient(
+    var(--chrome) 0 6%,
+    var(--rule) 6% 84%,
+    var(--trim) 84%
+  );
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.drive button:is(:active, [data-held]) {
+  background: var(--plum-light);
+  box-shadow: inset 0 0 0 var(--line-3) var(--brand);
+}
+.drive button:is(:disabled, [aria-disabled='true']) {
+  opacity: var(--opacity-off);
+}
+.steer {
+  grid-area: steer;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  touch-action: none;
+}
+.steer button {
+  height: 100%;
+}
+.steer i {
+  pointer-events: none;
+}
 #race[data-running='true'][data-signal='left'] .left,
 #race[data-running='true'][data-signal='right'] .right {
   background: var(--amber);
@@ -130,83 +182,97 @@
     background: color-mix(in srgb, var(--amber) 32%, var(--plum-edge));
   }
 }
-.ignition,
-.shifter {
+.ignition {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  text-transform: uppercase;
-  line-height: var(--dial-leading);
-  letter-spacing: 0.06em;
-}
-.ignition {
+  justify-content: center;
+  width: var(--key);
+  height: var(--key);
+  padding: 0;
   color: var(--brand);
   font-size: var(--type-l);
+  line-height: var(--dial-leading);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ignition:not(:disabled) {
+  border-radius: var(--space-2);
+  box-shadow: inset 0 0 0 var(--line-2) var(--brand);
 }
 .ignition:disabled {
   cursor: default;
   color: var(--lit);
 }
-.barrel {
-  width: clamp(var(--size-l), var(--wheel) * 0.45, 80px);
-  aspect-ratio: 1;
-  border: var(--line-3) solid var(--trim);
-  border-radius: var(--radius-round);
-  background: radial-gradient(
-    circle,
-    var(--trim) 40%,
-    var(--rule) 41% 57%,
-    var(--muted) 58% 64%,
-    var(--chrome) 65%
-  );
-  box-shadow:
-    0 var(--line-3) var(--trim),
-    0 0 0 var(--line-2) currentColor;
-}
-.barrel svg {
+.ignition svg {
+  flex: 1;
   width: 100%;
-  transform: rotate(-36deg);
+  min-height: 0;
+  shape-rendering: crispEdges;
+}
+/* Off, until the key turns to On. */
+.key {
+  transform: rotate(-50deg);
+  transform-origin: 32px 29px;
   transition: transform var(--motion) ease-out;
 }
-.ignition:disabled svg {
-  transform: rotate(48deg);
+.ignition:disabled .key {
+  transform: none;
+}
+/* Past On to Start, where the engine turns over, and back when it catches. */
+#race[data-crank] .key {
+  animation: ignite var(--motion-loop);
+}
+@keyframes ignite {
+  0% {
+    transform: rotate(-50deg);
+  }
+  20%,
+  28% {
+    transform: none;
+  }
+  40%,
+  54%,
+  68%,
+  82% {
+    transform: rotate(50deg);
+  }
+  47%,
+  61%,
+  75% {
+    transform: rotate(43deg);
+  }
 }
 .shifter {
-  width: min(96%, 94px);
-  height: var(--wheel);
-  padding-bottom: var(--space-1);
-  color: var(--cream);
+  grid-area: shift;
+  display: grid;
+  grid-template-rows: 1fr var(--size-target) 1fr;
+  gap: var(--space-1);
+}
+.shifter button {
+  gap: var(--space-1);
+}
+.shifter i {
+  width: 26px;
 }
 .gate {
   position: relative;
-  width: 100%;
-  flex: 1;
+  container-type: inline-size;
   border: var(--border);
-  border-radius: var(--space-2);
-  background: linear-gradient(
-    90deg,
-    var(--terminal) 0 35%,
-    var(--rule) 35% 50%,
-    var(--trim) 50% 77%,
-    var(--rule) 77%
-  );
-  box-shadow:
-    inset 0 var(--line-3) var(--trim),
-    0 var(--line-2) var(--chrome);
+  border-radius: var(--radius);
+  background: var(--trim);
 }
 .marks {
   position: absolute;
-  inset: 6px 70% 6px 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--type-m);
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  place-items: center;
+  color: var(--cream);
+  font-size: var(--type-l);
 }
 .marks b {
   font-weight: normal;
-  line-height: 12px;
 }
 .gate input {
   position: absolute;
@@ -215,10 +281,19 @@
   height: 100%;
   margin: 0;
   opacity: 0;
-  writing-mode: vertical-lr;
-  direction: rtl;
+  appearance: none;
   touch-action: none;
-  cursor: ns-resize;
+  cursor: pointer;
+}
+/* A sixth of the strip, so that a tap on a number means that gear. */
+.gate input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100cqw / 6);
+  height: var(--size-target);
+}
+.gate input::-moz-range-thumb {
+  width: calc(100cqw / 6);
+  border: 0;
 }
 .gate:focus-within {
   outline: var(--line-2) dashed var(--brand);
@@ -227,27 +302,18 @@
 .gate strong {
   pointer-events: none;
   position: absolute;
-  left: 32%;
-  width: 64%;
-  height: 26px;
-  bottom: calc((100% - 26px) * var(--gear-index, 0) / 5);
-  background: linear-gradient(
-    var(--muted) 12%,
-    var(--rule) 12% 67%,
-    var(--panel) 67%
-  );
-  border: var(--line-2) solid var(--trim);
-  border-radius: var(--radius);
-  box-shadow: 0 var(--line-3) var(--trim);
-  text-align: center;
-  font: var(--lettering-l);
+  inset-block: 0;
+  left: calc(100% / 6 * var(--gear-index, 0));
+  width: calc(100% / 6);
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font: var(--lettering-m);
   font-size: var(--type-l);
-  line-height: 21px;
-  color: var(--brand);
-  text-shadow: var(--line-2) var(--line-2) var(--trim);
 }
 .key-hint {
-  font-size: var(--type-l);
+  font-size: clamp(var(--type-l), var(--space-1-5) + 1.6cqw, var(--cover-size));
   color: var(--cream);
   background: var(--plum-edge);
   padding: var(--space-1) var(--space-3);
@@ -255,19 +321,56 @@
 .subtitle {
   color: var(--brand);
   text-shadow: var(--line-2) var(--line-2) var(--plum-edge);
-  font-size: clamp(var(--type-m), 4cqw, var(--type-l));
+  font-size: clamp(var(--type-m), var(--space-1-5) + 1.6cqw, var(--cover-size));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-#race:not([data-phase='start']) :is(.key-hint, .subtitle) {
+#race:not([data-phase='start']) .key-hint,
+#race:not([data-phase='over']) .recap,
+#race[data-phase='paused'] .subtitle {
   display: none;
+}
+.recap,
+.goal,
+.silence {
+  font-size: clamp(
+    var(--type-xs),
+    var(--space-1-5) + 1.6cqw,
+    var(--cover-size)
+  );
+  line-height: var(--dial-leading);
+  text-align: center;
+  color: var(--cream);
+}
+.goal {
+  display: grid;
+  color: var(--brand-light);
+}
+.goal span + span {
+  color: var(--cream);
+}
+/* Above the switch that turns it on */
+.silence {
+  position: absolute;
+  right: var(--space-1-5);
+  bottom: calc(var(--size-target) + var(--space-3));
+}
+/* A low road has no room for it all. Play again stays clear of the edge. */
+@container (max-width: 420px) {
+  .goal span:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container (max-width: 320px) {
+  .recap,
+  .goal span:first-child:not(:only-child),
+  .silence {
+    display: none;
+  }
 }
 .dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
-  align-items: center;
-  justify-items: center;
   padding: var(--space-1);
   background:
     linear-gradient(
@@ -286,9 +389,14 @@
       var(--trim) 95%
     );
   box-shadow: inset 0 0 0 var(--space-1) var(--trim);
-  border-radius: var(--space-8) var(--space-8) 0 0;
+  border-radius: var(--space-6) var(--space-6) 0 0;
 }
 #race [data-race='wheel'] {
+  grid-area: wheel;
+  place-self: center;
+  width: auto;
+  height: 100%;
+  min-height: 0;
   touch-action: none;
   cursor: grab;
   border-radius: var(--radius-round);
@@ -299,7 +407,7 @@
   cursor: grabbing;
 }
 .dial {
-  width: 100%;
+  width: min(100%, var(--key));
   position: relative;
   text-align: center;
   container-type: inline-size;
@@ -352,16 +460,9 @@
     display: none;
   }
 }
-@container (max-width:96px) {
+@container (max-width:72px) {
   .dial span {
-    top: 100%;
-    font-size: var(--type-m);
-    letter-spacing: 0;
-    background: var(--trim);
-    padding-inline: var(--space-1);
-  }
-  .dial b {
-    top: 73%;
+    clip-path: inset(50%);
   }
 }
 .car-radio {
@@ -460,33 +561,81 @@
     display: none;
   }
 }
-/* A screen wider than tall has room for the dashboard beside the road. */
+/* A screen wider than tall is a cockpit: the road in the middle, steering on
+   its left and the key and gears on its right. */
 @media (max-height: 580px) and (min-width: 440px),
   (min-aspect-ratio: 5/4) and (min-width: 440px) {
   #race {
-    --wheel: clamp(116px, var(--tall) - 202px, 194px);
-    --dial: clamp(70px, var(--tall) * 0.23, 132px);
-    --beside: min(42%, 292px);
-    width: min(var(--wide), (var(--tall) - 160px) * 87 / 48 + 312px);
+    --col: clamp(96px, var(--wide) * 0.2, 180px);
+    --key: clamp(80px, var(--tall) * 0.16, 132px);
+    --row: clamp(164px, var(--tall) - 172px, 260px);
+    width: min(
+      var(--wide),
+      (var(--tall) - 132px - var(--news)) * 87 / 48 + 2 * var(--col) + 28px
+    );
+    margin-block: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--beside);
+    grid-template-columns: var(--col) minmax(0, 1fr) var(--col);
     column-gap: var(--space-2);
-    align-items: center;
   }
   #race .race-bar {
     grid-column: 1/-1;
   }
-  #race .dashboard {
-    grid-area: 2 / 2 / 5 / 3;
+  #race > :is(.race-display, p, .car-radio) {
+    grid-column: 2;
+    position: relative;
+    z-index: var(--layer-tip);
   }
-  #race .shifter {
-    height: min(var(--wheel), 148px);
+  #race > .race-display {
+    grid-row: 2;
+  }
+  #race > p {
+    grid-row: 3;
+  }
+  #race > .car-radio {
+    grid-row: 4;
+  }
+  #race .dashboard {
+    grid-area: 2 / 1 / 5 / 4;
+    grid-template:
+      'speed nitro . key' 1fr
+      'wheel wheel . shift' calc(var(--row) - var(--pad) - var(--space-1))
+      'steer steer . shift' var(--pad) / calc(var(--col) / 2 - var(--space-1))
+      calc(var(--col) / 2 - var(--space-1)) 1fr
+      calc(var(--col) - var(--space-1-5));
+  }
+  .cluster,
+  .drive {
+    display: contents;
+  }
+  .dial {
+    grid-area: speed;
+    place-self: center;
+  }
+  .ignition {
+    grid-area: key;
+    place-self: center;
+  }
+  .ignition + .dial {
+    grid-area: nitro;
+  }
+  #race [data-race='wheel'] {
+    width: min(100%, var(--row) - var(--pad) - var(--space-1));
+    height: auto;
   }
 }
-@media (min-height: 581px) and (min-aspect-ratio: 5/4) and (min-width: 440px) {
+@media (min-width: 1200px) and (min-aspect-ratio: 5/4) {
   #race {
-    --beside: min(36%, 400px);
-    width: min(var(--wide), (var(--tall) - 160px) * 87 / 48 + 420px);
+    --col: 200px;
+  }
+}
+/* The line below the road says Nitro! too. */
+@media (max-width: 700px) and (max-height: 580px) and (min-width: 440px) {
+  .dial {
+    grid-column: 1/3;
+  }
+  .ignition + .dial {
+    display: none;
   }
 }
 #race canvas {
@@ -498,7 +647,8 @@
   min-height: 1em;
   /* A second line would move the wheel under the driver's hand. */
   overflow: hidden;
-  font-size: clamp(var(--type-xs), 4.2vw, var(--type-m));
+  /* Readable from as far away as the road is */
+  font-size: clamp(var(--type-xs), 4.2vw, var(--news));
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: var(--space-2-5) 0;
@@ -509,10 +659,44 @@
 #race[data-phase='over'] p {
   visibility: hidden;
 }
+[data-race='screen'] {
+  touch-action: none;
+}
 .race-display {
   position: relative;
   min-width: 0;
   container-type: inline-size;
+}
+/* What the gear multiplies points by, under the hearts where the driver already
+   looks. Screen readers hear this and the good news elsewhere. */
+#race [data-race='worth'] {
+  position: absolute;
+  left: 2%;
+  top: 33%;
+  font-size: clamp(var(--type-l), 5cqw, var(--cover-max));
+  line-height: var(--dial-leading);
+  padding: 0 var(--space-1);
+  color: var(--brand);
+  background: var(--plum-edge);
+  pointer-events: none;
+}
+/* Good news covers the mirror for a moment, and never the road. */
+#race [data-race='cheer'] {
+  position: absolute;
+  inset: 2% 27% auto;
+  padding: var(--space-1);
+  font-size: clamp(var(--type-m), 4cqw, var(--cover-size));
+  line-height: var(--dial-leading);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--brand-ink);
+  background: var(--brand);
+  border: var(--border);
+  pointer-events: none;
+}
+#race [data-race='cheer']:empty,
+#race:not([data-running='true']) :is([data-race='worth'], [data-race='cheer']) {
+  display: none;
 }
 [data-race='destination'] {
   display: none;
@@ -541,7 +725,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  background: color-mix(in srgb, var(--plum-edge) 54%, transparent);
+  background: color-mix(in srgb, var(--plum-edge) 68%, transparent);
 }
 .race-cover h2 {
   margin: 0;
@@ -588,15 +772,9 @@
 .race-cover [data-race='sound']:hover {
   background: var(--plum-light);
 }
-@media (max-width: 760px) and (orientation: portrait) {
-  #race {
-    --wheel: clamp(116px, 19dvh, 194px);
-    --dial: clamp(72px, 12dvh, 132px);
-  }
-}
 @media (max-width: 760px) and (orientation: portrait), (max-height: 420px) {
   #race p {
-    margin-block: var(--space-1);
+    margin-block: var(--space-0-5);
   }
 }
 @media (prefers-reduced-motion: reduce) {

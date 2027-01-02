@@ -152,6 +152,19 @@ test('every office object is on exactly one page', () => {
   );
 });
 
+test('every event of the race is in the catalog', () => {
+  const traffic = read(app + '/office/traffic.js');
+  const start = traffic.indexOf('const happenings = {');
+  const events = [
+    ...traffic
+      .slice(start, traffic.indexOf('\n};', start))
+      .matchAll(/^ {2}(\w+)[(:,]/gm),
+  ].map(([, name]) => name);
+  assert.ok(events.length >= 4);
+  const pieces = read(app + '/workshop/pieces.js');
+  for (const name of events) assert.ok(pieces.includes(`['${name}', `), name);
+});
+
 test('every picture file is in the catalog', () => {
   const shown = text(stories);
   const pictures = [...files(app), ...files('apps/web/public')].filter((file) =>

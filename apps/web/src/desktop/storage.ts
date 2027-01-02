@@ -212,22 +212,27 @@ export const readOfficeVolume = () =>
 export const writeOfficeVolume = (volume: number) =>
   writeRecord('office.volume.v1', volume);
 
-// The best score in the race. Other rules give other scores, so it only counts
-// with the rules it was driven under.
+// The best score in the race and the goals reached, with one bit for each. Other
+// rules give other scores, so a score only counts with the rules it was driven
+// under. Goals stay.
 interface RaceBest {
   rules: number;
   score: number;
+  goals?: number;
 }
 export function readRaceBest(rules: number) {
   const best = readRecord('office.race.v1', (value): value is RaceBest => {
     if (!value || typeof value !== 'object') return false;
-    const { rules, score } = value as Partial<RaceBest>;
-    return Number.isInteger(rules) && Number.isInteger(score);
+    const { rules, score, goals = 0 } = value as Partial<RaceBest>;
+    return [rules, score, goals].every(Number.isInteger);
   });
-  return best?.rules === rules ? best.score : 0;
+  return {
+    score: best?.rules === rules ? best.score : 0,
+    goals: best?.goals ?? 0,
+  };
 }
-export const writeRaceBest = (rules: number, score: number) =>
-  writeRecord('office.race.v1', { rules, score });
+export const writeRaceBest = (rules: number, score: number, goals: number) =>
+  writeRecord('office.race.v1', { rules, score, goals });
 
 // Set once a visitor continues as a guest. Later starts skip the first trip.
 export const readOfficeGuest = () =>

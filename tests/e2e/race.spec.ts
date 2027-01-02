@@ -147,7 +147,8 @@ for (const view of ['2d', '3d'])
     await pauseClock(page);
     await page.goto('/');
     await expect(page.locator('#scene canvas')).toBeVisible();
-    // The road, sky and city on the TV are blue and violet. The room is brown.
+    // The road, sky and most of the city on the TV are blue and violet. The
+    // room is brown.
     const cool = async () => {
       const picture = (await page.screenshot()).toString('base64');
       return page.evaluate(async (data) => {
@@ -173,7 +174,7 @@ for (const view of ['2d', '3d'])
     expect(await cool()).toBeLessThan(0.3);
     await ps4.press('Enter');
     await pass(page, 750);
-    expect(await cool()).toBeGreaterThan(0.7);
+    expect(await cool()).toBeGreaterThan(0.6);
   });
 
 test('a held key takes one step', async ({ page }) => {
@@ -235,7 +236,7 @@ test('reduced motion holds the dashboard still', async ({ page }) => {
   await page.goto('/race.html');
   for (const part of ['#race', '#race .blinker.left'])
     await expect(page.locator(part)).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.ignition svg')).toHaveCSS(
+  await expect(page.locator('.ignition .key')).toHaveCSS(
     'transition-property',
     'none',
   );
@@ -329,6 +330,45 @@ test('the race takes held keys, a second finger and one key press at a time', as
   await page.keyboard.up('ArrowRight');
   await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
   await page.keyboard.up('ArrowLeft');
+  // A key that is let go lets the wheel return to the center.
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+
+  const gear = page.getByRole('slider', { name: 'Gear' });
+  await page.keyboard.press('4');
+  await expect(gear).toHaveValue('4');
+  // One press of a button is one gear, with a pointer or the keyboard.
+  const faster = button(page, 'Faster, shift up');
+  await faster.click();
+  await expect(gear).toHaveValue('5');
+  await faster.press('Enter');
+  await expect(gear).toHaveValue('6');
+  await expect(faster).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Slower, shift down').click();
+  await expect(gear).toHaveValue('5');
+  // A number on the strip is that gear.
+  const strip = (await gear.boundingBox())!;
+  await page.mouse.click(
+    strip.x + (strip.width * 1.5) / 6,
+    strip.y + strip.height / 2,
+  );
+  await expect(gear).toHaveValue('2');
+
+  // Holding a side of the road steers too.
+  const road = (await page.locator('[data-race=screen]').boundingBox())!;
+  await page.mouse.move(road.x + road.width * 0.8, road.y + road.height * 0.6);
+  await page.mouse.down();
+  await expect(wheel).toHaveAttribute('aria-valuenow', '90');
+  await page.mouse.up();
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+  // So do the two arrows, and a finger can slide from one to the other.
+  const pad = (await button(page, 'Steer left').boundingBox())!;
+  await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+  await page.mouse.down();
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await page.mouse.move(pad.x + pad.width * 1.5, pad.y + pad.height / 2);
+  await expect(wheel).toHaveAttribute('aria-valuenow', '90');
+  await page.mouse.up();
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
 
   if (project.name !== 'touch') return;
   const cdp = await context.newCDPSession(page);
@@ -336,13 +376,25 @@ test('the race takes held keys, a second finger and one key press at a time', as
     const box = (await locator.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    touchPoints: { x: number; y: number; id: number }[],
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  // One thumb steers while the other shifts, one gear for each tap.
+  const left = { ...(await center(button(page, 'Steer left'))), id: 1 };
+  const up = { ...(await center(button(page, 'Faster, shift up'))), id: 2 };
+  await touch('touchStart', [left]);
+  for (const value of ['3', '4']) {
+    await touch('touchStart', [left, up]);
+    await touch('touchEnd', [up]);
+    await expect(gear).toHaveValue(value);
+  }
+  await expect(wheel).toHaveAttribute('aria-valuenow', '-90');
+  await touch('touchEnd', []);
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
   const hub = await center(wheel);
   const thumb = { x: hub.x, y: hub.y - 50, id: 1 };
   const finger = { ...(await center(button(page, 'Pause'))), id: 2 };
-  const touch = (
-    type: 'touchStart' | 'touchEnd',
-    touchPoints: (typeof thumb)[],
-  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await touch('touchStart', [thumb]);
   await touch('touchStart', [thumb, finger]);
   await touch('touchEnd', [finger]);
@@ -399,7 +451,118 @@ test('the dashboard fits every screen and gives the road the rest', async ({
     ).toEqual([0, 0]);
     const road = (await page.locator('[data-race=screen]').boundingBox())!;
     expect(road.width, size).toBeGreaterThanOrEqual(least);
+    // Large targets, with a thumb for steering and one for shifting.
+    const boxes = [];
+    for (const [name, wide, high] of [
+      ['Start', 80, 80],
+      ['Steer left', width === 480 ? 44 : 53, 56],
+      ['Steer right', width === 480 ? 44 : 53, 56],
+      ['Faster, shift up', 56, 56],
+      ['Slower, shift down', 56, 56],
+    ] as const) {
+      await expect(button(page, name), size).toBeInViewport({ ratio: 1 });
+      const box = (await button(page, name).boundingBox())!;
+      expect(box.width, name + ' ' + size).toBeGreaterThanOrEqual(wide);
+      expect(box.height, name + ' ' + size).toBeGreaterThanOrEqual(high);
+      boxes.push(box);
+    }
+    const [, , right, faster] = boxes;
+    expect(right.x + right.width, size).toBeLessThanOrEqual(faster.x);
+    if (width > height) {
+      expect(right.x + right.width, size).toBeLessThanOrEqual(road.x);
+      expect(faster.x, size).toBeGreaterThanOrEqual(road.x + road.width);
+    }
   }
+});
+
+test('nothing on the dashboard moves when the race starts or pauses', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const places = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '.ignition, .drive > *, .dial, [data-race=camera], [data-race=screen]',
+        ),
+      ].map((part) => {
+        const { x, y, width, height } = part.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round).join();
+      }),
+    );
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    const before = await places();
+    await button(page, 'Start').press('Enter');
+    await page.clock.runFor(300);
+    expect(await places()).toEqual(before);
+    await page.clock.runFor(1500);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await phase(page, 'paused');
+    expect(await places()).toEqual(before);
+  }
+});
+
+test('the key turns the engine over before the first race, and only then', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const score = page.locator('[data-race=score]');
+  const key = page.locator('.ignition .key');
+  await expect(page.getByText('to start')).toBeVisible();
+  await button(page, 'Start').press('Enter');
+  await expect(button(page, 'Ignition on')).toBeDisabled();
+  await expect(key).toHaveCSS('animation-name', 'ignite');
+  await page.clock.runFor(600);
+  await expect(score).toHaveText('0');
+  await page.clock.runFor(700);
+  await expect(key).toHaveCSS('animation-name', 'none');
+  await expect(score).not.toHaveText('0');
+  // Back from a pause the engine still runs.
+  await page.keyboard.press('Escape');
+  await button(page, 'Resume').press('Enter');
+  await expect(key).toHaveCSS('animation-name', 'none');
+  // Pausing while it cranks is fine too.
+  await page.reload();
+  await button(page, 'Start').press('Enter');
+  await page.clock.runFor(200);
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await button(page, 'Resume').press('Enter');
+  await page.clock.runFor(500);
+  await expect(score).not.toHaveText('0');
+});
+
+test('a first race gets tips, and a later one only the controls', async ({
+  page,
+}) => {
+  // The same race each time, with a quiet start.
+  await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  const ticker = page.locator('[data-race=ticker]');
+  const heard = async () => {
+    const lines = new Set<string>();
+    await button(page, 'Start').press('Enter');
+    for (let i = 0; i < 12; i++) {
+      await pass(page, 400);
+      lines.add((await ticker.textContent())!);
+    }
+    return [...lines];
+  };
+  expect(await heard()).toContain('Gear 6 pays ×2.8');
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await page.reload();
+  expect(await heard()).not.toContain('Gear 6 pays ×2.8');
 });
 
 test('the best score stays on this device, for the same rules', async ({
@@ -416,10 +579,11 @@ test('the best score stays on this device, for the same rules', async ({
   const best = page.locator('[data-race=best]');
   await expect(best).toHaveText('0');
   await button(page, 'Start').press('Enter');
-  await expect(best).not.toHaveText('0');
+  const points = page.locator('[data-race=score]');
+  await expect(points).not.toHaveText('0');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
-  const score = (await best.textContent())!;
+  const score = (await points.textContent())!;
   await page.reload();
   await expect(button(page, 'Start')).toBeFocused();
   await expect(best).toHaveText(score);
@@ -428,7 +592,7 @@ test('the best score stays on this device, for the same rules', async ({
 test('a better score from another tab stays', async ({ page }) => {
   await page.goto('/race.html');
   await button(page, 'Start').press('Enter');
-  await expect(page.locator('[data-race=best]')).not.toHaveText('0');
+  await expect(page.locator('[data-race=score]')).not.toHaveText('0');
   await page.keyboard.press('Escape');
   await phase(page, 'paused');
   const key = 'portfolio.office.race.v1';
@@ -446,12 +610,93 @@ test('a better score from another tab stays', async ({ page }) => {
   ).toMatchObject({ score: 9000 });
 });
 
+test('a screen reader hears what lies ahead, also during a fight', async ({
+  page,
+}) => {
+  // In this race Toto attacks just as the sign for a bend comes up.
+  await page.addInitScript(() => (Math.random = () => 84 / 2 ** 32));
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await button(page, 'Start').press('Enter');
+  const status = race(page).getByRole('status');
+  await status.evaluate((element) => {
+    const heard = ((window as unknown as { heard: string[] }).heard = []);
+    new MutationObserver(() =>
+      (heard as string[]).push(element.textContent),
+    ).observe(element, { childList: true, characterData: true, subtree: true });
+  });
+  await pass(page, 24000);
+  const heard = await page.evaluate(
+    () => (window as unknown as { heard: string[] }).heard,
+  );
+  expect(heard.join('\n')).toContain('Toto blocks right!');
+  expect(heard.join('\n')).toContain('Sharp bend! Gear 3 or lower');
+});
+
+test('a new best is news once, and goals outlast new rules', async ({
+  page,
+}) => {
+  await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
+  const key = 'portfolio.office.race.v1';
+  const keep = (record: object) =>
+    page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [key, JSON.stringify(record)],
+    );
+  const goal = page.locator('[data-race=goal]');
+  const best = page.locator('[data-race=best]');
+  await pauseClock(page);
+  await page.goto('/race.html');
+  await expect(goal).toContainText('Next goals · 0 of 30 done');
+  await expect(goal).toContainText('Collect 10 coins');
+  // A score from other rules does not count, and the goals do.
+  await keep({ rules: 1, score: 9000, goals: 3 });
+  await page.reload();
+  await expect(best).toHaveText('0');
+  await expect(goal).toContainText('Next goals · 2 of 30 done');
+  for (const name of [
+    '2 close passes in a row',
+    'Jump over a car',
+    'Take a sharp bend cleanly',
+  ])
+    await expect(goal.getByText(name)).toBeVisible();
+
+  await keep({ rules: 2, score: 60, goals: 2 ** 30 - 1 });
+  await page.reload();
+  await expect(goal).toHaveText('All 30 goals reached');
+  await button(page, 'Start').press('Enter');
+  await page.keyboard.press('6');
+  const cheer = page.locator('[data-race=cheer]');
+  let cheers = 0;
+  let last = '';
+  for (let i = 0; i < 90; i++) {
+    await pass(page, 400);
+    const line = (await cheer.textContent())!;
+    if (line === 'New best score!' && line !== last) cheers++;
+    last = line;
+    // The score to beat does not run away.
+    if (await button(page, 'Pause').isVisible())
+      await expect(best).toHaveText('60');
+  }
+  expect(cheers).toBe(1);
+  await expect(page.locator('[data-race=title]')).toHaveText('New best!');
+  const score = await page.locator('[data-race=score]').textContent();
+  await expect(best).toHaveText(score!);
+  await expect(race(page).getByRole('status')).toHaveText(
+    `New best score! You scored ${score}. All 30 goals reached.`,
+  );
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
+  ).toEqual({ rules: 2, score: Number(score), goals: 2 ** 30 - 1 });
+});
+
 for (const view of ['overhead', 'chase'])
   test(`a race ends in a crash, seen from the ${view} camera`, async ({
     page,
   }) => {
     await remember(page, 'view.v1', view === 'overhead' ? '2d' : '3d');
-    // Seed 13 starts with an orange truck and then a bus, both on the right.
+    // Seed 13 starts with an orange truck on the right, and keeps the left
+    // lane open for a while.
     await page.addInitScript(() => (Math.random = () => 13 / 2 ** 32));
     await pauseClock(page);
     await page.goto('/race.html');
@@ -468,7 +713,8 @@ for (const view of ['overhead', 'chase'])
     await page.clock.runFor(300);
     expect(await score()).toBe(0);
     await page.keyboard.press('Enter');
-    await page.clock.runFor(500);
+    // The key takes 0.8 seconds.
+    await page.clock.runFor(1200);
     const early = await score();
     expect(early).toBeGreaterThan(0);
     await expect(page.locator('[data-race=destination]')).toHaveText(
@@ -499,50 +745,64 @@ for (const view of ['overhead', 'chase'])
     await page.mouse.move(x, y - radius);
     await page.mouse.down();
     await page.mouse.move(x - radius, y, { steps: 5 });
-    await page.mouse.up();
     await pass(page, 50);
     await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
     await expect(race(page)).toHaveAttribute('data-signal', 'left');
-    await pass(page, 500);
-    await page.mouse.down();
-    await page.mouse.move(x, y - radius, { steps: 5 });
+    await pass(page, 600);
+    await expect(wheel).toHaveAttribute('aria-valuetext', /left/);
+    // Nobody holds the wheel now, so it returns to the center.
     await page.mouse.up();
-    await pass(page, 50);
+    await pass(page, 300);
     await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
-    for (let i = 0; i < 14 && (await score()) < 150; i++) await pass(page, 400);
     await expect(race(page)).toHaveAttribute('data-signal', '');
-    // The orange truck has passed on our right. It should now
+    // The orange truck passes on our right. It should then
     // appear on the right side of the mirror in either camera.
-    const reflected = await page
-      .locator('[data-race=screen]')
-      .evaluate((canvas: HTMLCanvasElement) => {
-        const pixels = canvas
-          .getContext('2d')!
-          .getImageData(175, 10, 60, 28).data;
-        for (let i = 0; i < pixels.length; i += 4)
-          if (
-            pixels[i] === 255 &&
-            pixels[i + 1] === 154 &&
-            pixels[i + 2] === 61
-          )
-            return true;
-        return false;
-      });
-    expect(reflected).toBe(true);
+    const mirrored = () =>
+      page
+        .locator('[data-race=screen]')
+        .evaluate((canvas: HTMLCanvasElement) => {
+          const pixels = canvas
+            .getContext('2d')!
+            .getImageData(175, 10, 60, 28).data;
+          for (let i = 0; i < pixels.length; i += 4)
+            if (
+              pixels[i] === 255 &&
+              pixels[i + 1] === 154 &&
+              pixels[i + 2] === 61
+            )
+              return true;
+          return false;
+        });
+    for (let i = 0; i < 20 && !(await mirrored()); i++) await pass(page, 200);
+    expect(await mirrored()).toBe(true);
     await expect(button(page, 'Pause')).toBeVisible();
     expect(await score()).toBeGreaterThan(early);
     await page.keyboard.down('d');
     await pass(page, 350);
-    await page.keyboard.up('d');
     await expect(wheel).toHaveAttribute('aria-valuetext', /right/);
     await expect(race(page)).toHaveAttribute('data-signal', 'right');
-    for (let i = 0; i < 10 && (await button(page, 'Pause').isVisible()); i++)
+    await page.keyboard.up('d');
+    await pass(page, 250);
+    await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+    for (let i = 0; i < 40 && (await button(page, 'Pause').isVisible()); i++)
       await pass(page, 400);
+    // The crash stays in view for a moment, and nothing can be pressed yet.
+    await phase(page, 'crash');
+    await expect(title).toBeHidden();
+    await expect(button(page, 'Ignition on')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await pass(page, 1000);
     const end = await score();
-    await expect(status).toHaveText(`Game over. You scored ${end}.`);
+    await expect(status).toHaveText(
+      new RegExp(
+        `^Game over. You scored ${end}. Next goals · \\d+ of 30 done\\. `,
+      ),
+    );
+    await expect(page.locator('[data-race=recap]')).toHaveText(/, level \d+/);
     await expect(title).toHaveText('Game Over');
     await button(page, 'Play again').press('Enter');
-    await expect(gear).toHaveValue('1');
+    // Another try gets going faster.
+    await expect(gear).toHaveValue('2');
     await expect(title).toBeHidden();
     await page.clock.runFor(100);
     expect(await score()).toBeLessThan(end);

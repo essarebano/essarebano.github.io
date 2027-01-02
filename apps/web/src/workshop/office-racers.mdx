@@ -1,0 +1,63 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as Stories from './office-racers.stories';
+
+<Meta of={Stories} />
+
+# Racing game vehicles
+
+Every vehicle in Skyway HEX is a small 3D model made of a few solids. The chase view and the overhead view draw the same one, so a bus looks like the same bus from both.
+
+<Canvas of={Stories.Joy} sourceState="none" />
+<Controls of={Stories.Joy} />
+
+## The six rivals
+
+No other traffic looks like them, and each one drops something on the road that slows Hammy down. The model shows whether there is anything left to drop.
+
+- `Joy`: a motorcycle taxi. The passenger faces back, with an arm raised, and throws coconuts.
+- `Toto`: a green tricycle with loudspeakers, bunting and a basket of mangoes on the roof.
+- `Bert`: the last bus of the day, with a rooster and everybody’s luggage on top. A suitcase falls off.
+- `Kamote`: a purple motorcycle, a spiked helmet and sweet potatoes strapped on behind. The name means sweet potato, and a reckless driver.
+- `Nico`: a taxi with a wing, violet lights below and an oil leak.
+- `Zigzag`: a striped SUV with horns, roof lamps and a loose spare tire.
+
+<Canvas of={Stories.Toto} sourceState="none" />
+<Canvas of={Stories.Bert} sourceState="none" />
+<Canvas of={Stories.Kamote} sourceState="none" />
+<Canvas of={Stories.Nico} sourceState="none" />
+<Canvas of={Stories.Zigzag} sourceState="none" />
+
+## Hammy and the traffic
+
+Hammy drives a red convertible with his scarf in the wind. The traffic has a `sedan`, `taxi`, `suv`, `pickup`, `truck`, `bus`, `jeepney`, `motorcycle`, `motoTaxi` and `tricycle`.
+
+<Canvas of={Stories.Hammy} sourceState="none" />
+<Canvas of={Stories.Jeepney} sourceState="none" />
+<Canvas of={Stories.FromAbove} sourceState="none" />
+
+## The police and the road crew
+
+- `police`: a patrol car that chases a getaway car, or Hammy after a checkpoint.
+- `patrol`: the same car, parked at a checkpoint.
+- `roller`: a road roller that mends potholes.
+- `carabao`: from the crossing on the fourth lap. It carries an egret.
+- `barrier` and `post`: they close lanes at road works and checkpoints.
+
+<Canvas of={Stories.Police} sourceState="none" />
+<Canvas of={Stories.RoadRoller} sourceState="none" />
+<Canvas of={Stories.Barrier} sourceState="none" />
+<Canvas of={Stories.Carabao} sourceState="none" />
+
+## What you can change
+
+- **side** moves it from the left edge of the road to the right one, which shows its other side.
+- **color** picks the paint of ordinary traffic. Taxis, rivals and Hammy keep their own.
+- **time** lights the lamps at night.
+- **empty** shows a rival with nothing left to drop.
+
+## Use it
+
+- `apps/web/src/office/vehicles.js` holds every model. `solid` and `block` add a body, `mark` paints on the rear, `flank` paints along the side and `lamps` shine at night.
+- Draw parts from the far end to the near one, and from the bottom up.
+- Name the colors of a clear noon. `tone.js` turns them into what you would see at this hour and distance.
+- A new rival needs an entry in `rivals` in `traffic.js`, a model in `rivalModels` and something to drop in `litter`.
