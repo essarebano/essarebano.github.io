@@ -91,6 +91,64 @@ test('every camera fills its picture and never changes the race', () => {
   assert.equal(seen.size, 24);
 });
 
+test('points earned in a drift leave its bar in view', () => {
+  const picture = createFramebuffer(348, 192);
+  const draw = (race, camera) => {
+    picture.draw(() => paintRace(race, 'day', { camera, still: true }));
+    return picture.pixels.slice();
+  };
+  const changed = (a, b) =>
+    [...a.keys()].filter((pixel) => a[pixel] !== b[pixel]);
+  for (const camera of Object.keys(cameras))
+    for (const drift of [-1, 1])
+      for (const x of [-1.2, 0, 1.2])
+        for (const points of [40, 1250]) {
+          const race = newRace({ launch: true, seed: 9 });
+          const seconds = 20;
+          Object.assign(race, { x, drift, seconds, merging: 0, heat: 0.1 });
+          const plain = draw(race, camera);
+          const bar = new Set(
+            changed(plain, draw({ ...race, heat: 2 }, camera)),
+          );
+          const news = { points, streak: 2, at: seconds - 0.3 };
+          const award = changed(plain, draw({ ...race, news }, camera));
+          assert.ok(bar.size && award.length, camera);
+          assert.ok(
+            !award.some((pixel) => bar.has(pixel)),
+            `${camera} at ${x}`,
+          );
+        }
+});
+
+test('an award keeps its side of the car through a drift', () => {
+  const picture = createFramebuffer(348, 192);
+  const draw = (race) => {
+    picture.draw(() => paintRace(race, 'day', { still: true }));
+    return picture.pixels.slice();
+  };
+  for (const drift of [-1, 1]) {
+    const sides = [-1.2, -0.01, 0.01, 1.2].map((x) => {
+      const race = newRace({ launch: true, seed: 9 });
+      Object.assign(race, { x, drift, seconds: 20, merging: 0 });
+      const news = { points: 1250, streak: 2, at: 19.7 };
+      const plain = draw(race);
+      const middle = (pixels) => {
+        const columns = [...pixels.keys()]
+          .filter((i) => pixels[i] !== plain[i])
+          .map((i) => i % 348);
+        const [from, to] = [Math.min(...columns), Math.max(...columns)];
+        // All of it is in the picture.
+        assert.ok(from > 0 && to < 347);
+        return (from + to) / 2;
+      };
+      return Math.sign(
+        middle(draw({ ...race, news })) - middle(draw({ ...race, heat: 2 })),
+      );
+    });
+    assert.deepEqual(sides, Array(4).fill(-drift));
+  }
+});
+
 test('a lot behind the camera is not drawn inside out', () => {
   const unused = () => assert.fail('it was projected');
   for (const area of ['city', 'farm', 'town', 'beach', 'mountain'])

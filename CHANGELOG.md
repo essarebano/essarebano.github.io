@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The title of Skyway HEX no longer covers Hammy’s face on small screens, and points earned in a drift appear next to its bar and not on top of it.
 - Every car in Skyway HEX is a whole model, from front to back: headlights, grilles, bumpers, windscreens, doors, mirrors and wheels with rims that turn. Hammy’s car shows its face on the title and turns around when you choose a new paint. Look for the traffic’s headlights in the mirror.
 - Drift in Skyway HEX. Hold **Drift**, X, C or a controller’s trigger in a bend, and let go before the bend ends. The longer it lasts, the more points and nitro it pays. A drift also takes you through a sharp bend in a high gear.
 - You fire the nitro in Skyway HEX yourself, with Space or a large button over the gears. The tank holds three charges. Bolts, close passes, jumps and driving right behind a car fill it. While it burns your points count 1.5 times, and it can leave a rival behind before its last move. Best scores start again, because the rules changed.

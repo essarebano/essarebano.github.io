@@ -445,8 +445,12 @@ function paintRoad(
     const at = still ? 1 : Math.min(1, (race.seconds - news.at) * 6);
     const { points, streak = 1 } = news;
     const text = '+' + points + (streak > 1 ? ' X' + streak : '');
-    const aside = Math.max(40, Math.min(308, x));
-    tag(text, aside, base + 10 + at * 8, 2);
+    if (race.drift) {
+      // The bar of a drift hangs there. The award goes beside it, toward the
+      // outside of the bend, where it stays while the car changes lanes.
+      const aside = barHalf + 6 + text.length * 4;
+      tag(text, x - race.drift * aside, base + 12, 2);
+    } else tag(text, Math.max(40, Math.min(308, x)), base + 10 + at * 8, 2);
   }
   if (race.over) {
     for (let i = 0; i < 12; i++) {
@@ -542,21 +546,22 @@ function heart(x, y, size, color) {
     bar(-half, from, 2 * half, high, color);
   bar(-4, -3, 2, 2, '#ffffff99');
 }
+const barHalf = 27;
 /** How hot the tires are, below the car. Each part has the color of its sparks. */
 function heatBar(race, x, y) {
   const { heat: limits } = race.rules.drift;
-  const wide = 18;
+  const wide = (2 * barHalf) / limits.length;
   for (let i = 0; i < limits.length; i++) {
     const from = limits[i - 1] ?? 0;
     const part = Math.min(1, (race.heat - from) / (limits[i] - from));
-    const u = x + (i - limits.length / 2) * wide;
+    const u = x - barHalf + i * wide;
     glow(u, y + 9, wide, 6, ink);
     glow(u + 1, y + 10, wide - 2, 4, '#3b3560');
     if (part > 0) glow(u + 1, y + 10, (wide - 2) * part, 4, heats[i]);
   }
   // The bend is over. It blinks until he lets go.
   if (race.late && race.late % 0.16 < 0.08)
-    glow(x - 27, y + 9, 3 * wide, 6, white);
+    glow(x - barHalf, y + 9, 2 * barHalf, 6, white);
 }
 /** A word on a dark plate, as bright at night as by day. */
 function tag(text, x, y, size = 1) {
