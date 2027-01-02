@@ -786,7 +786,6 @@ export function createArcade(element, { time, camera: view, music }) {
   find('prompt').textContent = touch
     ? 'Tap the key to start'
     : 'Press Enter to start';
-  fit();
   reset();
   showCoat();
   followMotion();
@@ -800,6 +799,9 @@ export function createArcade(element, { time, camera: view, music }) {
     paint();
   });
   run('start', hint());
+  // Only now is the line below the picture as high as it stays.
+  fit();
+  paint();
   // Ready for Enter.
   ignition.focus({ preventScroll: true });
 }
