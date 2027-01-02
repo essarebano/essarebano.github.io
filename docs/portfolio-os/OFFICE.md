@@ -121,7 +121,7 @@ Visible air drifts from whichever is running and circulates around the room. The
 
 ### The racing game
 
-Tap the PS4 or the gamepad to turn the console on. The TV then shows a demo of **Skyway HEX**. Double-tap the PS4, the gamepad or the TV to zoom through the screen into the race, where you drive Hammy’s convertible. With the keyboard, Enter turns the console on and Enter again plays. The race has its own page at `/race.html`, which you can also open from a link. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view that moves with you and pans with the bends. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror. Hammy’s reactions appear at the top left.
+Tap the PS4 or the gamepad to turn the console on. The TV then shows a demo of **Skyway HEX**. Double-tap the PS4, the gamepad or the TV to zoom through the screen into the race, where you drive Hammy’s convertible. With the keyboard, Enter turns the console on and Enter again plays. The race has its own page at `/race.html`, which you can also open from a link. The camera starts in the room’s view. Use **2D** for an overhead view or **3D** for a chase view that moves with you and pans with the bends. Switch at any time without losing your place. The rearview mirror at the top center shows cars and trucks falling behind you. Vehicles you pass on your right stay on your right in the mirror, where you see their headlights and grilles. Hammy’s reactions appear at the top left.
 
 The green sign counts down 15 in-game kilometres to the next landmark. A sign across the road and a checkered line mark the place. Each leg earns 408 distance points and a 100-point arrival bonus, plus 20 points for every second under ten, up to 120. Your gear multiplies all of it, and so does nitro. Only distance changes your location. Distance and arrivals also set the traffic density and speed. Points do not. The five legs make a lap of 75 in-game kilometres, and then repeat. City towers and Makati and Pasay signs give way to rice paddies, then a town with an old church, the beach and a mountain pass. Look for fruit vendors, bus shelters and people lining up to ride. The scenery stays outside the driving lanes.
 
@@ -192,6 +192,16 @@ Nitro waits in a tank with three charges, shown below the hearts and on the dash
 
 White lines of air show that you are in a slipstream.
 
+Hold **Drift** in a bend to throw the tail out. Hammy leaves rubber and smoke, and a bar below the car fills. It gets through three colors, and the sparks behind him follow. Let go to collect:
+
+| Sparks | Points, times your gear | Nitro |
+| --- | --- | --- |
+| Blue | 20 | A tenth of a charge |
+| Gold | 50 | A fifth |
+| Pink | 100 | Over a third |
+
+Let go before the bend ends. Otherwise the drift pays nothing and costs a fifth of your speed. The bar blinks when that is close. The button lights up wherever a bend is tight enough. In a drift the car pulls toward the inside instead of being pushed out, so it is a way to take a bend in a high gear. It steers more heavily meanwhile, and the car does not settle into a lane by itself. Litter, a pothole, a scrape or a crash ends it without pay. In the air the bar does not fill.
+
 Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car counts as a close pass and pays 250 points on top, or 500 for a rival. The lane you land in stays open at the next row of traffic. Coins lead through the gaps and pay 10 points each.
 
 Clipping the corner or the side of a car only scrapes it. That costs speed, nitro and your streak. A second knock within two and a half seconds costs a heart.
@@ -200,14 +210,14 @@ Pass within a fifth of a lane of a car, or leave its lane at the last moment, fo
 
 Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more.
 
-A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late. A gold badge below the hearts says what the next one asks for, and turns green once you are slow enough. Nothing else takes its place.
+A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower, or in a drift toward the inside, for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late. A gold badge below the hearts says what the next one asks for, and turns green once you are slow enough. Nothing else takes its place.
 
 | Gear | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Speed at the start, in km/h | 80 | 98 | 116 | 134 | 151 | 168 |
 | Points | ×1 | ×1.3 | ×1.6 | ×2 | ×2.4 | ×2.8 |
 
-There are three medals: bronze at 15,000 points, silver at 50,000 and gold at 100,000. There are also 30 goals, from collecting ten coins to starting an eighth lap. The title and Game Over list the next three, or two on a phone. A race can reach any of those three, and two in all. After three races without one, a fourth opens up. They stay reached when the rules change. Goals also bring new paint for the car, after 3, 7, 12, 18 and 25 of them. Choose it with the button at the bottom left of the title and Game Over. Your best score stays in view while you drive. Passing it, or reaching a goal, shows on a gold plate over the mirror.
+There are three medals: bronze at 15,000 points, silver at 50,000 and gold at 100,000. There are also 31 goals, from collecting ten coins to starting an eighth lap. The title and Game Over list the next three, or two on a phone. A race can reach any of those three, and two in all. After three races without one, a fourth opens up. They stay reached when the rules change. Goals also bring new paint for the car, after 3, 7, 12, 18 and 25 of them. Choose it with the button at the bottom left of the title and Game Over. Your best score stays in view while you drive. Passing it, or reaching a goal, shows on a gold plate over the mirror.
 
 Traffic speeds up, rows get closer and more rows block two lanes over the first seven legs. After that, each leg adds 6 km/h, up to 120. Sixth gear never goes faster than 240 km/h, with or without nitro, and each gear below it stops 12 km/h earlier. From the fourth lap no row leaves two lanes open, and fights follow each other closely. After 40 legs the road keeps getting 3 km/h faster with each one, until nobody can keep up. One lane always stays open. Steering responds immediately and builds sideways speed over a few frames. Small angles do little, for fine corrections, and a slow car crosses the road slowly. The model borrows the idea of [tire force buildup](https://en.wikipedia.org/wiki/Relaxation_length). The 65 ms response time is tuned for lane changes in this game.
 
@@ -219,19 +229,26 @@ Traffic speeds up, rows get closer and more rows block two lanes over the first 
 | Wheel, with a finger or mouse | Hold the rim and turn it. The gold stripe shows the angle. |
 | Game controller | Push the left stick, a little for a little. The arrows on the pad work too. |
 
+| Input | Drift, for as long as you hold it |
+| --- | --- |
+| Keyboard | X, C or K |
+| Finger or mouse | The **Drift** button |
+| Game controller | Either trigger, or the right button |
+| Assistive technology | Activate **Drift** once to hold it, and again to let go. |
+
 The wheel returns to the center when you let go, as in a real car. Letting go also finishes the change of lanes. A press of 0.1 to 0.22 seconds ends in the middle of the next lane in every gear, and one of a third of a second or more in the one after it. A shorter tap leaves the car where it is, for close passes. With the wheel centered, the car settles slowly into the nearest lane. In a high gear a sharp bend pushes harder than that, so steer against it or shift down. A five-degree [dead zone](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.7/manual/Processors.html#axis-deadzone) on either side helps you hold a straight line.
 
-The speedometer reads km/h. The nitro gauge shows how full the tank is. The arrow of the side you steer to blinks amber.
+The speedometer reads km/h. The nitro gauge shows how full the tank is. On a tall screen the **Drift** button has its place, because the Nitro button shows the charges too. The arrow of the side you steer to blinks amber.
 
-The left thumb steers and the right one shifts. In portrait the dashboard sits at the bottom of the screen. On a screen wider than tall it surrounds the road, with the wheel on the left and the gears on the right. Nothing on it moves when the race starts, pauses or ends. Once the engine runs, the **Nitro** button takes the place of the key, over the gears. On a tall screen the picture grows upward, so that the mirror, the map and the signs hang in the sky and not over the road.
+The left thumb steers and the right one shifts. In portrait the dashboard sits at the bottom of the screen. On a screen wider than tall it surrounds the road, with the wheel on the left and the gears on the right. Nothing on it moves when the race starts, pauses or ends. Once the engine runs, the **Nitro** button takes the place of the key, over the gears. On a wide screen it shares that place with **Drift**. On a tall screen the picture grows upward, so that the mirror, the map and the signs hang in the sky and not over the road.
 
-Turn the **Start** key to launch in first gear. It turns past On to Start, shakes while the engine turns over and springs back when it catches. The needles sweep meanwhile. This takes 0.8 seconds before the first race only. Hammy eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Press **Faster** or **Slower**, tap a number on the strip, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed. Traffic difficulty adds up to 16 km/h to each target. The body of the car leans, dips and bounces on its springs, and the exhaust pops with each gear up. With sound on, the engine’s note follows the revs.
+Turn the **Start** key to launch in first gear. It turns past On to Start, shakes while the engine turns over and springs back when it catches. The needles sweep meanwhile. This takes 0.8 seconds before the first race only. On the title the car shows its front, after one turn around. New paint turns it around once more. As the engine starts, it swings back to the road. After the last crash it spins to face you. With reduced motion it stands still. Hammy eases out of the lay-by into the right lane. Steering takes effect gradually during the merge. Press **Faster** or **Slower**, tap a number on the strip, press 1 to 6, or use ↑ and ↓ or W and S. The throttle is automatic. Shift down before a tight bend or up on an open stretch. The [gear ratio guide](https://www.howacarworks.com/basics/how-manual-gearboxes-work) explains why the lower gears pull harder. For this game each gear has a target cruising speed. Traffic difficulty adds up to 16 km/h to each target. The body of the car leans, dips and bounces on its springs, and the exhaust pops with each gear up. With sound on, the engine’s note follows the revs.
 
-With a game controller in the browser’s standard layout, the shoulder buttons shift, the lower and left buttons fire nitro and the upper one switches the camera. The menu button starts, pauses and resumes. It rumbles when you fire nitro or crash, unless motion is reduced. Browsers show a page no controller until you press a button on it. It does nothing while another window has the focus. For 0.6 seconds after a race, neither Space nor the nitro buttons start the next one, so that you see your result.
+With a game controller in the browser’s standard layout, the shoulder buttons shift, the lower and left buttons fire nitro, the triggers and the right one hold the drift and the upper one switches the camera. The menu button starts, pauses and resumes. It rumbles when you fire nitro, crash or reach the next sparks, unless motion is reduced. Browsers show a page no controller until you press a button on it. It does nothing while another window has the focus. For 0.6 seconds after a race, neither Space nor the nitro buttons start the next one, so that you see your result.
 
 The radio power button plays or pauses **After Hours**. Turning it on also enables Office sound. Use **−** and **+** to change the music volume from 1 to 10. The radio and the Office headphones play the same track, and share their volume and the mute button on this device. The volume buttons leave sound effects alone.
 
-The line below the road shows the controls for the first 20 seconds. Until you have a best score it also gives seven short tips, while there is no other news.
+The line below the road shows the controls for the first 20 seconds. Until you have a best score it also gives nine short tips, while there is no other news.
 
 A lost heart comes before any other news, and then the lane a rival is about to block. Screen readers hear only warnings, events, hearts, arrivals, pauses and the result. It stays on one line so that the wheel never moves under your hand.
 
@@ -255,26 +272,27 @@ The race is a page of its own, and the office only leads there. `game.js` turns 
 | `highway.js` | One picture: the road, everything on it in order, the mirror, the hearts and Hammy’s portrait |
 | `gps.js` | The map |
 | `vehicles.js` | The 3D models of Hammy’s car, the traffic and the rivals, and what rivals drop |
+| `mesh.js` | What the models are made of: bodies, lamps, grilles and wheels, drawn from any side |
 | `roadside.js`, `dash.js` | The art: scenery and light, wheel and gauges |
 | `tone.js` | The colors at this hour and distance, and a fast fill for the models |
 | `framebuffer.js` | Draws with `pixel.js` into memory, then copies one finished picture to the canvas |
 
 A race is plain data. `advance(race)` moves it by one tick, 1/120 of a second, and returns what happened, such as `pass`, `block`, `hit` or `crash`. `RaceEvent` in `race.js` lists every kind. Sounds and announcements follow those events. The same seed, steering angle and gear at every tick always give the same race, whatever the display. So a test can replay one to the last digit, and `JSON.stringify(race)` saves one. Inside `race.js` and `traffic.js`, use no `Math.random`, no time and no `Math.sin`. Browsers may round `Math.sin` differently, so `traffic.js` has its own `sine`.
 
-What the visitor looks through is not part of the race. `raceView(race, period, look)` takes the camera, reduced motion, the paint, the height and the crash effect separately, so switching the camera cannot change the result.
+What the visitor looks through is not part of the race. `raceView(race, period, look)` takes the camera, reduced motion, the paint, the height, how far the car has turned on show and the crash effect separately, so switching the camera cannot change the result.
 
 - **A camera** is an entry in `cameras` in `skyway.js`, which maps distance to the picture and back. A view from a new angle needs its own way to project the models in `vehicles.js`.
-- **A vehicle** is a function in `models` in `vehicles.js`, and a rival one in `rivalModels`. Name the colors of a clear noon, because `tone.js` adds the light. The [art catalog](../decisions/0011-art-catalog.md) shows each one.
+- **A vehicle** is a function in `models` in `vehicles.js`, and a rival one in `rivalModels`. Give it a front, a rear and both sides, because mirrors and the catalog turn it around. Parts can come in any order, since the closer one wins in each pixel. Name the colors of a clear noon, because `tone.js` adds the light. The [art catalog](../decisions/0011-art-catalog.md) shows each one.
 - **Points** change in `rules.js`. Raise its `version` with them, and with any change in `race.js` that gives an old seed a different race.
 - **A new kind of news** is pushed in `advance`, then gets a sound in `arcade.js`.
 - **A goal** is an entry at the end of the list in `goals.js`, with a test that says when it is reached.
 - **A new event on the road** is a function in `happenings` in `traffic.js`. One lane must stay open and a person must have time to reach it. Give it a sign in `gps.js` and add it to `events` in `workshop/pieces.js`, which puts it in the art catalog.
 - **A new way to fight** is an entry in a rival’s `moves` or `ends` in `traffic.js`.
-- **A new input** is set between ticks, like `steer`, `shift` and `ignite`, in whole numbers.
+- **A new input** is set between ticks, like `steer`, `shift`, `ignite` and `brake`, in whole numbers.
 - **A new paint** is an entry at the end of `coats` in `vehicles.js`. The list is in the order of the goals it takes.
 - **More sky**: `rise` adds rows above the usual 192. The road keeps its rows, so 0 is the upper edge of the usual picture and the sky has negative ones. The instruments count from the real upper edge.
 
-[ADR 0013](../decisions/0013-race-in-ticks.md), [ADR 0014](../decisions/0014-race-page.md), [ADR 0015](../decisions/0015-race-models-and-handling.md) and [ADR 0016](../decisions/0016-race-nitro-and-lanes.md) have the reasons and measurements.
+[ADR 0013](../decisions/0013-race-in-ticks.md), [ADR 0014](../decisions/0014-race-page.md), [ADR 0015](../decisions/0015-race-models-and-handling.md), [ADR 0016](../decisions/0016-race-nitro-and-lanes.md) and [ADR 0017](../decisions/0017-race-drift-and-whole-cars.md) have the reasons and measurements.
 
 ### Hammy and the chair
 
@@ -354,7 +372,7 @@ Most objects are drawn twice, once for each view. A change to how one looks usua
 | `cooling.js` | The rules of the aircon, fan and timer |
 | `game.js`, `demo.js` | The PS4, and what it shows on the TV |
 | `motion.js`, `base.css` | What the office and the race share: the motion choice and the basic styles |
-| `race-page.js`, `arcade.js`, `gamepad.js`, `goals.js`, `radio.js`, `race.css`, `race.js`, `traffic.js`, `rules.js`, `dash.js`, `highway.js`, `gps.js`, `vehicles.js`, `skyway.js`, `roadside.js`, `tone.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
+| `race-page.js`, `arcade.js`, `gamepad.js`, `goals.js`, `radio.js`, `race.css`, `race.js`, `traffic.js`, `rules.js`, `dash.js`, `highway.js`, `gps.js`, `vehicles.js`, `mesh.js`, `skyway.js`, `roadside.js`, `tone.js`, `framebuffer.js` | The racing game. See [how it is built](#how-the-race-is-built). |
 | `collection.js`, `cabinet.js` | The items in the hobby cabinet and its close-up |
 | `objects.js`, `messages.js` | The name of each object, and its label and answer |
 | `details.js`, `pins.js`, `scenery.js` | The notes beside an object, and the notes and snapshots on the corkboard |

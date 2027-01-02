@@ -8,7 +8,7 @@ import * as audio from './audio';
 import { gaugeView, wheelView } from './dash';
 import { createFramebuffer } from './framebuffer';
 import { createGamepad } from './gamepad';
-import { raceView } from './highway';
+import { posed, raceView } from './highway';
 import { icon } from './icons';
 import { onMotionChange, reducesMotion } from './motion';
 import { context2d, start } from './pixel';
@@ -24,6 +24,8 @@ import {
 import { createRadio } from './radio';
 import {
   advance,
+  bendy,
+  brake,
   createClock,
   glimpse,
   ignite,
@@ -37,6 +39,7 @@ import {
   speed,
   cruise,
   shift,
+  sparks,
 } from './race';
 import { maxRise } from './tone';
 import { coats } from './vehicles';
@@ -62,9 +65,18 @@ const sounds = {
   cleared: [784, 1047],
   bend: [784, 1047],
   speeding: [990, 660],
+  drift: [784, 1568],
+  slip: [196, 147],
   coin: [988, 1319],
   heart: [659, 1319],
 };
+/** When the sparks of a drift change color.
+ * @type {[number, number][]} */
+const rising = [
+  [523, 659],
+  [659, 784],
+  [784, 1047],
+];
 // What a screen reader hears. The rest would talk over these.
 const spoken = new Set([
   'block',
@@ -84,24 +96,30 @@ const keyTurn = 5,
 const shiftKeys = { arrowup: 1, w: 1, arrowdown: -1, s: -1 };
 const touch = matchMedia('(pointer: coarse)').matches;
 const hints = {
-  keys: '← → Steer · ↑ ↓ Shift · Space Nitro',
+  keys: '← → Steer · ↑ ↓ Shift · Space Nitro · X Drift',
   touch: 'Hold ← → to steer · ↑ ↓ to shift',
-  pad: 'Stick Steer · R1 L1 Shift · X Nitro',
+  pad: 'Stick Steer · R1 L1 Shift · X Nitro · R2 Drift',
 };
 // For a first race: 2.5 seconds each, counted while nothing else is said. The
 // title has just shown the controls.
 const tips = [
   'Fire nitro for points ×1.5',
+  'Hold Drift in a bend',
+  'Let go before the bend ends',
   'Blue bolts fill the tank',
   'Gear 6 pays ×2.8',
-  'Sharp bend? Shift down',
+  'Sharp bend? Shift down or drift',
   'Close passes bring more nitro',
   'Follow a car closely for nitro',
   'Red stripe? Leave that lane',
 ];
 const fall = 620; // Milliseconds to watch a crash before the result shows.
 const cranking = 780; // Milliseconds until the engine runs: --motion-loop.
+const twirling = 1400; // Milliseconds for a turn that shows all of the car.
 const nudge = 180; // How long a press without a finger steers.
+// Next to Space for the left hand, and for the right one of whoever steers
+// with A and D.
+const brakeKeys = new Set(['x', 'c', 'k']);
 const steerKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
 
 /**
@@ -147,6 +165,7 @@ export function createArcade(element, { time, camera: view, music }) {
   const wheel = find('wheel');
   const pads = [...find('pads').children];
   const nitro = find('nitro');
+  const drift = find('drift');
   const road = find('screen');
   const paintButton = find('paint');
   const faster = find('faster'),
@@ -199,6 +218,9 @@ export function createArcade(element, { time, camera: view, music }) {
     quiet = 0;
   // The picture stands still for a moment after a collision.
   let hold = 0;
+  // From facing the visitor back to the road, and how much of that is left.
+  let swing = 0,
+    facing = 0;
   // Good news from outside the race itself, and how long it still shows.
   let cheer = '',
     cheerLeft = 0,
@@ -240,6 +262,7 @@ export function createArcade(element, { time, camera: view, music }) {
     const first = coat >= unlocked();
     showCoat(first && next ? next.name + ': ' + next.goals + ' goals' : null);
     writeRacePaint(coat);
+    twirl(twirling);
     announce(
       coats[coat].name +
         (first && next
@@ -248,6 +271,24 @@ export function createArcade(element, { time, camera: view, music }) {
     );
     paint();
   };
+
+  /** Turns the car around once between races, to show it from every side. */
+  function twirl(duration) {
+    if (session.still) return;
+    // After a crash it has already spun to face the visitor.
+    const rest = session.run.over ? 0 : posed;
+    const end = rest + 2 * Math.PI;
+    const from = session.spin ?? rest;
+    const begin = performance.now();
+    const step = (now) => {
+      const left = Math.max(0, 1 - Math.max(0, now - begin) / duration);
+      session.spin = left ? end - (end - from) * left ** 3 : rest;
+      paint();
+      if (left) request = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(request);
+    request = requestAnimationFrame(step);
+  }
 
   const pad = createGamepad((press) => {
     // Another window can have the focus while this one is still in sight.
@@ -296,6 +337,7 @@ export function createArcade(element, { time, camera: view, music }) {
   /** The wheel turns with a held key, and back to the center by itself when
    * nobody holds it, as in a real car. */
   function followKeys() {
+    if (pad.braking() !== brakes.has(pad)) grab(pad, pad.braking());
     if (grip !== undefined) return;
     const side = held.at(-1)?.side;
     const stick = pad.side();
@@ -305,6 +347,14 @@ export function createArcade(element, { time, camera: view, music }) {
       turn(rim + Math.max(-stickTurn, Math.min(stickTurn, way)));
     } else if (rim)
       turn(Math.sign(rim) * Math.max(0, Math.abs(rim) - selfCenter));
+  }
+  // The keys and fingers that hold the handbrake
+  const brakes = new Set();
+  function grab(source, on) {
+    if (on && running) brakes.add(source);
+    else brakes.delete(source);
+    brake(session.run, brakes.size > 0);
+    drift.setAttribute('aria-pressed', String(brakes.size > 0));
   }
   /** Hold one side until the same key or finger lets go. */
   function press(source, side) {
@@ -328,7 +378,11 @@ export function createArcade(element, { time, camera: view, music }) {
     shift(session.run, value);
     dashboard();
   }
-  let shownAngle, shownGear, shownWorth, shownCharges;
+  let shownAngle,
+    shownGear,
+    shownWorth,
+    shownCharges,
+    shownTier = 0;
   function dashboard() {
     const race = session.run;
     const kmh = race.ticks && !race.over ? Math.round(speed(race) * 180) : 0;
@@ -347,6 +401,12 @@ export function createArcade(element, { time, camera: view, music }) {
       nitro.setAttribute('aria-disabled', String(!charges));
     }
     nitro.toggleAttribute('data-burning', race.boost > 0);
+    // It lights up in every bend that is tight enough.
+    const tier = sparks(race);
+    drift.dataset.charges = tier;
+    drift.toggleAttribute('data-burning', race.drift !== 0);
+    drift.toggleAttribute('data-late', race.late > 0);
+    drift.toggleAttribute('data-ready', running && bendy(race));
     const { angle } = race;
     const signal = Math.abs(angle) <= 5 ? '' : angle < 0 ? 'left' : 'right';
     if (element.dataset.signal !== signal) element.dataset.signal = signal;
@@ -404,7 +464,7 @@ export function createArcade(element, { time, camera: view, music }) {
     element.dataset.phase = phase;
     ignition.disabled = phase !== 'start' && phase !== 'over';
     keyLabel(ignition.disabled ? 'On' : 'Start');
-    for (const control of [gear, faster, slower, nitro, ...pads])
+    for (const control of [gear, faster, slower, nitro, drift, ...pads])
       control.disabled = !running;
     button.hidden = phase !== 'over' && phase !== 'paused';
     ignition.setAttribute(
@@ -415,6 +475,8 @@ export function createArcade(element, { time, camera: view, music }) {
     if (!running) {
       crank = 0;
       audio.engine(null);
+      audio.squeal(null);
+      for (const source of brakes) grab(source, false);
       held = [];
       showHeld();
       if (grip !== undefined && wheel.hasPointerCapture(grip))
@@ -455,6 +517,11 @@ export function createArcade(element, { time, camera: view, music }) {
       request = requestAnimationFrame(frame);
       return;
     }
+    if (swing) {
+      swing = Math.max(0, swing - passed);
+      const left = swing / cranking;
+      session.spin = facing * left * left * (3 - 2 * left);
+    }
     if (crank) {
       crank = Math.max(0, crank - passed);
       if (!crank) element.removeAttribute('data-crank');
@@ -489,7 +556,15 @@ export function createArcade(element, { time, camera: view, music }) {
     paint();
     // Shifting up drops the revs, and shifting down makes the engine howl.
     const revs = race.seconds < 0.4 ? 1.3 : speed(race) / cruise(race);
-    audio.engine(race.over ? null : Math.min(1.3, revs));
+    const out = Math.abs(race.slide);
+    audio.engine(race.over ? null : Math.min(1.3, revs + 0.2 * out));
+    audio.squeal(race.drift && !race.air ? out : null);
+    const tier = sparks(race);
+    if (tier > shownTier) {
+      audio.chirp(...rising[tier - 1]);
+      shake(0.2 * tier, 60, 12);
+    }
+    shownTier = tier;
     if (race.over) crash(t);
     else request = requestAnimationFrame(frame);
   }
@@ -600,6 +675,7 @@ export function createArcade(element, { time, camera: view, music }) {
       coat,
       still: reducesMotion(),
       impact: 0,
+      spin: 0,
     };
     // The first race starts in first gear. Later ones get going faster.
     if (again) shift(session.run, 2);
@@ -611,7 +687,15 @@ export function createArcade(element, { time, camera: view, music }) {
     updateCamera();
   }
   function drive() {
+    const fresh = session.run.ticks === 0 || session.run.over;
+    if (fresh) {
+      const turned = (session.spin ?? 0) + (session.impact ?? 0) * posed;
+      // The short way around
+      facing = ((turned + Math.PI) % (2 * Math.PI)) - Math.PI;
+    }
     if (session.run.over) reset();
+    swing = fresh && !session.still ? cranking : 0;
+    if (!swing) session.spin = 0;
     // Only the first start takes a moment. Another try goes at once.
     if (element.dataset.phase === 'start' && !session.still) {
       crank = cranking;
@@ -651,7 +735,7 @@ export function createArcade(element, { time, camera: view, music }) {
     if (event.isPrimary || event.pointerType !== 'touch') return;
     const pressed = event.target.closest('button');
     // These follow the finger itself, below.
-    if (pressed?.closest('.drive, .nitro')) return;
+    if (pressed?.closest('.drive, .nitro, .drift')) return;
     const lifted = document.elementFromPoint(event.clientX, event.clientY);
     if (pressed?.contains(lifted)) pressed.click();
   });
@@ -732,6 +816,18 @@ export function createArcade(element, { time, camera: view, music }) {
     paddle.onclick = (event) => pressed(event) && shiftOnce();
   }
 
+  drift.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    drift.setPointerCapture(event.pointerId);
+    grab(event.pointerId, true);
+  };
+  drift.onpointerup =
+    drift.onpointercancel =
+    drift.onlostpointercapture =
+      (event) => grab(event.pointerId, false);
+  // Without a finger to hold it, a press switches it on or off.
+  drift.onclick = (event) => pressed(event) && grab(drift, !brakes.has(drift));
+
   nitro.onpointerdown = (event) => event.button === 0 && fire();
   nitro.onclick = (event) => pressed(event) && fire();
   // It fires when Space goes down, and not again when it comes up.
@@ -754,7 +850,8 @@ export function createArcade(element, { time, camera: view, music }) {
       if (other && other !== nitro) return;
       event.preventDefault();
       if (!event.repeat) fire();
-    } else if (shiftKeys[key]) {
+    } else if (brakeKeys.has(key)) grab(key, true);
+    else if (shiftKeys[key]) {
       event.preventDefault();
       if (!event.repeat) selectGear(session.run.gear + shiftKeys[key]);
     } else if (key === 'home') {
@@ -771,9 +868,11 @@ export function createArcade(element, { time, camera: view, music }) {
       press(source, side);
     } else if (key >= '1' && key <= '6') selectGear(Number(key));
   });
-  document.addEventListener('keyup', (event) =>
-    release('key' + steerKeys[event.key.toLowerCase()]),
-  );
+  document.addEventListener('keyup', (event) => {
+    const key = event.key.toLowerCase();
+    release('key' + steerKeys[key]);
+    if (brakeKeys.has(key)) grab(key, false);
+  });
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -788,6 +887,7 @@ export function createArcade(element, { time, camera: view, music }) {
     : 'Press Enter to start';
   reset();
   showCoat();
+  session.spin = posed;
   followMotion();
   window.addEventListener('resize', () => {
     fit();
@@ -802,6 +902,7 @@ export function createArcade(element, { time, camera: view, music }) {
   // Only now is the line below the picture as high as it stays.
   fit();
   paint();
+  twirl(2 * twirling);
   // Ready for Enter.
   ignition.focus({ preventScroll: true });
 }

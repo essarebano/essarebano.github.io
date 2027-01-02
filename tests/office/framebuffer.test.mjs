@@ -130,6 +130,39 @@ test('every vehicle has a model of its own in both views, at any distance', () =
   }
 });
 
+test('vehicles are whole: a front, a rear, two sides, and lamps at both ends', () => {
+  const picture = createFramebuffer(348, 192);
+  const shot = (kind, yaw, night = 0) => {
+    picture.draw(() => {
+      rect(0, 0, 348, 192, '#fff');
+      drawVehicle({ x: 174, y: 160, s: 1.7, flat: false, yaw, night }, kind);
+    });
+    return new Uint32Array(picture.pixels);
+  };
+  // A lens of #fffbe0 under its own glow. Red is in the lowest byte.
+  const shines = (pixels) =>
+    pixels.some((color) => {
+      const [r, g, b] = [0, 8, 16].map((bits) => (color >>> bits) & 255);
+      return r === 255 && g > 245 && g < 252 && b > 205 && b < 226;
+    });
+  const half = Math.PI / 2;
+  const cars = 'sedan taxi suv pickup truck bus jeepney police'.split(' ');
+  for (const kind of cars) {
+    const sides = [0, half, Math.PI, -half].map((yaw) => shot(kind, yaw));
+    assert.equal(new Set(sides.map(String)).size, 4, kind);
+    // Only the front shows headlights, and only at night do they shine.
+    assert.ok(shines(shot(kind, Math.PI, 1)), kind);
+    assert.ok(!shines(shot(kind, 0, 1)), kind);
+    assert.ok(!shines(shot(kind, Math.PI)), kind);
+    // Nothing of it is left for the next picture.
+    assert.deepEqual(shot(kind, 0), sides[0], kind);
+  }
+  // Every kind can turn all the way around.
+  for (const kind of Object.keys(models))
+    for (let yaw = 0; yaw < 6.2; yaw += 0.7)
+      assert.ok(shot(kind, yaw).some((color) => color !== 0xffffffff));
+});
+
 test('light and distance tint the colors of noon', () => {
   const noon = { tint: [0, 0, 0], amount: 0, air: [200, 240, 240] };
   setLight(noon);

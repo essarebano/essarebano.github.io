@@ -1,15 +1,15 @@
-// Everything that drives. Each vehicle is a small 3D model, a stack of solids
-// in the units below, and both cameras draw the same one.
-//
-//   u  across, 54 to a lane, with 0 in the middle
-//   h  up from the road
-//   d  along the road, from 0 at the rear bumper to 1 at the nose of a sedan
+// Everything that drives. Each vehicle is a 3D model with a front, a rear and
+// two sides, made of the parts in mesh.js and in the same units. Both cameras
+// and the mirror draw the same one.
 import { oval as glowing, rect as lit } from './pixel.js';
+import { build, long, projector } from './mesh.js';
 import { face, oval, rect, shade } from './tone.js';
+/** @import { Parts, Place } from './mesh.js' */
 
 const ink = '#221936',
   white = '#fff4cf',
   glass = '#2c4568',
+  glint = '#7fb4cf',
   chrome = '#c9d6e0',
   tire = '#1b1730',
   red = '#ff3b4b',
@@ -17,319 +17,534 @@ const ink = '#221936',
   cyan = '#56fff4';
 export const paint = ['#ffd34f', '#f4f1ff', '#4fd8e8', '#ff9a3d', '#b98bff'];
 
+function plate({ mark, front }, h, color = white, ahead = 0) {
+  mark(-4, h, 8, 3.4, color, -0.03);
+  mark(-2.6, h + 1.2, 5.2, 1, '#5d5470', -0.03, 3);
+  if (!ahead) return;
+  front(-4, 4.2, 8, 3, color, ahead + 0.03);
+  front(-2.6, 5.2, 5.2, 1, '#5d5470', ahead + 0.03, 3);
+}
+/** A bumper at the rear, and one at the nose when `ahead` says where it is. */
+function bumper({ block, mark, front }, half, h, ahead = 0, color = '#454058') {
+  block(half, h, h + 3.4, -0.03, 0.03, color);
+  mark(1 - half, h + 2.2, 2 * half - 2, 1, '#9b94ac', -0.03);
+  if (!ahead) return;
+  block(half, h, h + 3.4, ahead - 0.03, ahead + 0.03, color);
+  front(1 - half, h + 2.2, 2 * half - 2, 1, '#9b94ac', ahead + 0.03);
+}
+/** How far out the side of a car is at each height, as it leans in. */
+const lean = (half, low, top, high) => (h) =>
+  half - ((half - top) * (h - low)) / (high - low);
 /**
- * Where a vehicle stands in the picture.
- * @typedef {object} Place
- * @property {number} x the middle of the rear bumper
- * @property {number} y the road below it
- * @property {number} s pixels per unit
- * @property {boolean} flat seen from above
- * @property {number} [turn] how far the nose points aside, in pixels
- * @property {number} [roll] how far the body leans, in pixels per unit
- * @property {number} [pitch] how far the nose lifts, in units
- * @property {number} [night] how dark it is, from 0 to 1
- * @property {boolean} [braking]
- * @property {boolean} [blink] which of two flashing lamps is on
+ * What cars have in common: a body and a cabin that taper, glass all around,
+ * doors, mirrors and four wheels under arches.
+ * @param {Parts} parts
+ * @param {object} shape
+ * @param {string} shape.color
+ * @param {number[][]} shape.body stations from the rear to the nose
+ * @param {number[][]} [shape.cabin] stations over the belt line
+ * @param {[number, number][][]} [shape.panes] windows along each side
+ * @param {[number, number]} shape.axles
+ * @param {number} [shape.r] the size of the wheels
+ * @param {number[]} [shape.seams] where the doors meet
+ * @param {string} [shape.rim]
  */
-
-// The chase camera looks down the road from here. Lines along the road meet
-// at this point, as they do in skyway.js.
-export const eye = { x: 174, y: 50 };
-const reach = 3.2 / 1.7; // How fast the far end shrinks. See cameras.chase.
-
-/** @param {Place} place */
-function projector({ x, y, s, flat, turn = 0, roll = 0, pitch = 0 }) {
-  if (flat)
-    return (u, h, d) => [
-      x + u * s + turn * d,
-      y - ((h + d * pitch) * 0.62 + d * 25 + u * roll * 0.5) * s,
-    ];
-  return (u, h, d) => {
-    const q = 1 / (1 + reach * 0.1 * d * s);
-    return [
-      eye.x + (x + u * s - eye.x) * q + turn * d,
-      eye.y + (y - (h + u * roll + d * pitch) * s - eye.y) * q,
-    ];
-  };
-}
-
-/**
- * Draws a model twice: first its outline, then its faces on top, so that only
- * the silhouette has a dark edge.
- * @param {Place} place
- * @param {(parts: ReturnType<typeof tools>) => void} model
- */
-function build(place, model) {
-  if (place.s > 0.42) model(tools(place, true));
-  model(tools(place, false));
-}
-function tools(place, outline) {
-  const at = projector(place);
-  const { s, night = 0 } = place;
-  const grow = outline ? 1 : 0;
-  const side = (points, color) => face(points, outline ? ink : color, grow);
-  /**
-   * A solid from u0 to u1 and from h0 to h1. The top can be narrower, and lean
-   * forward at the rear and back at the front, like a cabin.
-   */
-  function solid(u0, u1, h0, h1, d0, d1, color, slope = [0, 0, 0], pane) {
-    const [inset, rear, front] = slope;
-    const a = at(u0, h0, d0),
-      b = at(u1, h0, d0),
-      c = at(u1 - inset, h1, d0 + rear),
-      e = at(u0 + inset, h1, d0 + rear),
-      f = at(u0 + inset, h1, d1 - front),
-      g = at(u1 - inset, h1, d1 - front);
-    const walls = pane ?? color;
-    const left = [at(u0, h0, d1), a, e, f],
-      right = [b, at(u1, h0, d1), g, c];
-    // A wall shows when its far end reaches past the near one.
-    if (left[0][0] < a[0]) side(left, shade(walls, 0.62));
-    if (right[1][0] > b[0]) side(right, shade(walls, 0.62));
-    side([e, f, g, c], shade(color, 1.22));
-    side([a, b, c, e], walls);
+function coach(parts, { color, body, cabin, panes = [], axles, ...rest }) {
+  const { block, shell, sides, wheels, arches, twins, fine } = parts;
+  const { r = 6, seams = [], rim } = rest;
+  const [, low, high, half, top] = body[body.length >> 1];
+  const side = lean(half, low, top, high);
+  const d1 = body[body.length - 1][0];
+  block(half - 4, 2.4, low + 2, 0.06, d1 - 0.06, '#241f3a');
+  shell(body, color);
+  for (const d of axles) {
+    arches(d, half + 0.1, r, low);
+    wheels(d, half + 0.5, r, 5.4, rim);
   }
-  /** Centered, which most parts are. */
-  const block = (half, h0, h1, d0, d1, color, slope, pane) =>
-    solid(-half, half, h0, h1, d0, d1, color, slope, pane);
-  /** The same solid on both sides, `aside` from the middle. */
-  const twins = (aside, half, ...rest) => {
-    for (const u of [-aside, aside]) solid(u - half, u + half, ...rest);
-  };
-  /** Where a flat detail lands: its corner, width and height in pixels. */
-  function spot(u, h, w, tall, d) {
-    const [x0, y0] = at(u, h + tall, d),
-      [x1, y1] = at(u + w, h, d);
-    const size = (a, b) => Math.max(1, Math.round(b) - Math.round(a));
-    return [x0, y0, size(x0, x1), size(y0, y1)];
+  // A darker sill, the seams of the doors and their handles
+  const sill = axles.map((d, i) => d + ((i ? -1 : 1) * (r + 1.3)) / long);
+  const strip = (from, to, h, tall, paint) =>
+    sides(
+      (at) => side(at) + 0.05,
+      [
+        [from, h],
+        [to, h],
+        [to, h + tall],
+        [from, h + tall],
+      ],
+      paint,
+    );
+  strip(sill[0], sill[1], low, 1.8, shade(color, 0.55));
+  if (fine) {
+    for (const d of seams) strip(d, d + 0.012, low + 2, high - low - 2, ink);
+    for (const d of seams.slice(0, -1))
+      strip(d + 0.03, d + 0.075, high - 2.6, 1, shade(color, 0.6));
+    strip(0.05, d1 - 0.06, high - 1, 0.8, shade(color, 1.3));
   }
-  /** A flat detail on the rear, or on a plane farther ahead. */
-  function mark(u, h, w, tall, color, d = 0) {
-    if (outline) return;
-    const [x, y, wide, high] = spot(u, h, w, tall, d);
-    rect(x, y, wide, high, color);
+  if (!cabin) return;
+  const last = cabin.length - 1;
+  shell(
+    cabin,
+    color,
+    cabin.slice(1).map((_, i) => (i && i < last - 1 ? color : glass)),
+  );
+  const [, base, roof, wide, narrow] = cabin[1];
+  const slant = lean(wide, base, narrow, roof);
+  for (const pane of panes) sides((h) => slant(h) + 0.05, pane, glass, 2);
+  if (panes[0] && fine) {
+    // Light runs across the last window.
+    const [[d, h]] = panes[panes.length - 1];
+    sides(
+      (y) => slant(y) + 0.05,
+      [
+        [d + 0.03, h],
+        [d + 0.055, h],
+        [d + 0.09, roof - 1.6],
+        [d + 0.065, roof - 1.6],
+      ],
+      glint,
+      3,
+    );
   }
-  const pair = (u, h, w, tall, color, d) => {
-    mark(-u - w, h, w, tall, color, d);
-    mark(u, h, w, tall, color, d);
-  };
-  /** A lamp on both sides. It shines at night and under braking. */
-  function lamps(u, h, w, tall, color = red, d = 0) {
-    if (outline) return;
-    const on = night > 0.3 || place.braking;
-    pair(u, h, w, tall, on ? shade(color, 1.2) : color, d);
-    if (!on) return;
-    for (const start of [-u - w, u]) {
-      const [x, y, wide, high] = spot(start, h, w, tall, d);
-      lit(x, y, wide, high, color);
-      if (s > 0.3)
-        glowing(
-          x + wide / 2,
-          y + high / 2,
-          4.5 * s,
-          3.5 * s,
-          color + (place.braking ? '55' : '38'),
-        );
-    }
-  }
-  /** Four wheels. Only what shows below the body needs drawing. */
-  function wheels(half, width, d1 = 0.72, tall = 9) {
-    for (const d of [d1, 0.06])
-      twins(half - width / 2, width / 2, 0, tall, d, d + 0.2, tire);
-  }
-  /** A flat detail along whichever side can be seen. */
-  function flank(half, h0, h1, d0, d1, color) {
-    if (outline) return;
-    for (const u of [-half, half])
-      if ((at(u, h0, d1)[0] - at(u, h0, d0)[0]) * u > 0)
-        face(
-          [at(u, h0, d0), at(u, h1, d0), at(u, h1, d1), at(u, h0, d1)],
-          shade(color, 0.72),
-        );
-  }
-  return {
-    place,
-    at,
-    outline,
-    solid,
-    block,
-    twins,
-    mark,
-    pair,
-    lamps,
-    wheels,
-    flank,
-  };
-}
-
-/** @typedef {ReturnType<typeof tools>} Parts */
-
-function plate({ mark }, h, color = white) {
-  mark(-4, h, 8, 3.4, color);
-  mark(-2.6, h + 1.2, 5.2, 1, '#5d5470');
-}
-function bumper({ block, mark }, half, h, d = -0.03) {
-  block(half, h, h + 3, d, 0.02, '#454058');
-  mark(-half + 1, h + 2, 2 * half - 2, 1, '#9b94ac', d);
+  twins(wide + 2.2, 1.4, base + 0.6, base + 3.4, d1 * 0.66, d1 * 0.7, color);
 }
 
 /** @type {Record<string, (parts: Parts, color: string) => void>} */
 export const models = {
   sedan(parts, color) {
-    const { block, mark, pair, lamps, wheels } = parts;
-    wheels(15, 5);
-    block(15, 4, 13, 0, 1, color, [1, 0.03, 0.05]);
-    block(12.5, 13, 21, 0.16, 0.74, color, [2.5, 0.12, 0.14], glass);
-    mark(-9, 18.5, 8, 1, '#8fc6dc', 0.24);
-    pair(14.6, 13, 2.4, 2, shade(color, 0.8), 0.62);
-    mark(-14, 11.6, 28, 1, shade(color, 1.45));
-    lamps(8.6, 8, 5.6, 2.8);
-    pair(6.6, 8, 2, 2.8, amber);
-    plate(parts, 7.4);
-    bumper(parts, 14.6, 3.4);
+    const { mark, pair, front, lamps, beams, grille, sides } = parts;
+    coach(parts, {
+      color,
+      body: [
+        [0, 5.4, 12.6, 14.4, 13.2],
+        [0.05, 4, 14.6, 16, 14.8],
+        [0.25, 4, 15.2, 16.2, 15],
+        [0.7, 4, 14.8, 16.2, 15],
+        [0.94, 4, 12.4, 15.8, 14.2],
+        [1, 5, 11.8, 14.6, 13.2],
+      ],
+      cabin: [
+        [0.13, 14.4, 14.8, 13.6, 13.4],
+        [0.29, 14.6, 23, 14.2, 11.2],
+        [0.56, 14.6, 23.6, 14.2, 11.4],
+        [0.77, 14, 14.6, 13.8, 13.6],
+      ],
+      panes: [
+        [
+          [0.2, 15.6],
+          [0.44, 15.6],
+          [0.44, 22],
+          [0.305, 22],
+        ],
+        [
+          [0.46, 15.6],
+          [0.715, 15.6],
+          [0.58, 22.2],
+          [0.46, 22.2],
+        ],
+      ],
+      axles: [0.19, 0.81],
+      seams: [0.3, 0.45, 0.68],
+    });
+    // The rear: a lid, two wide lamps and a strip of chrome.
+    mark(-12.6, 11.9, 25.2, 0.9, shade(color, 1.4));
+    mark(-13, 7, 26, 4.4, shade(color, 0.72));
+    lamps(7.4, 7.6, 5.6, 3.2);
+    pair(5.4, 7.6, 2, 3.2, amber);
+    plate(parts, 7.4, white, 1);
+    bumper(parts, 14.8, 3.6, 1);
+    // The face: headlights that run around the corner, and a grille.
+    grille(5, 7.2, 3);
+    beams(7.3, 7.6, 5, 2.8);
+    front(-12, 10.2, 24, 0.7, shade(color, 1.3), 1);
+    sides(
+      15.9,
+      [
+        [0.95, 7.8],
+        [0.985, 7.8],
+        [0.985, 10],
+        [0.95, 10.4],
+      ],
+      '#f4f0dc',
+      2,
+    );
+    sides(
+      15.9,
+      [
+        [0.01, 8],
+        [0.05, 8],
+        [0.05, 10.8],
+        [0.01, 10.8],
+      ],
+      red,
+      2,
+    );
   },
   taxi(parts) {
-    const { block, solid, mark } = parts;
+    const { block, solid, mark, front, flank, fine } = parts;
     models.sedan(parts, '#fbf7ea');
     // A checkered belt, and a roof sign that is lit at night.
-    for (let u = -12; u < 12; u += 4) mark(u, 10.4, 2, 1.6, ink);
-    solid(-6, 6, 21, 25.5, 0.4, 0.5, '#ffc62f');
-    mark(-4.5, 22.6, 9, 1.4, '#7c4a1f', 0.4);
-    block(0.6, 21, 21.2, 0.3, 0.32, ink);
+    for (let u = -12; u < 12; u += 4) mark(u, 12.9, 2, 1.4, ink, 0.02);
+    if (fine)
+      for (let i = 0; i < 9; i++)
+        flank(
+          16.3,
+          9.4 + (i % 2) * 1.4,
+          10.8 + (i % 2) * 1.4,
+          0.31 + i * 0.04,
+          0.35 + i * 0.04,
+          ink,
+        );
+    solid(-6, 6, 23, 27, 0.4, 0.5, '#ffc62f');
+    mark(-4.5, 24.2, 9, 1.5, '#7c4a1f', 0.4);
+    front(-4.5, 24.2, 9, 1.5, '#7c4a1f', 0.5);
+    block(0.6, 23, 23.3, 0.3, 0.32, ink);
   },
   suv(parts, color) {
-    const { block, mark, pair, lamps, wheels } = parts;
-    wheels(16, 5.5, 0.74, 11);
-    block(16, 5, 16, 0, 1, color, [0.8, 0, 0.05]);
-    block(14.5, 16, 25, 0.02, 0.72, color, [1.8, 0.04, 0.16], glass);
-    mark(-10, 22, 8, 1, '#8fc6dc', 0.04);
-    for (const u of [-11, 9.6]) mark(u, 16, 1.4, 8.5, shade(color, 0.8), 0.03);
-    // Roof rails and the spare wheel.
-    parts.twins(11, 0.8, 25, 26.6, 0.12, 0.5, ink);
-    block(6, 6.5, 17, -0.07, 0, tire, [1, 0, 0]);
-    mark(-3.6, 9.5, 7.2, 5, '#8d86a1', -0.07);
-    mark(-1.5, 11.2, 3, 1.6, ink, -0.07);
-    lamps(11.5, 9.5, 3.4, 5);
-    pair(11.5, 8, 3.4, 1.5, amber);
-    bumper(parts, 15.6, 4);
+    const { block, mark, pair, lamps, beams, grille, twins, disc } = parts;
+    coach(parts, {
+      color,
+      body: [
+        [0, 5.4, 16, 15.6, 14.6],
+        [0.04, 5, 17, 16.6, 15.4],
+        [0.3, 5, 17.2, 16.8, 15.6],
+        [0.74, 5, 17, 16.8, 15.6],
+        [0.96, 5, 15.2, 16.4, 15],
+        [1, 5.6, 13.6, 15.4, 14],
+      ],
+      cabin: [
+        [0.01, 16, 16.4, 14.6, 14.2],
+        [0.05, 16.4, 26, 14.8, 12.4],
+        [0.6, 16.4, 26.4, 14.8, 12.6],
+        [0.76, 16.4, 17, 14.6, 14.4],
+      ],
+      panes: [
+        [
+          [0.07, 17.4],
+          [0.25, 17.4],
+          [0.25, 24.6],
+          [0.07, 24.6],
+        ],
+        [
+          [0.28, 17.4],
+          [0.47, 17.4],
+          [0.47, 24.8],
+          [0.28, 24.8],
+        ],
+        [
+          [0.5, 17.4],
+          [0.72, 17.4],
+          [0.61, 24.8],
+          [0.5, 24.8],
+        ],
+      ],
+      axles: [0.19, 0.81],
+      r: 7,
+      seams: [0.265, 0.485, 0.73],
+    });
+    // Roof rails, and the spare wheel on the back door.
+    twins(11, 0.7, 26.4, 28, 0.1, 0.56, ink);
+    block(6, 7, 17.6, -0.07, 0, tire, [1, 0, 0]);
+    disc(0, 12.3, 3.6, '#b9b3c9', -0.07);
+    disc(0, 12.3, 1.3, ink, -0.07, false, 3);
+    lamps(11, 9.5, 3.4, 5);
+    pair(11, 8, 3.4, 1.5, amber);
+    bumper(parts, 16, 4, 1);
+    grille(7, 8.4, 4.4, chrome, 1, true);
+    beams(8.8, 9, 4.4, 4, 1, true);
+    mark(-4, 4.6, 8, 2.6, white, -0.03, 3);
   },
   pickup(parts, color) {
-    const { block, solid, mark, pair, lamps, wheels } = parts;
-    wheels(15.6, 5.5, 0.78, 11);
-    block(15.6, 5, 13, 0, 1.1, color, [0.6, 0, 0.05]);
-    block(13.6, 13, 23.5, 0.46, 0.86, color, [2, 0.06, 0.12], glass);
-    mark(-9, 20.5, 7, 1, '#8fc6dc', 0.5);
+    const { block, shell, solid, mark, pair, lamps, beams, grille } = parts;
+    const { front, sides } = parts;
+    coach(parts, {
+      color,
+      body: [
+        [0, 5.4, 14.4, 15.4, 15],
+        [0.03, 5, 14.8, 16, 15.4],
+        [0.48, 5, 14.8, 16.2, 15.4],
+        [0.8, 5, 15, 16.2, 15.2],
+        [1.06, 5, 13.8, 16, 14.8],
+        [1.1, 5.6, 12.4, 15, 13.8],
+      ],
+      axles: [0.22, 0.89],
+      r: 6.6,
+      seams: [0.5, 0.64, 0.78],
+    });
+    const cabin = [
+      [0.46, 14.4, 15, 14, 13.8],
+      [0.49, 14.6, 24, 14.2, 12],
+      [0.7, 14.6, 24.4, 14.2, 12.2],
+      [0.86, 14.6, 15.2, 14, 13.8],
+    ];
+    shell(cabin, color, [glass, color, glass]);
+    mark(-11, 16.4, 22, 6.4, glass, 0.48);
+    sides(
+      lean(14.3, 14.6, 12.2, 24.2),
+      [
+        [0.51, 15.8],
+        [0.82, 15.8],
+        [0.71, 22.8],
+        [0.51, 22.8],
+      ],
+      glass,
+    );
+    sides(
+      lean(14.3, 14.6, 12.2, 24.2),
+      [
+        [0.64, 15.8],
+        [0.655, 15.8],
+        [0.655, 22.8],
+        [0.64, 22.8],
+      ],
+      color,
+      2,
+    );
     // An open bed with sacks of rice and crates of mangoes.
-    block(12.6, 13, 13.2, 0.07, 0.44, '#4d4862');
-    solid(-11.5, 0, 12, 18, 0.22, 0.42, '#e8d3a2', [1.5, 0.02, 0.02]);
-    solid(1.5, 11, 12, 17, 0.2, 0.42, '#c98142');
+    block(13, 14.8, 14.95, 0.05, 0.46, '#4d4862');
+    solid(-11.5, 0, 14, 19, 0.2, 0.42, '#e8d3a2', [1.5, 0.02, 0.02]);
+    solid(1.5, 11, 14, 18.4, 0.18, 0.42, '#c98142');
     for (let u = 2.5; u < 10; u += 2.6)
-      mark(u, 16.4, 1.8, 1.8, '#ffb52e', 0.24);
-    block(15, 11.4, 14.4, 0, 0.05, shade(color, 1.08));
-    mark(-5, 11.4, 10, 1.4, shade(color, 0.7));
-    lamps(12, 7.5, 3, 4.6);
-    pair(12, 6.4, 3, 1.3, amber);
-    plate(parts, 6.6);
-    bumper(parts, 15, 3);
+      mark(u, 17.6, 1.8, 1.8, '#ffb52e', 0.17);
+    mark(-5, 12, 10, 1.4, shade(color, 0.7));
+    lamps(11.6, 8, 2.8, 4.6);
+    pair(11.6, 6.8, 2.8, 1.3, amber);
+    plate(parts, 7.4, white, 1.1);
+    bumper(parts, 15.2, 3.4, 1.1);
+    grille(6.4, 8, 3.6, chrome, 1.1);
+    beams(7.9, 8, 4.8, 3.6, 1.1);
+    front(-3, 9.2, 6, 1.2, color, 1.1, 5);
   },
   truck(parts, color) {
-    const { block, mark, pair, lamps, wheels } = parts;
-    wheels(16, 6, 1.1, 10);
-    block(15, 7, 29, 1.02, 1.4, color, [1, 0.02, 0.1]);
-    block(14, 6, 10, 0, 1.3, '#3a3550');
-    block(16.5, 10, 37, 0, 0.94, '#e9e4f2');
+    const { block, mark, pair, lamps, beams, grille, wheels } = parts;
+    const { shell, sides, front, flank, twins } = parts;
+    for (const d of [0.22, 1.2]) wheels(d, 16.4, 6.6, 6, '#d8d2e2');
+    block(13, 5, 10, 0, 1.36, '#3a3550');
+    // The cab
+    shell(
+      [
+        [0.99, 6, 27, 15, 14.4],
+        [1.03, 6, 29, 15.4, 14.4],
+        [1.3, 6, 29, 15.4, 14.4],
+        [1.37, 6, 17, 15.4, 15],
+        [1.4, 6.4, 15.6, 14.8, 14.4],
+      ],
+      color,
+      [color, color, glass, color],
+    );
+    sides(
+      lean(15.5, 6, 14.5, 29),
+      [
+        [1.12, 17.6],
+        [1.34, 17.6],
+        [1.295, 26.4],
+        [1.12, 26.4],
+      ],
+      glass,
+    );
+    flank(15.5, 7.4, 16, 1.1, 1.11, ink);
+    twins(17, 1, 18, 24, 1.31, 1.33, ink);
+    beams(8.6, 8, 4.6, 3.4, 1.4);
+    grille(7, 8.4, 5, chrome, 1.4);
+    front(-5, 14, 10, 1, white, 1.4);
+    block(15.4, 3.4, 6.8, 1.37, 1.43, '#454058');
+    front(-4, 3.8, 8, 2.6, white, 1.43);
+    // The box
+    block(16.5, 10, 37, 0, 0.97, '#e9e4f2');
+    flank(16.55, 26, 31, 0.05, 0.92, color);
+    flank(16.55, 24, 25, 0.05, 0.92, shade(color, 0.7));
     // Double doors with locking bars, and the company color.
     mark(-15, 30, 30, 4.6, color);
     mark(-0.5, 11, 1, 24, '#6d6684');
     for (const u of [-5.6, 4.6]) {
       mark(u, 11, 1, 18.6, '#9a93ad');
-      mark(u - 1.5, 19, 4, 1.4, ink);
+      mark(u - 1.5, 19, 4, 1.4, ink, 0, 3);
     }
     for (let u = -15; u < 14; u += 6) {
       mark(u, 11, 3, 1.6, red);
       mark(u + 3, 11, 3, 1.6, white);
     }
     pair(9.6, 1.6, 6, 6, '#2b2740', -0.02);
-    lamps(11.4, 7, 4, 2.6);
+    lamps(11.4, 7, 1.6, 2.6);
     plate(parts, 6.4);
     bumper(parts, 9, 4.4);
   },
   bus(parts, color) {
-    const { block, mark, pair, lamps, wheels } = parts;
-    wheels(16, 6, 1.28, 9);
-    block(17, 5, 17, 0, 1.6, '#f6f1e4');
-    block(17, 17, 20, 0, 1.6, '#eb4a43');
-    block(16.6, 20, 31, 0, 1.6, glass);
-    block(17, 31, 38, 0, 1.6, '#f6f1e4', [1.6, 0.03, 0.03]);
-    // An aircon pod and a lit destination board.
+    const { block, mark, pair, lamps, beams, grille, wheels, arches } = parts;
+    const { front, sides, shell } = parts;
+    const shellColor = '#f6f1e4';
+    block(13, 3, 7, 0.06, 1.54, '#241f3a');
+    shell(
+      [
+        [0, 5, 36.6, 17, 15.4],
+        [0.03, 5, 38, 17, 15.6],
+        [1.54, 5, 38, 17, 15.6],
+        [1.6, 5, 36, 17, 15.4],
+      ],
+      shellColor,
+    );
+    const side = lean(17.05, 5, 15.65, 38);
+    const belt = (h0, h1, d0, d1, paint, layer = 1) =>
+      sides(
+        side,
+        [
+          [d0, h0],
+          [d1, h0],
+          [d1, h1],
+          [d0, h1],
+        ],
+        paint,
+        layer,
+      );
+    belt(16.6, 19.6, 0, 1.6, '#eb4a43');
+    belt(10.4, 13, 0, 1.6, color);
+    belt(20.4, 31, 0.03, 1.57, glass);
+    for (let i = 1; i < 7; i++)
+      belt(20.4, 31, i * 0.22, i * 0.22 + 0.02, shellColor, 2);
+    // The door near the front, on the curb side and the other one alike
+    belt(6, 31, 1.36, 1.5, '#39405f', 2);
+    belt(6, 31, 1.425, 1.435, shellColor, 3);
+    for (const d of [0.3, 1.24]) {
+      arches(d, 17.1, 6.6, 5);
+      wheels(d, 17.3, 6.6, 6, '#d8d2e2');
+    }
+    // An aircon pod on the roof
     block(10, 38, 41, 0.3, 0.8, '#b9bcd0', [1, 0.03, 0.03]);
-    mark(-12, 32, 24, 4.4, ink);
-    for (let u = -9; u < 8; u += 3.2) mark(u, 33.4, 2, 1.6, amber);
-    mark(-14, 29, 12, 1, '#7fa8c4');
-    for (const u of [-15.4, -0.6, 14.2]) mark(u, 20, 1.2, 11, '#f6f1e4');
-    mark(-16, 10.6, 32, 2.6, color);
+    // The rear: a window, a lit destination board and the engine's vents.
+    mark(-15, 20, 30, 10.6, glass);
+    mark(-15.6, 16.6, 31.2, 3, '#eb4a43');
+    mark(-12, 32, 24, 3.8, ink);
+    for (let u = -9; u < 8; u += 3.2) mark(u, 33.2, 2, 1.5, amber, 0, 3, true);
+    mark(-13, 28.6, 12, 1, glint, 0, 3);
+    for (const u of [-0.6]) mark(u, 20, 1.2, 10.6, shellColor, 0, 3);
+    mark(-16, 10.4, 32, 2.6, color);
     for (let h = 6.4; h < 10; h += 1.6) mark(-6, h, 12, 0.7, '#7c7690');
-    lamps(12.4, 12.2, 3.4, 4);
-    pair(12.4, 7.4, 3.4, 2, amber);
+    lamps(12, 12.4, 3.4, 3.8);
+    pair(12, 7.4, 3.4, 2, amber);
     plate(parts, 12.4);
-    bumper(parts, 16.6, 3);
+    bumper(parts, 16.6, 3, 1.6);
+    // The front: one tall windscreen under the board, and a wide face.
+    front(-15, 17, 30, 14, glass, 1.6);
+    front(-0.5, 17, 1, 14, '#1d2c46', 1.6, 3);
+    front(-13, 27, 10, 1.2, glint, 1.6, 3);
+    front(-12, 32, 24, 3.6, ink, 1.6);
+    for (let u = -9; u < 8; u += 3.2) front(u, 33, 2, 1.5, amber, 1.6, 3, true);
+    front(-16.4, 13.4, 32.8, 2.6, '#eb4a43', 1.6);
+    beams(10, 8, 5, 3.6, 1.6);
+    grille(7.6, 8, 3.6, chrome, 1.6);
   },
   jeepney(parts, color) {
-    const { block, solid, mark, pair, lamps, wheels } = parts;
-    wheels(15.4, 5.5, 1.04, 10);
-    // A stretched steel body with painted bands and open windows.
-    block(11, 8, 17, 1.05, 1.42, chrome, [1, 0, 0.03]);
-    block(15.6, 6, 12, 0, 1.14, chrome);
-    block(15.8, 12, 15, 0, 1.14, color);
-    block(15.2, 15, 23, 0, 1.1, '#3a3f63');
+    const { block, shell, solid, mark, pair, lamps, beams, grille } = parts;
+    const { front, flank, wheels, arches, twins, disc, fine } = parts;
     const { party } = parts.place;
-    block(16.4, 23, 26, -0.04, 1.2, party ? color : '#ec4a3e');
-    block(15.4, 26, 28, -0.02, 1.14, chrome);
-    // Luggage on the roof.
+    // A long steel hood in front of a stretched body with open windows.
+    block(12, 3, 7, 0.06, 1.34, '#241f3a');
+    shell(
+      [
+        [1.04, 6, 18, 12, 11],
+        [1.34, 6, 16.4, 11, 9.6],
+        [1.4, 7, 15, 10, 9],
+      ],
+      chrome,
+    );
+    block(15.6, 6, 15, 0, 1.12, chrome);
+    flank(15.7, 11, 14.4, 0, 1.12, color);
+    if (fine) {
+      for (let i = 0; i < 7; i++)
+        flank(
+          15.7,
+          7.4,
+          9.6,
+          0.08 + i * 0.15,
+          0.15 + i * 0.15,
+          ['#4b9bd8', '#ec4a3e', '#ffd24a'][i % 3],
+        );
+      // Horses and stars of polished steel along the hood
+      for (const u of [-5, 5])
+        solid(u - 0.7, u + 0.7, 16, 20, 1.3, 1.34, white);
+      solid(-1, 1, 16, 21.5, 1.34, 1.38, '#f4f8ff');
+    }
+    block(15, 15, 23, 0, 1.06, '#3a3f63', [0, 0, 0.05]);
+    for (let d = 0.02; d < 1.05; d += 0.2)
+      flank(15.1, 15, 23, d, d + 0.025, chrome);
+    // Whoever rides along looks out of the windows.
+    for (let i = 0; i < 4; i++)
+      flank(
+        15.1,
+        16,
+        20.6,
+        0.09 + i * 0.2,
+        0.17 + i * 0.2,
+        ['#a8664a', '#e0996c', '#c98a5a', '#8f5a40'][i],
+      );
+    block(16.4, 23, 26, -0.04, 1.18, party ? color : '#ec4a3e');
+    flank(16.45, 24, 25, -0.02, 1.16, '#ffd24a');
+    block(15.4, 26, 28, -0.02, 1.1, chrome);
+    // Luggage on the roof
     solid(-11, -1, 28, 33, 0.3, 0.62, '#b9733f', [0.8, 0.02, 0.02]);
     solid(0.5, 9, 28, 32, 0.36, 0.7, '#4c9a78', [0.8, 0.02, 0.02]);
-    parts.twins(14, 0.6, 28, 30.4, 0.04, 1, '#8d99ad');
-    // The open rear door, its step and the passengers on both benches.
+    twins(14, 0.6, 28, 30.4, 0.04, 1, '#8d99ad');
+    for (const d of [0.24, 1.2]) {
+      arches(d, d > 1 ? 12.1 : 15.8, 6, 6);
+      wheels(d, d > 1 ? 15 : 15.9, 6, 4.6, '#f4f8ff');
+    }
+    // Front fenders over the wheels
+    for (const u of [-13.4, 13.4])
+      solid(u - 2.6, u + 2.6, 11.6, 14, 1.08, 1.34, color, [0.4, 0.03, 0.03]);
+    // The open rear door, its step and the passengers on both benches
     mark(-15.2, 15, 30.4, 8, '#2a2b47');
-    pair(8, 15, 4.6, 5.6, '#a8664a');
-    mark(-12.6, 15, 4.6, 3, '#ffd24a');
-    mark(8, 15, 4.6, 3, '#5fc6c0');
+    pair(8, 15, 4.6, 5.6, '#a8664a', 0);
+    mark(-12.6, 15, 4.6, 3, '#ffd24a', 0, 3);
+    mark(8, 15, 4.6, 3, '#5fc6c0', 0, 3);
     pair(7, 6, 1.4, 17, white);
     mark(-7, 6, 14, 17, '#171428');
-    mark(-4, 14, 8, 6, '#59557d');
+    mark(-4, 14, 8, 6, '#59557d', 0, 3);
     mark(-16, 24, 32, 1, '#ffd24a', -0.04);
-    for (const u of [-13, 10.4]) mark(u, 8, 2.6, 2.6, '#4b9bd8');
-    // Flags along the edge of the roof for a fiesta.
+    for (const u of [-13, 10.4]) mark(u, 7.6, 2.6, 2.6, '#4b9bd8');
+    // Flags along the edge of the roof for a fiesta
     if (party)
-      for (let i = 0; i < 8; i++)
+      for (let i = 0; i < 8; i++) {
         mark(-16 + i * 4.1, 18.5 + (i % 2), 3, 5, paint[(i * 2) % 5], -0.05);
-    lamps(9.4, 12.2, 5, 2.4);
+        front(-16 + i * 4.1, 18.5 + (i % 2), 3, 5, paint[(i * 2) % 5], 1.19);
+      }
+    lamps(9.4, 11.4, 5, 2.4);
     block(8, 3, 5, -0.08, 0, chrome);
-    mark(-3.6, 7, 7.2, 3, white);
+    mark(-3.6, 7, 7.2, 3, white, 0, 4);
+    // The face: a windscreen, a name board, an upright grille and round lamps.
+    front(-14, 17, 28, 5.6, glass, 1.07, 3);
+    front(-0.5, 17, 1, 5.6, chrome, 1.07, 4);
+    front(-12, 23.4, 24, 2.2, '#2a2b47', 1.18);
+    for (let u = -9; u < 8; u += 3) front(u, 24, 2, 1, white, 1.18, 3);
+    grille(5, 8, 6, '#f4f8ff', 1.4, true);
+    beams(6.4, 9, 3.6, 3.6, 1.4, true);
+    block(14, 4, 7, 1.38, 1.44, chrome);
+    front(-3.6, 4.4, 7.2, 2.2, white, 1.44);
+    for (const u of [-10, 10]) disc(u, 5.4, 1.2, amber, 1.44, true);
   },
   police(parts) {
-    const { solid, block, mark, flank, place, outline, at } = parts;
+    const { solid, block, mark, front, flank, place, glow } = parts;
     models.sedan(parts, '#f4f1ff');
-    flank(15.1, 6, 10, 0, 1, '#2f5fd0');
-    mark(-14, 10.6, 28, 1.6, '#2f5fd0');
-    block(9, 21, 22, 0.38, 0.5, ink);
+    flank(16.35, 7, 10, 0.3, 0.7, '#2f5fd0');
+    flank(16.35, 10.4, 11.2, 0.3, 0.7, '#ffc62f');
+    mark(-12.6, 12.6, 25.2, 1.2, '#2f5fd0', 0.01);
+    front(-10, 11.2, 20, 0.9, '#2f5fd0', 1);
+    block(9, 23.4, 24.4, 0.38, 0.5, ink);
     // The two lamps take turns.
     for (const [u, color, on] of [
       [-8, red, place.blink],
       [1, '#3f7bff', !place.blink],
     ]) {
-      solid(u, u + 7, 22, 25.4, 0.4, 0.48, on ? color : '#4b3f63');
-      if (outline || !on) continue;
-      const [x, y] = at(u + 3.5, 24, 0.4);
-      glowing(x, y, 15 * place.s, 10 * place.s, color + '48');
-      lit(x - 2 * place.s, y - place.s, 4 * place.s, 2 * place.s, white);
+      solid(u, u + 7, 24.4, 27.8, 0.4, 0.48, on ? color : '#4b3f63');
+      if (!on) continue;
+      for (const ahead of [false, true]) {
+        const d = ahead ? 0.48 : 0.4;
+        (ahead ? front : mark)(u + 1.5, 25.4, 4, 1.6, white, d, 2, true);
+        glow(u + 3.5, 26, d, 15, color + '48', ahead);
+      }
     }
   },
-  /** Parked across its lane, with an officer beside it. */
-  patrol(parts) {
-    models.police(parts, white);
-    person(parts, 21, 0.1, '#2f4f9f', '#1d2b57');
-  },
+  /** See drawVehicle. */
+  patrol: (parts) => models.police(parts, white),
   barrier(parts) {
     barricade(parts);
     person(parts, 9, 0.16, '#ff8a3d', '#ffd24a');
@@ -496,7 +711,7 @@ export const rivalModels = {
       [6, 9, '#ffc24d'],
       [12, 15, '#35bdb0'],
     ])
-      flank(17.1, h0, h1, 0, 1.6, String(color));
+      flank(17.2, h0, h1, 0.02, 1.58, String(color));
     // A rising sun painted across the back.
     for (let i = 0; i < 5; i++)
       mark(-9 + i * 1.6, 10.6 + i * 1.1, 18 - i * 3.2, 1.2, '#ff8a3d');
@@ -578,27 +793,25 @@ export const rivalModels = {
   },
   // A taxi that thinks it is a race car, and leaks like one.
   Nico(parts, left) {
-    const { at, outline, solid, block, mark, flank } = parts;
-    if (!outline) {
-      const [x, y] = at(0, 0, 0.3);
-      const [edge] = at(24, 0, 0.3);
-      glowing(x, y, edge - x, (edge - x) * 0.3, '#b04bff50');
-    }
+    const { solid, block, mark, front, flank } = parts;
     models.sedan(parts, '#fbf7ea');
-    flank(15.1, 6, 9, 0, 1, '#8b3ff2');
+    flank(16.35, 6, 9, 0.3, 0.7, '#8b3ff2');
     for (let i = 0; i < 8; i++)
       flank(
-        15.1,
-        9 + (i % 2) * 1.6,
-        10.6 + (i % 2) * 1.6,
-        i / 8,
-        (i + 1) / 8,
+        16.35,
+        9.4 + (i % 2) * 1.6,
+        11 + (i % 2) * 1.6,
+        0.3 + i * 0.05,
+        0.35 + i * 0.05,
         ink,
       );
-    block(9, 21, 29, 0.34, 0.5, '#ffc62f');
+    // A scoop on the hood, and a taxi sign as tall as the cabin.
+    solid(-4, 4, 12.6, 16, 0.78, 0.92, '#8b3ff2', [0.8, 0.08, 0]);
+    front(-3, 13.2, 6, 2, ink, 0.92);
+    block(9, 23, 30, 0.34, 0.5, '#ffc62f');
     for (let i = 0; i < 12; i++)
-      mark(-8 + (i % 6) * 2.7, 23 + (i % 2) * 2.2, 2.7, 2.2, ink, 0.34);
-    for (const u of [-10, 10]) solid(u - 1, u + 1, 13, 18, 0.03, 0.08, ink);
+      mark(-8 + (i % 6) * 2.7, 24.4 + (i % 2) * 2.2, 2.7, 2.2, ink, 0.34);
+    for (const u of [-10, 10]) solid(u - 1, u + 1, 14, 18, 0.03, 0.08, ink);
     block(16, 18, 20, -0.03, 0.1, '#8b3ff2');
     if (left) mark(-9, 1, 2, 3, '#171428');
     mark(-15, 7, 30, 1, '#8b3ff2');
@@ -608,16 +821,26 @@ export const rivalModels = {
     const { block, mark, flank } = parts;
     models.suv(parts, '#ffb52e');
     for (let i = 0; i < 6; i++)
-      flank(16.1, 7 + (i % 2) * 4, 11 + (i % 2) * 4, i / 6, (i + 1) / 6, ink);
+      flank(
+        17,
+        8 + (i % 2) * 3.4,
+        11.4 + (i % 2) * 3.4,
+        0.31 + i * 0.065,
+        0.35 + i * 0.065,
+        ink,
+      );
     for (let i = 0; i < 8; i++) mark(-16 + i * 4, 6 + (i % 2) * 3, 4, 3, ink);
     parts.lamps(11.5, 9.5, 3.4, 5);
-    block(13, 25, 28.6, 0.2, 0.3, ink);
-    for (let u = -11; u < 11; u += 4.8) mark(u, 25.8, 3.2, 2, '#fff1ba', 0.2);
-    parts.twins(15, 1.5, 24, 34, 0.5, 0.56, '#fff4df', [1.2, 0, 0]);
+    block(13, 26.4, 30, 0.2, 0.3, ink);
+    for (let u = -11; u < 11; u += 4.8) {
+      mark(u, 27.2, 3.2, 2, '#fff1ba', 0.2);
+      parts.front(u, 27.2, 3.2, 2, '#fff1ba', 0.3);
+    }
+    parts.twins(14, 1.5, 26, 35, 0.5, 0.56, '#fff4df', [1.2, 0, 0]);
     if (left) {
-      block(7, 7, 20, -0.1, 0, tire, [1, 0, 0]);
-      mark(-4, 10.6, 8, 5.6, '#ffe9a0', -0.1);
-      mark(-1.6, 12.4, 3.2, 2, ink, -0.1);
+      block(7, 7, 20, -0.12, 0, tire, [1, 0, 0]);
+      mark(-4, 10.6, 8, 5.6, '#ffe9a0', -0.12);
+      mark(-1.6, 12.4, 3.2, 2, ink, -0.12, 3);
     } else block(3, 10, 14, -0.02, 0, '#5d5470');
   },
 };
@@ -681,6 +904,15 @@ export function drawLitter({ x, y, s, flat }, kind, lift) {
 
 /** @param {Place} place */
 export function drawVehicle(place, kind = 'sedan', color = paint[0]) {
+  if (kind === 'patrol') {
+    // Parked across its lane, with an officer beside it.
+    const { x, y, s } = place;
+    const parked = { ...place, x: x - 5 * s, yaw: (place.yaw ?? 0) + 0.4 };
+    shadow(parked, 'police');
+    build(parked, (parts) => models.police(parts, white));
+    const post = { ...place, x: x + 19 * s, y: y + 3 * s };
+    return build(post, (parts) => person(parts, 0, 0, '#2f4f9f', '#1d2b57'));
+  }
   shadow(place, kind);
   build(place, (parts) => models[kind](parts, color));
 }
@@ -714,24 +946,24 @@ export function shadow(place, kind) {
  * @param {Place} place */
 export function drawRamp(place) {
   shadow(place, 'ramp');
-  build(place, ({ at, outline, block, twins, pair, lamps }) => {
+  build(place, ({ panel, block, twins, pair, lamps, flank }) => {
     twins(15, 2, 0, 9, 0.5, 0.76, tire);
     block(1.2, 4, 6, 0.9, 1.3, '#8d86a1');
     block(15, 1, 12, 0, 0.92, '#f0702f', [0, 0.72, 0]);
-    if (!outline)
-      for (const d of [0.08, 0.38]) {
-        const climb = (u, far) => at(u, 1.2 + far * 15, far);
-        for (const way of [-1, 1])
-          face(
-            [
-              climb(way * 13, d),
-              climb(way * 13, d + 0.12),
-              climb(0, d + 0.26),
-              climb(0, d + 0.14),
-            ],
-            white,
-          );
+    flank(15, 1, 3, 0.1, 0.9, white);
+    for (const d of [0.08, 0.38]) {
+      /** @returns {[number, number, number]} */
+      const climb = (u, far) => [u, 1 + (far * 11) / 0.72, far];
+      for (const way of [-1, 1]) {
+        const arrow = [
+          climb(way * 13, d),
+          climb(way * 13, d + 0.12),
+          climb(0, d + 0.26),
+          climb(0, d + 0.14),
+        ];
+        panel(way < 0 ? arrow.reverse() : arrow, white, 2);
       }
+    }
     lamps(13, 1, 2, 2);
     pair(15, 1, 1.4, 3, amber);
   });
@@ -807,6 +1039,7 @@ const fur = {
   p: '#ffaba6',
   t: '#1fb5b0',
   T: '#158a8c',
+  q: '#ff989b',
 };
 const hammy = [
   '  kkk       kkk  ',
@@ -823,23 +1056,6 @@ const hammy = [
   '  kttttttttttTk  ',
   '   kTttttttTTk   ',
 ];
-function sprite(rows, x, y, size) {
-  rows.forEach((row, v) =>
-    [...row].forEach((letter, u) => {
-      if (letter === ' ') return;
-      const left = Math.round(x + (u - row.length / 2) * size),
-        top = Math.round(y + (v - rows.length) * size);
-      rect(
-        left,
-        top,
-        Math.round(x + (u + 1 - row.length / 2) * size) - left,
-        Math.round(y + (v + 1 - rows.length) * size) - top,
-        fur[letter],
-      );
-    }),
-  );
-}
-
 /** What Hammy's car can be painted in, and how many goals it takes. */
 export const coats = [
   { name: 'Cherry', color: '#f22b49', stripe: white, goals: 0 },
@@ -849,122 +1065,265 @@ export const coats = [
   { name: 'Ube', color: '#8a4fd6', stripe: '#ffc2ef', goals: 18 },
   { name: 'Gold', color: '#e9b430', stripe: '#3b2337', goals: 25 },
 ];
+/** Hammy from the front, with his paws on the wheel */
+const grin = [
+  '  kkk       kkk  ',
+  ' kpbpk     kpopk ',
+  ' kppbkkkkkkkoppk ',
+  ' kbbbwwwwwwwoook ',
+  ' kbbbbwwwwwooook ',
+  ' kbkkbwwwwwkkook ',
+  ' kbkkwwwwwwkkook ',
+  ' kcwwwwpppwwwwck ',
+  ' kcqqwwkkkwwqqck ',
+  '  kcwwwwwwwwwck  ',
+  '  kttttttttttTk  ',
+];
 /**
- * Hammy's convertible: a low tail with four round lamps, wide hips over fat
- * tires, white seats and a chrome windscreen. The tires stay on the road while
- * the body moves above them.
+ * Hammy's convertible: round headlights over a wide smile of a grille, a long
+ * hood with a stripe, white seats behind a chrome windscreen, hips over the
+ * rear wheels and a low tail with four round lamps. The wheels stay on the road
+ * while the body moves above them.
  * @param {Place} place
  * @param {{ seconds: number, distance: number, boost: number, air: number,
  *   over: boolean, velocity: number, still: boolean, pop?: boolean,
- *   coat?: number, bounce?: number, pitch?: number }} driver `bounce` lifts
- *   the body off its wheels, and `pitch` lifts its nose, in units
+ *   coat?: number, tier?: number, bounce?: number, pitch?: number }} driver
+ *   `bounce` lifts the body off its wheels, and `pitch` lifts its nose, in units
  */
 export function drawConvertible(place, driver) {
   const { color, stripe } = coats[driver.coat ?? 0];
   const { s, flat } = place;
   const { bounce = 0, pitch = 0 } = driver;
-  const bright = shade(color, 1.4),
+  const bright = shade(color, 1.35),
     dark = shade(color, 0.5);
   // In the air the wheels drop out of their arches.
   const drop = driver.air ? 2.5 : 0;
-  build({ ...place, roll: 0 }, ({ twins, mark }) => {
-    for (const d of [0.74, 0.05]) twins(14.4, 3.4, -drop, 10, d, d + 0.2, tire);
-    // The tread runs past as they turn.
-    const turn = (driver.distance * 46) % 3;
-    for (const u of [-17.2, 11.6])
-      for (let h = turn - drop; h < 7; h += 3)
-        mark(u, h, 5.6, 1, '#453d5c', 0.05);
-  });
-  build({ ...place, y: place.y - bounce * s, pitch }, (parts) => {
-    const { at, outline, solid, block, twins, mark, pair } = parts;
-    // The sills, and then the body that narrows toward the top.
-    block(11, 3.4, 7, 0, 1, '#2b2540');
-    block(17, 6.4, 11.4, 0, 1.04, color, [0.6, 0.01, 0.06]);
-    block(16.4, 11.4, 13, 0.01, 0.98, color, [1.8, 0.02, 0.05]);
-    // A stripe down the hood, then the open cabin.
-    if (!outline) {
-      const strip = (u, d0, d1, paint, h = 13.2) =>
-        face([at(-u, h, d0), at(u, h, d0), at(u, h, d1), at(-u, h, d1)], paint);
-      strip(3, 0.64, 0.97, stripe);
-      strip(12.4, 0.2, 0.62, '#3b2337');
-    }
-    // The windscreen shows the road through it.
-    const pane = [
-      at(-12.4, 12.8, 0.6),
-      at(12.4, 12.8, 0.6),
-      at(10.4, 21, 0.52),
-      at(-10.4, 21, 0.52),
-    ];
-    if (outline) face(pane, ink, 2);
-    else {
-      face(pane, chrome, 1);
-      face(pane, '#76c4dc');
-      const [x0, y0] = at(1, 19.5, 0.53);
-      for (let i = 0; i < 4 * s; i++) rect(x0 + i, y0 + i * 0.9, 2, 1, white);
-    }
-    pair(15, 13.4, 3, 2.6, color, 0.56);
-    for (const u of [-7, 7])
-      solid(u - 5, u + 5, 11, 17.5, 0.3, 0.36, '#fff0dc', [1, 0.01, 0]);
-    if (!outline) {
-      // Leaning into a turn, and off the seat in the air.
-      const [hx, hy] = at(-7, driver.air ? 17 : 15.4, 0.36);
-      const size = s * 0.9;
-      const wave = driver.still || driver.over ? 0 : driver.seconds * 16;
-      const lean = driver.velocity * 0.5;
-      // His scarf trails in the wind.
-      for (let i = 0; i < 7; i++)
-        rect(
-          hx + 5 * s + i * 1.5 * s + lean,
-          hy - 1.5 * s + Math.sin(wave - i * 0.9) * (0.4 + i * 0.22) * s,
-          Math.ceil(1.7 * s),
-          Math.ceil((i < 5 ? 2.6 : 1.8) * s),
-          i % 3 ? fur.t : fur.T,
+  const body = { ...place, y: place.y - bounce * s, pitch };
+  const ground = {
+    ...place,
+    y: place.y + drop * s,
+    roll: 0,
+    rolling: driver.distance * 46,
+  };
+  build(
+    body,
+    (parts) => {
+      const { shell, block, solid, twins, mark, front, sides, disc } = parts;
+      const { arches, beams, grille, dot, sprite, facing, at } = parts;
+      block(13, 2.6, 6, 0.06, 0.94, '#2b2540');
+      // The body widens over the rear wheels and narrows at both ends.
+      shell(
+        [
+          [0, 5.6, 12.4, 14.4, 13],
+          [0.05, 4, 13.8, 16.4, 14.8],
+          [0.2, 4, 14.8, 17.2, 15.2],
+          [0.4, 4, 13.4, 16.4, 14.8],
+          [0.66, 4, 13.4, 16.2, 14.8],
+          [0.84, 4, 13.2, 16.8, 14.6],
+          [0.96, 4, 11.4, 16, 13.8],
+          [1, 5.4, 10, 14.4, 12.4],
+        ],
+        color,
+      );
+      for (const d of [0.19, 0.81]) arches(d, 17.2, 6.2, 3.6);
+      const skin = lean(16.35, 4, 14.9, 13.4);
+      const strip = (d0, d1, h, tall, paint, layer = 1) =>
+        sides(
+          skin,
+          [
+            [d0, h],
+            [d1, h],
+            [d1, h + tall],
+            [d0, h + tall],
+          ],
+          paint,
+          layer,
         );
-      sprite(hammy, hx + lean, hy + (driver.over ? 2 : 0), size);
-    }
-    for (const u of [-7, 7])
-      solid(u - 5.4, u + 5.4, 10, 15.5, 0.22, 0.29, '#fff0dc', [0.8, 0.02, 0]);
-    // Hips over the rear wheels, the deck between them and a lip at its end.
-    twins(13.6, 3.2, 11, 14.4, 0.02, 0.36, color, [1.1, 0.05, 0.1]);
-    block(13, 11, 13.6, 0, 0.24, color, [0.8, 0.02, 0]);
-    for (const u of [-6.4, 6.4])
-      solid(u - 3.4, u + 3.4, 13.4, 15.2, 0.06, 0.24, color, [1, 0.06, 0]);
-    block(12.4, 13.4, 14.6, 0, 0.05, bright, [1, 0, 0]);
-    // The tail: a dark panel with two round lamps on each side of the plate.
-    mark(-16.4, 11.4, 32.8, 0.9, bright);
-    mark(-15.4, 6.9, 30.8, 4.4, dark);
-    const on = (place.night ?? 0) > 0.3 || place.braking;
-    if (!outline)
-      for (const u of [-13, -8.4, 8.4, 13]) {
-        const [x, y] = at(u, 9.1, 0);
-        const wide = 2.1 * s,
-          high = wide * (flat ? 0.5 : 1);
-        oval(x, y, wide, high, ink);
-        (on ? glowing : oval)(x, y, wide * 0.78, high * 0.78, red);
-        (on ? lit : rect)(x - s * 0.5, y - s * 0.6, s, s * 0.8, '#ffc9b8');
-        if (place.braking) glowing(x, y, 5 * s, 4 * s, red + '50');
+      strip(0.31, 0.69, 4, 1.8, dark);
+      strip(0.31, 0.69, 11.2, 0.9, bright);
+      for (const d of [0.38, 0.62]) strip(d, d + 0.012, 5.8, 7, ink);
+      strip(0.41, 0.46, 9, 1, chrome, 2);
+      // A stripe down the hood, then the open cabin with its two seats.
+      const lid = (u, d0, d1, h0, h1, paint) =>
+        parts.panel(
+          [
+            [-u, h0, d0],
+            [u, h0, d0],
+            [u, h1, d1],
+            [-u, h1, d1],
+          ],
+          paint,
+          2,
+        );
+      lid(3, 0.66, 0.84, 13.4, 13.2, stripe);
+      lid(3, 0.84, 0.96, 13.2, 11.4, stripe);
+      lid(3, 0.96, 1, 11.4, 10, stripe);
+      lid(3, 0.05, 0.16, 13.8, 14.5, stripe);
+      lid(12.6, 0.24, 0.63, 14.6, 13.4, '#3b2337');
+      for (const u of [-7, 7]) {
+        solid(u - 5.2, u + 5.2, 12, 19, 0.24, 0.32, '#fff0dc', [1, 0.03, 0]);
+        solid(u - 5, u + 5, 12, 14.4, 0.32, 0.46, '#fff0dc');
       }
-    mark(-5.4, 6.8, 10.8, 4.6, white);
-    // HEX on the plate, once there are enough pixels for it.
-    if (s > 1.4 && !flat && !outline) {
-      const [px, py] = at(0, 9.1, 0);
-      write('HEX', px + 1, py, '#38305a');
+      block(12, 13, 15, 0.56, 0.63, '#4a2b45', [0, 0.02, 0]);
+      disc(-7, 16, 2.6, ink, 0.55);
+      disc(-7, 16, 2.6, ink, 0.55, true);
+      // The windscreen shows the road through it.
+      const pane = [
+        [-12.6, 13.2, 0.66],
+        [12.6, 13.2, 0.66],
+        [10.6, 21.6, 0.575],
+        [-10.6, 21.6, 0.575],
+      ];
+      const screen = (shape, paint, layer) => {
+        parts.panel(shape, paint, layer);
+        parts.panel([...shape].reverse(), paint, layer);
+      };
+      const middle = [0, 1, 2].map(
+        (i) => pane.reduce((sum, p) => sum + p[i], 0) / 4,
+      );
+      const inner = pane.map((p) =>
+        p.map((value, i) => value + (middle[i] - value) * 0.12),
+      );
+      pane.forEach((p, i) => {
+        const k = (i + 1) % 4;
+        screen([p, pane[k], inner[k], inner[i]], chrome, 0);
+      });
+      for (const u of [1, 4])
+        screen(
+          [
+            [u, 14.4, 0.648],
+            [u + 1.2, 14.4, 0.648],
+            [u + 4.4, 20.6, 0.586],
+            [u + 3.2, 20.6, 0.586],
+          ],
+          '#a9e4f2',
+          1,
+        );
+      twins(17.4, 1.4, 14, 16.6, 0.6, 0.64, color);
+      // Hammy, leaning into a turn and off the seat in the air
+      const size = s * 0.9;
+      const way = facing(true) > 0;
+      const lean1 = driver.velocity * 0.5;
+      const rise = driver.air ? -1.6 * s : driver.over ? 2 : 0;
+      sprite(way ? grin : hammy, fur, -7, 15.4, 0.36, size, [lean1, rise]);
+      // His scarf trails in the wind.
+      const wave = driver.still || driver.over ? 0 : driver.seconds * 16;
+      if (!way)
+        for (let i = 0; i < 7; i++)
+          dot(
+            -7,
+            15.4,
+            0.36,
+            Math.ceil(1.7 * s),
+            Math.ceil((i < 5 ? 2.6 : 1.8) * s),
+            i % 3 ? fur.t : fur.T,
+            1,
+            false,
+            [
+              lean1 + 5 * s + i * 1.5 * s,
+              rise - 1.5 * s + Math.sin(wave - i * 0.9) * (0.4 + i * 0.22) * s,
+            ],
+          );
+      // The tail: a dark panel with two round lamps on each side of the plate.
+      block(12.8, 13.6, 14.8, 0, 0.05, bright, [1, 0, 0]);
+      mark(-13.6, 7, 27.2, 4.4, dark);
+      const on = (place.night ?? 0) > 0.3 || place.braking;
+      for (const u of [-11.6, -7.6, 7.6, 11.6]) {
+        disc(u, 9.2, 2.1, ink, 0, false, 3);
+        disc(u, 9.2, 1.7, red, 0, false, 4, on);
+        mark(u - 0.5, 9.4, 1, 0.8, '#ffc9b8', 0, 5, on);
+        if (place.braking) parts.glow(u, 9.2, 0, 5, red + '50');
+      }
+      mark(-5, 7, 10, 4.6, white, 0, 3);
+      // HEX on the plate, once there are enough pixels for it
+      if (s > 1.4 && !flat && facing(false) > 0.5) {
+        const [x0] = at(-5, 9.3, 0),
+          [x1] = at(5, 9.3, 0);
+        const gap = Math.max(4, (x1 - x0) / 4);
+        [...'HEX'].forEach((letter, i) =>
+          [...letters[letter]].forEach((row, v) =>
+            [4, 2, 1].forEach((bit, u) => {
+              if (Number(row) & bit)
+                dot((i - 1) * 3, 9.3, 0, 1, 1, '#38305a', 6, false, [
+                  (i - 1) * (gap - (3 * (x1 - x0)) / 10) + u - 1,
+                  v - 2,
+                ]);
+            }),
+          ),
+        );
+      }
+      // The bumper between the tires, and the two pipes below it
+      block(12, 4.4, 6.8, -0.03, 0.02, '#8d86a1');
+      for (const u of [-6.6, 6.6]) {
+        solid(u - 1.9, u + 1.9, 2.6, 5, -0.05, 0.03, chrome);
+        mark(u - 1, 3.1, 2, 1.3, ink, -0.05);
+      }
+      // The face
+      grille(6, 6.6, 3, chrome, 1);
+      beams(7.6, 6.6, 4.6, 4.6, 1, true);
+      block(13.6, 3.4, 5.6, 0.98, 1.03, chrome);
+      front(-4, 2.8, 8, 2.8, white, 1.04);
+      front(-2.6, 3.7, 5.2, 1, '#5d5470', 1.04, 3);
+      const fire = !driver.over && (driver.boost || driver.pop);
+      if (!fire || facing(false) < 0.3) return;
+      for (const u of [-6.6, 6.6]) {
+        const [x, y] = at(u, 3.8, -0.05);
+        const flare = driver.still ? 3 : Math.floor(driver.seconds * 37) % 6;
+        const tall = (driver.boost ? 10 + flare : 4) * (s / 1.7);
+        const hot = driver.boost ? cyan : '#ff9a3d';
+        parts.after.push(() => {
+          lit(x - 2 * s, y, 4 * s, tall, hot);
+          lit(x - 1 * s, y, 2 * s, tall * 0.6, '#ffffff');
+          glowing(x, y + tall * 0.4, 5 * s, tall * 0.7, hot + '38');
+        });
+      }
+    },
+    [
+      ground,
+      ({ wheels }) => {
+        for (const d of [0.19, 0.81]) wheels(d, 17.5, 6.2, 6.4);
+      },
+    ],
+  );
+  const slip = place.slip ?? 0;
+  if (slip && !driver.air && !driver.still) skidding(place, slip, driver);
+}
+/** What the sparks of a drift look like, from the first color to the last. */
+export const heats = ['#6fd8ff', '#ffc62f', '#ff6fb5'];
+/** Smoke and sparks from the rear wheels of a car that drifts. */
+function skidding(place, slip, { seconds, tier = 0 }) {
+  const at = projector({ ...place, roll: 0 });
+  const { s } = place;
+  const way = Math.sign(slip);
+  for (const u of [-14.4, 14.4]) {
+    const [x, y] = at(u, 0, 0.1);
+    for (let i = 0; i < 9; i++) {
+      const p = (i * 0.381 + seconds * 1.9 + (u > 0 ? 0.2 : 0)) % 1;
+      const size = (2.5 + 7 * p) * s * 0.7;
+      const fade = Math.round(
+        150 * (1 - p) * Math.min(1, Math.abs(slip) * 1.7),
+      );
+      oval(
+        x - way * (4 + p * 26) * s * 0.8,
+        y - (2 + p * (5 + (i % 4) * 2)) * s * 0.8,
+        size,
+        size * 0.7,
+        '#efe6f2' + fade.toString(16).padStart(2, '0'),
+      );
     }
-    // The bumper between the tires, and the two pipes below it.
-    block(10.4, 4.6, 6.8, -0.03, 0.02, '#8d86a1');
-    for (const u of [-6.6, 6.6]) {
-      solid(u - 1.9, u + 1.9, 2.6, 5, -0.05, 0.03, chrome);
-      mark(u - 1, 3.1, 2, 1.3, ink, -0.05);
+    if (!tier) continue;
+    const color = heats[tier - 1];
+    glowing(x, y - s, (4 + tier) * s, 3 * s, color + '3a');
+    for (let i = 0; i < 6 + 4 * tier; i++) {
+      const p = (i * 0.381 + seconds * 3.7) % 1;
+      const [dx, dy] = [(6 + (i % 5) * 5) * p, Math.sin(p * 2.6) * (6 + i)];
+      lit(
+        x - (way * dx + ((i % 3) - 1) * 4 * p) * s,
+        y - dy * 0.9 * s + p * 6 * s,
+        Math.ceil(s * 1.3),
+        Math.ceil(s * 1.3),
+        i % 3 ? color : '#ffffff',
+      );
     }
-    if (outline || driver.over || !(driver.boost || driver.pop)) return;
-    for (const u of [-6.6, 6.6]) {
-      const [x, y] = at(u, 3.8, -0.05);
-      const flare = driver.still ? 3 : Math.floor(driver.seconds * 37) % 6;
-      const long = (driver.boost ? 10 + flare : 4) * (s / 1.7);
-      const hot = driver.boost ? cyan : '#ff9a3d';
-      lit(x - 2 * s, y, 4 * s, long, hot);
-      lit(x - 1 * s, y, 2 * s, long * 0.6, '#ffffff');
-      glowing(x, y + long * 0.4, 5 * s, long * 0.7, hot + '38');
-    }
-  });
+  }
 }

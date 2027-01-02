@@ -587,8 +587,13 @@ export const racers = ['Hammy', ...Object.keys(models), ...Object.keys(rivals)];
 export const racerSize = { width: 148, height: 116 };
 const garage = createFramebuffer(348, 192);
 /** One vehicle of the race, as the chase camera or the overhead one sees it.
- * `side` moves it from the left edge of the road to the right one. */
-export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
+ * `side` moves it from the left edge of the road to the right one, and `turn`
+ * turns it around, in degrees. At 180 it faces the camera. */
+export function drawRacer(
+  ctx,
+  now,
+  { racer, color, view, side, turn = 0, time, empty },
+) {
   const light = lighting(time, 0);
   const flat = view === 'overhead';
   const s = flat ? 1.15 : 1.5;
@@ -597,6 +602,8 @@ export function drawRacer(ctx, now, { racer, color, view, side, time, empty }) {
     y: 160,
     s,
     flat,
+    yaw: (turn * Math.PI) / 180,
+    rolling: now / 300,
     night: light.night,
   };
   garage.draw(() => {

@@ -31,6 +31,8 @@ export const rules = Object.freeze({
     coin: 10,
     checkpoint: 300,
     bend: 300,
+    // For letting go of a drift with blue, gold and pink sparks.
+    drift: Object.freeze([20, 50, 100]),
   }),
   // What each gear multiplies points by, once the car has reached its speed.
   gearPoints: Object.freeze([1, 1.3, 1.6, 2, 2.4, 2.8]),
@@ -93,6 +95,24 @@ export const rules = Object.freeze({
     close: 20,
     jump: 50,
     tow: 60,
+    drift: Object.freeze([10, 20, 35]),
+  }),
+  // With the handbrake on, the tail slides out in any bend at least as tight as
+  // `start`. The heat of the tires grows with the road and with how tight it is, and the
+  // sparks change color at each of `heat`. Once the bend is no tighter than
+  // `end`, Hammy has `grace` seconds to let go, or the tires lose their grip and
+  // he goes on at this `slip` of his speed.
+  // At a `pull` of 2 a drift takes Hammy in as hard as the bend would push him
+  // out, and at 1 he keeps his line. The wheel does less by the share `heavy`.
+  drift: Object.freeze({
+    least: 0.3,
+    start: 0.2,
+    end: 0.1,
+    heat: Object.freeze([0.3, 0.6, 1]),
+    grace: 0.35,
+    slip: 0.8,
+    pull: 2,
+    heavy: 0.4,
   }),
   pothole: Object.freeze({ seconds: 0.75, speed: 0.62 }),
   // What rivals drop on the road slows Hammy as much, but not for as long.

@@ -122,6 +122,9 @@ export interface Racer {
   color: number;
   view: 'chase' | 'overhead';
   side: number;
+  /** Degrees. At 180 it faces the camera. */
+  turn: number;
+  spin?: boolean;
   time: Time;
   empty: boolean;
 }

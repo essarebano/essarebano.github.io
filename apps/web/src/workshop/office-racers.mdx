@@ -5,7 +5,11 @@ import * as Stories from './office-racers.stories';
 
 # Racing game vehicles
 
-Every vehicle in Skyway HEX is a small 3D model made of a few solids. The chase view and the overhead view draw the same one, so a bus looks like the same bus from both.
+Every vehicle in Skyway HEX is a whole 3D model, with a front, a rear and two sides. Cars have headlights, a grille, windows, doors, mirrors and wheels with rims that turn. The chase view, the overhead view and the mirror draw the same one.
+
+<Canvas of={Stories.Turntable} sourceState="none" />
+<Canvas of={Stories.SedanFront} sourceState="none" />
+<Canvas of={Stories.JeepneyFront} sourceState="none" />
 
 <Canvas of={Stories.Joy} sourceState="none" />
 <Controls of={Stories.Joy} />
@@ -52,13 +56,14 @@ Hammy drives a convertible with his scarf in the wind. Goals bring new paint for
 ## What you can change
 
 - **side** moves it from the left edge of the road to the right one, which shows its other side.
+- **turn** turns it around, in degrees. At 180 it faces you. **spin** keeps it turning, unless you prefer reduced motion.
 - **color** picks the paint of ordinary traffic and of Hammy’s car. Taxis and rivals keep their own.
 - **time** lights the lamps at night.
 - **empty** shows a rival with nothing left to drop.
 
 ## Use it
 
-- `apps/web/src/office/vehicles.js` holds every model. `solid` and `block` add a body, `mark` paints on the rear, `flank` paints along the side and `lamps` shine at night.
-- Draw parts from the far end to the near one, and from the bottom up.
+- `apps/web/src/office/vehicles.js` holds every model and `mesh.js` the parts. `shell` shapes a body from the rear to the nose, and `solid` and `block` add boxes. `mark` paints on the rear, `front` on the nose and `flank` along both sides. `lamps`, `beams`, `grille` and `wheels` do what they say, and lamps shine at night.
+- Parts come in any order, because the closer one wins in each pixel. A detail on a surface needs a `layer` of 1 or more.
 - Name the colors of a clear noon. `tone.js` turns them into what you would see at this hour and distance.
 - A new rival needs an entry in `rivals` in `traffic.js`, a model in `rivalModels` and something to drop in `litter`.

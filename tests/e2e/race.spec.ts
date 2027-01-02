@@ -89,8 +89,11 @@ for (const key of ['ps4', 'tv'])
       page
         .locator('[data-race=screen]')
         .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    // Once the car on the title stands still
+    await pass(page, 3000);
     const lit = await road();
     await page.reload();
+    await pass(page, 3000);
     expect(await road()).toBe(lit);
     // The way back zooms out of the TV. A tap asked for no focus or label.
     await back(page).click();
@@ -103,6 +106,7 @@ for (const key of ['ps4', 'tv'])
     // Without the office, the race follows the clock.
     await page.goto('/race.html');
     await expect(button(page, 'Start')).toBeFocused();
+    await pass(page, 3000);
     expect(await road()).not.toBe(lit);
   });
 
@@ -660,7 +664,7 @@ test('a controller steers, shifts, fires nitro and pauses', async ({
   await expect(page.locator('[data-race=ticker]')).toContainText(
     /Stick Steer|nitro|[!]/i,
   );
-  await press(7);
+  await press(5);
   await press(5);
   await expect(gear).toHaveValue('3');
   await press(4);
@@ -676,6 +680,16 @@ test('a controller steers, shifts, fires nitro and pauses', async ({
   await expect(nitro).toHaveAttribute('data-charges', '1');
   await press(0);
   await expect(nitro).toHaveAttribute('data-charges', '0');
+  // The trigger holds the handbrake for as long as it is down.
+  const drift = button(page, 'Drift');
+  for (const on of [true, false]) {
+    await page.evaluate(
+      (on) => ((window as unknown as Controller).pad.buttons[7].pressed = on),
+      on,
+    );
+    await pass(page, 100);
+    await expect(drift).toHaveAttribute('aria-pressed', String(on));
+  }
   await press(9);
   await phase(page, 'paused');
   // Meant for another window
@@ -692,6 +706,72 @@ test('a controller steers, shifts, fires nitro and pauses', async ({
   );
   await pass(page, 300);
   await expect(wheel).toHaveAttribute('aria-valuetext', 'Straight');
+});
+
+test('the handbrake holds with a key, a finger and a screen reader', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  await page.goto('/race.html');
+  // Found by its name only while it can be used
+  const drift = page.locator('[data-race=drift]');
+  await page.keyboard.press('Enter');
+  await phase(page, 'driving');
+  await pass(page, 1000);
+  await expect(button(page, 'Drift')).toBeVisible();
+  const pressed = (on: boolean) =>
+    expect(drift).toHaveAttribute('aria-pressed', String(on));
+  await pressed(false);
+  for (const key of ['x', 'c', 'k']) {
+    await page.keyboard.down(key);
+    await pressed(true);
+    await page.keyboard.up(key);
+    await pressed(false);
+  }
+  const box = (await drift.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await pressed(true);
+  await page.mouse.up();
+  await pressed(false);
+  // Assistive technology can only click, so there it stays until the next one.
+  await drift.evaluate((button: HTMLButtonElement) => button.click());
+  await pressed(true);
+  await drift.evaluate((button: HTMLButtonElement) => button.click());
+  await pressed(false);
+  // A pause lets go.
+  await page.keyboard.down('x');
+  await pressed(true);
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await pressed(false);
+});
+
+test('the car shows its face on the title, and turns to the road', async ({
+  page,
+}) => {
+  await pauseClock(page);
+  const road = () =>
+    page
+      .locator('[data-race=screen]')
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await page.goto('/race.html');
+  await pass(page, 3500);
+  const posed = await road();
+  await pass(page, 500);
+  expect(await road()).toBe(posed);
+  // New paint shows the car from every side, once.
+  await button(page, /^Paint/).click();
+  await pass(page, 400);
+  expect(await road()).not.toBe(posed);
+  await pass(page, 1500);
+  expect(await road()).toBe(posed);
+  // With less motion it only stands there.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await button(page, /^Paint/).click();
+  const still = await road();
+  await pass(page, 400);
+  expect(await road()).toBe(still);
 });
 
 test('goals bring new paint for the car, and the choice stays', async ({
@@ -886,7 +966,7 @@ test('a screen reader hears what lies ahead, also during a fight', async ({
     () => (window as unknown as { heard: string[] }).heard,
   );
   expect(heard.join('\n')).toContain('Toto blocks right!');
-  expect(heard.join('\n')).toContain('Sharp bend! Gear 3 or lower');
+  expect(heard.join('\n')).toContain('Sharp bend! Gear 3 or drift');
 });
 
 test('a new best is news once, and goals outlast new rules', async ({
@@ -903,23 +983,23 @@ test('a new best is news once, and goals outlast new rules', async ({
   const best = page.locator('[data-race=best]');
   await pauseClock(page);
   await page.goto('/race.html');
-  await expect(goal).toContainText('Next goals · 0 of 30 done');
+  await expect(goal).toContainText('Next goals · 0 of 31 done');
   await expect(goal).toContainText('Collect 10 coins');
   // A score from other rules does not count, and the goals do.
   await keep({ rules: 1, score: 9000, goals: 3 });
   await page.reload();
   await expect(best).toHaveText('0');
-  await expect(goal).toContainText('Next goals · 2 of 30 done');
+  await expect(goal).toContainText('Next goals · 2 of 31 done');
   for (const name of [
     '2 close passes in a row',
+    'Make a perfect drift',
     'Jump over a car',
-    'Take a sharp bend cleanly',
   ])
     await expect(goal.getByText(name)).toBeVisible();
 
-  await keep({ rules: 3, score: 60, goals: 2 ** 30 - 1 });
+  await keep({ rules: 3, score: 60, goals: 2 ** 31 - 1 });
   await page.reload();
-  await expect(goal).toHaveText('All 30 goals reached');
+  await expect(goal).toHaveText('All 31 goals reached');
   await button(page, 'Start').press('Enter');
   await page.keyboard.press('6');
   const cheer = page.locator('[data-race=cheer]');
@@ -939,11 +1019,11 @@ test('a new best is news once, and goals outlast new rules', async ({
   const score = await page.locator('[data-race=score]').textContent();
   await expect(best).toHaveText(score!);
   await expect(race(page).getByRole('status')).toHaveText(
-    `New best score! You scored ${score}. All 30 goals reached.`,
+    `New best score! You scored ${score}. All 31 goals reached.`,
   );
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key),
-  ).toEqual({ rules: 3, score: Number(score), goals: 2 ** 30 - 1 });
+  ).toEqual({ rules: 3, score: Number(score), goals: 2 ** 31 - 1 });
 });
 
 for (const view of ['overhead', 'chase'])
@@ -1021,14 +1101,17 @@ for (const view of ['overhead', 'chase'])
             .getContext('2d')!
             .getImageData(175, 10, 60, 28).data;
           for (let i = 0; i < pixels.length; i += 4)
+            // In the shade or in the sun
             if (
-              pixels[i] === 255 &&
-              pixels[i + 1] === 154 &&
-              pixels[i + 2] === 61
+              pixels[i] > 190 &&
+              pixels[i + 1] > 100 &&
+              pixels[i + 1] < 190 &&
+              pixels[i + 2] < 100
             )
               return true;
           return false;
         });
+    expect(await mirrored()).toBe(false);
     for (let i = 0; i < 20 && !(await mirrored()); i++) await pass(page, 200);
     expect(await mirrored()).toBe(true);
     await expect(button(page, 'Pause')).toBeVisible();
@@ -1051,7 +1134,7 @@ for (const view of ['overhead', 'chase'])
     const end = await score();
     await expect(status).toHaveText(
       new RegExp(
-        `^Game over. You scored ${end}. Next goals · \\d+ of 30 done\\. `,
+        `^Game over. You scored ${end}. Next goals · \\d+ of 31 done\\. `,
       ),
     );
     await expect(page.locator('[data-race=recap]')).toHaveText(/, level \d+/);

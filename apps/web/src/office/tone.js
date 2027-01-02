@@ -89,20 +89,30 @@ const lows = new Float64Array(192 + maxRise),
 let top = 0;
 /** How many rows of sky there are above the usual picture. */
 export const setRise = (rows) => (top = -rows);
+/** The highest row of the picture. */
+export const skyline = () => top;
 /**
- * Fills a shape without dents, such as one face of a car. Models are made of
- * hundreds of these, so it walks each edge once and keeps no lists.
+ * Finds the rows that a shape without dents covers, and its two ends in each.
+ * Models are made of hundreds of these, so it walks each edge once and keeps no
+ * lists. The next call uses the same numbers again.
  * @param {Point[]} points
- * @param {Paint} color
- * @param {number} [grow] 1 to cover one more pixel all around, for outlines
  */
-export function face(points, color, grow = 0) {
+export function scan(points) {
   let first = 192,
     last = top;
   for (let i = 0; i < points.length; i++) {
-    let [x, y] = points[i],
-      [u, v] = points[i + 1 < points.length ? i + 1 : 0];
-    if (y > v) [x, y, u, v] = [u, v, x, y];
+    let p = points[i],
+      q = points[i + 1 < points.length ? i + 1 : 0];
+    if (p[1] > q[1]) {
+      const swap = p;
+      p = q;
+      q = swap;
+    }
+    // Indexes, because taking arrays apart is slow in a loop as busy as this.
+    const x = p[0],
+      y = p[1],
+      u = q[0],
+      v = q[1];
     const from = Math.max(top, Math.ceil(y - 0.5)),
       to = Math.min(192, Math.ceil(v - 0.5));
     if (from >= to) continue;
@@ -121,13 +131,15 @@ export function face(points, color, grow = 0) {
       if (at > highs[i]) highs[i] = at;
     }
   }
-  if (first >= last) return;
+  return { lows, highs, from: first, to: last };
+}
+/** Fills a shape without dents. @param {Point[]} points @param {Paint} color */
+export function face(points, color) {
+  const { from, to } = scan(points);
   const ink = tone(color);
-  for (let y = first - grow; y < last + grow; y++) {
-    const row = y < first ? first : y >= last ? last - 1 : y;
-    const wide = y === row ? grow : 0;
-    const left = Math.round(lows[row - top]),
-      width = Math.round(highs[row - top]) - left;
-    if (width > 0) pixel.rect(left - wide, y, width + 2 * wide, 1, ink);
+  for (let y = from; y < to; y++) {
+    const left = Math.round(lows[y - top]),
+      width = Math.round(highs[y - top]) - left;
+    if (width > 0) pixel.rect(left, y, width, 1, ink);
   }
 }

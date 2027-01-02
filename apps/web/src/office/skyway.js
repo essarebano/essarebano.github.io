@@ -458,8 +458,8 @@ export function road(race, camera, light, weather, still, rise) {
           );
       }
     }
-    // Hammy's headlights reach ahead of him.
-    if (light.night > 0 && z > 0.06 && z < 1.1) {
+    // Hammy's headlights reach ahead of him, unless he faces the camera.
+    if (light.night > 0 && race.ticks && !race.over && z > 0.06 && z < 1.1) {
       const beam = lane * (0.34 + z * 0.9),
         bright = light.night * 0.3 * (1 - z / 1.1);
       for (const width of [beam, beam * 0.6])

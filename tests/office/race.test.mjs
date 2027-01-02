@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rules } from '../../apps/web/src/office/rules.js';
 import {
+  brake,
+  sparks,
   advance,
   bend,
   demand,
@@ -1049,9 +1051,108 @@ test('road works close one side, and a cone only slows Hammy down', () => {
   assert.equal(safe.over, false);
 });
 
+/** At the start of a long bend to the right, with the road to himself. */
+const corner = (changes) => {
+  const race = empty({
+    gear: 3,
+    calm: 99,
+    arrivals: 4,
+    nextRow: 99,
+    ...changes,
+  });
+  race.pace = cruise(race);
+  race.distance = 18.1;
+  until(race, () => bend(race.distance) > 0.15);
+  return Object.assign(race, { x: 0, velocity: 0, goal: null });
+};
+/** Holds the handbrake until `done` says so, and lets go. */
+const driftUntil = (race, done) => {
+  brake(race, true);
+  const before = until(race, () => done(race));
+  brake(race, false);
+  return [...before, ...advance(race)];
+};
+
+test('a drift heats up in a bend, and letting go pays by its sparks', () => {
+  const paid = [1, 2, 3].map((tier) => {
+    const race = corner();
+    const events = driftUntil(race, () => sparks(race) === tier);
+    assert.deepEqual(types(events), ['slide', 'drift']);
+    const { points } = events.at(-1);
+    assert.equal(points, Math.round(rules.points.drift[tier - 1] * 1.6));
+    assert.equal(
+      race.tank,
+      rules.tank.start + rules.tank.drift[tier - 1],
+      'the tank fills',
+    );
+    assert.match(raceMessage(race), /rift! \+\d+$/);
+    assert.equal(race.heat, 0);
+    return points;
+  });
+  assert.ok(paid[0] < paid[1] && paid[1] < paid[2]);
+  // Too short for sparks, and on a straight, nothing happens.
+  const short = corner();
+  assert.deepEqual(types(driftUntil(short, () => short.heat > 0.1)), ['slide']);
+  assert.equal(short.bonus, 0);
+  const straight = empty({ gear: 3, pace: 0.6, nextRow: 99, calm: 99 });
+  brake(straight, true);
+  drive(straight, 0.5);
+  assert.equal(straight.drift, 0);
+});
+
+test('a drift pulls Hammy in where the bend pushes him out', () => {
+  const aside = (held, angle = 0) => {
+    const race = corner({ gear: 6 });
+    brake(race, held);
+    steer(race, angle);
+    until(race, () => bend(race.distance) < 0.12);
+    return race.x;
+  };
+  const out = aside(false),
+    inward = aside(true);
+  assert.ok(out < -0.5 && inward > 0.5, out + ' and ' + inward);
+  // Steering against it holds the line.
+  assert.ok(aside(true, -25) < inward - 0.3);
+  // Then the car catches itself in the middle of a lane.
+  const race = corner({ gear: 6 });
+  driftUntil(race, () => race.x > 0.6);
+  drive(race, 0.4);
+  assert.ok(Math.abs(race.x - 1) < 0.06, 'ends at ' + race.x);
+});
+
+test('holding a drift for too long, or a knock, loses it', () => {
+  const race = corner();
+  const pace = race.pace;
+  brake(race, true);
+  const events = until(race, (_, seen) =>
+    seen.some(({ type }) => type === 'slip'),
+  );
+  assert.deepEqual(types(events), ['slide', 'slip']);
+  assert.ok(race.pace < pace * 0.85);
+  assert.equal(race.bonus, 0);
+  assert.equal(race.tank, rules.tank.start);
+  assert.equal(raceMessage(race), 'Let go before the bend ends!');
+  assert.ok(bend(race.distance) < rules.drift.end, 'there was time to let go');
+  const shaken = corner();
+  brake(shaken, true);
+  until(shaken, () => sparks(shaken) === 1);
+  shaken.items = [{ drop: 'can', lane: Math.round(shaken.x), z: 0.02 }];
+  shaken.x = Math.round(shaken.x);
+  drive(shaken, 0.1);
+  assert.equal(shaken.heat, 0);
+  assert.equal(shaken.drift, 0);
+});
+
+test('a drift keeps close passes going, and is none itself', () => {
+  const race = corner({ streak: 3, streakLeft: 4 });
+  driftUntil(race, () => sparks(race) === 1);
+  assert.equal(race.streak, 3);
+  assert.ok(race.streakLeft > rules.streak.seconds - 0.1);
+});
+
 test('a sharp bend pays by the gear Hammy slows down from', () => {
   // In third from the start, down from sixth in time, and not at all.
-  const through = (gear, later, leg = 1) => {
+  const through = (gear, later, leg = 1, held = false) => {
     const race = empty({
       arrivals: leg - 1,
       distance: leg * legLength - 0.01,
@@ -1062,9 +1163,10 @@ test('a sharp bend pays by the gear Hammy slows down from', () => {
     race.pace = cruise(race);
     const ahead = () => race.notices.find(({ what }) => what === 'bend');
     until(race, () => ahead()?.z < 1.6);
-    assert.match(raceMessage(race), /^Sharp bend! Gear 3 or lower$/);
+    assert.match(raceMessage(race), /^Sharp bend! Gear 3 or drift$/);
     const { z, side } = ahead();
     shift(race, later);
+    brake(race, held);
     const turn = bend(race.distance + z) * side;
     const events = until(race, (_, seen) =>
       seen.some(({ type }) => type === 'bend' || type === 'wide'),
@@ -1082,6 +1184,10 @@ test('a sharp bend pays by the gear Hammy slows down from', () => {
   assert.equal(fast.type, 'wide');
   assert.equal(fast.points, 0);
   assert.equal(fast.message, 'Too fast for the bend!');
+  // A drift gets him around at full speed.
+  const slid = through(6, 6, 1, true);
+  assert.equal(slid.type, 'bend');
+  assert.equal(slid.points, late.points);
   // The arrows point the way the road turns, and the next one turns back.
   const back = through(3, 3, 3);
   assert.equal(calm.side, -back.side);

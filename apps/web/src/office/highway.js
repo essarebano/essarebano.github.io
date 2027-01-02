@@ -13,13 +13,13 @@ import {
 } from './pixel.js';
 import { lighting, verge } from './roadside.js';
 import {
-  bikes,
   cruise,
   demand,
   district,
   height,
   bend,
   merge,
+  sparks,
 } from './race.js';
 import {
   cameras,
@@ -32,6 +32,7 @@ import {
   road,
   weatherAt,
 } from './skyway.js';
+import { long } from './mesh.js';
 import { face, maxRise, setFog, setLight, setRise } from './tone.js';
 import {
   drawConvertible,
@@ -39,10 +40,12 @@ import {
   drawRamp,
   drawRival,
   drawVehicle,
+  heats,
   paint,
   shadow,
   write,
 } from './vehicles.js';
+/** @import { Place } from './mesh.js' */
 
 const ink = '#221936',
   white = '#fff4cf',
@@ -50,15 +53,6 @@ const ink = '#221936',
   gold = '#ffbb35';
 const sides = [-1, 1];
 const tall = new Set(['truck', 'jeepney', 'bus', 'suv']);
-// Vehicles that come in one color only, as in vehicles.js.
-const fronts = {
-  taxi: white,
-  bus: '#f6f1e4',
-  jeepney: '#c9d6e0',
-  police: white,
-  patrol: white,
-  roller: '#ffb52e',
-};
 const mirrorEntry = -0.15;
 const gone = -0.24; // Below the edge of the picture.
 
@@ -122,7 +116,7 @@ function portrait(race) {
         race.bump > 0.48 || (race.seconds % 3.4 > 3.29 && !race.air);
       oval(u, y + 1, 3, blink ? 0 : race.air ? 5 : 4, ink);
       if (!blink) rect(u - 1, y - 1, 2, 2, white);
-      if (Math.abs(race.velocity) > 1)
+      if (race.drift || Math.abs(race.velocity) > 1)
         line([u - 3 * d, y - 3], [u + 3 * d, y - 6], ink, 2);
     }
   }
@@ -183,39 +177,22 @@ function rearview(race, light) {
       rect(x - 9 * scale, y - 7 * scale, 18 * scale, 5 * scale, '#ef4b4e');
       continue;
     }
-    const truck = tall.has(car.kind);
-    const w = Math.max(2, Math.round((bikes.has(car.kind) ? 4 : 9) * scale));
-    const h = Math.round((truck ? 16 : 11) * scale);
-    const color = fronts[car.kind] ?? paint[car.paint];
-    const roof = truck ? 0 : Math.floor(w * 0.3);
-    rect(x - w + roof, y - h, 2 * (w - roof), h, ink);
-    rect(x - w, y - h * 0.55, 2 * w, h * 0.55, ink);
-    rect(
-      x - w + 1,
-      y - h * 0.55 + 1,
-      2 * w - 2,
-      Math.max(1, h * 0.55 - 2),
-      color,
-    );
-    if (w >= 4) {
-      rect(
-        x - w + roof + 1,
-        y - h + 1,
-        2 * (w - roof - 1),
-        Math.max(1, h * 0.38),
-        '#68cfe8',
-      );
-      rect(x - w + roof + 1, y - h + 1, w - roof - 1, 1, white);
-      rect(x - w * 0.32, y - h * 0.27, w * 0.64, Math.max(1, h * 0.16), ink);
-    }
-    for (const d of sides)
-      rect(
-        x + d * w * 0.65 - scale,
-        y - h * 0.36,
-        Math.max(1, 3 * scale),
-        Math.max(1, 2 * scale),
-        white,
-      );
+    // In a mirror everyone shows their face.
+    /** @type {Place} */
+    const place = {
+      x,
+      y,
+      s: 0.5 * scale,
+      flat: false,
+      yaw: Math.PI,
+      night: light.night,
+      blink: flashes(race),
+      party: car.party,
+      clip: [111, 9, 237, 38],
+    };
+    if (car.rival) drawRival(place, car.kind, car.rival, 0);
+    else drawVehicle(place, car.kind, paint[car.paint]);
+    const h = (tall.has(car.kind) ? 32 : 25) * place.s;
     if (!car.chasing) continue;
     // A siren, or the gold marker of whoever is catching up.
     const siren = flashes(race) ? '#ff3b4b' : '#3f7bff';
@@ -259,6 +236,8 @@ function gate(race, view, { z, bend }) {
 }
 
 let screen = createFramebuffer(348, 192);
+/** How far Hammy's car turns to show its face, in radians. */
+export const posed = 2.6;
 /**
  * How a race is shown. None of it changes what happens in the race.
  * @typedef {object} RaceLook
@@ -266,6 +245,7 @@ let screen = createFramebuffer(348, 192);
  * @property {boolean} [still] for visitors who prefer less motion
  * @property {number} [rise] more rows of sky, for a screen with room for them
  * @property {number} [coat] the paint of Hammy's car, from `coats`
+ * @property {number} [spin] how far his car has turned on show, in radians
  * @property {number} [impact] how far the crash has played out, from 0 to 1
  */
 /** @param {RaceLook} [look] */
@@ -297,6 +277,7 @@ function paintRoad(
     impact = 0,
     rise = 0,
     coat = 0,
+    spin = 0,
   } = {},
 ) {
   const weather = weatherAt(race);
@@ -340,18 +321,29 @@ function paintRoad(
       s: start.lane / 54,
       flat,
       night,
-      turn:
-        nose(race, view, 0) * 0.5 +
-        race.velocity * (flat ? 1 : 1.5) +
-        impact * 7,
-      roll: race.velocity * -0.016,
+      // After a crash he has spun around and faces the camera.
+      yaw:
+        spin +
+        race.slide * 0.44 +
+        race.velocity * 0.022 +
+        (nose(race, view, 0) * 0.5) / (long * (start.lane / 54)) +
+        impact * (2 - impact) * posed,
+      rolling: race.distance * 46,
+      slip: race.slide,
+      roll: race.velocity * -0.016 - race.slide * 0.05,
       braking: race.bump > 0 || knock > 0 || race.over,
     };
     // Rubber stays on the road when he throws the car aside.
-    if (!flat && !still && !race.air && Math.abs(race.velocity) > 3)
+    const sliding = Math.abs(race.slide) > 0.3;
+    if (
+      !flat &&
+      !still &&
+      !race.air &&
+      (sliding || Math.abs(race.velocity) > 3)
+    )
       for (const d of sides) {
-        const u = place.x + d * 24,
-          slip = race.velocity * 5;
+        const u = place.x + d * 24 - race.slide * 18,
+          slip = race.velocity * 5 - race.slide * 8;
         face(
           [
             [u - 5, base],
@@ -367,7 +359,7 @@ function paintRoad(
     const pop = race.seconds - race.popped < 0.14 && race.popped >= 0;
     drawConvertible(
       { ...place, y, s: size },
-      { ...race, still, coat, bounce, pitch, pop },
+      { ...race, still, coat, bounce, pitch, pop, tier: sparks(race) },
     );
   };
   let drawn = false;
@@ -397,7 +389,8 @@ function paintRoad(
       s,
       flat,
       night,
-      turn: nose(race, view, thing.z),
+      yaw: nose(race, view, thing.z) / (long * s),
+      rolling: (race.distance + thing.z) * 46,
       // A rival brakes while cutting in.
       braking: thing.jam || (thing.rival && thing.target !== null),
       blink: still || flashes(race),
@@ -443,6 +436,7 @@ function paintRoad(
     setFog(0);
   }
   if (!drawn) drawDriver();
+  if (race.drift) heatBar(race, x, base);
   if (flat) gantry(race, view);
   const { news } = race;
   if (news?.points && race.seconds < news.at + 0.7) {
@@ -546,6 +540,22 @@ function heart(x, y, size, color) {
   ])
     bar(-half, from, 2 * half, high, color);
   bar(-4, -3, 2, 2, '#ffffff99');
+}
+/** How hot the tires are, below the car. Each part has the color of its sparks. */
+function heatBar(race, x, y) {
+  const { heat: limits } = race.rules.drift;
+  const wide = 18;
+  for (let i = 0; i < limits.length; i++) {
+    const from = limits[i - 1] ?? 0;
+    const part = Math.min(1, (race.heat - from) / (limits[i] - from));
+    const u = x + (i - limits.length / 2) * wide;
+    glow(u, y + 9, wide, 6, ink);
+    glow(u + 1, y + 10, wide - 2, 4, '#3b3560');
+    if (part > 0) glow(u + 1, y + 10, (wide - 2) * part, 4, heats[i]);
+  }
+  // The bend is over. It blinks until he lets go.
+  if (race.late && race.late % 0.16 < 0.08)
+    glow(x - 27, y + 9, 3 * wide, 6, white);
 }
 /** A word on a dark plate, as bright at night as by day. */
 function tag(text, x, y, size = 1) {

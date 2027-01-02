@@ -8,12 +8,12 @@ const layout = {
   3: 'camera',
   4: 'down',
   5: 'up',
-  6: 'down',
-  7: 'up',
   9: 'pause',
   12: 'up',
   13: 'down',
 };
+// Held for as long as the drift lasts: the triggers and the right-hand button.
+const brakes = [1, 6, 7];
 const slack = 0.14; // A worn stick does not rest at zero.
 
 /**
@@ -58,6 +58,8 @@ export function createGamepad(act) {
   return {
     /** How far the stick is to one side, from -1 to 1. */
     side: () => side,
+    /** Whether a button for the handbrake is down. */
+    braking: () => looking && brakes.some((i) => down.has(i)),
     connected: () => looking,
     /** @param {number} strength from 0 to 1 @param {number} duration in ms */
     rumble(strength, duration) {
