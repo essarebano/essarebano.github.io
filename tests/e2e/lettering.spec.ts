@@ -152,6 +152,11 @@ test('lettering drawn over the scenery keeps its contrast', async ({
       el.style.visibility = 'hidden';
       return color.match(/\d+/g)!.slice(0, 3).map(Number);
     });
+    // Stars land anywhere. Two large ones behind a short line would count.
+    await page.evaluate(() => {
+      for (const stars of document.querySelectorAll<HTMLElement>('#sky div'))
+        stars.style.visibility = 'hidden';
+    });
     const shot = await page.screenshot({ clip: (await target.boundingBox())! });
     await target.evaluate((el) => (el.style.visibility = ''));
     return lab.evaluate(
@@ -179,7 +184,7 @@ test('lettering drawn over the scenery keeps its contrast', async ({
             (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05),
           );
         }
-        // Stars and birds are a few pixels each, so skip the lowest 2%.
+        // Birds are a few pixels each, so skip the lowest 2%.
         return ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.02)];
       },
       [shot.toString('base64'), color] as const,
