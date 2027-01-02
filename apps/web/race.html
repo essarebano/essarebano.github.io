@@ -36,7 +36,7 @@
           width="348"
           height="192"
           role="img"
-          aria-label="Hammy drives a red convertible through Philippine traffic. Steer into curves and avoid potholes. Pass close to other cars for points, collect coins, hearts and lightning bolts, and take ramps to jump traffic. The top-center mirror shows passing traffic behind you. Your hearts are below Hammy, and a map on the right shows the next stopover and what lies before it."
+          aria-label="Hammy drives a red convertible through Philippine traffic. Steer into curves and avoid potholes. Pass close to other cars for points, collect coins and hearts, fill the nitro tank with lightning bolts, and take ramps to jump traffic. The top-center mirror shows passing traffic behind you. Your hearts and nitro are below Hammy, and a map on the right shows the next stopover and what lies before it."
         ></canvas>
         <span data-race="destination"></span>
         <b data-race="worth" aria-hidden="true"></b>
@@ -48,6 +48,8 @@
           <span class="recap" data-race="recap"></span>
           <span class="goal" data-race="goal"></span>
           <button data-race="start" hidden>Play again</button>
+          <span class="paint-name" data-race="coat"></span>
+          <button data-race="paint"><i></i></button>
           <span class="silence" data-race="silence">Sound off</span>
           <button data-race="sound" aria-label="Unmute sound">
             <i data-icon="mute"></i>
@@ -71,6 +73,35 @@
             <small aria-hidden="true">120</small>
             <small aria-hidden="true">180</small>
           </div>
+          <div class="dial tank">
+            <canvas
+              width="121"
+              height="121"
+              data-race="fuel"
+              aria-hidden="true"
+            ></canvas>
+            <b data-race="charge">0%</b>
+            <span>Nitro</span>
+            <small aria-hidden="true">25</small>
+            <small aria-hidden="true">50</small>
+            <small aria-hidden="true">75</small>
+          </div>
+          <button
+            class="drift"
+            data-race="drift"
+            aria-pressed="false"
+            aria-description="Press it in a bend to hold the handbrake, and again to let go before the bend ends. Or hold X, C or K."
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M2 15V11H3V8H5V6H7V4H9V2H11V1H13V3H11V5H9V7H7V9H6V11H5V15ZM8 15V12H9V10H10V8H12V6H14V5H16V8H14V9H13V11H12V13H11V15Z"
+              />
+            </svg>
+            Drift
+            <span class="charges" aria-hidden="true"
+              ><i></i><i></i><i></i
+            ></span>
+          </button>
           <button class="ignition" data-race="ignition" aria-label="Start">
             <svg viewBox="0 0 64 64" aria-hidden="true">
               <path
@@ -135,19 +166,21 @@
             </svg>
             <span data-race="keyLabel">Start</span>
           </button>
-          <div class="dial">
-            <canvas
-              width="121"
-              height="121"
-              data-race="fuel"
-              aria-hidden="true"
-            ></canvas>
-            <b data-race="charge">0%</b>
-            <span>Nitro</span>
-            <small aria-hidden="true">25</small>
-            <small aria-hidden="true">50</small>
-            <small aria-hidden="true">75</small>
-          </div>
+          <button
+            class="nitro"
+            data-race="nitro"
+            aria-label="Nitro"
+            aria-description="Fires one of up to three charges. Space does too."
+            disabled
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9 0H13L10 6H14L5 16L7 9H3Z" />
+            </svg>
+            Nitro
+            <span class="charges" aria-hidden="true"
+              ><i></i><i></i><i></i
+            ></span>
+          </button>
         </div>
         <div class="drive">
           <canvas

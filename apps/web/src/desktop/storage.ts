@@ -234,6 +234,15 @@ export function readRaceBest(rules: number) {
 export const writeRaceBest = (rules: number, score: number, goals: number) =>
   writeRecord('office.race.v1', { rules, score, goals });
 
+// The paint of Hammy's car, by its place in the list of coats.
+export const readRacePaint = () =>
+  readRecord(
+    'office.race.paint.v1',
+    (value): value is number => Number.isInteger(value) && Number(value) >= 0,
+  ) ?? 0;
+export const writeRacePaint = (coat: number) =>
+  writeRecord('office.race.paint.v1', coat);
+
 // Set once a visitor continues as a guest. Later starts skip the first trip.
 export const readOfficeGuest = () =>
   readRecord('office.guest.v1', (value): value is true => value === true) ??

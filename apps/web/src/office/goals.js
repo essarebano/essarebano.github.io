@@ -1,7 +1,7 @@
 // Small goals for one race at a time, from easy to hard. They outlast the best
 // score, so there is always something else to try. What was reached is one
-// whole number with a bit for each goal, which leaves room for 31. Add new
-// goals at the end.
+// whole number with a bit for each goal, and 31 is all it has room for. Keep
+// each goal where it is. `order` says when it comes up.
 import { lapOf, legCount, rivals, scoreOf } from './race.js';
 
 /** A race can only reach one of the next three, and two in all, so that they
@@ -20,6 +20,8 @@ export const newTally = () => ({
   holds: 0,
   hearts: 0,
   hits: 0,
+  // Drifts with pink sparks
+  drifts: 0,
   // Legs in a row in fifth gear or above, and whether this one still counts.
   fast: 0,
   slow: true,
@@ -38,7 +40,11 @@ const counters = {
 };
 /** Adds what just happened.
  * @param {Tally} tally @param {import('./race').RaceEvent} event */
-export function count(tally, { type, rival = '', streak = 0, jumped }, race) {
+export function count(
+  tally,
+  { type, rival = '', streak = 0, jumped, tier },
+  race,
+) {
   if (counters[type]) tally[counters[type]]++;
   if (type === 'pass' && rival in rivals)
     tally.passed[rival] = (tally.passed[rival] ?? 0) + 1;
@@ -46,6 +52,7 @@ export function count(tally, { type, rival = '', streak = 0, jumped }, race) {
     tally.streak = Math.max(tally.streak, streak);
     if (jumped) tally.jumps++;
   }
+  if (type === 'drift' && tier === 3) tally.drifts++;
   if (type === 'arrival') {
     tally.fast = tally.slow ? 0 : tally.fast + 1;
     tally.slow = false;
@@ -98,9 +105,15 @@ const goals = [
   ['Collect 150 coins', some('coins', 150)],
   ['Win a gold medal', medal(2)],
   ['Start lap 8', lap(8)],
+  ['Make a perfect drift', some('drifts', 1)],
 ];
-const missing = (done) =>
-  goals.map((_, i) => i).filter((i) => !((done >> i) & 1));
+// From easy to hard. The drift came later, and is one of the first.
+const order = goals.map((_, i) => i).slice(0, -1);
+order.splice(3, 0, goals.length - 1);
+const missing = (done) => order.filter((i) => !((done >> i) & 1));
+
+/** How many of them are reached. @param {number} done */
+export const countGoals = (done) => goals.length - missing(done).length;
 
 /** Every goal reached by now. `before` are those from earlier races.
  * `dry` is how many races in a row reached none.

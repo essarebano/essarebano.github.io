@@ -309,7 +309,8 @@ export function Race() {
 }
 
 /** One vehicle of the racing game, from the model that the race draws */
-export function RaceVehicle({ racer, color, view, side, time, empty }: Racer) {
+export function RaceVehicle(props: Racer) {
+  const { racer, color, view, side, turn, spin, time, empty } = props;
   const still = useStill();
   const draw = useCallback(
     (context: CanvasRenderingContext2D, now: number) =>
@@ -318,17 +319,19 @@ export function RaceVehicle({ racer, color, view, side, time, empty }: Racer) {
         color,
         view,
         side,
+        // Once around in eight seconds
+        turn: spin && !still ? turn + now * 0.045 : turn,
         time,
         empty,
       }),
-    [racer, color, view, side, time, empty, still],
+    [racer, color, view, side, turn, spin, time, empty, still],
   );
   return (
     <Art
       label={`${racer}, from the racing game`}
       {...racerSize}
       draw={draw}
-      playing={!still && racer === 'Hammy'}
+      playing={!still && (spin || racer === 'Hammy')}
     />
   );
 }
