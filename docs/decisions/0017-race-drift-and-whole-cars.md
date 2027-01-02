@@ -31,7 +31,7 @@ Status: Proposed on 2 January 2027, with the change that adds drifting and whole
 
 ## Results
 
-- Simulated drivers with reaction times of 200 to 500 ms each drove 24 races per plan in sixth gear. They averaged 152,000 to 205,000 points when they let go in time and 140,000 to 171,000 without drifting. That is 9% to 22% more. Races lasted about as long as before. Nobody has measured real visitors.
+- Simulated drivers with reaction times of 200 to 500 ms each drove 24 races per plan in sixth gear. They averaged 152,000 to 205,000 points when they let go in time and 140,000 to 171,000 without drifting. That is 9% to 22% more. Races lasted about as long as before. Drivers who drift and never slow down for the signs earned another 3% to 12%, so shifting down is now the safe answer to a sharp bend and not the best-paid one. Nobody has measured real visitors.
 - A picture takes a median of 3.3 ms in the chase view and 2.6 to 3.9 ms in the overhead view, against 2.1 to 2.3 and 1.5 to 2.4 ms before. This was measured in Node without a browser. A screen with 60 pictures a second leaves 16.7 ms for each.
 - The race page takes 64.1 KiB, so its limit goes from 58 to 65 KiB.
 
