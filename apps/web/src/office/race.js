@@ -91,11 +91,11 @@ const limitOf = (race) => {
   return Math.ceil((cruise(race, gear) * 180 + spare) / 10) * 10;
 };
 /** Whether he drives slowly enough for a checkpoint, and for a sharp bend slowly
- * enough or in a drift. A bend names a gear, so nitro makes no difference
+ * enough or in a drift that already throws sparks. A bend names a gear, so nitro makes no difference
  * there. */
 const readyFor = (race, { what, limit, side }) =>
   what === 'bend'
-    ? race.drift === side ||
+    ? (race.drift === side && sparks(race) > 0) ||
       (race.gear <= race.rules.bends.gear &&
         race.pace <= cruise(race, race.rules.bends.gear) * 1.03)
     : speed(race) * 180 <= limit;
@@ -688,6 +688,7 @@ export function advance(race) {
     events.push({ type: 'hit', car: hit.id, rival: hit.rival });
   } else if (hit) {
     race.over = true;
+    drop(race);
     events.push({ type: 'crash', car: hit.id, rival: hit.rival });
   } else if (Math.floor(race.distance / legLength) > race.arrivals) {
     const { seconds, points: each, most } = rules.haste;

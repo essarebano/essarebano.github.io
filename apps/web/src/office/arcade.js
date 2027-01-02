@@ -816,8 +816,11 @@ export function createArcade(element, { time, camera: view, music }) {
     paddle.onclick = (event) => pressed(event) && shiftOnce();
   }
 
+  // The focus stays on Nitro, so that Space still means nitro meanwhile.
+  drift.onmousedown = (event) => event.preventDefault();
   drift.onpointerdown = (event) => {
     if (event.button !== 0) return;
+    grab(drift, false);
     drift.setPointerCapture(event.pointerId);
     grab(event.pointerId, true);
   };
@@ -880,6 +883,15 @@ export function createArcade(element, { time, camera: view, music }) {
   function followMotion() {
     session.still = reducesMotion();
     document.body.classList.toggle('reduce-motion', session.still);
+    if (!session.still) return;
+    // Whatever turns now comes to rest at once.
+    const { phase } = element.dataset;
+    swing = session.spin = 0;
+    if (phase === 'start') session.spin = posed;
+    if (phase === 'crash' || phase === 'over') session.impact = 1;
+    if (phase !== 'start' && phase !== 'over') return;
+    cancelAnimationFrame(request);
+    paint();
   }
   onMotionChange(followMotion);
   find('prompt').textContent = touch

@@ -200,7 +200,7 @@ Hold **Drift** in a bend to throw the tail out. Hammy leaves rubber and smoke, a
 | Gold | 50 | A fifth |
 | Pink | 100 | Over a third |
 
-Let go before the bend ends. Otherwise the drift pays nothing and costs a fifth of your speed. The bar blinks when that is close. The button lights up wherever a bend is tight enough. In a drift the car pulls toward the inside instead of being pushed out, so it is a way to take a bend in a high gear. It steers more heavily meanwhile, and the car does not settle into a lane by itself. Litter, a pothole, a scrape or a crash ends it without pay. In the air the bar does not fill.
+Let go before the bend ends. Otherwise the drift pays nothing and costs a fifth of your speed. The bar blinks when that is close. The button lights up wherever a bend is tight enough. In a drift the car pulls toward the inside instead of being pushed out, so it is a way to take a bend in a high gear. It steers more heavily meanwhile, and the car does not settle into a lane by itself. Litter, a pothole, a scrape or a crash ends it without pay. In the air the bar does not fill. Pausing lets go too.
 
 Aim for the striped orange ramps to jump traffic. You can steer in the air. Flying over a car counts as a close pass and pays 250 points on top, or 500 for a rival. The lane you land in stays open at the next row of traffic. Coins lead through the gaps and pay 10 points each.
 
@@ -210,7 +210,7 @@ Pass within a fifth of a lane of a car, or leave its lane at the last moment, fo
 
 Higher gears leave less time to react, so they multiply points. The number below the hearts shows by how much. It follows your speed, so shifting up just before an award earns nothing more.
 
-A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower, or in a drift toward the inside, for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late. A gold badge below the hearts says what the next one asks for, and turns green once you are slow enough. Nothing else takes its place.
+A good driver shifts. Every other leg has a sharp bend, with yellow arrows on the outside. Take it in gear 3 or lower, or in a drift that already throws sparks, for 300 points. Like a checkpoint, it pays by the highest gear you drove since the sign came up, so stay fast and slow down late. A gold badge below the hearts says what the next one asks for, and turns green once you are slow enough. Nothing else takes its place.
 
 | Gear | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |

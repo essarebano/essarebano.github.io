@@ -732,6 +732,13 @@ test('the handbrake holds with a key, a finger and a screen reader', async ({
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await pressed(true);
+  // Space still means nitro, and does not leave the handbrake on.
+  const nitro = button(page, 'Nitro');
+  await expect(nitro).toHaveAttribute('data-charges', '1');
+  await page.keyboard.press('Space');
+  await pass(page, 50);
+  await expect(nitro).toHaveAttribute('data-charges', '0');
+  await pressed(true);
   await page.mouse.up();
   await pressed(false);
   // Assistive technology can only click, so there it stays until the next one.

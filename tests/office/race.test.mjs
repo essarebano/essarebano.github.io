@@ -1141,6 +1141,13 @@ test('holding a drift for too long, or a knock, loses it', () => {
   drive(shaken, 0.1);
   assert.equal(shaken.heat, 0);
   assert.equal(shaken.drift, 0);
+  // The last crash ends it as well.
+  const over = corner({ lives: 1 });
+  brake(over, true);
+  until(over, () => sparks(over) === 1);
+  over.cars = [{ id: 1, lane: over.x, z: 0.05, kind: 'sedan' }];
+  drive(over, 0.2);
+  assert.deepEqual([over.over, over.drift, sparks(over)], [true, 0, 0]);
 });
 
 test('a drift keeps close passes going, and is none itself', () => {
@@ -1166,11 +1173,13 @@ test('a sharp bend pays by the gear Hammy slows down from', () => {
     assert.match(raceMessage(race), /^Sharp bend! Gear 3 or drift$/);
     const { z, side } = ahead();
     shift(race, later);
-    brake(race, held);
+    brake(race, held === true);
     const turn = bend(race.distance + z) * side;
-    const events = until(race, (_, seen) =>
-      seen.some(({ type }) => type === 'bend' || type === 'wide'),
-    );
+    const events = until(race, (_, seen) => {
+      // A tap just before the line
+      if (held === 'tap') brake(race, ahead()?.z < 0.02);
+      return seen.some(({ type }) => type === 'bend' || type === 'wide');
+    });
     return { ...events.at(-1), turn, side, message: raceMessage(race) };
   };
   const { bend: each } = rules.points;
@@ -1188,6 +1197,8 @@ test('a sharp bend pays by the gear Hammy slows down from', () => {
   const slid = through(6, 6, 1, true);
   assert.equal(slid.type, 'bend');
   assert.equal(slid.points, late.points);
+  // A tap on the handbrake does not count.
+  assert.equal(through(6, 6, 1, 'tap').type, 'wide');
   // The arrows point the way the road turns, and the next one turns back.
   const back = through(3, 3, 3);
   assert.equal(calm.side, -back.side);

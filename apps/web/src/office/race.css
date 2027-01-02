@@ -246,11 +246,13 @@
 }
 .charges {
   display: flex;
+  justify-content: center;
+  width: 80%;
   gap: var(--space-1);
   margin-block: var(--space-0-5) var(--space-2-5);
 }
 .charges i {
-  width: var(--space-4);
+  flex: 0 1 var(--space-4);
   height: var(--space-1-5);
   background: var(--trim);
   border: var(--line-1) solid var(--gas);
@@ -502,6 +504,9 @@
   }
   #race[data-phase='start'] .paint-name {
     bottom: calc(var(--size-target) + var(--space-3));
+  }
+  #race[data-phase='start'] .subtitle {
+    display: none;
   }
 }
 .dashboard {
@@ -764,6 +769,11 @@
   }
   .drift {
     justify-self: start;
+  }
+  @media (max-width: 640px) {
+    :is(.nitro, .drift) {
+      font-size: var(--type-s);
+    }
   }
   #race:not([data-running='true']) .drift,
   #race[data-crank] .drift {

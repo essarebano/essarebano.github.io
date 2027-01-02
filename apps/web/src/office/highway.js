@@ -324,12 +324,13 @@ function paintRoad(
       // After a crash he has spun around and faces the camera.
       yaw:
         spin +
-        race.slide * 0.44 +
+        // The spin takes over from a drift that ended in the crash.
+        race.slide * 0.44 * (1 - impact) +
         race.velocity * 0.022 +
         (nose(race, view, 0) * 0.5) / (long * (start.lane / 54)) +
         impact * (2 - impact) * posed,
       rolling: race.distance * 46,
-      slip: race.slide,
+      slip: race.over ? 0 : race.slide,
       roll: race.velocity * -0.016 - race.slide * 0.05,
       braking: race.bump > 0 || knock > 0 || race.over,
     };
